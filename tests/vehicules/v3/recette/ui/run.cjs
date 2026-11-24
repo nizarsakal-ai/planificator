@@ -88,6 +88,17 @@ const field = (page, label) => page.getByLabel(label, { exact: false }).first()
     assert.deepEqual([seen.submits[0].amount, seen.submits[0].litres, seen.submits[0].day], ["54,90", "30,05", "2026-11-07"])
   })
 
+  // Avec le correctif date (session péage/affectation) : date lue hors des 62 derniers jours ignorée, date du jour proposée.
+  await run("date-lue-hors-fenetre", { recognitionEnabled: true, recognize: () => [200, { readable: true, fuel: true, refund: false, amount: { value: "54,90", sure: true }, litres: { value: "30,00", sure: false }, day: { value: "2020-11-07", sure: false }, station: null, mileage: null }] }, async (page, seen) => {
+    const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date())
+    await photo(page, "t3-sp95-e10")
+    await page.getByText(/07\/11\/2020\) ignorée/).waitFor()
+    assert.equal(await field(page, "Date").inputValue(), today, "date du jour proposée")
+    await page.getByRole("button", { name: "Envoyer le ticket" }).click()
+    await page.getByText(/Ticket enregistré/).waitFor()
+    assert.equal(seen.submits[0].day, today)
+  })
+
   await run("coupure-reseau-puis-renvoi", { recognitionEnabled: false, recognize: () => [500, {}], failFirstSubmit: true }, async (page, seen) => {
     await photo(page, "t1-gazole-net")
     await field(page, "Montant").fill("95,50")
