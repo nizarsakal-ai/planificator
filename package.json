@@ -8,6 +8,7 @@
     "test:build:migrations": "node --import tsx --test tests/build/migrate-on-production-build.test.ts",
     "build:vehicle-ocr-worker": "node scripts/build-vehicle-ocr-worker.mjs",
     "verify:vehicle-ocr-worker": "node --import tsx scripts/verification/vehicle-ocr-worker-closure.ts",
+    "test:recette:ticket-carburant": "node scripts/build-vehicle-ocr-worker.mjs && node --import tsx --test --test-concurrency=1 tests/vehicules/v3/recette/ocr-tickets.recette.test.ts tests/vehicules/v3/recette/bank-reconciliation.recette.test.ts tests/vehicules/v3/recette/manual-mode.recette.test.ts && node tests/vehicules/v3/recette/ui/run.cjs",
     "test:vehicules:v3:ocr": "node --import tsx --test tests/vehicules/v3/ocr-isolation.test.ts tests/vehicules/v3/ocr-packaging.test.ts",
     "test:vehicules:v3:recette-preparation": "node --import tsx --test tests/vehicules/v3/recette-preparation.test.ts",
     "verify:vehicules:recette-preflight": "node --import tsx scripts/verification/vehicle-recette-preflight.ts",
