@@ -46,3 +46,12 @@ next-env.d.ts
 
 # État local des outils de session (oh-my-claudecode)
 **/.omc/
+
+# Outillage local des agents IA (Claude Code, Codex, Serena)
+.agents/
+.claude/skills/
+.serena/
+.worktrees/
+
+# Images générées localement
+generated_images/
