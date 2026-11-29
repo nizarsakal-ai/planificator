@@ -43,3 +43,13 @@ Thumbs.db
 next-env.d.ts
 .vercel
 .env*
+
+# Outillage local des agents IA (Claude Code, Codex, Serena, oh-my-claudecode)
+.agents/
+.claude/skills/
+.omc/
+.serena/
+.worktrees/
+
+# Images générées localement
+generated_images/
