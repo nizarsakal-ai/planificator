@@ -40,7 +40,8 @@ export async function recetteCompany(db: PrismaClient, storage: DocumentStorageP
   const user = await db.user.create({ data: { email: `${randomUUID()}@example.test`, password: "unused", role: "EMPLOYEE", companyId: f.company.id, name: "Chauffeur Fictif" } })
   const employee = await db.employee.create({ data: { userId: user.id, companyId: f.company.id, role: "EMPLOYEE", firstName: "Chauffeur", lastName: "Fictif" } })
   await db.truck.update({ where: { id: f.truck.id }, data: { chauffeurId: employee.id } })
-  const driverDeps = (env: NodeJS.ProcessEnv = {}) => ({
+  // Environnement minimal : aucun drapeau de lecture ni de comptabilité, sauf ceux passés explicitement.
+  const driverDeps = (env: NodeJS.ProcessEnv = { NODE_ENV: "test" }) => ({
     auth: async () => ({ user: { id: user.id, role: "EMPLOYEE", companyId: f.company.id } }), db, storage, env,
   })
   return { ...f, driver: { user, employee }, driverDeps }
