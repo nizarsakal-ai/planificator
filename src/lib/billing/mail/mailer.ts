@@ -41,7 +41,8 @@ export class ResendMailer implements BillingMailer {
       const { Resend } = await import("resend")
       const key = process.env.RESEND_API_KEY
       if (!key) return { status: "FAILED", error: "RESEND_API_KEY absent" }
-      const from = process.env.FROM_EMAIL?.includes("@galyaevents.fr") ? process.env.FROM_EMAIL : "Planificator <noreply@galyaevents.fr>"
+      const { resolveSender } = await import("@/lib/mail/sender")
+      const from = resolveSender()
       const r = await new Resend(key).emails.send({ from, to: message.to, subject: message.subject, html: message.html, text: message.text })
       if (r.error) return { status: "FAILED", error: r.error.message.slice(0, 300) }
       return { status: "SENT", providerId: r.data?.id }
