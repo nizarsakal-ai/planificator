@@ -1,3 +1,6 @@
+import { resolveCompanyAccess } from "@/lib/company-access"
+import { AcquisitionMessageContentRepository } from "@/lib/acquisition/content/message-content.repository"
+import type { SanitizedMessageContent } from "@/lib/acquisition/content/message-content.types"
 // ─── Assistant Consultations — service d'acquisition (fondation) ─────────────
 // Transforme un email entrant admissible en brouillon de consultation
 // (WorksiteImportDraft), de façon idempotente et strictement multi-tenant.
@@ -21,6 +24,9 @@ import type { PartnerEligibilityResolverPort } from "@/lib/acquisition/partner-e
 import { PartnerRegistryRepository } from "@/lib/acquisition/persistence/partner-registry.repository"
 import { acquireAcquisitionMessageIdentityAdvisoryXactLock } from "@/lib/acquisition/acquisition-message-identity-lock"
 
+import { normalizeSenderAddress } from "@/lib/acquisition/normalize-sender-address"
+
+export { normalizeSenderAddress, type NormalizedSender } from "@/lib/acquisition/normalize-sender-address"
 export { isAcquisitionEnabled } from "@/lib/acquisition/acquisition-feature-flag"
 
 // ─── Normalisation expéditeur (sans décision d’éligibilité) ───────────────────
@@ -28,44 +34,37 @@ export { isAcquisitionEnabled } from "@/lib/acquisition/acquisition-feature-flag
 // Le chemin métier n’appelle que PartnerEligibilityResolverPort (voir
 // docs/acquisition-partner-registry-cutover.md). Pas de conteneur DI.
 
-export interface NormalizedSender {
-  email: string
-  domain: string
-}
-
 export type RegisterIncomingMessageDeps = {
   /** Injecté en tests ; défaut = resolver registre sur le même `db`. */
   eligibilityResolver?: PartnerEligibilityResolverPort
+  uploadActorId?: string
+  uploadContent?: SanitizedMessageContent
+  uploadAttachmentBytes?: readonly Uint8Array[]
 }
 
-/**
- * Normalise une adresse expéditeur :
- * - accepte la forme « Nom Affiché <adresse@domaine> » (header From) en ne
- *   retenant QUE l'adresse entre chevrons — jamais le nom d'affichage ;
- * - trim + minuscules ;
- * - validation stricte de la forme adresse@domaine ;
- * - extraction du domaine réel (partie après le dernier « @ »).
- *
- * Retourne null si l'adresse est invalide.
- */
-export function normalizeSenderAddress(raw: string): NormalizedSender | null {
-  if (typeof raw !== "string") return null
-  let candidate = raw.trim()
-
-  // Forme « Display Name <addr@domain> » : extraire le contenu des chevrons.
-  const angleMatch = candidate.match(/<([^<>]*)>\s*$/)
-  if (angleMatch) candidate = angleMatch[1].trim()
-
-  candidate = candidate.toLowerCase()
-
-  // Validation stricte : une seule « partie locale » non vide, un domaine
-  // composé d'au moins deux labels alphanumériques (a-z0-9-), sans espaces.
-  const emailRegex =
-    /^[a-z0-9!#$%&'*+/=?^_`{|}~.-]+@([a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)$/
-  const match = candidate.match(emailRegex)
-  if (!match) return null
-
-  return { email: candidate, domain: match[1] }
+async function requireUploadCompanyAdmin(
+  db: Pick<PrismaClient, "user">,
+  actorId: string | undefined,
+  companyId: string,
+): Promise<void> {
+  const actor = actorId ? await db.user.findUnique({
+    where: { id: actorId },
+    select: {
+      active: true, role: true, companyId: true,
+      company: { select: { active: true } },
+      employeeProfiles: {
+        select: { companyId: true, role: true, active: true, company: { select: { active: true } } },
+      },
+    },
+  }) : null
+  const access = actor?.active ? resolveCompanyAccess(actor, companyId) : null
+  if (
+    access?.companyId !== companyId ||
+    (access.role !== "ADMIN" && access.role !== "SUPER_ADMIN") ||
+    (actor?.role === "SUPER_ADMIN" && !actor.company?.active)
+  ) {
+    throw new Error("Acteur UPLOAD non autorisé")
+  }
 }
 
 // ─── Enregistrement idempotent d'un message entrant ──────────────────────────
@@ -110,6 +109,20 @@ export async function registerIncomingMessage(
   deps: RegisterIncomingMessageDeps = {}
 ): Promise<RegisterIncomingMessageResult> {
   const data = registerIncomingMessageSchema.parse(input)
+
+  const uploadBytes = deps.uploadAttachmentBytes
+  if (data.source === "UPLOAD" && (
+    (uploadBytes?.length ?? 0) !== data.attachments.length ||
+    uploadBytes?.some((bytes, index) => bytes.byteLength !== data.attachments[index].sizeBytes) ||
+    (uploadBytes?.reduce((sum, bytes) => sum + bytes.byteLength, 0) ?? 0) > 10 * 1024 * 1024
+  )) {
+    throw new Error("Octets des pièces UPLOAD invalides")
+  }
+
+  const uploadActorId = deps.uploadActorId
+  if (data.source === "UPLOAD") {
+    await requireUploadCompanyAdmin(db, uploadActorId, data.companyId)
+  }
 
   const includeDraft = { draft: { select: { id: true } } } as const
 
@@ -225,6 +238,10 @@ export async function registerIncomingMessage(
         }
       }
 
+      if (data.source === "UPLOAD") {
+        await requireUploadCompanyAdmin(tx, uploadActorId, data.companyId)
+      }
+
       const message = await tx.acquisitionMessage.create({
         data: {
           companyId: data.companyId,
@@ -252,18 +269,37 @@ export async function registerIncomingMessage(
       let draftId: string | null = null
       if (eligible) {
         if (data.attachments.length > 0) {
-          await tx.acquisitionAttachment.createMany({
-            data: data.attachments.map((a, index) => ({
-              companyId: data.companyId,
-              acquisitionMessageId: message.id,
-              attachmentKey: buildAttachmentKey(a, index),
-              externalAttachmentId: a.externalAttachmentId ?? null,
-              filename: a.filename,
-              mimeType: a.mimeType,
-              sizeBytes: a.sizeBytes,
-              category: categorizeAttachment(a.mimeType, a.filename),
-              status: "DISCOVERED" as const,
-            })),
+          const attachmentRows = data.attachments.map((attachment, index) => ({
+            companyId: data.companyId,
+            acquisitionMessageId: message.id,
+            attachmentKey: buildAttachmentKey(attachment, index),
+            externalAttachmentId: attachment.externalAttachmentId ?? null,
+            filename: attachment.filename,
+            mimeType: attachment.mimeType,
+            sizeBytes: attachment.sizeBytes,
+            category: categorizeAttachment(attachment.mimeType, attachment.filename),
+            status: "DISCOVERED" as const,
+          }))
+          if (data.source === "UPLOAD" && uploadBytes) {
+            for (const [index, attachment] of attachmentRows.entries()) {
+              await tx.acquisitionAttachment.create({
+                data: {
+                  ...attachment,
+                  uploadSource: { create: { bytes: Buffer.from(uploadBytes[index]) } },
+                },
+              })
+            }
+          } else {
+            await tx.acquisitionAttachment.createMany({ data: attachmentRows })
+          }
+        }
+
+        if (data.source === "UPLOAD" && deps.uploadContent) {
+          await new AcquisitionMessageContentRepository(tx).upsertNormalized({
+            companyId: data.companyId,
+            acquisitionMessageId: message.id,
+            sanitized: deps.uploadContent,
+            fetchedAt: new Date(),
           })
         }
 
@@ -275,6 +311,19 @@ export async function registerIncomingMessage(
           },
         })
         draftId = draft.id
+      }
+
+      if (data.source === "UPLOAD" && uploadActorId) {
+        await tx.historyLog.create({
+          data: {
+            companyId: data.companyId,
+            actorId: uploadActorId,
+            action: "CREATED",
+            entityType: "AcquisitionEmlImport",
+            entityId: message.id,
+            detail: message.status,
+          },
+        })
       }
 
       return {

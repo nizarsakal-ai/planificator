@@ -14,7 +14,8 @@ export async function GET(req: Request, _context?: unknown, deps: { db: PrismaCl
   const headers = { "Cache-Control": "private, no-store" }
   try {
     const summary = await runConnectorRetention(deps.db)
-    console.log("[connecteurs][retention] purge terminée", {
+    // Preuve d'exécution quotidienne dans les journaux : compteurs seulement, aucune donnée.
+    console.info("[connecteurs][retention] terminé", {
       stagedPurged: summary.stagedPurged,
       credentialsDestroyed: summary.credentialsDestroyed,
     })

@@ -47,6 +47,9 @@ import {
   CalendarCheck,
   Megaphone,
   Store,
+  ClipboardCheck,
+  TrendingUp,
+  Printer,
 } from "lucide-react"
 
 export interface NavItem {
@@ -55,7 +58,7 @@ export interface NavItem {
   icon: ElementType
   badge?: string // ex: "Bientôt"
   /** Correctif E4 (preuves e3y) : ouvrir par une navigation NATIVE du document (lien <a> ordinaire) plutôt que par une transition
-   * du routeur client. Réservé aux entrées dont la transition est restée suspendue en recette (« Pipeline commercial »). */
+   * du routeur client, sans préchargement. */
   documentNavigation?: true
 }
 
@@ -186,6 +189,14 @@ export function withBillingNavItems(items: readonly NavItem[], visible: boolean)
 /** Entrées de menu d'un rôle (CLIENT et rôle inconnu → aucune entrée). */
 export function getNavItems(role: Role): NavItem[] {
   return [...(NAV_ITEMS_BY_ROLE[role] ?? [])]
+}
+
+export function withImprimerieNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible && !result.some((item) => item.href === "/imprimerie")) {
+    result.push({ label: "Imprimerie", href: "/imprimerie", icon: Printer, documentNavigation: true })
+  }
+  return result
 }
 
 /**
@@ -329,7 +340,8 @@ export function withCrmAutomationNavItems(items: readonly NavItem[], crmVisible:
  * Transition ordinaire du routeur client (pas de `documentNavigation`, réservée au « Pipeline commercial » du lot E).
  * Affichage seulement : chaque page et action du module refuse côté serveur. Drapeau strictement `true`, idempotent.
  */
-export const ASSISTANT_NAV_ITEM: NavItem = { label: "Assistant", href: "/assistant", icon: Sparkles }
+// 24/11/2026 : libellé « Propositions » (le mot « Assistant » désigne désormais le copilote IA) ; route /assistant inchangée.
+export const ASSISTANT_NAV_ITEM: NavItem = { label: "Propositions", href: "/assistant", icon: Sparkles }
 export const CONNECTORS_NAV_ITEM: NavItem = { label: "Connecteurs", href: "/connecteurs", icon: PlugZap }
 
 export function withAssistantConnectorNavItems(items: readonly NavItem[], assistantVisible: boolean, connectorsVisible: boolean): NavItem[] {
@@ -399,5 +411,31 @@ export function withBudgetNavItem(items: readonly NavItem[], visible: boolean): 
   if (visible !== true || result.some(i => i.href === "/budgets")) return result
   const profile = result.findIndex(i => i.href === "/profil")
   result.splice(profile < 0 ? result.length : profile, 0, { label: "Budgets", href: "/budgets", icon: PiggyBank })
+  return result
+}
+
+/**
+ * Lot D Planificator V2 : entrée « Réserves » (drapeau serveur WORKSITE_RESERVES_ENABLED, ADMIN et SUPER_ADMIN avec
+ * société), placée avant « Profil » ; rangée dans « Chantiers & terrain » par le regroupement par catégories (href
+ * « /reserves »). Affichage seulement : chaque page, route de fichier ou de PDF et chaque action refusent côté serveur.
+ */
+export function withReservesNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === "/reserves")) return result
+  const profile = result.findIndex(i => i.href === "/profil")
+  result.splice(profile < 0 ? result.length : profile, 0, { label: "Réserves", href: "/reserves", icon: ClipboardCheck })
+  return result
+}
+
+/**
+ * Lot D Planificator V2 : entrée « Indicateurs commerciaux » (drapeau serveur SALES_DASHBOARD_ENABLED, ADMIN et
+ * SUPER_ADMIN avec société), placée avant « Profil » ; rangée dans « Commercial » (href « /tableaux-de-bord »). Espace
+ * DÉDIÉ : le tableau de bord existant (« /dashboard ») n'est pas modifié. Affichage seulement : la page refuse côté serveur.
+ */
+export function withSalesDashboardNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === "/tableaux-de-bord")) return result
+  const profile = result.findIndex(i => i.href === "/profil")
+  result.splice(profile < 0 ? result.length : profile, 0, { label: "Indicateurs commerciaux", href: "/tableaux-de-bord", icon: TrendingUp })
   return result
 }

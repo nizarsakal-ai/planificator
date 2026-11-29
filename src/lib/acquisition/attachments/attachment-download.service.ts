@@ -12,12 +12,11 @@ import {
 } from "@/lib/acquisition/attachments/attachment-policy"
 import type { AttachmentStoragePort } from "@/lib/acquisition/attachments/attachment-storage.port"
 import { cloudinaryAttachmentStorage } from "@/lib/acquisition/attachments/attachment-storage.port"
-import type { GmailAttachmentSourcePort } from "@/lib/acquisition/attachments/gmail-attachment-source.adapter"
-import { gmailAttachmentSource } from "@/lib/acquisition/attachments/gmail-attachment-source.adapter"
+import type { AttachmentSourcePort } from "@/lib/acquisition/attachments/attachment-source.port"
+import { resolveMailArtifactProvider } from "@/lib/acquisition/artifacts/resolve-mail-artifact-provider"
 import { getAttachmentRecoveryCronConfig } from "@/lib/acquisition/attachments/attachment-recovery-cron-feature-flag"
 import { isRetryableAttachmentErrorCode } from "@/lib/acquisition/attachments/attachment-retry.policy"
 import { computeRetrySchedule } from "@/lib/acquisition/attachments/attachment-retry-schedule"
-import { resolveAcquisitionMailboxForMessage } from "@/lib/acquisition/connector/resolve-acquisition-mailbox"
 import { prisma } from "@/lib/prisma"
 import type {
   AttachmentDownloadErrorCode,
@@ -40,9 +39,15 @@ export interface DownloadAcquisitionAttachmentInput {
 export interface AttachmentDownloadServiceDeps {
   db?: PrismaClient
   repository?: AcquisitionAttachmentRepositoryPort
-  gmailSource?: GmailAttachmentSourcePort
+  source?: AttachmentSourcePort
+  /** @deprecated Utiliser source. */
+  gmailSource?: AttachmentSourcePort
   storage?: AttachmentStoragePort
   log?: (event: string, payload?: Record<string, unknown>) => void
+  /** LOT-4B (tests) : flags de résolution par capacité ; défaut process.env. */
+  env?: NodeJS.ProcessEnv
+  /** LOT-4B (tests) : journal de résolution. */
+  artifactLog?: (fields: Record<string, unknown>) => void
 }
 
 function defaultLog(event: string, payload?: Record<string, unknown>): void {
@@ -202,8 +207,7 @@ export async function downloadAcquisitionAttachment(
 ): Promise<AttachmentDownloadResult> {
   const db = deps.db ?? prisma
   const repository = deps.repository ?? acquisitionAttachmentRepository
-  const gmailSource = deps.gmailSource ?? gmailAttachmentSource
-  const storage = deps.storage ?? cloudinaryAttachmentStorage
+  const storage: AttachmentStoragePort = deps.storage ?? cloudinaryAttachmentStorage
   const log = deps.log ?? defaultLog
   const now = input.now ?? (() => new Date())
   const random = input.random ?? Math.random
@@ -277,38 +281,60 @@ export async function downloadAcquisitionAttachment(
       log,
     })
 
-  if (!claimed.externalAttachmentId) {
-    await markFail("FAILED", "GMAIL_ATTACHMENT_NOT_FOUND")
-    return failureResult(input.attachmentId, "GMAIL_ATTACHMENT_NOT_FOUND")
-  }
-
-  const mailbox = await resolveAcquisitionMailboxForMessage(
-    {
-      companyId: input.companyId,
-      sourceMailboxKey: scoped.message.sourceMailboxKey,
-    },
-    db
-  )
-  if (!mailbox.ok) {
-    await markFail("FAILED", mailbox.code)
-    log("DOWNLOAD_FAILED", { attachmentId: input.attachmentId, errorCode: mailbox.code })
-    return failureResult(input.attachmentId, mailbox.code)
-  }
-
+  const isUpload = scoped.message.source === "UPLOAD"
   let binary: Buffer
-  try {
-    const fetched = await gmailSource.fetchAttachment({
-      companyId: input.companyId,
-      externalMessageId: scoped.message.externalMessageId,
-      externalAttachmentId: claimed.externalAttachmentId,
-      connectionId: mailbox.connectionId,
-    })
-    binary = fetched.data
-  } catch (error) {
-    const code = safeErrorCode(error, "GMAIL_ATTACHMENT_NOT_FOUND")
-    await markFail("FAILED", code)
-    log("DOWNLOAD_FAILED", { attachmentId: input.attachmentId, errorCode: code })
-    return failureResult(input.attachmentId, code)
+  if (isUpload) {
+    try {
+      const staged = await db.acquisitionAttachmentUploadSource.findUnique({
+        where: { attachmentId_companyId: { attachmentId: claimed.id, companyId: input.companyId } },
+        select: { bytes: true },
+      })
+      if (!staged) {
+        await markFail("FAILED", "ARTIFACT_CAPABILITY_UNAVAILABLE")
+        return failureResult(input.attachmentId, "ARTIFACT_CAPABILITY_UNAVAILABLE")
+      }
+      binary = Buffer.from(staged.bytes)
+    } catch {
+      await markFail("FAILED", "ARTIFACT_RESOLUTION_FAILED")
+      return failureResult(input.attachmentId, "ARTIFACT_RESOLUTION_FAILED")
+    }
+  } else {
+    if (!claimed.externalAttachmentId) {
+      await markFail("FAILED", "GMAIL_ATTACHMENT_NOT_FOUND")
+      return failureResult(input.attachmentId, "GMAIL_ATTACHMENT_NOT_FOUND")
+    }
+
+    // Une source injectée (y compris l'ancienne `gmailSource`) ne contourne jamais la résolution :
+    // jamais d'exception ici, donc la pièce réservée n'est jamais laissée en PENDING_DOWNLOAD : boîte d'une autre société
+    // → ARTIFACT_CAPABILITY_UNAVAILABLE (non repris) ; panne de lecture → ARTIFACT_RESOLUTION_FAILED (FAILED + reprise
+    // planifiée). Flag posé : contrôles de capacité en plus.
+    const resolved = await resolveMailArtifactProvider(db, scoped.message, "ARTIFACT_FETCH", {
+      id: claimed.id, externalArtifactId: claimed.externalAttachmentId,
+      filename: claimed.filename || undefined, mimeType: claimed.mimeType || undefined,
+      sizeBytes: claimed.sizeBytes,
+    }, { env: deps.env, log: deps.artifactLog })
+    if (!resolved.ok) {
+      await markFail("FAILED", resolved.code)
+      log("DOWNLOAD_FAILED", { attachmentId: input.attachmentId, errorCode: resolved.code })
+      return failureResult(input.attachmentId, resolved.code)
+    }
+
+    try {
+      const source = deps.source ?? deps.gmailSource ?? resolved.provider.attachment
+      const artifact = resolved.artifact
+      const fetched = await source.fetchAttachment({
+        companyId: input.companyId,
+        externalMessageId: scoped.message.externalMessageId,
+        externalAttachmentId: artifact?.externalArtifactId ?? claimed.externalAttachmentId,
+        connectionId: resolved.connectionId,
+      })
+      binary = fetched.data
+    } catch (error) {
+      const code = safeErrorCode(error, "GMAIL_ATTACHMENT_NOT_FOUND")
+      await markFail("FAILED", code)
+      log("DOWNLOAD_FAILED", { attachmentId: input.attachmentId, errorCode: code })
+      return failureResult(input.attachmentId, code)
+    }
   }
 
   const maxBytes = getAttachmentMaxBytes()
@@ -333,23 +359,33 @@ export async function downloadAcquisitionAttachment(
   const ext = extensionFromFilename(claimed.filename)
   const generatedFilename = generateStorageFilename(claimed.id, sha256, ext)
 
+  const storageContext = {
+    companyId: input.companyId,
+    acquisitionMessageId: scoped.message.id,
+    attachmentId: claimed.id,
+    mimeType: validation.resolvedMimeType,
+    generatedFilename,
+  }
   let stored: AttachmentStorageResult
+  let verifiedExisting = false
   try {
-    stored = await storage.store({
-      companyId: input.companyId,
-      acquisitionMessageId: scoped.message.id,
-      attachmentId: claimed.id,
-      buffer: binary,
-      mimeType: validation.resolvedMimeType,
-      generatedFilename,
-    })
+    stored = await storage.store({ ...storageContext, buffer: binary })
+    if (isUpload && !stored.created && storage.verifyExisting) {
+      const verified = await storage.verifyExisting({
+        ...storageContext, storagePublicId: stored.storagePublicId, sha256, sizeBytes: binary.length,
+      })
+      if (verified?.storageUrl) {
+        verifiedExisting = true
+        stored = { ...stored, storageUrl: verified.storageUrl }
+      }
+    }
   } catch {
     await markFail("FAILED", "ATTACHMENT_STORAGE_FAILED")
     log("STORAGE_FAILED", { attachmentId: input.attachmentId })
     return failureResult(input.attachmentId, "ATTACHMENT_STORAGE_FAILED")
   }
 
-  if (!stored.created) {
+  if (!stored.created && !verifiedExisting) {
     await markFail("FAILED", "ATTACHMENT_STORAGE_COLLISION")
     log("STORAGE_COLLISION", { attachmentId: input.attachmentId })
     return failureResult(input.attachmentId, "ATTACHMENT_STORAGE_COLLISION")
@@ -369,6 +405,10 @@ export async function downloadAcquisitionAttachment(
     storedAt,
     sizeBytes: binary.length,
     mimeType: validation.resolvedMimeType,
+    ...(isUpload ? { releaseUploadSource: true } : {}),
+  }).catch((error: unknown) => {
+    if (!isUpload) throw error
+    return { status: "FAILED" } as const
   })
 
   if (persist.status === "STORED") {
@@ -387,13 +427,35 @@ export async function downloadAcquisitionAttachment(
   }
 
   if (persist.status === "ALREADY_STORED") {
-    await compensateCloudinaryUpload(storage, stored, log, input.attachmentId)
+    if (!isUpload) {
+      await compensateCloudinaryUpload(storage, stored, log, input.attachmentId)
+    }
     return alreadyStoredResult(
       persist.attachment.id,
       persist.attachment.sha256!,
       persist.attachment.storagePublicId!,
       persist.attachment.storedAt
     )
+  }
+
+  if (isUpload) {
+    // Un échec de retour peut suivre un commit réussi. L’objet privé reste disponible
+    // pour la réconciliation et n’est jamais supprimé par cette branche.
+    let latest
+    try {
+      latest = await repository.findAttachmentWithMessage(input.companyId, input.attachmentId)
+    } catch {
+      log("UPLOAD_STORAGE_OUTCOME_UNKNOWN", { attachmentId: input.attachmentId })
+      return failureResult(input.attachmentId, "ATTACHMENT_STORAGE_FAILED")
+    }
+    const attachment = latest?.attachment
+    if (attachment?.status === "STORED" && attachment.storagePublicId === stored.storagePublicId && attachment.sha256 === sha256) {
+      return alreadyStoredResult(attachment.id, sha256, stored.storagePublicId, attachment.storedAt)
+    }
+    if (attachment?.status === "PENDING_DOWNLOAD") {
+      await markFail("FAILED", "ATTACHMENT_STORAGE_FAILED")
+    }
+    return failureResult(input.attachmentId, "ATTACHMENT_STORAGE_FAILED")
   }
 
   await compensateCloudinaryUpload(storage, stored, log, input.attachmentId)

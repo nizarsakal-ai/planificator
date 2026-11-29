@@ -44,10 +44,12 @@ next-env.d.ts
 .vercel
 .env*
 
-# Outillage local des agents IA (Claude Code, Codex, Serena, oh-my-claudecode)
+# État local des outils de session (oh-my-claudecode)
+**/.omc/
+
+# Outillage local des agents IA (Claude Code, Codex, Serena)
 .agents/
 .claude/skills/
-.omc/
 .serena/
 .worktrees/
 

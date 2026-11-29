@@ -24,13 +24,13 @@ interface NavCategoryDefinition {
 /** Cartographie validée (visuel « sidebar par catégories »), dans l'ordre d'affichage des catégories. */
 export const NAV_CATEGORY_DEFINITIONS: readonly NavCategoryDefinition[] = [
   { id: "pilotage", label: "Pilotage", icon: LayoutDashboard, hrefs: ["/dashboard", "/rapports"] },
-  { id: "terrain", label: "Chantiers & terrain", icon: HardHat, hrefs: ["/chantiers", "/photos-engins", "/vehicules", "/stock", "/achats", "/materiel", "/logements"] },
+  { id: "terrain", label: "Chantiers & terrain", icon: HardHat, hrefs: ["/chantiers", "/photos-engins", "/vehicules", "/stock", "/achats", "/materiel", "/logements", "/reserves"] },
   { id: "planning", label: "Planning", icon: CalendarDays, hrefs: ["/planning", "/planning/moi", "/planning/calendrier", "/planning/gantt", "/planning/personnel"] },
   {
     id: "rh", label: "Équipes & RH", icon: Users,
     hrefs: ["/mes-documents", "/rh/documents", "/employes", "/equipes", "/planning/equipe", "/absences", "/mes-absences", "/pointages", "/pointage", "/notes-de-frais", "/mes-notes-de-frais"],
   },
-  { id: "commercial", label: "Commercial", icon: Handshake, hrefs: ["/clients", "/consultations", "/opportunites", "/articles"] },
+  { id: "commercial", label: "Commercial", icon: Handshake, hrefs: ["/clients", "/consultations", "/opportunites", "/articles", "/tableaux-de-bord"] },
   { id: "finance", label: "Finance", icon: Calculator, hrefs: ["/devis", "/factures", "/factures/avoirs", "/comptabilite", "/factures-fournisseurs", "/budgets"] },
   { id: "administration", label: "Administration", icon: Settings, hrefs: ["/super-admin/entreprises", "/parametres"] },
 ]
@@ -109,6 +109,7 @@ const CATEGORY_BY_HREF: ReadonlyMap<string, { id: NavCategoryId; rank: number }>
   ...NAV_CATEGORY_EXTENSIONS_LOT_G.map((e) => [e.href, { id: e.id, rank: e.rank }] as const),
   ...NAV_CATEGORY_EXTENSIONS_LOT_H.map((e) => [e.href, { id: e.id, rank: e.rank }] as const),
   ...NAV_CATEGORY_EXTENSIONS_LOT_I.map((e) => [e.href, { id: e.id, rank: e.rank }] as const),
+  ["/imprimerie", { id: "terrain", rank: 0.5 }],
 ])
 
 /** Catégorie d'un href (cartographie exacte) ; `null` pour une entrée du pied ; « autres » si inconnu. */
