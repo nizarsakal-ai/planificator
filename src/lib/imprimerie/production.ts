@@ -1,4 +1,4 @@
-export const PRINT_MANAGER_STUDIO_URL = "https://app.galyaevents.fr/studio"
+export const PRINT_MANAGER_STUDIO_URL = "https://www.printmanagerpro.fr/studio"
 
 const projectIds = {
   production: "prj_06FRa8dOdmHA8dD4QSIAqh0pTE8y",

@@ -34,7 +34,7 @@ test("l’accès ouvre seulement le dossier configuré à l’administrateur de 
   assert.equal(imprimerieProductionDossier({ ...owner, role: "EMPLOYEE" }, env), undefined)
   assert.equal(imprimerieProductionDossier({ companyId: null, role: "SUPER_ADMIN" }, env), undefined)
   assert.equal(imprimerieProductionDossier({ companyId: "autre-entreprise", role: "ADMIN" }, env), undefined)
-  assert.equal(PRINT_MANAGER_STUDIO_URL, "https://app.galyaevents.fr/studio")
+  assert.equal(PRINT_MANAGER_STUDIO_URL, "https://www.printmanagerpro.fr/studio")
 })
 
 test("le dossier reste fermé en Preview et en l’absence de configuration complète", () => {
