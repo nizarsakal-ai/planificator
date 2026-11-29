@@ -49,6 +49,7 @@ import {
   Store,
   ClipboardCheck,
   TrendingUp,
+  Printer,
 } from "lucide-react"
 
 export interface NavItem {
@@ -57,7 +58,7 @@ export interface NavItem {
   icon: ElementType
   badge?: string // ex: "Bientôt"
   /** Correctif E4 (preuves e3y) : ouvrir par une navigation NATIVE du document (lien <a> ordinaire) plutôt que par une transition
-   * du routeur client. Réservé aux entrées dont la transition est restée suspendue en recette (« Pipeline commercial »). */
+   * du routeur client, sans préchargement. */
   documentNavigation?: true
 }
 
@@ -188,6 +189,14 @@ export function withBillingNavItems(items: readonly NavItem[], visible: boolean)
 /** Entrées de menu d'un rôle (CLIENT et rôle inconnu → aucune entrée). */
 export function getNavItems(role: Role): NavItem[] {
   return [...(NAV_ITEMS_BY_ROLE[role] ?? [])]
+}
+
+export function withImprimerieNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible && !result.some((item) => item.href === "/imprimerie")) {
+    result.push({ label: "Imprimerie", href: "/imprimerie", icon: Printer, documentNavigation: true })
+  }
+  return result
 }
 
 /**
@@ -331,7 +340,8 @@ export function withCrmAutomationNavItems(items: readonly NavItem[], crmVisible:
  * Transition ordinaire du routeur client (pas de `documentNavigation`, réservée au « Pipeline commercial » du lot E).
  * Affichage seulement : chaque page et action du module refuse côté serveur. Drapeau strictement `true`, idempotent.
  */
-export const ASSISTANT_NAV_ITEM: NavItem = { label: "Assistant", href: "/assistant", icon: Sparkles }
+// 24/11/2026 : libellé « Propositions » (le mot « Assistant » désigne désormais le copilote IA) ; route /assistant inchangée.
+export const ASSISTANT_NAV_ITEM: NavItem = { label: "Propositions", href: "/assistant", icon: Sparkles }
 export const CONNECTORS_NAV_ITEM: NavItem = { label: "Connecteurs", href: "/connecteurs", icon: PlugZap }
 
 export function withAssistantConnectorNavItems(items: readonly NavItem[], assistantVisible: boolean, connectorsVisible: boolean): NavItem[] {
