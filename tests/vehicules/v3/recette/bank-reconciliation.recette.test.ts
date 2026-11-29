@@ -61,7 +61,7 @@ test("R2/R3 — relevé CSV fictif × tickets chauffeurs : rapprochement, aucun 
   const userB = await db.user.create({ data: { email: `${randomUUID()}@example.test`, password: "unused", role: "EMPLOYEE", companyId: c.company.id, name: "Chauffeur B" } })
   const empB = await db.employee.create({ data: { userId: userB.id, companyId: c.company.id, role: "EMPLOYEE", firstName: "Chauffeur", lastName: "B" } })
   const truckB = await db.truck.create({ data: { companyId: c.company.id, matricule: `B-${randomUUID().slice(0, 6)}`, chauffeurId: empB.id } })
-  const driverB = { auth: async () => ({ user: { id: userB.id, role: "EMPLOYEE", companyId: c.company.id } }), db, storage, env: {} }
+  const driverB = { auth: async () => ({ user: { id: userB.id, role: "EMPLOYEE", companyId: c.company.id } }), db, storage, env: { NODE_ENV: "test" } as NodeJS.ProcessEnv }
 
   // Chantiers fictifs et tournées du 02 au 14/11 (même jour de départ).
   const client = await db.client.create({ data: { name: "Client fictif", companyId: c.company.id } })
