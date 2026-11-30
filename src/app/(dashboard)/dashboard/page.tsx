@@ -531,10 +531,13 @@ export default async function DashboardPage({
   const greetingEmployee = companyId
     ? await prisma.employee.findFirst({ where: { userId, companyId }, select: { firstName: true } }).catch(() => null)
     : null
+  // Sinon, le nom enregistré sur le compte (lu en base, à jour après « Mon profil »).
+  const greetingAccount = greetingEmployee ? null
+    : await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null)
 
   const hero: HeroProps = {
     greeting,
-    firstName: greetingEmployee?.firstName?.trim() || greetingFirstName(name),
+    firstName: greetingEmployee?.firstName?.trim() || greetingFirstName(greetingAccount?.name ?? name),
     dateLabel: new Date().toLocaleDateString("fr-FR", {
       weekday: "long",
       day: "numeric",

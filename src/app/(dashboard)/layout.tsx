@@ -108,11 +108,17 @@ export default async function DashboardLayout({
     where: { id: companyId }, select: { name: true, logoUrl: true },
   }) : null
   // Nom affiché dans le compte (barre du haut) : prénom et nom de la fiche employé liée au compte, dans la société
-  // active ; à défaut, le nom du compte ou l'e-mail (voir accountDisplayName). Lecture seule, filtrée par tenant.
+  // active ; à défaut, le nom du compte, puis l'e-mail (voir accountDisplayName). Lecture seule, filtrée par tenant.
   const employeeName = companyId ? await prisma.employee.findFirst({
     where: { userId: session.user.id, companyId }, select: { firstName: true, lastName: true },
   }).catch(() => null) : null
-  const displayName = employeeName ? `${employeeName.firstName} ${employeeName.lastName}`.trim() : null
+  // Sinon, le nom enregistré sur le compte (lu en base : le nom de la session n'est pas rafraîchi après « Mon profil »).
+  const accountName = employeeName ? null : await prisma.user.findUnique({
+    where: { id: session.user.id }, select: { name: true },
+  }).catch(() => null)
+  const displayName = employeeName
+    ? `${employeeName.firstName} ${employeeName.lastName}`.trim()
+    : accountName?.name?.trim() || null
   // Correctif #418 : adresse courte d'affichage, jamais la data URL dans la charge RSC de la coquille (voir companyLogoDisplaySrc).
   const companyLogo = companyLogoDisplaySrc(company?.logoUrl)
   const hrNavigation = await resolveHrDocumentNavigation()
