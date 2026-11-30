@@ -51,7 +51,7 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
       {prospectionCompanyId && <ProspectionBlock companyId={prospectionCompanyId} />}
       <section>
         <SectionHeading title="Plateforme" />
-        <div className="grid grid-cols-1 gap-3.5 md:grid-cols-[1fr_1fr_1.3fr]">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.3fr] [&>*]:min-w-0">
           <StatCard
             title="Entreprises actives"
             value={companiesCount}
@@ -66,7 +66,7 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
             description="Tous rôles confondus"
             color="green"
           />
-          <div className={cn(PANEL, "flex flex-col justify-center gap-1.5 p-[18px]")}>
+          <div className={cn(PANEL, "flex flex-col justify-center gap-1.5 p-[18px] sm:col-span-2 xl:col-span-1")}>
             <p className="text-sm font-bold text-pf-ink">Accès rapide</p>
             <p className="text-sm text-pf-muted">
               Gérez les entreprises depuis le menu{" "}

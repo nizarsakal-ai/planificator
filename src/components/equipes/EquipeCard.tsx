@@ -146,7 +146,7 @@ export function EquipeCard({ team, trucks, canManage }: EquipeCardProps) {
 
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
             <MemberAvatars members={team.members} color={team.color} />
-            <div className="w-32 shrink-0 text-right">
+            <div className="min-w-0 max-w-[8rem] flex-1 text-right">
               <p className="text-[11px] text-slate-500">{hint.label}</p>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                 <div className={`h-full rounded-full ${HINT_TONE[hint.tone]}`} style={{ width: `${hint.ratio * 100}%` }} />

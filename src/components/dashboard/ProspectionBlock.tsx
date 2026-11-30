@@ -80,7 +80,7 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
         </span>
       </div>
 
-      <div className="grid lg:grid-cols-[260px_1fr]">
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] [&>*]:min-w-0">
         <div className="grid grid-cols-3 content-start gap-1.5 border-b border-pf-line bg-pf-bg2/40 p-3 lg:grid-cols-1 lg:gap-2 lg:border-b-0 lg:border-r lg:p-4">
           {KIND_ROWS.map(({ kind, icon: Icon, tint, label, hint }) => (
             <Link
