@@ -59,7 +59,7 @@ describe("cartographie validée", () => {
   // décrit la composition pure ; le regroupement place chaque entrée composée, quelle que soit son origine.
   it("SUPER_ADMIN, tous drapeaux : catégories, ordre et pied", () => {
     assert.deepEqual(shape("SUPER_ADMIN", ALL_ON), {
-      pilotage: ["Dashboard", "Rapports"],
+      pilotage: ["Tableau de bord", "Rapports"],
       terrain: ["Chantiers", "Photos engins", "Véhicules", "Logements"],
       planning: ["Planning", "Calendrier", "Gantt", "Personnel"],
       rh: ["Employés", "Équipes", "Absences", "Pointages", "Notes de frais"],
@@ -76,7 +76,7 @@ describe("cartographie validée", () => {
   })
   it("TEAM_LEADER : Mes chantiers → Terrain, Mon planning → Planning, Mon équipe et entrées personnelles → RH", () => {
     assert.deepEqual(shape("TEAM_LEADER", ALL_ON), {
-      pilotage: ["Dashboard"],
+      pilotage: ["Tableau de bord"],
       terrain: ["Mes chantiers", "Photos engins"],
       planning: ["Mon planning", "Calendrier", "Gantt", "Personnel"],
       rh: ["Mon équipe", "Absences équipe", "Mes absences", "Pointages équipe", "Mon pointage", "Notes de frais"],
@@ -86,7 +86,7 @@ describe("cartographie validée", () => {
   })
   it("EMPLOYEE : seulement ses entrées, Photos engins si le drapeau serveur l'ajoute", () => {
     assert.deepEqual(shape("EMPLOYEE", ALL_ON), {
-      pilotage: ["Dashboard"], terrain: ["Mes chantiers", "Photos engins"], planning: ["Mon planning"],
+      pilotage: ["Tableau de bord"], terrain: ["Mes chantiers", "Photos engins"], planning: ["Mon planning"],
       rh: ["Mes absences", "Pointage", "Notes de frais"], finance: ["Factures fournisseurs & OCR"], footer: ["Mon profil"],
     })
     assert.deepEqual(shape("EMPLOYEE", { ...ALL_ON, photos: false }).terrain, ["Mes chantiers"])

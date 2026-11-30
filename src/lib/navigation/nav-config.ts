@@ -64,7 +64,7 @@ export interface NavItem {
 
 const NAV_ITEMS_BY_ROLE: Partial<Record<Role, readonly NavItem[]>> = {
   SUPER_ADMIN: [
-    { label: "Dashboard",        href: "/dashboard",              icon: LayoutDashboard },
+    { label: "Tableau de bord",  href: "/dashboard",              icon: LayoutDashboard },
     { label: "Administration",   href: "/super-admin/entreprises",icon: Building2 },
     { label: "Employés",         href: "/employes",               icon: Users },
     { label: "Équipes",          href: "/equipes",                icon: Layers },
@@ -88,7 +88,7 @@ const NAV_ITEMS_BY_ROLE: Partial<Record<Role, readonly NavItem[]>> = {
   ],
 
   ADMIN: [
-    { label: "Dashboard",        href: "/dashboard",              icon: LayoutDashboard },
+    { label: "Tableau de bord",  href: "/dashboard",              icon: LayoutDashboard },
     { label: "Employés",         href: "/employes",               icon: Users },
     { label: "Équipes",          href: "/equipes",                icon: Layers },
     { label: "Véhicules",        href: "/vehicules",              icon: Truck },
@@ -111,7 +111,7 @@ const NAV_ITEMS_BY_ROLE: Partial<Record<Role, readonly NavItem[]>> = {
   ],
 
   TEAM_LEADER: [
-    { label: "Dashboard",        href: "/dashboard",              icon: LayoutDashboard },
+    { label: "Tableau de bord",  href: "/dashboard",              icon: LayoutDashboard },
     { label: "Mon équipe",       href: "/planning/equipe",        icon: ClipboardList },
     { label: "Mes chantiers",    href: "/chantiers",              icon: HardHat },
     { label: "Mon planning",     href: "/planning/moi",           icon: Calendar },
@@ -127,7 +127,7 @@ const NAV_ITEMS_BY_ROLE: Partial<Record<Role, readonly NavItem[]>> = {
   ],
 
   EMPLOYEE: [
-    { label: "Dashboard",        href: "/dashboard",              icon: LayoutDashboard },
+    { label: "Tableau de bord",  href: "/dashboard",              icon: LayoutDashboard },
     { label: "Mon planning",     href: "/planning/moi",           icon: Calendar },
     { label: "Mes chantiers",    href: "/chantiers",              icon: HardHat },
     { label: "Mes absences",     href: "/mes-absences",           icon: CalendarOff },
