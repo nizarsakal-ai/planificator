@@ -12,7 +12,6 @@ import {
 } from "@/lib/navigation/nav-config"
 import { getActiveNavCategoryId, groupNavItems } from "@/lib/navigation/nav-categories"
 import { NavCategories } from "@/components/layout/NavCategories"
-import { NavFooter } from "@/components/layout/NavFooter"
 import type { Role } from "@prisma/client"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -79,9 +78,6 @@ export function Sidebar({ user }: { user: SidebarUser }) {
         <nav className="flex-1 overflow-y-auto [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible px-3 pb-3" aria-label="Menu principal">
           <NavCategories categories={grouped.categories} activeHref={activeHref} activeCategoryId={activeCategoryId} navigationKey={pathname} assistantEntry={user.copilotVisible === true} />
         </nav>
-
-        {/* Pied : « Mon profil » (même lien, même libellé), identité + Déconnexion, Apparence. */}
-        <NavFooter user={user} items={grouped.footer} activeHref={activeHref} />
       </div>
     </aside>
   )
