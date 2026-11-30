@@ -1,5 +1,5 @@
 /**
- * Connexion « bleu nuit éditorial » — rendu statique (doubles de next/navigation, next-auth/react et next/font) et
+ * Connexion (design violet bleuté, sobre) — rendu statique (doubles de next/navigation, next-auth/react et next/font) et
  * garde-fous de source : logique de connexion inchangée, décor sans élément interactif.
  * Exécution : `node --import tsx --experimental-test-module-mocks --test tests/auth/login-experience.render.test.tsx`.
  */
@@ -50,12 +50,12 @@ describe("page de connexion", () => {
     assert.match(toggle, /aria-label="Afficher le mot de passe"/)
     assert.equal(/tabindex="-1"/i.test(toggle), false, "plus exclu de la tabulation")
   })
-  it("grille décorative masquée des technologies d'assistance, sans élément interactif", () => {
+  it("aucun décor : ni grille de cases, ni pastille, ni halo ; liens légaux en pied", () => {
     const html = renderToStaticMarkup(createElement(LoginExperience))
-    const grid = /<div class="[^"]*grid-cols-\[repeat\(7,46px\)\][^"]*" aria-hidden="true">(.*?)<\/div>/.exec(html)
-    assert.ok(grid, "grille présente et aria-hidden")
-    assert.equal((grid[1].match(/<span\b/g) ?? []).length, 42)
-    assert.equal(/<(input|a|button)\b/.test(grid[1]), false)
+    assert.equal(/grid-cols-\[repeat\(7/.test(html), false)
+    assert.equal(/radial-gradient|uppercase/.test(read("src/components/auth/LoginExperience.tsx")), false)
+    assert.match(html, /href="\/cgu"/)
+    assert.match(html, /href="\/confidentialite"/)
   })
   it("seule la carte du formulaire suit Apparence ; aucune animation", () => {
     const html = renderToStaticMarkup(createElement(LoginExperience))

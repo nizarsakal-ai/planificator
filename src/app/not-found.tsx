@@ -1,13 +1,12 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 
 export default function NotFound() {
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="text-center space-y-6 max-w-md">
-        <div className="w-16 h-16 rounded-2xl bg-[#0f3460] text-white flex items-center justify-center font-bold text-2xl mx-auto">
-          P
-        </div>
+        <PlanificatorMark className="mx-auto h-16 w-16" />
         <div>
           <h1 className="text-6xl font-bold text-slate-200">404</h1>
           <h2 className="text-xl font-semibold text-slate-800 mt-2">Page introuvable</h2>

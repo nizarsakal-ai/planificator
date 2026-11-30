@@ -3,7 +3,7 @@ import { redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowRight, BedDouble, CalendarCheck, FileText, Truck, Users } from "lucide-react"
 import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
-import { FadeUp, InView, LandingTitle, TiltIn } from "@/components/landing/LandingMotion"
+import { FadeUp, InView } from "@/components/landing/LandingMotion"
 
 /** Modules mis en avant (icônes en feuille, teintes adoucies des jetons `pf`). */
 const MODULES = [
@@ -27,7 +27,7 @@ const WEEK = [
   { day: "Mer. 18", slots: [{ t: "10 h · Contrôle Atlas", tone: "g" }] },
 ] as const
 
-const LEAF = "rounded-[58%_16%_58%_16%]"
+const LEAF = "rounded-lg"
 
 export default async function HomePage() {
   const session = await auth()
@@ -46,7 +46,7 @@ export default async function HomePage() {
       <div className="mx-auto max-w-[1360px] px-6 lg:px-10">
         {/* Barre du site */}
         <header className="flex items-center justify-between gap-6 border-b border-pf-line py-5">
-          <Link href="/" className="flex items-center gap-2.5 font-display text-[24px] font-extrabold tracking-[-0.03em]">
+          <Link href="/" className="flex items-center gap-2.5 text-[24px] font-bold tracking-[-0.02em]">
             <PlanificatorMark className="h-9 w-9" />
             Planificator
           </Link>
@@ -56,7 +56,7 @@ export default async function HomePage() {
           </nav>
           <Link
             href="/login"
-            className="group inline-flex items-center gap-2 rounded-xl bg-pf-primary px-5 py-3 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgb(var(--pf-primary))] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+            className="group inline-flex items-center gap-2 rounded-lg bg-pf-primary px-5 py-3 text-[15px] font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
           >
             Se connecter <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
           </Link>
@@ -66,26 +66,23 @@ export default async function HomePage() {
         <section className="grid items-center gap-12 py-14 lg:grid-cols-[minmax(0,0.75fr)_minmax(0,1.25fr)] lg:py-16">
           <div>
             <FadeUp>
-              <span className="inline-block rounded-full bg-pf-primary-soft px-5 py-2.5 text-[14px] font-bold uppercase tracking-[0.06em] text-pf-primary-ink">
-                Votre activité, enfin connectée
-              </span>
+              <h1 className="text-[38px] font-bold leading-[1.08] tracking-[-0.025em] sm:text-[48px] lg:text-[56px]">
+                Le planning de vos équipes, de vos chantiers et de vos véhicules.
+              </h1>
             </FadeUp>
-            <div className="mb-6 mt-7">
-              <LandingTitle lead="Tout coordonner." underlined="Simplement." />
-            </div>
-            <FadeUp delay={0.8}>
+            <FadeUp delay={0.15} className="mt-6">
               <p className="max-w-[30em] text-[19px] leading-relaxed text-pf-muted">
                 Planning, équipes, hébergements, véhicules et documents réunis dans un seul espace de travail clair.
               </p>
             </FadeUp>
-            <FadeUp delay={1} className="mt-9 flex flex-wrap gap-4">
+            <FadeUp delay={0.25} className="mt-9 flex flex-wrap gap-3">
               <Link
                 href="/login"
-                className="group inline-flex items-center gap-2.5 rounded-xl bg-pf-primary px-6 py-3.5 text-base font-bold text-white shadow-[0_10px_24px_-10px_rgb(var(--pf-primary))] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+                className="group inline-flex items-center gap-2.5 rounded-lg bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
               >
                 Accéder à l&apos;application <ArrowRight className="h-[18px] w-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
               </Link>
-              <a href="#modules" className="inline-flex items-center rounded-xl border-2 border-pf-primary px-6 py-3 text-base font-bold text-pf-primary-ink transition-colors hover:bg-pf-primary-soft">
+              <a href="#modules" className="inline-flex items-center rounded-lg border border-pf-line bg-pf-card px-6 py-3.5 text-base font-medium text-pf-ink transition-colors hover:bg-pf-bg2">
                 Découvrir les modules
               </a>
             </FadeUp>
@@ -94,10 +91,9 @@ export default async function HomePage() {
 
           {/* Aperçu de l'application (illustration, données fictives) */}
           <div className="relative">
-            <div aria-hidden="true" className="absolute -right-5 bottom-[-10px] top-0 left-0 rounded-[28px] bg-pf-bg2" />
-            <TiltIn className="relative">
+            <FadeUp delay={0.2}>
               <AppPreview />
-            </TiltIn>
+            </FadeUp>
             <p className="relative mt-3.5 text-right text-sm italic text-pf-muted">Interface illustrative — données de démonstration</p>
           </div>
         </section>
@@ -106,9 +102,9 @@ export default async function HomePage() {
         <section id="modules" className="grid grid-cols-2 gap-4 pb-16 md:grid-cols-3 lg:grid-cols-5">
           {MODULES.map((module, index) => (
             <InView key={module.label} delay={index * 0.08}>
-              <div className="group flex items-center gap-4 rounded-[18px] border border-pf-line bg-pf-card p-5 font-display text-[19px] font-bold tracking-[-0.02em] transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_24px_50px_-28px_rgb(var(--pf-primary)/0.45)] motion-reduce:transition-none">
-                <span className={`grid h-14 w-14 shrink-0 place-items-center transition-[border-radius] duration-500 group-hover:rounded-[16%_58%_16%_58%] motion-reduce:transition-none ${LEAF} ${module.tint}`}>
-                  <module.icon className="h-7 w-7" aria-hidden="true" />
+              <div className="flex items-center gap-3 rounded-[12px] border border-pf-line bg-pf-card p-4 text-[16px] font-semibold">
+                <span className={`grid h-10 w-10 shrink-0 place-items-center ${LEAF} ${module.tint}`}>
+                  <module.icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 {module.label}
               </div>
@@ -120,16 +116,16 @@ export default async function HomePage() {
       {/* Organisation */}
       <section id="fonctionnement" className="bg-pf-bg2 py-16">
         <div className="mx-auto max-w-[1360px] px-6 lg:px-10">
-          <h2 className="mb-8 font-display text-[34px] font-extrabold leading-tight tracking-[-0.04em] md:text-[46px]">Une organisation plus fluide, chaque jour.</h2>
+          <h2 className="mb-8 text-[34px] font-bold leading-tight tracking-[-0.025em] md:text-[46px]">Ce que Planificator change au quotidien</h2>
           <div className="grid gap-5 md:grid-cols-3">
             {PILLARS.map((pillar, index) => (
               <InView key={pillar.title} delay={index * 0.1}>
-                <div className="flex h-full gap-4 rounded-[18px] border border-pf-line bg-pf-card p-7">
-                  <span className={`grid h-14 w-14 shrink-0 place-items-center ${LEAF} ${pillar.tint}`}>
-                    <pillar.icon className="h-7 w-7" aria-hidden="true" />
+                <div className="flex h-full gap-4 rounded-[12px] border border-pf-line bg-pf-card p-6">
+                  <span className={`grid h-10 w-10 shrink-0 place-items-center ${LEAF} ${pillar.tint}`}>
+                    <pillar.icon className="h-5 w-5" aria-hidden="true" />
                   </span>
                   <div>
-                    <h3 className="mb-2 font-display text-[24px] font-extrabold tracking-[-0.03em]">{pillar.title}</h3>
+                    <h3 className="mb-2 text-[24px] font-bold tracking-[-0.02em]">{pillar.title}</h3>
                     <p className="text-[16px] leading-relaxed text-pf-muted">{pillar.desc}</p>
                   </div>
                 </div>
@@ -143,17 +139,17 @@ export default async function HomePage() {
       <section className="py-20">
         <div className="mx-auto grid max-w-[1360px] items-center gap-12 px-6 lg:grid-cols-[0.9fr_1.1fr] lg:px-10">
           <InView>
-            <h2 className="mb-5 font-display text-[34px] font-extrabold leading-tight tracking-[-0.04em] md:text-[46px]">Pilotez votre activité depuis un seul espace.</h2>
+            <h2 className="mb-5 text-[34px] font-bold leading-tight tracking-[-0.025em] md:text-[46px]">Toute la semaine des équipes, sur un seul écran.</h2>
             <p className="max-w-[30em] text-[19px] leading-relaxed text-pf-muted">
               Repérez les créneaux libres, attribuez une mission à la bonne équipe et retrouvez les documents de l&apos;intervention.
             </p>
-            <Link href="/login" className="group mt-8 inline-flex items-center gap-2.5 rounded-xl bg-pf-primary px-6 py-3.5 text-base font-bold text-white shadow-[0_10px_24px_-10px_rgb(var(--pf-primary))] transition-transform hover:-translate-y-0.5 motion-reduce:transition-none">
+            <Link href="/login" className="group mt-8 inline-flex items-center gap-2.5 rounded-lg bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none">
               Se connecter <ArrowRight className="h-[18px] w-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
             </Link>
           </InView>
           <InView delay={0.1}>
-            <div className="rounded-[30px] bg-pf-bg2 p-6">
-              <div className="rounded-[22px] border border-pf-line bg-pf-card p-6">
+            <div>
+              <div className="rounded-[14px] border border-pf-line bg-pf-card p-6">
                 <p className="flex items-center gap-2.5 text-pf-muted"><CalendarCheck className="h-5 w-5" aria-hidden="true" /> Semaine du 16 au 20 juin</p>
                 <p className="my-4 text-[22px] font-bold">Planning des équipes</p>
                 <div className="grid grid-cols-3 gap-2.5">
@@ -188,21 +184,21 @@ function AppPreview() {
     { team: "Équipe C", items: [{ left: "17%", width: "58%", label: "Intervention – Chambéry", tone: "p" }] },
   ]
   return (
-    <div className="grid grid-cols-[150px_minmax(0,1fr)] overflow-hidden rounded-[24px] border border-pf-line bg-pf-card text-[12.5px] shadow-[0_30px_60px_-30px_rgb(var(--pf-primary)/0.45)] sm:grid-cols-[170px_minmax(0,1fr)]" aria-hidden="true">
+    <div className="grid grid-cols-[150px_minmax(0,1fr)] overflow-hidden rounded-[14px] border border-pf-line bg-pf-card text-[12.5px] sm:grid-cols-[170px_minmax(0,1fr)]" aria-hidden="true">
       <div className="flex flex-col gap-1 border-r border-pf-line p-4">
-        <p className="mb-4 flex items-center gap-2 px-1 font-display text-[16px] font-extrabold tracking-[-0.03em]"><PlanificatorMark className="h-6 w-6" />Planificator</p>
+        <p className="mb-4 flex items-center gap-2 px-1 text-[16px] font-bold tracking-[-0.02em]"><PlanificatorMark className="h-6 w-6" />Planificator</p>
         {["Vue d'ensemble", "Planning", "Équipes", "Hébergements", "Véhicules", "Documents"].map((label, index) => (
           <p key={label} className={`rounded-[10px] px-2.5 py-2 font-semibold ${index === 0 ? "bg-pf-primary-soft text-pf-primary-ink" : "text-pf-ink/75"}`}>{label}</p>
         ))}
       </div>
       <div className="min-w-0 p-4">
-        <p className="mb-4 font-display text-[20px] font-extrabold tracking-[-0.03em]">Vue d&apos;ensemble</p>
+        <p className="mb-4 text-[20px] font-bold tracking-[-0.02em]">Vue d&apos;ensemble</p>
         <div className="mb-3.5 grid grid-cols-3 gap-2.5">
           {[{ l: "Interventions", n: 8, t: "bg-pf-plan-soft text-pf-plan" }, { l: "Équipes", n: 3, t: "bg-pf-team-soft text-pf-team" }, { l: "Hébergements", n: 2, t: "bg-pf-hotel-soft text-pf-hotel" }].map((kpi) => (
             <div key={kpi.l} className="flex items-center gap-2 rounded-[14px] border border-pf-line p-2.5">
               <span className={`h-7 w-7 shrink-0 ${LEAF} ${kpi.t}`} />
               <span className="min-w-0 flex-1 truncate font-bold">{kpi.l}</span>
-              <span className="font-display text-[18px] font-extrabold">{kpi.n}</span>
+              <span className="text-[18px] font-bold">{kpi.n}</span>
             </div>
           ))}
         </div>

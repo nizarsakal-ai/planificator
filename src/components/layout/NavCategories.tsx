@@ -245,7 +245,7 @@ export function NavCategories({
                 // Ouverte : titre de section ; repliée : ligne avec icône et nombre de liens.
                 expanded
                   ? cn(
-                      "mt-3 text-[10.5px] font-bold uppercase tracking-[0.11em] text-pf-muted hover:text-pf-ink",
+                      "mt-3 text-[12px] font-semibold text-pf-muted hover:text-pf-ink",
                       touch ? "h-11" : "h-8",
                     )
                   : cn("text-[13.5px] tracking-[-0.005em] hover:bg-pf-primary/[0.06]", touch ? "h-11" : "h-9",

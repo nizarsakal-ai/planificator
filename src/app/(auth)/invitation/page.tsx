@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { Loader2, CheckCircle2, XCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -96,7 +97,7 @@ export default function InvitationPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center pb-4">
-          <div className="w-12 h-12 rounded-xl bg-[#0f3460] text-white flex items-center justify-center font-bold text-lg mx-auto mb-3">P</div>
+          <PlanificatorMark className="mx-auto mb-3 h-12 w-12" />
           <CardTitle className="text-xl">Créer votre compte</CardTitle>
           {companyName && <p className="text-sm text-slate-500 mt-1">Vous rejoignez <strong>{companyName}</strong></p>}
         </CardHeader>
