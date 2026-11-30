@@ -207,13 +207,15 @@
 
 /*
  * Logo de la société en sombre : la vignette blanche (logo PNG prévu pour fond clair) est agrandie pour rester lisible
- * sur le bleu nuit ; le mode clair garde h-16 × w-40.
+ * sur le bleu nuit, sur grand écran seulement (sur téléphone il prendrait toute la largeur) ; le mode clair garde h-16 × w-40.
  */
-:root[data-appearance="dark"]:has([data-app-shell]) [data-company-logo] {
-  height: 6rem;
-  width: 15rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: 12px;
+@media (min-width: 768px) {
+  :root[data-appearance="dark"]:has([data-app-shell]) [data-company-logo] {
+    height: 6rem;
+    width: 15rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 12px;
+  }
 }
 /*
  * Petit logo de l'en-tête, à côté de l'e-mail : en sombre, la règle générique `.bg-white` → carte sombre le rendait
