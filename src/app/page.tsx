@@ -56,7 +56,7 @@ export default async function HomePage() {
           </nav>
           <Link
             href="/login"
-            className="group inline-flex items-center gap-2 rounded-lg bg-pf-primary px-5 py-3 text-[15px] font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
+            className="group inline-flex items-center gap-2 rounded-[20px_4px_20px_4px] bg-pf-primary px-5 py-3 text-[15px] font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
           >
             Se connecter <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
           </Link>
@@ -78,11 +78,11 @@ export default async function HomePage() {
             <FadeUp delay={0.25} className="mt-9 flex flex-wrap gap-3">
               <Link
                 href="/login"
-                className="group inline-flex items-center gap-2.5 rounded-lg bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
+                className="group inline-flex items-center gap-2.5 rounded-[22px_5px_22px_5px] bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
               >
                 Accéder à l&apos;application <ArrowRight className="h-[18px] w-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
               </Link>
-              <a href="#modules" className="inline-flex items-center rounded-lg border border-pf-line bg-pf-card px-6 py-3.5 text-base font-medium text-pf-ink transition-colors hover:bg-pf-bg2">
+              <a href="#modules" className="inline-flex items-center rounded-[22px_5px_22px_5px] border border-pf-line bg-pf-card px-6 py-3.5 text-base font-medium text-pf-ink transition-colors hover:bg-pf-bg2">
                 Découvrir les modules
               </a>
             </FadeUp>
@@ -143,7 +143,7 @@ export default async function HomePage() {
             <p className="max-w-[30em] text-[19px] leading-relaxed text-pf-muted">
               Repérez les créneaux libres, attribuez une mission à la bonne équipe et retrouvez les documents de l&apos;intervention.
             </p>
-            <Link href="/login" className="group mt-8 inline-flex items-center gap-2.5 rounded-lg bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none">
+            <Link href="/login" className="group mt-8 inline-flex items-center gap-2.5 rounded-[22px_5px_22px_5px] bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none">
               Se connecter <ArrowRight className="h-[18px] w-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
             </Link>
           </InView>

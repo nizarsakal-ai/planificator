@@ -209,7 +209,7 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
           </p>
           <Link
             href="/absences"
-            className="ml-[44px] inline-flex items-center gap-1.5 rounded-[11px] border border-pf-hotel/30 bg-pf-card px-3 py-1.5 text-sm font-bold text-pf-ink outline-none transition-colors hover:bg-pf-card/80 focus-visible:ring-2 focus-visible:ring-pf-primary/60 sm:ml-auto"
+            className="ml-[44px] inline-flex items-center gap-1.5 rounded-[16px_4px_16px_4px] border border-pf-hotel/30 bg-pf-card px-3 py-1.5 text-sm font-bold text-pf-ink outline-none transition-colors hover:bg-pf-card/80 focus-visible:ring-2 focus-visible:ring-pf-primary/60 sm:ml-auto"
           >
             Voir les absences <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
@@ -303,7 +303,7 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
           </div>
           <a
             href="/onboarding"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-[11px] bg-pf-primary px-4 py-2 text-xs font-bold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-[16px_4px_16px_4px] bg-pf-primary px-4 py-2 text-xs font-bold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
           >
             Démarrer <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>

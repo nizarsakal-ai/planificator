@@ -140,7 +140,7 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
           <div className="mt-auto flex gap-2.5 pt-4">
             <Link
               href={intervention.href}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[11px] bg-pf-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-12px_rgb(var(--pf-primary))] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-pf-primary/60 focus-visible:ring-offset-2 motion-reduce:transition-none"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[20px_4px_20px_4px] bg-pf-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-12px_rgb(var(--pf-primary))] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-pf-primary/60 focus-visible:ring-offset-2 motion-reduce:transition-none"
             >
               Ouvrir la fiche <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -149,7 +149,7 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
                 href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(intervention.address)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[11px] border-2 border-pf-primary/70 px-4 py-2 text-sm font-bold text-pf-primary-ink outline-none transition-colors hover:bg-pf-primary-soft focus-visible:ring-2 focus-visible:ring-pf-primary/60"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[20px_4px_20px_4px] border-2 border-pf-primary/70 px-4 py-2 text-sm font-bold text-pf-primary-ink outline-none transition-colors hover:bg-pf-primary-soft focus-visible:ring-2 focus-visible:ring-pf-primary/60"
               >
                 <Navigation className="h-4 w-4" aria-hidden="true" /> Itinéraire
               </a>
