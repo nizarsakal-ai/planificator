@@ -1,4 +1,5 @@
 import { cn, formatDate, getInitials } from "@/lib/utils"
+import { travelLabel, type InterventionExtras } from "@/lib/dashboard/next-intervention-extras"
 import { CountUp } from "@/components/dashboard/DashboardMotion"
 import type { NextIntervention } from "@/components/dashboard/NextInterventionCard"
 
@@ -190,7 +191,7 @@ export function toNextIntervention(input: {
   status: string
   worksite: { id: string; name: string; address: string | null }
   team?: { name: string; members: { employee: { firstName: string; lastName: string } }[] } | null
-}): NextIntervention {
+}, extras?: InterventionExtras): NextIntervention {
   const members = input.team?.members ?? []
   return {
     href: `/chantiers/${input.worksite.id}`,
@@ -202,6 +203,8 @@ export function toNextIntervention(input: {
     teamName: input.team?.name ?? null,
     initials: members.slice(0, 3).map((m) => getInitials(`${m.employee.firstName} ${m.employee.lastName}`)),
     memberCount: members.length,
+    travelLabel: extras?.travel ? travelLabel(extras.travel) : null,
+    preparation: extras?.preparation ?? null,
   }
 }
 

@@ -26,6 +26,7 @@ import { ProspectionBlock } from "@/components/dashboard/ProspectionBlock"
 import { isProspectionNavVisible, isProspectionWatchEnabled } from "@/lib/prospection/prospection-feature-flag"
 import { CountUp, Reveal, RevealGroup } from "@/components/dashboard/DashboardMotion"
 import { NextInterventionCard } from "@/components/dashboard/NextInterventionCard"
+import { loadInterventionExtras } from "@/lib/dashboard/next-intervention-extras"
 import {
   AgendaRow, DashboardHero, LEAF, MonthCell, PANEL, Pill, SectionHeading, StatCard,
   startOfTodayUtc, toNextIntervention, type HeroProps,
@@ -138,12 +139,13 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
       orderBy: { date: "asc" },
       select: {
         date: true, status: true,
-        worksite: { select: { id: true, name: true, address: true } },
+        worksite: { select: { id: true, name: true, address: true, latitude: true, longitude: true } },
         team: { select: { name: true, members: { where: { leftAt: null }, select: { employee: { select: { firstName: true, lastName: true } } } } } },
       },
     }),
   ])
 
+  const nextExtras = nextAssignment ? await loadInterventionExtras(prisma, companyId, nextAssignment.worksite) : null
   const totalHours = hoursResult._sum.hoursWorked ?? 0
   const currentMonth = now.getMonth() + 1
   const currentYear  = now.getFullYear()
@@ -230,7 +232,7 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
       {/* Prochaine intervention + KPIs mensuels */}
       <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <Reveal>
-          <NextInterventionCard intervention={nextAssignment ? toNextIntervention(nextAssignment) : null} />
+          <NextInterventionCard intervention={nextAssignment ? toNextIntervention(nextAssignment, nextExtras ?? undefined) : null} />
         </Reveal>
         <Reveal className="flex flex-col">
           <SectionHeading title={`Ce mois-ci · ${monthLabel}`}>
@@ -349,6 +351,7 @@ async function TeamLeaderDashboard({
   const team = employee?.ledTeams[0]
 
   const next = team?.assignments[0]
+  const nextExtras = next ? await loadInterventionExtras(prisma, companyId, next.worksite) : null
   return (
     <RevealGroup className="space-y-6">
       <Reveal><DashboardHero {...hero} lead="Votre équipe et ses prochaines affectations." /></Reveal>
@@ -370,7 +373,7 @@ async function TeamLeaderDashboard({
       </Reveal>
 
       <Reveal>
-        <NextInterventionCard intervention={next && team ? toNextIntervention({ ...next, team }) : null} />
+        <NextInterventionCard intervention={next && team ? toNextIntervention({ ...next, team }, nextExtras ?? undefined) : null} />
       </Reveal>
 
       {team && team.assignments.length > 0 && (
@@ -424,6 +427,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
   const currentTeam = employee?.teamMemberships[0]?.team
 
   const next = employee?.employeeAssignments[0]
+  const nextExtras = next ? await loadInterventionExtras(prisma, companyId, next.assignment.worksite) : null
   return (
     <RevealGroup className="space-y-6">
       <Reveal><DashboardHero {...hero} lead={`Votre planning des ${days} prochains jours.`} /></Reveal>
@@ -450,7 +454,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
 
       <Reveal>
         <NextInterventionCard
-          intervention={next ? toNextIntervention({ date: next.date, status: next.assignment.status, worksite: next.assignment.worksite, team: currentTeam ? { name: currentTeam.name, members: [] } : null }) : null}
+          intervention={next ? toNextIntervention({ date: next.date, status: next.assignment.status, worksite: next.assignment.worksite, team: currentTeam ? { name: currentTeam.name, members: [] } : null }, nextExtras ?? undefined) : null}
         />
       </Reveal>
 

@@ -20,6 +20,10 @@ export interface NextIntervention {
   /** Initiales des membres de l'équipe (trois au plus affichées). */
   initials: string[]
   memberCount: number
+  /** « 18 km · 20 min » depuis le dépôt ; null si la distance n'est pas connue. */
+  travelLabel: string | null
+  /** Tâches du chantier terminées / total ; null si aucune tâche. */
+  preparation: { done: number; total: number } | null
 }
 
 const ROUTE = "M54 138 C 90 138, 96 68, 168 68 S 240 128, 320 86"
@@ -88,11 +92,16 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
               {intervention.whenLabel}
             </span>
             <span className={cn(
-              "absolute bottom-3 right-3 rounded-full border border-pf-line bg-pf-card px-3 py-1.5 text-[12.5px] font-bold shadow-[0_6px_16px_-8px_rgb(var(--pf-ink)/0.35)]",
+              "absolute right-3 top-3 rounded-full border border-pf-line bg-pf-card px-3 py-1.5 text-[12.5px] font-bold shadow-[0_6px_16px_-8px_rgb(var(--pf-ink)/0.35)]",
               intervention.status === "CONFIRMED" ? "text-pf-accent-ink" : "text-pf-hotel",
             )}>
               {intervention.status === "CONFIRMED" ? "Confirmée" : "À confirmer"}
             </span>
+            {intervention.travelLabel && (
+              <span className="absolute bottom-3 right-3 rounded-full border border-pf-line bg-pf-card px-3 py-1.5 text-[12.5px] font-bold text-pf-ink shadow-[0_6px_16px_-8px_rgb(var(--pf-ink)/0.35)]">
+                {intervention.travelLabel}
+              </span>
+            )}
           </>
         )}
       </div>
@@ -125,6 +134,9 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
               </span>
             </div>
           )}
+          {intervention.preparation && (
+            <PreparationBar done={intervention.preparation.done} total={intervention.preparation.total} />
+          )}
           <div className="mt-auto flex gap-2.5 pt-4">
             <Link
               href={intervention.href}
@@ -148,5 +160,36 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
         <p className="mt-4 text-center text-sm text-pf-muted">Aucune intervention planifiée pour le moment.</p>
       )}
     </section>
+  )
+}
+
+/** Avancement de la préparation : tâches du chantier terminées sur le total, avec ce qu'il reste. */
+function PreparationBar({ done, total }: { done: number; total: number }) {
+  const remaining = total - done
+  const percent = Math.round((done / total) * 100)
+  return (
+    <div className="mt-3.5 rounded-[12px] border border-pf-line bg-pf-bg2 px-3.5 py-3">
+      <div className="flex items-baseline justify-between gap-3 text-[13px]">
+        <span className="font-bold text-pf-ink">Préparation {done}/{total}</span>
+        <span className="text-[12px] text-pf-muted">
+          {remaining === 0 ? "Tout est prêt" : `${remaining} tâche${remaining > 1 ? "s" : ""} restante${remaining > 1 ? "s" : ""}`}
+        </span>
+      </div>
+      <div
+        className="mt-2 h-2 overflow-hidden rounded-full bg-pf-line"
+        role="progressbar"
+        aria-label="Préparation de l'intervention"
+        aria-valuemin={0}
+        aria-valuemax={total}
+        aria-valuenow={done}
+      >
+        <motion.div
+          className="h-full rounded-full bg-pf-primary"
+          initial={{ width: 0 }}
+          animate={{ width: `${percent}%` }}
+          transition={{ duration: 1, delay: 0.4, ease: EASE }}
+        />
+      </div>
+    </div>
   )
 }
