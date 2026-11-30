@@ -1,14 +1,13 @@
 "use client"
 
 import { signOut } from "next-auth/react"
+import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 
 export function ClientHeader({ name }: { name: string }) {
   return (
     <header className="bg-[#0f3460] text-white px-6 py-4 flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <div className="w-8 h-8 rounded-lg bg-white text-[#0f3460] flex items-center justify-center font-bold text-sm">
-          P
-        </div>
+        <span className="grid h-9 w-9 place-items-center rounded-lg bg-white"><PlanificatorMark className="h-7 w-7" /></span>
         <div>
           <p className="font-bold text-sm leading-tight">Planificator</p>
           <p className="text-slate-400 text-[11px]">Portail client</p>

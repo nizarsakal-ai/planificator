@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2 } from "lucide-react"
+import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 
 export default function InscriptionPage() {
   const router  = useRouter()
@@ -56,9 +57,7 @@ export default function InscriptionPage() {
     <div className="w-full max-w-md">
       {/* Branding */}
       <div className="text-center mb-8">
-        <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#0f3460] text-white text-2xl font-bold mb-4 shadow-lg">
-          P
-        </div>
+        <PlanificatorMark className="mx-auto mb-4 h-14 w-14" />
         <h1 className="text-3xl font-bold text-slate-900">Planificator</h1>
         <p className="text-slate-500 mt-1 text-sm">Créez votre espace en quelques secondes</p>
       </div>

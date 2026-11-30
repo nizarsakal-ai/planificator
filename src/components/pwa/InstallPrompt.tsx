@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { Download, X, Share } from "lucide-react"
+import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -64,7 +65,7 @@ export function InstallPrompt() {
       <div className="bg-[#0f3460] text-white rounded-2xl shadow-2xl p-4 flex items-start gap-3">
         {/* Icône */}
         <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shrink-0">
-          <span className="text-[#0f3460] font-black text-xl">P</span>
+          <PlanificatorMark className="h-9 w-9" />
         </div>
 
         {/* Texte */}
