@@ -76,10 +76,55 @@ const CHOICE_ICONS = { light: Sun, dark: Moon, terre: Leaf } as const
  * enregistre un choix explicite. Une pastille glisse sous le choix (Motion, coupée si l'appareil réduit les animations).
  * Affichage seulement.
  */
-export function AppearanceSwitcher({ userId, touch = false }: { userId: string; touch?: boolean }) {
+export function AppearanceSwitcher({ userId, touch = false, compact = false }: { userId: string; touch?: boolean; compact?: boolean }) {
   const { preference, setPreference } = useAppearance(userId)
   const current = appearanceChoice(preference, useSystemDark())
   const id = useId()
+
+  // Variante compacte (barre du haut) : trois icônes seules, libellés réservés aux lecteurs d'écran.
+  if (compact) {
+    return (
+      <div>
+        <p id={`${id}-label`} className="sr-only">Apparence</p>
+        <div role="radiogroup" aria-labelledby={`${id}-label`} className="flex items-center gap-0.5 rounded-[14px_5px_14px_5px] border border-pf-line bg-pf-bg2 p-0.5">
+          {APPEARANCE_CHOICES.map((choice) => {
+            const Icon = CHOICE_ICONS[choice]
+            const checked = current === choice
+            return (
+              <label
+                key={choice}
+                title={APPEARANCE_LABELS[choice]}
+                className={cn(
+                  "relative grid h-8 w-8 cursor-pointer place-items-center rounded-[11px_4px_11px_4px] outline-none",
+                  "transition-colors duration-200 motion-reduce:transition-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-pf-primary/60",
+                  checked ? "text-pf-primary-ink" : "text-pf-muted hover:text-pf-ink",
+                )}
+              >
+                <input
+                  type="radio"
+                  name={`${id}-apparence`}
+                  value={choice}
+                  checked={checked}
+                  onChange={() => setPreference(choice)}
+                  className="sr-only"
+                />
+                {checked && (
+                  <motion.span
+                    layoutId={`${id}-pastille`}
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-[11px_4px_11px_4px] bg-pf-card shadow-[0_1px_2px_rgb(var(--pf-ink)/0.08),0_4px_10px_-4px_rgb(var(--pf-ink)/0.25)]"
+                    transition={{ type: "spring", stiffness: 520, damping: 34 }}
+                  />
+                )}
+                <Icon className="relative h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">{APPEARANCE_LABELS[choice]}</span>
+              </label>
+            )
+          })}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-1.5">

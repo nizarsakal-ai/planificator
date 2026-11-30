@@ -248,8 +248,8 @@ describe("nav-config — source unique Sidebar / MobileNav", () => {
       assert.match(src, /from "@\/lib\/navigation\/nav-config"/)
       assert.match(src, /getNavItems\(user\.role\)/)
       assert.match(src, /const activeHref = getActiveNavHref\(menuItems, pathname\)/)
-      // Pied commun (identité, « Mon profil », Apparence) : même lien actif calculé par le shell.
-      assert.match(src, /<NavFooter user=\{user\} items=\{grouped\.footer\} activeHref=\{activeHref\}/)
+      // Plus de pied dans le menu : identité, « Mon profil », Déconnexion et Apparence sont dans la barre du haut.
+      assert.doesNotMatch(src, /NavFooter/)
       assert.doesNotMatch(src, /function getNavItems/)
       assert.doesNotMatch(src, /startsWith\(/)
       assert.doesNotMatch(src, /href:\s*"\//, "aucune entrée de menu ne doit être définie localement")
@@ -257,12 +257,11 @@ describe("nav-config — source unique Sidebar / MobileNav", () => {
     })
   }
 
-  it("le pied commun (NavFooter) applique la même règle d'activation et les libellés de rôle centraux", () => {
-    const src = read("src/components/layout/NavFooter.tsx")
+  it("le compte (barre du haut) prend les libellés de rôle centraux et le lien « Mon profil » de la configuration", () => {
+    const src = read("src/components/layout/AccountMenu.tsx")
     assert.match(src, /from "@\/lib\/navigation\/nav-config"/)
-    assert.match(src, /item\.href === activeHref/)
     assert.match(src, /ROLE_LABELS\[user\.role\]/)
-    assert.doesNotMatch(src, /href:\s*"\//, "aucune entrée de menu ne doit être définie localement")
+    assert.match(src, /href="\/profil"/)
     assert.doesNotMatch(src, /const roleLabel/)
   })
 

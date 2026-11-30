@@ -527,9 +527,14 @@ export default async function DashboardPage({
     CLIENT: "Client",
   }
 
+  // Prénom de l'accueil : fiche employé liée au compte (société active), sinon le nom du compte.
+  const greetingEmployee = companyId
+    ? await prisma.employee.findFirst({ where: { userId, companyId }, select: { firstName: true } }).catch(() => null)
+    : null
+
   const hero: HeroProps = {
     greeting,
-    firstName: greetingFirstName(name),
+    firstName: greetingEmployee?.firstName?.trim() || greetingFirstName(name),
     dateLabel: new Date().toLocaleDateString("fr-FR", {
       weekday: "long",
       day: "numeric",

@@ -8,7 +8,6 @@ import { PlanificatorLogo } from "@/components/brand/PlanificatorLogo"
 import { getActiveNavHref, getNavItems, withHrDocumentNavItems, withAccountingNavItem, withBillingNavItems, withSupplierIntakeNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withFuelTicketNavItem, withCrmAutomationNavItems, withAssistantConnectorNavItems, withDocumentStudioNavItem, withPayrollPrepNavItem, withMarketingShopNavItems, withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem } from "@/lib/navigation/nav-config"
 import { getActiveNavCategoryId, groupNavItems } from "@/lib/navigation/nav-categories"
 import { NavCategories } from "@/components/layout/NavCategories"
-import { NavFooter } from "@/components/layout/NavFooter"
 import type { Role } from "@prisma/client"
 
 interface MobileNavUser {
@@ -155,9 +154,6 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
           {/* Un clic sur un lien ferme le menu (comportement existant conservé) ; replier une catégorie ne le ferme pas. */}
           <NavCategories categories={grouped.categories} activeHref={activeHref} activeCategoryId={activeCategoryId} navigationKey={pathname} onNavigate={close} touch assistantEntry={user.copilotVisible === true} />
         </nav>
-
-        {/* Pied : « Mon profil » (même lien), identité + Déconnexion, Apparence. */}
-        <NavFooter user={user} items={grouped.footer} activeHref={activeHref} onNavigate={close} touch />
       </div>
     </>
   )

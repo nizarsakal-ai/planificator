@@ -45,13 +45,14 @@ describe("Sidebar", () => {
     assert.match(html, /href="\/factures-fournisseurs"/, "entrée fournisseurs existante conservée (Finance)")
     assert.match(html, /aria-label="Menu principal"/)
   })
-  it("pied : identité, « Mon profil » (même lien) et Déconnexion ; profil actif sur /profil sans catégorie ouverte", () => {
+  it("plus de pied : ni identité, ni « Mon profil », ni Déconnexion, ni Apparence dans le menu (déplacés dans la barre du haut)", () => {
     pathname = "/profil"
     const html = render(Sidebar, user("ADMIN"))
-    assert.match(html, /Utilisateur Test/)
-    assert.match(html, /Administrateur/)
-    assert.deepEqual(activeLinks(html), ["/profil"])
-    assert.match(html, /Déconnexion/)
+    assert.equal(/Déconnexion|Se déconnecter/.test(html), false)
+    assert.equal(html.includes('href="/profil"'), false)
+    assert.equal(/role="radiogroup"/.test(html), false)
+    assert.equal(html.includes("Utilisateur Test"), false)
+    assert.deepEqual(activeLinks(html), [])
     assert.ok(headers(html).every(([, expanded]) => expanded === "false"))
   })
   it("drapeaux absents : aucun lien masqué rendu (Comptabilité, Devis, Fournisseurs, Photos)", () => {
@@ -75,13 +76,10 @@ describe("Pastille glissante entre les liens", () => {
     assert.match(active[0], /bg-pf-primary-soft/, "pastille violet pâle sans attendre le curseur")
     assert.match(active[0], /text-pf-primary-ink/)
   })
-  it("liens des catégories repérables par le curseur ; « Mon profil » (pied) garde sa pastille", () => {
-    pathname = "/profil"
+  it("liens des catégories repérables par le curseur", () => {
+    pathname = "/planning"
     const html = render(Sidebar, user("ADMIN"))
     assert.ok((html.match(/data-nav-href="/g) ?? []).length > 5)
-    const profil = /<a [^>]*href="\/profil"[^>]*>/.exec(html)![0]
-    assert.equal(profil.includes("data-nav-href"), false)
-    assert.match(profil, /aria-current="page"/)
   })
 })
 
@@ -106,30 +104,30 @@ describe("MobileNav", () => {
   })
 })
 
-describe("Pied : identité, Déconnexion et bascule Apparence à trois positions", () => {
+describe("Barre du haut : bascule Apparence compacte et compte cliquable", () => {
   /** Groupes « Apparence » : boutons radio natifs Clair / Sombre / Terre. */
   const radioGroups = (html: string) => [...html.matchAll(/<div role="radiogroup" aria-labelledby="([^"]+)"[^>]*>(.*?)<\/div><\/div>/g)].map((m) => ({ labelId: m[1], inner: m[2] }))
-  it("Sidebar et MobileNav : un groupe « Apparence » de trois boutons radio, « Clair » coché au rendu serveur (suit l'appareil)", () => {
-    pathname = "/planning"
-    for (const shell of [Sidebar, MobileNav]) {
-      const html = render(shell, user("ADMIN"))
-      const groups = radioGroups(html)
-      assert.equal(groups.length, 1)
-      assert.match(html, new RegExp(`id="${groups[0].labelId.replace(/[:]/g, "\\$&")}"[^>]*>Apparence<`), "nom accessible visible")
-      const radios = [...groups[0].inner.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0])
-      assert.deepEqual(radios.map((r) => /value="(\w+)"/.exec(r)![1]), ["light", "dark", "terre"])
-      assert.deepEqual(radios.map((r) => / checked=""/.test(r)), [true, false, false])
-      for (const label of ["Clair", "Sombre", "Terre"]) assert.match(groups[0].inner, new RegExp(`>${label}</span>`))
-      assert.equal(/role="switch"/.test(html), false, "plus de bouton bascule à deux positions")
-      assert.match(html, /<button type="button" aria-label="Déconnexion"/)
-      assert.match(html, /Utilisateur Test/)
-    }
+  it("bascule compacte : un groupe « Apparence » (nom accessible), trois boutons radio à icônes, « Clair » coché au rendu serveur", async () => {
+    const { AppearanceSwitcher } = await import("@/components/appearance/AppearanceSwitcher")
+    const html = renderToStaticMarkup(createElement(AppearanceSwitcher, { userId: "u1", compact: true }))
+    const groups = radioGroups(html)
+    assert.equal(groups.length, 1)
+    assert.match(html, new RegExp(`id="${groups[0].labelId.replace(/[:]/g, "\\$&")}"[^>]*>Apparence<`), "nom accessible")
+    const radios = [...groups[0].inner.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0])
+    assert.deepEqual(radios.map((r) => /value="(\w+)"/.exec(r)![1]), ["light", "dark", "terre"])
+    assert.deepEqual(radios.map((r) => / checked=""/.test(r)), [true, false, false])
+    for (const label of ["Clair", "Sombre", "Terre"]) assert.match(groups[0].inner, new RegExp(`class="sr-only">${label}</span>`))
   })
-  it("Sidebar + MobileNav sur la même page : un groupe chacun, noms de groupe radio distincts", () => {
-    const both = renderToStaticMarkup(createElement("div", null, createElement(Sidebar, { user: user("ADMIN") }), createElement(MobileNav, { user: user("ADMIN") })))
-    assert.equal(radioGroups(both).length, 2)
-    const names = new Set([...both.matchAll(/<input type="radio"[^>]* name="([^"]+)"/g)].map((m) => m[1]))
-    assert.equal(names.size, 2)
+  it("compte : nom de la fiche employé plutôt que l'e-mail, rôle, bouton qui ouvre le menu", async () => {
+    const { AccountMenu, accountDisplayName } = await import("@/components/layout/AccountMenu")
+    const html = renderToStaticMarkup(createElement(AccountMenu, { user: { role: "ADMIN", email: "contact@societe.test", name: "contact@societe.test", displayName: "Nizar Sakal" } }))
+    assert.match(html, /Nizar Sakal/)
+    assert.equal(html.includes("contact@societe.test"), false)
+    assert.match(html, /Administrateur/)
+    assert.match(html, /aria-haspopup="menu"/)
+    assert.equal(accountDisplayName({ displayName: null, name: "contact@societe.test", email: "contact@societe.test" }), "contact@societe.test")
+    assert.equal(accountDisplayName({ displayName: null, name: "Jeanne Martin", email: "j@m.test" }), "Jeanne Martin")
+    assert.equal(accountDisplayName({ displayName: " Paul Durand ", name: null, email: "p@d.test" }), "Paul Durand")
   })
   it("« Documents RH » n'apparaît que si le serveur le rend visible (opérateurs), « Mes documents » de même", () => {
     pathname = "/dashboard"
