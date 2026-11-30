@@ -10,7 +10,7 @@
     --card-foreground: 222.2 84% 4.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
-    --primary: 213 73% 22%; /* bleu Planificator #0f3460 */
+    --primary: 232 76% 61%; /* violet bleuté Planificator #5062e6 */
     --primary-foreground: 210 40% 98%;
     --secondary: 210 40% 96.1%;
     --secondary-foreground: 222.2 47.4% 11.2%;
@@ -20,9 +20,9 @@
     --accent-foreground: 222.2 47.4% 11.2%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
-    --border: 219 70% 91%; /* teinté bleu (≈ blue-100) */
-    --input: 219 60% 88%;
-    --ring: 221 83% 53%;
+    --border: 220 25% 91%; /* gris bleuté discret #e4e8ef */
+    --input: 222 24% 86%;
+    --ring: 232 76% 61%;
     --radius: 0.75rem;
 
     /* Échelle slate (canaux RGB) : palette Tailwind d'origine en clair. */
@@ -39,6 +39,70 @@
     --slate-950: 2 6 23;
     /* Surface des cartes (bg-white) */
     --surface: 255 255 255;
+
+    /*
+     * Jetons du design « violet bleuté » (canaux RGB, classes Tailwind `pf-*`) : fond, cartes, texte, couleur
+     * principale, accent vert d'eau et teintes adoucies des modules. Trois apparences : Clair (ici), Sombre et Terre.
+     */
+    --pf-bg: 247 247 244;
+    --pf-bg2: 238 241 252;
+    --pf-card: 255 255 255;
+    --pf-line: 228 232 239;
+    --pf-ink: 26 31 71;
+    --pf-muted: 96 103 132;
+    --pf-primary: 80 98 230;
+    --pf-primary-soft: 233 237 253;
+    --pf-primary-ink: 58 74 196;
+    --pf-accent: 127 181 154;
+    --pf-accent-soft: 229 241 234;
+    --pf-accent-ink: 47 107 79;
+    --pf-plan: 95 108 188;   --pf-plan-soft: 237 239 249;
+    --pf-team: 90 143 134;   --pf-team-soft: 235 243 241;
+    --pf-hotel: 180 134 89;  --pf-hotel-soft: 246 239 231;
+    --pf-truck: 95 135 173;  --pf-truck-soft: 235 241 246;
+    --pf-doc: 168 110 122;   --pf-doc-soft: 245 236 238;
+  }
+
+  /* Apparence « Terre » : palette terre et terracotta, toujours en clair. */
+  :root[data-palette="terre"] {
+    --primary: 16 62% 47%; /* terracotta #c4572e */
+    --ring: 16 62% 47%;
+    --pf-bg: 247 241 232;
+    --pf-bg2: 239 230 216;
+    --pf-card: 255 253 248;
+    --pf-line: 231 220 203;
+    --pf-ink: 42 31 23;
+    --pf-muted: 110 95 82;
+    --pf-primary: 196 87 46;
+    --pf-primary-soft: 248 227 217;
+    --pf-primary-ink: 162 64 28;
+    --pf-accent: 138 166 122;
+    --pf-accent-soft: 231 238 223;
+    --pf-accent-ink: 76 106 62;
+  }
+
+  /*
+   * Apparence « Sombre » du design violet bleuté : vrai thème sombre pour la barre latérale, le menu mobile et le
+   * tableau de bord (`data-dashboard-v2`). Les autres pages gardent l'assombrissement décrit plus bas.
+   */
+  [data-appearance="dark"] [data-appearance-scope] {
+    --pf-bg: 14 17 33;
+    --pf-bg2: 20 26 48;
+    --pf-card: 24 30 55;
+    --pf-line: 40 48 82;
+    --pf-ink: 238 240 255;
+    --pf-muted: 161 168 200;
+    --pf-primary: 111 128 255;
+    --pf-primary-soft: 37 45 88;
+    --pf-primary-ink: 195 203 255;
+    --pf-accent: 127 200 169;
+    --pf-accent-soft: 26 49 41;
+    --pf-accent-ink: 168 228 202;
+    --pf-plan: 147 160 236;  --pf-plan-soft: 44 51 84;
+    --pf-team: 134 194 182;  --pf-team-soft: 42 56 75;
+    --pf-hotel: 214 174 132; --pf-hotel-soft: 54 53 67;
+    --pf-truck: 143 178 214; --pf-truck-soft: 43 54 80;
+    --pf-doc: 211 154 166;   --pf-doc-soft: 54 50 73;
   }
 
   .dark {
@@ -121,6 +185,66 @@
 :root[data-appearance="dark"] [role="dialog"]:not([data-appearance-scope]).bg-white {
   background-color: #d9d7d2;
 }
+/*
+ * Tableau de bord en sombre (`data-dashboard-v2`) : vrai thème sombre bleu nuit, hors couche pour passer devant
+ * l'assombrissement des autres pages (même précision, déclaré après). Jetons `pf`, échelle slate inversée (graphiques)
+ * et variables des composants partagés.
+ */
+:root[data-appearance="dark"]:has([data-dashboard-v2]) {
+  color-scheme: dark;
+  --pf-bg: 14 17 33;
+  --pf-bg2: 20 26 48;
+  --pf-card: 24 30 55;
+  --pf-line: 40 48 82;
+  --pf-ink: 238 240 255;
+  --pf-muted: 161 168 200;
+  --pf-primary: 111 128 255;
+  --pf-primary-soft: 37 45 88;
+  --pf-primary-ink: 195 203 255;
+  --pf-accent: 127 200 169;
+  --pf-accent-soft: 26 49 41;
+  --pf-accent-ink: 168 228 202;
+  --pf-plan: 147 160 236;  --pf-plan-soft: 44 51 84;
+  --pf-team: 134 194 182;  --pf-team-soft: 42 56 75;
+  --pf-hotel: 214 174 132; --pf-hotel-soft: 54 53 67;
+  --pf-truck: 143 178 214; --pf-truck-soft: 43 54 80;
+  --pf-doc: 211 154 166;   --pf-doc-soft: 54 50 73;
+  --background: 230 40% 10%;
+  --card: 229 39% 15%;
+  --popover: 229 39% 15%;
+  --foreground: 233 100% 97%;
+  --card-foreground: 233 100% 97%;
+  --muted-foreground: 230 27% 71%;
+  --border: 229 34% 24%;
+  --primary: 232 100% 72%;
+  --slate-50: 11 15 28;
+  --slate-100: 27 34 52;
+  --slate-200: 40 48 68;
+  --slate-300: 58 67 89;
+  --slate-400: 112 122 145;
+  --slate-500: 149 158 178;
+  --slate-600: 176 184 200;
+  --slate-700: 201 207 220;
+  --slate-800: 226 230 238;
+  --slate-900: 241 243 247;
+  --slate-950: 250 251 252;
+  --surface: 24 30 55;
+}
+
+/* Tableau de bord en sombre : fond bleu nuit et en-tête sombres. */
+:root[data-appearance="dark"]:has([data-dashboard-v2]) [data-app-backdrop] {
+  background-color: rgb(var(--pf-bg));
+  background-image:
+    radial-gradient(45% 55% at 4% 0%, rgba(111, 128, 255, 0.16) 0, transparent 70%),
+    radial-gradient(40% 45% at 100% 100%, rgba(111, 128, 255, 0.12) 0, transparent 70%);
+}
+:root[data-appearance="dark"]:has([data-dashboard-v2]) [data-app-header] {
+  background-color: rgb(var(--pf-card) / 0.85);
+  border-color: rgb(var(--pf-line));
+  color: rgb(var(--pf-ink));
+}
+:root[data-appearance="dark"]:has([data-dashboard-v2]) [data-app-header] :is(.text-slate-500, .text-slate-600, .text-slate-700) { color: rgb(var(--pf-muted)); }
+
 /* Textes très pâles (slate-200 / 300 : états vides, « Sans équipe ») : gris atténué lisible ; les bordures du même
  * ton ne changent pas. */
 :root[data-appearance="dark"] :is([data-app-shell], [role="dialog"]:not([data-appearance-scope])) :is(.text-slate-200, .text-slate-300) { color: rgb(var(--slate-400)); }
@@ -238,10 +362,10 @@
  * ombre déclarée par la page l'emporte ; pastilles, avatars et badges (ni lien ni bouton) ne sont pas concernés.
  */
 :where([data-app-shell]) :where(a, button):where([class*="bg-"]):where(.text-white) {
-  box-shadow: 0 2px 4px rgba(15, 52, 96, 0.2), 0 10px 20px -10px rgba(15, 52, 96, 0.7);
+  box-shadow: 0 2px 4px rgb(var(--pf-primary) / 0.2), 0 10px 20px -10px rgb(var(--pf-primary) / 0.6);
 }
 :where([data-app-shell]) :where(a, button):where([class*="bg-"]):where(.text-white):where(:hover) {
-  box-shadow: 0 3px 6px rgba(15, 52, 96, 0.24), 0 14px 26px -10px rgba(15, 52, 96, 0.8);
+  box-shadow: 0 3px 6px rgb(var(--pf-primary) / 0.24), 0 14px 26px -10px rgb(var(--pf-primary) / 0.7);
 }
 
 /*
@@ -250,10 +374,10 @@
  * précis (pas `:where`) pour passer devant `bg-slate-100` et `shadow-sm` de la page.
  */
 [data-app-shell] .bg-slate-100.p-1:has(> .bg-white.shadow-sm) {
-  background-color: rgba(15, 52, 96, 0.07);
+  background-color: rgb(var(--pf-primary) / 0.08);
 }
 [data-app-shell] .bg-slate-100.p-1 > .bg-white.shadow-sm {
-  box-shadow: 0 1px 2px rgba(15, 52, 96, 0.15), 0 8px 16px -6px rgba(15, 52, 96, 0.55);
+  box-shadow: 0 1px 2px rgb(var(--pf-primary) / 0.15), 0 8px 16px -6px rgb(var(--pf-primary) / 0.45);
 }
 
 /*
@@ -262,7 +386,7 @@
  * shadow-none…) l'emporte toujours. Les composants partagés (Card, Button, Dialog…) portent leur propre ombre.
  */
 :where([data-app-shell]) :where(.bg-white.border.rounded-lg, .bg-white.border.rounded-xl, .bg-white.border.rounded-2xl) {
-  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.08), 0 12px 28px -18px rgba(29, 78, 216, 0.42);
+  box-shadow: 0 1px 2px rgb(var(--pf-ink) / 0.05), 0 12px 28px -18px rgb(var(--pf-primary) / 0.32);
 }
 
 [data-appearance="dark"] [data-appearance-scope] .bg-white,
@@ -274,12 +398,48 @@
   }
   body {
     @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
     /* iOS safe area support (notch, home bar) */
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
+}
+
+/* Fond de l'application (design violet bleuté) : fond clair légèrement teinté, halos discrets de la couleur principale. */
+.pf-backdrop {
+  background-color: rgb(var(--pf-bg));
+  background-image:
+    radial-gradient(45% 55% at 4% 0%, rgb(var(--pf-primary) / 0.10) 0, transparent 70%),
+    radial-gradient(40% 45% at 100% 100%, rgb(var(--pf-primary) / 0.08) 0, transparent 70%);
+}
+
+/* Apparition en cascade des blocs du tableau de bord (CSS : visible sans attendre le JavaScript). */
+@keyframes pf-reveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.pf-reveal-group > * { animation: pf-reveal 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.pf-reveal-group > :nth-child(2) { animation-delay: 70ms; }
+.pf-reveal-group > :nth-child(3) { animation-delay: 140ms; }
+.pf-reveal-group > :nth-child(4) { animation-delay: 210ms; }
+.pf-reveal-group > :nth-child(5) { animation-delay: 280ms; }
+.pf-reveal-group > :nth-child(n + 6) { animation-delay: 350ms; }
+@media (prefers-reduced-motion: reduce) { .pf-reveal-group > * { animation: none; } }
+
+/* Page d'accueil : titre mot par mot, trait sous « Simplement. », fondus et aperçu en perspective (CSS). */
+@keyframes pf-word { from { opacity: 0; transform: translateY(0.45em) rotate(2deg); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes pf-draw { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@keyframes pf-fade-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes pf-tilt-in {
+  from { opacity: 0; transform: perspective(1400px) rotateY(-9deg) rotateX(4deg) translateY(30px) scale(0.97); }
+  to { opacity: 1; transform: perspective(1400px) rotateY(-4deg) rotateX(2deg); }
+}
+.pf-word { animation: pf-word 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.pf-underline { stroke-dasharray: 100; animation: pf-draw 1s 1.1s cubic-bezier(0.6, 0, 0.2, 1) both; }
+.pf-fade-up { animation: pf-fade-up 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.pf-tilt-in { animation: pf-tilt-in 1.1s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .pf-word, .pf-underline, .pf-fade-up, .pf-tilt-in { animation: none; }
+  .pf-tilt-in { transform: none; }
 }
 
 /* Documents imprimables (contrat de location…) : seule la pièce est imprimée, sans le cadre de l'application. */

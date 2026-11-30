@@ -67,12 +67,21 @@ const config: Config = {
           900: "rgb(var(--slate-900) / <alpha-value>)",
           950: "rgb(var(--slate-950) / <alpha-value>)",
         },
+        // Design violet bleuté (jetons de globals.css : Clair, Sombre, Terre)
+        pf: Object.fromEntries(
+          ["bg", "bg2", "card", "line", "ink", "muted", "primary", "primary-soft", "primary-ink", "accent", "accent-soft", "accent-ink",
+            "plan", "plan-soft", "team", "team-soft", "hotel", "hotel-soft", "truck", "truck-soft", "doc", "doc-soft"]
+            .map((name) => [name, `rgb(var(--pf-${name}) / <alpha-value>)`]),
+        ),
         // Couleurs Planificator
         brand: {
           DEFAULT: "#0f3460",
           light: "#16213e",
           dark: "#1a1a2e",
         },
+      },
+      fontFamily: {
+        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
       borderRadius: {
         lg: "var(--radius)",

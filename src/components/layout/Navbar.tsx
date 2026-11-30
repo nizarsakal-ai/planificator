@@ -26,7 +26,7 @@ interface NavbarUser {
 
 export function Navbar({ user }: { user: NavbarUser }) {
   return (
-    <header data-app-header="" className="h-14 bg-[#fbf7ef] border-b border-[#ebe2d1] px-4 md:px-6 flex items-center justify-between shrink-0">
+    <header data-app-header="" className="h-14 bg-pf-card/70 backdrop-blur-md border-b border-pf-line px-4 md:px-6 flex items-center justify-between shrink-0">
       {/* Hamburger (mobile) */}
       <MobileNav user={user} />
 
@@ -43,12 +43,12 @@ export function Navbar({ user }: { user: NavbarUser }) {
         <div className="flex items-center gap-2">
           <Avatar className={user.companyLogo ? "h-8 w-8 rounded-md border border-slate-200 bg-white p-0.5" : "h-7 w-7"}>
             <AvatarImage src={user.companyLogo ?? user.image ?? undefined} alt={user.companyLogo ? `Logo ${user.companyName ?? "de la société"}` : "Photo de profil"} className={user.companyLogo ? "object-contain bg-white" : undefined} />
-            <AvatarFallback className="bg-[#0f3460] text-white text-xs font-medium">
+            <AvatarFallback className="bg-pf-accent-soft text-pf-accent-ink text-xs font-bold">
               {getInitials(user.name ?? user.email ?? "?")}
             </AvatarFallback>
           </Avatar>
           <div className="hidden sm:block">
-            <p className="text-xs font-medium text-slate-700 leading-tight">
+            <p className="text-xs font-semibold text-pf-ink leading-tight">
               {user.name ?? user.email}
             </p>
           </div>

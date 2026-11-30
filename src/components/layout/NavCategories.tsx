@@ -6,7 +6,7 @@ import Link from "next/link"
 import { ChevronRight, Sparkles } from "lucide-react"
 import { COPILOT_BADGE_EVENT, currentCopilotBadge, openCopilot } from "@/components/copilot/copilot-events"
 import { cn } from "@/lib/utils"
-import { SHADOW_RAISED, SHADOW_SLIDER } from "@/components/ui/shadows"
+import { SHADOW_SLIDER } from "@/components/ui/shadows"
 import type { NavItem } from "@/lib/navigation/nav-config"
 import type { NavCategory, NavCategoryId } from "@/lib/navigation/nav-categories"
 
@@ -31,8 +31,8 @@ const prechargement = (href: string) => (LIENS_SANS_PRECHARGEMENT.has(href) ? fa
  * La catégorie active est ouverte dès le rendu et rouverte à CHAQUE navigation (clé = pathname, pas seulement l'entrée
  * active : passer de /chantiers/a à /chantiers/b rouvre « Chantiers & terrain » même si l'utilisateur l'avait repliée) ;
  * l'utilisateur peut replier / rouvrir librement. État local uniquement (aucune persistance, rien en stockage navigateur).
- * Style « verre givré » : catégorie ouverte en titre de section ; dans les catégories, un curseur bleu en relief glisse
- * d'un lien à l'autre (voir `SliderNavLink`) ; `NavItemLink` (pied) garde la pastille blanche. Transitions coupées si
+ * Design violet bleuté : catégorie ouverte en titre de section discret ; dans les catégories, une pastille violet pâle
+ * glisse d'un lien à l'autre (voir `SliderNavLink`) ; `NavItemLink` (pied) prend la même pastille. Transitions coupées si
  * `prefers-reduced-motion`. `touch` agrandit les cibles (mobile, 44 px).
  */
 export function NavItemLink({ item, active, onNavigate, touch = false }: { item: NavItem; active: boolean; onNavigate?: () => void; touch?: boolean }) {
@@ -44,25 +44,18 @@ export function NavItemLink({ item, active, onNavigate, touch = false }: { item:
       className={cn(
         "group flex items-center gap-2.5 rounded-xl px-1.5 text-[13.5px] tracking-[-0.005em] outline-none",
         "transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none",
-        "focus-visible:ring-2 focus-visible:ring-blue-500/60",
-        touch ? "h-11" : active ? "h-10" : "h-9",
+        "focus-visible:ring-2 focus-visible:ring-pf-primary/60",
+        touch ? "h-11" : "h-10",
         active
-          ? cn("bg-white font-semibold text-slate-900", SHADOW_RAISED, "dark:shadow-[0_1px_2px_rgba(0,0,0,0.3),0_10px_24px_-12px_rgba(0,0,0,0.6)]")
-          : "font-medium text-slate-600 hover:bg-[#0f3460]/[0.06] hover:text-[#0f3460] dark:hover:bg-white/5 dark:hover:text-slate-900",
+          ? "bg-pf-primary-soft font-semibold text-pf-primary-ink"
+          : "font-medium text-pf-ink/75 hover:bg-pf-primary/[0.06] hover:text-pf-ink",
       )}
     >
-      <span
-        className={cn(
-          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]",
-          active && "bg-gradient-to-br from-[#1b4a85] to-[#0f3460] text-white shadow-[0_6px_14px_-6px_rgba(15,52,96,0.7)]",
-        )}
-        aria-hidden="true"
-      >
-        <item.icon className={cn("h-4 w-4 transition-colors motion-reduce:transition-none", !active && "text-slate-400 group-hover:text-slate-600")} />
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]" aria-hidden="true">
+        <item.icon className={cn("h-[17px] w-[17px] transition-colors motion-reduce:transition-none", active ? "text-pf-primary" : "text-pf-muted group-hover:text-pf-ink")} />
       </span>
       <span className="flex-1 truncate">{item.label}</span>
-      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", active ? "bg-[#0f3460]/[0.06] text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200" : "bg-slate-100 text-slate-500")}>{item.badge}</span>}
-      {active && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />}
+      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", active ? "bg-pf-card/70 text-pf-primary-ink" : "bg-pf-bg2 text-pf-muted")}>{item.badge}</span>}
     </EntreeLien>
   )
 }
@@ -87,24 +80,17 @@ function SliderNavLink({ item, active, onSlider, sliderReady, onNavigate, onHove
       aria-current={active ? "page" : undefined}
       className={cn(
         "group relative z-[1] flex items-center gap-2.5 rounded-xl px-1.5 text-[13.5px] tracking-[-0.005em] outline-none",
-        "transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+        "transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-pf-primary/60",
         touch ? "h-11" : "h-10",
-        raised ? "font-semibold text-white" : active ? "font-semibold text-[#0f3460] dark:text-blue-200" : "font-medium text-slate-600",
+        raised ? "font-semibold text-pf-primary-ink" : active ? "font-semibold text-pf-primary-ink" : "font-medium text-pf-ink/75",
         active && !sliderReady && SLIDER_SURFACE,
       )}
     >
-      <span
-        className={cn(
-          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] transition-colors duration-200 motion-reduce:transition-none",
-          raised ? "bg-white/20" : active && "bg-[#0f3460]/10 text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200",
-        )}
-        aria-hidden="true"
-      >
-        {(raised || active) && <item.icon className="h-4 w-4" />}
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]" aria-hidden="true">
+        <item.icon className={cn("h-[17px] w-[17px] transition-colors duration-200 motion-reduce:transition-none", raised || active ? "text-pf-primary" : "text-pf-muted group-hover:text-pf-ink")} />
       </span>
       <span className="flex-1 truncate">{item.label}</span>
-      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", raised ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{item.badge}</span>}
-      {raised && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/80" aria-hidden="true" />}
+      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", raised ? "bg-pf-card/70 text-pf-primary-ink" : "bg-pf-bg2 text-pf-muted")}>{item.badge}</span>}
     </EntreeLien>
   )
 }
@@ -125,12 +111,12 @@ function AssistantEntry({ onNavigate, touch }: { onNavigate?: () => void; touch:
       onClick={() => { onNavigate?.(); openCopilot() }}
       title="Assistant IA (Ctrl+J)"
       className={cn(
-        "group relative z-[1] mt-0.5 flex w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[13.5px] font-medium tracking-[-0.005em] text-slate-600 outline-none",
-        "transition-colors duration-200 hover:bg-[#0f3460]/[0.06] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+        "group relative z-[1] mt-0.5 flex w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[13.5px] font-medium tracking-[-0.005em] text-pf-ink/75 outline-none",
+        "transition-colors duration-200 hover:bg-pf-primary/[0.06] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-pf-primary/60",
         touch ? "h-11" : "h-10",
       )}
     >
-      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[#0f3460]/10 text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200" aria-hidden="true">
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-pf-primary-soft text-pf-primary" aria-hidden="true">
         <Sparkles className="h-4 w-4" />
       </span>
       <span className="flex-1 truncate">Assistant IA</span>
@@ -143,8 +129,8 @@ function AssistantEntry({ onNavigate, touch }: { onNavigate?: () => void; touch:
   )
 }
 
-/** Curseur : dégradé bleu Planificator et ombre bleue portée. */
-const SLIDER_SURFACE = cn("bg-gradient-to-br from-[#1b4a85] to-[#0f3460]", SHADOW_SLIDER)
+/** Curseur : pastille violet pâle (couleur principale adoucie), ombre légère. */
+const SLIDER_SURFACE = cn("bg-pf-primary-soft", SHADOW_SLIDER)
 
 /** État d'ouverture : catégories ouvertes + dernière clé de navigation et dernière catégorie active vues. */
 export interface NavOpenState { open: ReadonlySet<NavCategoryId>; navigationKey: string; activeCategoryId: NavCategoryId | null }
@@ -255,25 +241,23 @@ export function NavCategories({
               onClick={() => toggle(category.id)}
               className={cn(
                 "group/cat flex w-full items-center gap-2.5 rounded-xl px-2.5 outline-none",
-                "transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                "transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-pf-primary/60",
                 // Ouverte : titre de section ; repliée : ligne avec icône et nombre de liens.
                 expanded
                   ? cn(
-                      "mt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#0f3460] hover:text-[#0a2447] dark:text-blue-200 dark:hover:text-blue-100",
-                      // Relief gravé : reflet clair sous la lettre, ombre bleu foncé au-dessus (aucun en sombre).
-                      "[text-shadow:0_1px_0_rgba(255,255,255,0.95),0_-1px_0_rgba(15,52,96,0.12)] dark:[text-shadow:none]",
+                      "mt-3 text-[10.5px] font-bold uppercase tracking-[0.11em] text-pf-muted hover:text-pf-ink",
                       touch ? "h-11" : "h-8",
                     )
-                  : cn("text-[13.5px] tracking-[-0.005em] hover:bg-white/70 dark:hover:bg-white/5", touch ? "h-11" : "h-9",
-                      containsActive ? "bg-[#0f3460]/[0.06] font-semibold text-slate-900 hover:bg-[#0f3460]/10 dark:bg-blue-400/15 dark:hover:bg-blue-400/20" : "font-medium text-slate-600"),
+                  : cn("text-[13.5px] tracking-[-0.005em] hover:bg-pf-primary/[0.06]", touch ? "h-11" : "h-9",
+                      containsActive ? "bg-pf-primary-soft/70 font-semibold text-pf-ink" : "font-medium text-pf-ink/75"),
               )}
             >
               {!expanded && (
-                <category.icon className={cn("h-[18px] w-[18px] shrink-0", containsActive ? "text-[#0f3460] dark:text-blue-300" : "text-slate-400")} aria-hidden="true" />
+                <category.icon className={cn("h-[18px] w-[18px] shrink-0", containsActive ? "text-pf-primary" : "text-pf-muted")} aria-hidden="true" />
               )}
               <span className="flex-1 text-left">{category.label}</span>
               {!expanded && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0f3460]/10 px-2 text-[11px] font-semibold text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200" aria-hidden="true">
+                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-pf-primary-soft px-2 text-[11px] font-semibold text-pf-primary-ink" aria-hidden="true">
                   {category.items.length}
                 </span>
               )}

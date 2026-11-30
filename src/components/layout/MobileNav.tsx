@@ -107,7 +107,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       <button
         ref={openButtonRef}
         onClick={() => setOpen(true)}
-        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors motion-reduce:transition-none"
+        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl text-pf-ink outline-none hover:bg-pf-primary/[0.08] focus-visible:ring-2 focus-visible:ring-pf-primary/60 transition-colors motion-reduce:transition-none"
         aria-label="Ouvrir le menu"
         aria-expanded={open}
       >
@@ -117,7 +117,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Overlay */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[2px] md:hidden dark:bg-black/60"
+          className="fixed inset-0 z-40 bg-[rgb(14_17_33/0.45)] backdrop-blur-[2px] md:hidden"
           onClick={closeAndRestoreFocus}
         />
       )}
@@ -126,7 +126,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Fermé : hors de l'ordre de tabulation et des technologies d'assistance (inert + aria-hidden). */}
       <div
         className={cn(
-          "fixed bottom-2 left-2 top-2 z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[28px] border border-[#0f3460]/10 bg-[#fffaf0]/[0.96] shadow-[0_28px_60px_-20px_rgba(15,52,96,0.45)] backdrop-blur-2xl dark:border-white/10 dark:bg-slate-50/90 transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
+          "fixed bottom-2 left-2 top-2 z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[24px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_28px_60px_-20px_rgb(var(--pf-primary)/0.4)] transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
           open ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]"
         )}
         data-appearance-scope=""
@@ -143,7 +143,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
           <button
             ref={closeButtonRef}
             onClick={closeAndRestoreFocus}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 outline-none transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/60 motion-reduce:transition-none"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-pf-muted outline-none transition-colors hover:bg-pf-primary/[0.08] hover:text-pf-ink focus-visible:ring-2 focus-visible:ring-pf-primary/60 motion-reduce:transition-none"
             aria-label="Fermer le menu"
           >
             <X className="h-5 w-5" aria-hidden="true" />

@@ -13,5 +13,5 @@ export const SHADOW_CARD = "shadow-[0_2px_6px_-2px_rgba(29,78,216,0.14),0_18px_3
 /** Bouton plein. */
 export const SHADOW_BUTTON = "shadow-[0_2px_4px_rgba(15,40,120,0.2),0_10px_20px_-10px_rgba(29,78,216,0.7)]"
 
-/** Curseur bleu foncé de la navigation. */
-export const SHADOW_SLIDER = "shadow-[0_3px_6px_rgba(15,52,96,0.3),0_16px_28px_-12px_rgba(15,52,96,0.8)]"
+/** Pastille glissante de la navigation (violet pâle) : ombre très légère de la couleur principale. */
+export const SHADOW_SLIDER = "shadow-[0_1px_2px_rgb(var(--pf-primary)/0.12),0_6px_14px_-8px_rgb(var(--pf-primary)/0.45)]"
