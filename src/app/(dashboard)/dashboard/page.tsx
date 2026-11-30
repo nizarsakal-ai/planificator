@@ -32,7 +32,7 @@ import {
   greetingFirstName, startOfTodayUtc, toNextIntervention, type HeroProps,
 } from "@/components/dashboard/DashboardBlocks"
 
-export const metadata: Metadata = { title: "Dashboard" }
+export const metadata: Metadata = { title: "Tableau de bord" }
 
 // Briques visuelles : voir src/components/dashboard/DashboardBlocks.tsx (design violet bleuté).
 

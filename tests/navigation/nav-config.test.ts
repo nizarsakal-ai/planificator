@@ -19,7 +19,7 @@ type Golden = [label: string, href: string, icon: keyof typeof lucide][]
 
 const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golden> = {
   SUPER_ADMIN: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Administration", "/super-admin/entreprises", "Building2"],
     ["Employés", "/employes", "Users"],
     ["Équipes", "/equipes", "Layers"],
@@ -42,7 +42,7 @@ const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golde
     ["Paramètres", "/parametres", "Settings"],
   ],
   ADMIN: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Employés", "/employes", "Users"],
     ["Équipes", "/equipes", "Layers"],
     ["Véhicules", "/vehicules", "Truck"],
@@ -64,7 +64,7 @@ const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golde
     ["Paramètres", "/parametres", "Settings"],
   ],
   TEAM_LEADER: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Mon équipe", "/planning/equipe", "ClipboardList"],
     ["Mes chantiers", "/chantiers", "HardHat"],
     ["Mon planning", "/planning/moi", "Calendar"],
@@ -79,7 +79,7 @@ const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golde
     ["Mon profil", "/profil", "User"],
   ],
   EMPLOYEE: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Mon planning", "/planning/moi", "Calendar"],
     ["Mes chantiers", "/chantiers", "HardHat"],
     ["Mes absences", "/mes-absences", "CalendarOff"],
@@ -211,9 +211,9 @@ describe("nav-config — élément actif unique (PR2 : frontière de segment + p
     assert.deepEqual(activeLabels("TEAM_LEADER", "/planning"), [])
   })
 
-  it("Dashboard : correspondance exacte uniquement", () => {
+  it("Tableau de bord : correspondance exacte uniquement", () => {
     for (const role of ROLES) {
-      assert.deepEqual(activeLabels(role, "/dashboard"), ["Dashboard"])
+      assert.deepEqual(activeLabels(role, "/dashboard"), ["Tableau de bord"])
       assert.deepEqual(activeLabels(role, "/dashboard/x"), [])
     }
   })
