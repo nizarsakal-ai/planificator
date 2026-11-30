@@ -23,9 +23,9 @@ export function PlanificatorMark({ className, title }: { className?: string; tit
 export function PlanificatorLogo({ subtitle }: { subtitle?: string }) {
   return (
     <div className="flex items-center gap-2.5">
-      <PlanificatorMark className="h-9 w-9" />
+      <PlanificatorMark className="h-8 w-8" />
       <div className="min-w-0">
-        <p className="font-display text-[17px] font-extrabold leading-tight tracking-[-0.03em] text-pf-ink">Planificator</p>
+        <p className="text-[16px] font-bold leading-tight tracking-[-0.02em] text-pf-ink">Planificator</p>
         {subtitle && <p className="truncate text-[11.5px] text-pf-muted">{subtitle}</p>}
       </div>
     </div>

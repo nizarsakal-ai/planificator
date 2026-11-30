@@ -34,13 +34,13 @@ const EASE = [0.6, 0, 0.2, 1] as const
 export function NextInterventionCard({ intervention }: { intervention: NextIntervention | null }) {
   const maskId = `trajet-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`
   return (
-    <section className="flex h-full flex-col rounded-[20px] border border-pf-line bg-pf-card p-4 shadow-[0_1px_2px_rgb(var(--pf-ink)/0.04),0_18px_36px_-26px_rgb(var(--pf-primary)/0.35)]">
+    <section className="flex h-full flex-col rounded-[14px] border border-pf-line bg-pf-card p-4">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-[11.5px] font-bold uppercase tracking-[0.09em] text-pf-muted">Prochaine intervention</h2>
-        <Link href="/planning" className="shrink-0 whitespace-nowrap text-[12.5px] font-bold text-pf-primary-ink hover:underline">Planning →</Link>
+        <h2 className="text-[14px] font-semibold text-pf-ink">Prochaine intervention</h2>
+        <Link href="/planning" className="shrink-0 whitespace-nowrap text-[12.5px] font-medium text-pf-primary-ink hover:underline">Voir le planning</Link>
       </div>
 
-      <div className="relative h-[190px] overflow-hidden rounded-[14px] border border-pf-line bg-pf-bg2" aria-hidden="true">
+      <div className="relative h-[170px] overflow-hidden rounded-[10px] border border-pf-line bg-pf-bg2" aria-hidden="true">
         <svg viewBox="0 0 420 210" preserveAspectRatio="xMidYMid slice" className="h-full w-full">
           <path d="M300 0h120v70c-30 10-60 4-84-14-18-14-30-34-36-56z" className="fill-pf-accent-soft" />
           <path d="M0 150c60-20 110 10 170-6s110-50 170-40 60 22 80 26" fill="none" strokeWidth="10" strokeLinecap="round" className="stroke-pf-primary/15" />
@@ -83,12 +83,11 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
         </svg>
         {intervention && (
           <>
-            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full border border-pf-line bg-pf-card px-3 py-1.5 text-[12.5px] font-bold text-pf-ink shadow-[0_6px_16px_-8px_rgb(var(--pf-ink)/0.35)]">
-              <span className="h-[7px] w-[7px] rounded-full bg-pf-primary" />
+            <span className="absolute left-3 top-3 rounded-md border border-pf-line bg-pf-card px-2 py-1 text-[12px] font-medium text-pf-ink">
               {intervention.whenLabel}
             </span>
             <span className={cn(
-              "absolute bottom-3 right-3 rounded-full border border-pf-line bg-pf-card px-3 py-1.5 text-[12.5px] font-bold shadow-[0_6px_16px_-8px_rgb(var(--pf-ink)/0.35)]",
+              "absolute bottom-3 right-3 rounded-md border border-pf-line bg-pf-card px-2 py-1 text-[12px] font-medium",
               intervention.status === "CONFIRMED" ? "text-pf-accent-ink" : "text-pf-hotel",
             )}>
               {intervention.status === "CONFIRMED" ? "Confirmée" : "À confirmer"}
@@ -99,13 +98,13 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
 
       {intervention ? (
         <div className="flex flex-1 flex-col">
-          <h3 className="mt-3.5 font-display text-[21px] font-extrabold leading-tight tracking-[-0.025em] text-pf-ink [overflow-wrap:anywhere]">{intervention.worksiteName}</h3>
+          <h3 className="mt-3.5 text-[18px] font-semibold leading-tight tracking-[-0.01em] text-pf-ink [overflow-wrap:anywhere]">{intervention.worksiteName}</h3>
           <p className="mt-1 flex items-start gap-1.5 text-[13.5px] text-pf-muted">
             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{intervention.dateLabel}{intervention.address ? ` · ${intervention.address}` : ""}</span>
           </p>
           {intervention.teamName && (
-            <div className="mt-3 flex items-center gap-2.5 text-[13.5px] font-semibold text-pf-ink">
+            <div className="mt-3 flex items-center gap-2.5 text-[13.5px] text-pf-ink">
               <span className="flex" aria-hidden="true">
                 {intervention.initials.slice(0, 3).map((initials, index) => (
                   <span
@@ -128,7 +127,7 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
           <div className="mt-auto flex gap-2.5 pt-4">
             <Link
               href={intervention.href}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[11px] bg-pf-primary px-4 py-2.5 text-sm font-bold text-white shadow-[0_10px_22px_-12px_rgb(var(--pf-primary))] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-pf-primary/60 focus-visible:ring-offset-2 motion-reduce:transition-none"
+              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-pf-primary px-4 py-2.5 text-sm font-semibold text-white outline-none transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-pf-primary/60 focus-visible:ring-offset-2 motion-reduce:transition-none"
             >
               Ouvrir la fiche <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
@@ -137,7 +136,7 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
                 href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(intervention.address)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-[11px] border-2 border-pf-primary/70 px-4 py-2 text-sm font-bold text-pf-primary-ink outline-none transition-colors hover:bg-pf-primary-soft focus-visible:ring-2 focus-visible:ring-pf-primary/60"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-pf-line px-4 py-2.5 text-sm font-medium text-pf-ink outline-none transition-colors hover:bg-pf-bg2 focus-visible:ring-2 focus-visible:ring-pf-primary/60"
               >
                 <Navigation className="h-4 w-4" aria-hidden="true" /> Itinéraire
               </a>
