@@ -83,8 +83,8 @@ export function AppearanceSwitcher({ userId, touch = false }: { userId: string; 
 
   return (
     <div className="space-y-1.5">
-      <p id={`${id}-label`} className="px-2.5 text-[12px] font-semibold text-pf-muted">Apparence</p>
-      <div role="radiogroup" aria-labelledby={`${id}-label`} className="grid grid-cols-3 gap-0.5 rounded-[10px] border border-pf-line bg-pf-bg2 p-0.5">
+      <p id={`${id}-label`} className="px-2.5 text-[10.5px] font-bold uppercase tracking-[0.11em] text-pf-muted">Apparence</p>
+      <div role="radiogroup" aria-labelledby={`${id}-label`} className="grid grid-cols-3 gap-0.5 rounded-[16px_6px_16px_6px] border border-pf-line bg-pf-bg2 p-1">
         {APPEARANCE_CHOICES.map((choice) => {
           const Icon = CHOICE_ICONS[choice]
           const checked = current === choice
@@ -92,7 +92,7 @@ export function AppearanceSwitcher({ userId, touch = false }: { userId: string; 
             <label
               key={choice}
               className={cn(
-                "relative flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11.5px] font-medium outline-none",
+                "relative flex cursor-pointer flex-col items-center justify-center gap-0.5 rounded-[12px_4px_12px_4px] text-[11.5px] font-semibold outline-none",
                 "transition-colors duration-200 motion-reduce:transition-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-pf-primary/60",
                 touch ? "h-14" : "h-12",
                 checked ? "text-pf-primary-ink" : "text-pf-muted hover:text-pf-ink",
@@ -110,11 +110,11 @@ export function AppearanceSwitcher({ userId, touch = false }: { userId: string; 
                 <motion.span
                   layoutId={`${id}-pastille`}
                   aria-hidden="true"
-                  className="absolute inset-0 rounded-[8px] border border-pf-line bg-pf-card"
+                  className="absolute inset-0 rounded-[12px_4px_12px_4px] bg-pf-card shadow-[0_1px_2px_rgb(var(--pf-ink)/0.08),0_6px_14px_-6px_rgb(var(--pf-ink)/0.25)]"
                   transition={{ type: "spring", stiffness: 520, damping: 34 }}
                 />
               )}
-              <Icon className="relative h-4 w-4" aria-hidden="true" />
+              <Icon className={cn("relative h-[17px] w-[17px] transition-transform duration-300 motion-reduce:transition-none", checked && "-rotate-12 scale-110")} aria-hidden="true" />
               <span className="relative">{APPEARANCE_LABELS[choice]}</span>
             </label>
           )
