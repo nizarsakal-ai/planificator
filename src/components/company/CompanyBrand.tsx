@@ -5,7 +5,7 @@ export function CompanyBrand({ name, logo }: { name: string; logo: string | null
     <div className="mb-6 flex flex-wrap items-center gap-4 rounded-[18px] border border-pf-line bg-pf-card px-4 py-3 text-pf-ink" aria-label="Société active">
       {/* Fichier PNG validé et enregistré par le serveur, sans chargement externe. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={logo} alt={`Logo ${name}`} className="h-16 w-40 rounded-[10px] object-contain p-1.5" style={{ backgroundColor: "#ffffff" }} />
+      <img data-company-logo="" src={logo} alt={`Logo ${name}`} className="h-16 w-40 rounded-[10px] object-contain p-1.5" style={{ backgroundColor: "#ffffff" }} />
       <p className="text-base font-semibold text-pf-ink">{name}</p>
     </div>
   )

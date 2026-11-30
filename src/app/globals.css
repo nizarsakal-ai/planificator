@@ -205,6 +205,17 @@
   --surface: 36 43 76;
 }
 
+/*
+ * Logo de la société en sombre : la vignette blanche (logo PNG prévu pour fond clair) est agrandie pour rester lisible
+ * sur le bleu nuit ; le mode clair garde h-16 × w-40.
+ */
+:root[data-appearance="dark"]:has([data-app-shell]) [data-company-logo] {
+  height: 6rem;
+  width: 15rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 12px;
+}
+
 /* Application en sombre : fond bleu nuit et en-tête sombres. */
 :root[data-appearance="dark"]:has([data-app-shell]) [data-app-backdrop] {
   background-color: rgb(var(--pf-bg));
