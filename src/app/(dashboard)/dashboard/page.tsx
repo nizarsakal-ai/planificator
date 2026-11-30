@@ -29,7 +29,7 @@ import { NextInterventionCard } from "@/components/dashboard/NextInterventionCar
 import { loadInterventionExtras } from "@/lib/dashboard/next-intervention-extras"
 import {
   AgendaRow, DashboardHero, LEAF, MonthCell, PANEL, Pill, SectionHeading, StatCard,
-  startOfTodayUtc, toNextIntervention, type HeroProps,
+  greetingFirstName, startOfTodayUtc, toNextIntervention, type HeroProps,
 } from "@/components/dashboard/DashboardBlocks"
 
 export const metadata: Metadata = { title: "Dashboard" }
@@ -529,7 +529,7 @@ export default async function DashboardPage({
 
   const hero: HeroProps = {
     greeting,
-    firstName: name?.split(" ")[0] ?? "—",
+    firstName: greetingFirstName(name),
     dateLabel: new Date().toLocaleDateString("fr-FR", {
       weekday: "long",
       day: "numeric",

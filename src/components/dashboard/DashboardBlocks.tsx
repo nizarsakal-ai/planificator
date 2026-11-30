@@ -45,7 +45,7 @@ export function DashboardHero({
       <div>
         <p className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-pf-muted">{dateLabel}</p>
         <h1 className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-pf-ink [overflow-wrap:anywhere] md:text-[32px]">
-          {greeting} {firstName}
+          {firstName ? `${greeting} ${firstName}` : greeting}
           <span className="rounded-full bg-pf-primary-soft px-3 py-1 text-[11.5px] font-bold tracking-normal text-pf-primary-ink">
             {roleLabel}
           </span>
@@ -214,3 +214,9 @@ export function startOfTodayUtc(): Date {
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()))
 }
 
+
+/** Prénom de l'accueil : premier mot du nom ; rien si le compte n'a pas de nom (nom vide ou adresse e-mail). */
+export function greetingFirstName(name: string | null | undefined): string {
+  const first = name?.trim().split(/\s+/)[0] ?? ""
+  return first.includes("@") ? "" : first
+}
