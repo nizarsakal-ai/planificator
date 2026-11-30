@@ -61,8 +61,8 @@ describe("Sidebar", () => {
   })
 })
 
-describe("Curseur bleu glissant entre les liens", () => {
-  it("rendu serveur : curseur décoratif masqué, lien actif peint lui-même le relief bleu, un seul lien actif", () => {
+describe("Pastille glissante entre les liens", () => {
+  it("rendu serveur : pastille décorative masquée, lien actif peint lui-même la pastille violet pâle, un seul lien actif", () => {
     pathname = "/planning"
     const html = render(Sidebar, user("ADMIN"))
     const sliders = [...html.matchAll(/<span aria-hidden="true" data-nav-slider=""[^>]*>/g)].map((m) => m[0])
@@ -72,8 +72,8 @@ describe("Curseur bleu glissant entre les liens", () => {
     const active = [...html.matchAll(/<a [^>]*>/g)].map((m) => m[0]).filter((t) => t.includes('aria-current="page"'))
     assert.equal(active.length, 1)
     assert.match(active[0], /data-nav-href="\/planning"/)
-    assert.match(active[0], /from-\[#1b4a85\]/, "fond bleu foncé sans attendre le curseur")
-    assert.match(active[0], /text-white/)
+    assert.match(active[0], /bg-pf-primary-soft/, "pastille violet pâle sans attendre le curseur")
+    assert.match(active[0], /text-pf-primary-ink/)
   })
   it("liens des catégories repérables par le curseur ; « Mon profil » (pied) garde sa pastille", () => {
     pathname = "/profil"
@@ -106,25 +106,30 @@ describe("MobileNav", () => {
   })
 })
 
-describe("Pied premium : identité, Déconnexion et mode sombre", () => {
-  /** Boutons bascule « Mode sombre » : balise d'ouverture de chaque bouton role="switch". */
-  const appearanceSwitches = (html: string) => [...html.matchAll(/<button type="button" role="switch"[^>]*>(.*?)<\/button>/g)].map((m) => ({ tag: m[0], inner: m[1] }))
-  it("Sidebar et MobileNav : un bouton bascule natif « Mode sombre », décoché au rendu serveur (suit l'appareil)", () => {
+describe("Pied : identité, Déconnexion et bascule Apparence à trois positions", () => {
+  /** Groupes « Apparence » : boutons radio natifs Clair / Sombre / Terre. */
+  const radioGroups = (html: string) => [...html.matchAll(/<div role="radiogroup" aria-labelledby="([^"]+)"[^>]*>(.*?)<\/div><\/div>/g)].map((m) => ({ labelId: m[1], inner: m[2] }))
+  it("Sidebar et MobileNav : un groupe « Apparence » de trois boutons radio, « Clair » coché au rendu serveur (suit l'appareil)", () => {
     pathname = "/planning"
     for (const shell of [Sidebar, MobileNav]) {
       const html = render(shell, user("ADMIN"))
-      const switches = appearanceSwitches(html)
-      assert.equal(switches.length, 1)
-      assert.match(switches[0].tag, /aria-checked="false"/)
-      assert.match(switches[0].inner, />Mode sombre<\/span>/, "nom accessible visible")
-      assert.equal(/role="radiogroup"/.test(html), false, "plus de sélecteur à trois choix")
+      const groups = radioGroups(html)
+      assert.equal(groups.length, 1)
+      assert.match(html, new RegExp(`id="${groups[0].labelId.replace(/[:]/g, "\\$&")}"[^>]*>Apparence<`), "nom accessible visible")
+      const radios = [...groups[0].inner.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0])
+      assert.deepEqual(radios.map((r) => /value="(\w+)"/.exec(r)![1]), ["light", "dark", "terre"])
+      assert.deepEqual(radios.map((r) => / checked=""/.test(r)), [true, false, false])
+      for (const label of ["Clair", "Sombre", "Terre"]) assert.match(groups[0].inner, new RegExp(`>${label}</span>`))
+      assert.equal(/role="switch"/.test(html), false, "plus de bouton bascule à deux positions")
       assert.match(html, /<button type="button" aria-label="Déconnexion"/)
       assert.match(html, /Utilisateur Test/)
     }
   })
-  it("Sidebar + MobileNav sur la même page : un bouton bascule chacun", () => {
+  it("Sidebar + MobileNav sur la même page : un groupe chacun, noms de groupe radio distincts", () => {
     const both = renderToStaticMarkup(createElement("div", null, createElement(Sidebar, { user: user("ADMIN") }), createElement(MobileNav, { user: user("ADMIN") })))
-    assert.equal(appearanceSwitches(both).length, 2)
+    assert.equal(radioGroups(both).length, 2)
+    const names = new Set([...both.matchAll(/<input type="radio"[^>]* name="([^"]+)"/g)].map((m) => m[1]))
+    assert.equal(names.size, 2)
   })
   it("« Documents RH » n'apparaît que si le serveur le rend visible (opérateurs), « Mes documents » de même", () => {
     pathname = "/dashboard"

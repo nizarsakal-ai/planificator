@@ -56,7 +56,7 @@ interface SidebarUser {
 
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 
-/** Barre latérale « verre givré » : carte flottante translucide (thème clair ou sombre selon Apparence), catégories, pied commun. */
+/** Barre latérale du design violet bleuté : carte claire flottante (Clair, Sombre ou Terre selon Apparence), catégories, pied commun. */
 
 export function Sidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname()
@@ -70,8 +70,8 @@ export function Sidebar({ user }: { user: SidebarUser }) {
 
   return (
     // data-appearance-scope : surface qualifiée pour le thème sombre (Apparence).
-    <aside data-appearance-scope="" className="hidden md:flex w-[17.5rem] shrink-0 h-screen py-3.5 pl-3.5">
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-[#0f3460]/10 bg-[#fffaf0]/75 shadow-[0_8px_18px_-8px_rgba(15,52,96,0.3),0_40px_80px_-28px_rgba(15,52,96,0.65)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-50/80 dark:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)]">
+    <aside data-appearance-scope="" className="hidden md:flex w-[16.5rem] shrink-0 h-screen py-3 pl-3">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_1px_2px_rgb(var(--pf-ink)/0.04),0_24px_48px_-30px_rgb(var(--pf-primary)/0.4)] transition-colors duration-300 motion-reduce:transition-none">
         <div className="flex h-[72px] shrink-0 items-center px-5">
           <PlanificatorLogo subtitle="Planning d'équipes" />
         </div>
