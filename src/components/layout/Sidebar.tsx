@@ -71,12 +71,12 @@ export function Sidebar({ user }: { user: SidebarUser }) {
   return (
     // data-appearance-scope : surface qualifiée pour le thème sombre (Apparence).
     <aside data-appearance-scope="" className="hidden md:flex w-[16.5rem] shrink-0 h-screen py-3 pl-3">
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[24px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_1px_2px_rgb(var(--pf-ink)/0.04),0_24px_48px_-30px_rgb(var(--pf-primary)/0.4)] transition-colors duration-300 motion-reduce:transition-none">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto rounded-[24px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_1px_2px_rgb(var(--pf-ink)/0.04),0_24px_48px_-30px_rgb(var(--pf-primary)/0.4)] transition-colors duration-300 motion-reduce:transition-none">
         <div className="flex h-[72px] shrink-0 items-center px-5">
           <PlanificatorLogo subtitle="Planning d'équipes" />
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-3" aria-label="Menu principal">
+        <nav className="flex-1 overflow-y-auto [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible px-3 pb-3" aria-label="Menu principal">
           <NavCategories categories={grouped.categories} activeHref={activeHref} activeCategoryId={activeCategoryId} navigationKey={pathname} assistantEntry={user.copilotVisible === true} />
         </nav>
 

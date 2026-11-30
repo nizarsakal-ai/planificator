@@ -26,7 +26,7 @@ interface NavbarUser {
 
 export function Navbar({ user }: { user: NavbarUser }) {
   return (
-    <header data-app-header="" className="h-14 bg-pf-card/70 backdrop-blur-md border-b border-pf-line px-4 md:px-6 flex items-center justify-between shrink-0">
+    <header data-app-header="" className="h-14 bg-pf-card/90 border-b border-pf-line px-4 md:px-6 flex items-center justify-between shrink-0">
       {/* Hamburger (mobile) */}
       <MobileNav user={user} />
 
