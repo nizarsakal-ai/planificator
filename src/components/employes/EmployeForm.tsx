@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label"
 import { createEmployeSchema, type CreateEmployeInput } from "@/lib/validations/employe"
 import { createEmploye } from "@/lib/actions/employe.actions"
 import { JOB_TITLE_SUGGESTIONS } from "@/lib/employes/job-titles"
+import { EmailCompletionList } from "@/components/employes/EmailCompletionList"
 
 interface EmployeFormProps {
   onSuccess: () => void
@@ -24,6 +25,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
+    watch,
   } = useForm<CreateEmployeInput>({
     resolver: zodResolver(createEmployeSchema),
     defaultValues: { password: "Admin123!" },
@@ -83,11 +85,14 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
         <Input
           id="email"
           type="email"
+          list="email-options"
+          autoComplete="off"
           placeholder="jean.dupont@entreprise.fr"
           disabled={isSubmitting}
           {...register("email")}
           className={errors.email ? "border-red-400" : ""}
         />
+        <EmailCompletionList id="email-options" value={watch("email") ?? ""} />
         {errors.email && (
           <p className="text-xs text-red-500">{errors.email.message}</p>
         )}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { updateEmploye } from "@/lib/actions/employe.actions"
 import { JOB_TITLE_SUGGESTIONS } from "@/lib/employes/job-titles"
+import { EmailCompletionList } from "@/components/employes/EmailCompletionList"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -26,6 +27,8 @@ export function EmployeEditForm({ employeeId, defaultValues }: Props) {
   const router  = useRouter()
   const [loading, setLoading] = useState(false)
   const [saved,   setSaved]   = useState(false)
+  // Suivi de la saisie pour la liste de complétion uniquement ; le champ reste non contrôlé.
+  const [email,   setEmail]   = useState(defaultValues.email)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -55,7 +58,8 @@ export function EmployeEditForm({ employeeId, defaultValues }: Props) {
 
       <div className="space-y-1.5">
         <Label className="text-xs text-slate-600">Email *</Label>
-        <Input name="email" type="email" defaultValue={defaultValues.email} required className="h-9 text-sm" />
+        <Input name="email" type="email" list="email-edit-options" autoComplete="off" defaultValue={defaultValues.email} onChange={(e) => setEmail(e.target.value)} required className="h-9 text-sm" />
+        <EmailCompletionList id="email-edit-options" value={email} />
       </div>
 
       <div className="space-y-1.5">
