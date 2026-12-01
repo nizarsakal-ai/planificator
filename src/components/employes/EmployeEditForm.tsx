@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { updateEmploye } from "@/lib/actions/employe.actions"
+import { JOB_TITLE_SUGGESTIONS } from "@/lib/employes/job-titles"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -61,11 +62,7 @@ export function EmployeEditForm({ employeeId, defaultValues }: Props) {
         <Label className="text-xs text-slate-600">Poste / Métier</Label>
         <Input name="jobTitle" list="jobTitle-edit-options" defaultValue={defaultValues.jobTitle} placeholder="Chef d'équipe, Technicien monteur…" className="h-9 text-sm" />
         <datalist id="jobTitle-edit-options">
-          <option value="Chef d'équipe" />
-          <option value="Technicien monteur" />
-          <option value="Cariste" />
-          <option value="Assistant responsable" />
-          <option value="Électricien" />
+          {JOB_TITLE_SUGGESTIONS.map((title) => <option key={title} value={title} />)}
         </datalist>
       </div>
 

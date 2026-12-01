@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createEmployeSchema, type CreateEmployeInput } from "@/lib/validations/employe"
 import { createEmploye } from "@/lib/actions/employe.actions"
+import { JOB_TITLE_SUGGESTIONS } from "@/lib/employes/job-titles"
 
 interface EmployeFormProps {
   onSuccess: () => void
@@ -103,11 +104,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
           {...register("jobTitle")}
         />
         <datalist id="jobTitle-options">
-          <option value="Chef d'équipe" />
-          <option value="Technicien monteur" />
-          <option value="Cariste" />
-          <option value="Assistant responsable" />
-          <option value="Électricien" />
+          {JOB_TITLE_SUGGESTIONS.map((title) => <option key={title} value={title} />)}
         </datalist>
       </div>
 
