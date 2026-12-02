@@ -64,14 +64,14 @@ describe("cartographie validée", () => {
       planning: ["Planning", "Calendrier", "Gantt", "Personnel"],
       rh: ["Employés", "Équipes", "Absences", "Pointages", "Notes de frais"],
       commercial: ["Clients", "Consultations", "Bibliothèque"],
-      finance: ["Devis", "Factures", "Avoir", "Comptabilité", "Factures fournisseurs & OCR"],
+      finance: ["Devis", "Bons de commande", "Bons de livraison", "Factures", "Avoir", "Comptabilité", "Factures fournisseurs & OCR"],
       administration: ["Administration", "Paramètres"],
       footer: ["Mon profil"],
     })
   })
   it("ADMIN, tous drapeaux : Comptabilité dans Finance, pas d'Administration entreprises", () => {
     const s = shape("ADMIN", ALL_ON)
-    assert.deepEqual(s.finance, ["Devis", "Factures", "Avoir", "Comptabilité", "Factures fournisseurs & OCR"])
+    assert.deepEqual(s.finance, ["Devis", "Bons de commande", "Bons de livraison", "Factures", "Avoir", "Comptabilité", "Factures fournisseurs & OCR"])
     assert.deepEqual(s.administration, ["Paramètres"])
   })
   it("TEAM_LEADER : Mes chantiers → Terrain, Mon planning → Planning, Mon équipe et entrées personnelles → RH", () => {

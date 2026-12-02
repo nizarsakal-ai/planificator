@@ -23,6 +23,7 @@ import {
   User,
   GanttChart,
   ClipboardList,
+  PackageCheck,
   Receipt,
   MapPin,
   CalendarDays,
@@ -183,6 +184,27 @@ export function withBillingNavItems(items: readonly NavItem[], visible: boolean)
   if (!result.some((item) => item.href === QUOTES_NAV_ITEM.href)) {
     result.splice(anchor, 0, QUOTES_NAV_ITEM)
   }
+  return withCommercialDocumentsNavItems(result, true)
+}
+
+/**
+ * Documents commerciaux dans « Finance » : « Bons de commande » puis « Bons de livraison », juste après « Devis »
+ * (ordre du cycle de vente : devis → commande → livraison → facture → avoir). Même visibilité que la facturation
+ * complète : composée par `withBillingNavItems` (les deux pages appliquent `requireBillingPage`). Affichage seulement ;
+ * sans « Factures », liste inchangée.
+ */
+export const COMMERCIAL_DOCUMENTS_NAV_ITEMS: readonly NavItem[] = [
+  { label: "Bons de commande", href: "/bons-de-commande", icon: ClipboardList },
+  { label: "Bons de livraison", href: "/bons-de-livraison", icon: PackageCheck },
+]
+
+export function withCommercialDocumentsNavItems(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true) return result
+  const anchor = result.findIndex((item) => item.href === "/factures")
+  if (anchor === -1) return result
+  const add = COMMERCIAL_DOCUMENTS_NAV_ITEMS.filter((entry) => !result.some((item) => item.href === entry.href))
+  result.splice(anchor, 0, ...add)
   return result
 }
 
