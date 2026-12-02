@@ -49,7 +49,7 @@ export function ConsultationConversionPanel({
         <p className="font-medium text-violet-900">Consultation convertie en chantier</p>
         <Link
           href={`/chantiers/${convertedWorksiteId}`}
-          className="text-[#0f3460] underline underline-offset-2"
+          className="text-pf-primary-ink underline underline-offset-2"
         >
           Ouvrir le chantier
         </Link>

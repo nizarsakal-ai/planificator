@@ -177,7 +177,7 @@ export function SignaturePad({ assignmentId, worksiteName, date, isSigned, exist
             </Button>
             <Button
               type="button"
-              className="flex-1 bg-[#0f3460] hover:bg-[#0a2540]"
+              className="flex-1 bg-pf-primary hover:bg-pf-primary/90"
               onClick={handleSave}
               disabled={isPending || isEmpty}
             >

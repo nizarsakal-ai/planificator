@@ -131,7 +131,7 @@ export default async function MonPlanningPage() {
             </div>
             <Link
               href="/chantiers"
-              className="text-xs text-[#0f3460] hover:underline font-medium shrink-0"
+              className="text-xs text-pf-primary-ink hover:underline font-medium shrink-0"
             >
               Mes chantiers →
             </Link>
@@ -143,7 +143,7 @@ export default async function MonPlanningPage() {
       {accommodations.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-2">
-            <BedDouble className="h-4 w-4 text-[#0f3460]" />
+            <BedDouble className="h-4 w-4 text-pf-primary-ink" />
             Mon logement
           </h2>
           {accommodations.map((acc) => {
@@ -155,7 +155,7 @@ export default async function MonPlanningPage() {
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <BedDouble className="h-4 w-4 text-[#0f3460]" />
+                      <BedDouble className="h-4 w-4 text-pf-primary-ink" />
                       <span className="text-sm font-semibold text-slate-800">
                         {isActive ? "Hébergement en cours" : "Hébergement à venir"}
                       </span>
@@ -208,11 +208,11 @@ export default async function MonPlanningPage() {
             const a  = ea.assignment
             const st = STATUS_STYLE[a.status] ?? { label: a.status, variant: "secondary" as const }
             return (
-              <Card key={ea.id} className="border-l-4 border-l-[#0f3460]">
+              <Card key={ea.id} className="border-l-4 border-l-pf-primary">
                 <CardContent className="p-4 flex items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <HardHat className="h-4 w-4 text-[#0f3460]" />
+                      <HardHat className="h-4 w-4 text-pf-primary-ink" />
                       <p className="font-semibold text-slate-800 text-sm">{a.worksite.name}</p>
                     </div>
                     <p className="text-xs text-slate-500 font-medium capitalize">{formatDay(ea.date)}</p>

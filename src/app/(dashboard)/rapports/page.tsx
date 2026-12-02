@@ -109,7 +109,7 @@ export default async function RapportsPage() {
         <div className="flex items-center gap-2">
           <a
             href="/rapports/mensuel"
-            className="inline-flex items-center gap-2 bg-[#0f3460] text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-[#0f3460]/90 transition-colors"
+            className="inline-flex items-center gap-2 bg-pf-primary text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-pf-primary/90 transition-colors"
           >
             <FileText className="h-4 w-4" />
             Rapport de paie mensuel
@@ -211,7 +211,7 @@ export default async function RapportsPage() {
                       </div>
                       <div className="h-1.5 bg-slate-100 rounded-full">
                         <div
-                          className="h-full bg-[#0f3460] rounded-full"
+                          className="h-full bg-pf-primary rounded-full"
                           style={{ width: `${Math.round((t.count / (topTeams[0]?.count || 1)) * 100)}%` }}
                         />
                       </div>
@@ -300,7 +300,7 @@ export default async function RapportsPage() {
                       href={`/api/pdf/rapport/${r.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 flex items-center gap-1 text-xs text-[#0f3460] hover:underline"
+                      className="shrink-0 flex items-center gap-1 text-xs text-pf-primary-ink hover:underline"
                     >
                       <Download className="h-3.5 w-3.5" />
                       PDF

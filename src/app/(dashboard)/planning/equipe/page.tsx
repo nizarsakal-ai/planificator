@@ -168,7 +168,7 @@ export default async function PlanningEquipePage() {
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1.5 flex-1">
                       <div className="flex items-center gap-2">
-                        <HardHat className="h-4 w-4 text-[#0f3460] shrink-0" />
+                        <HardHat className="h-4 w-4 text-pf-primary-ink shrink-0" />
                         <p className="font-semibold text-slate-800 text-sm">{a.worksite.name}</p>
                       </div>
                       <p className="text-xs text-slate-500 font-medium capitalize">{formatDay(a.date)}</p>

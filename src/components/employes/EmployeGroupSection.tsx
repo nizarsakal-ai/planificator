@@ -38,7 +38,7 @@ function EmployeAvatar({ e, className }: { e: EmployeeViewItem; className: strin
   return (
     <Avatar className={className}>
       {e.avatarUrl && <AvatarImage src={e.avatarUrl} alt={fullName} />}
-      <AvatarFallback className="bg-[#0f3460] text-white font-semibold text-xs">{getInitials(fullName)}</AvatarFallback>
+      <AvatarFallback className="bg-pf-primary text-white font-semibold text-xs">{getInitials(fullName)}</AvatarFallback>
     </Avatar>
   )
 }
@@ -48,14 +48,14 @@ function EmployeCard({ e }: { e: EmployeeViewItem }) {
   return (
     <div className={`relative group ${e.active ? "" : "opacity-70"}`}>
       <Link href={`/employes/${e.id}`} className="absolute inset-0 z-0 rounded-xl" aria-label={`Voir ${fullName}`} />
-      <Card className="h-full border border-slate-100 transition-all hover:border-[#0f3460]/30 hover:shadow-md">
+      <Card className="h-full border border-slate-100 transition-all hover:border-pf-primary/30 hover:shadow-md">
         <CardContent className="relative flex flex-col items-center gap-1.5 p-2.5 pt-3 text-center">
           <div className="absolute right-1.5 top-1.5 z-10">
             <EmployeActionsMenu employeeId={e.id} fullName={fullName} active={e.active} />
           </div>
           <EmployeAvatar e={e} className="h-10 w-10" />
           <div className="w-full min-w-0 space-y-0.5">
-            <p className="truncate text-sm font-semibold leading-tight text-slate-900 transition-colors group-hover:text-[#0f3460]">
+            <p className="truncate text-sm font-semibold leading-tight text-slate-900 transition-colors group-hover:text-pf-primary-ink">
               {fullName}
             </p>
             <p className="truncate text-[11px] text-slate-400">{e.jobTitle || "Fonction non renseignée"}</p>
@@ -77,7 +77,7 @@ function EmployeRow({ e }: { e: EmployeeViewItem }) {
       <Link href={`/employes/${e.id}`} className="absolute inset-0 z-0" aria-label={`Voir ${fullName}`} />
       <EmployeAvatar e={e} className="h-9 w-9 shrink-0" />
       <div className="grid min-w-0 flex-1 grid-cols-1 items-center gap-0.5 sm:grid-cols-4 sm:gap-2">
-        <p className="truncate text-sm font-semibold text-slate-900 transition-colors group-hover:text-[#0f3460]">{fullName}</p>
+        <p className="truncate text-sm font-semibold text-slate-900 transition-colors group-hover:text-pf-primary-ink">{fullName}</p>
         <p className="truncate text-xs text-slate-400">{e.jobTitle ?? "—"}</p>
         <p className="hidden truncate text-xs text-slate-400 sm:block">{e.phone ?? "—"}</p>
         <div className="hidden min-w-0 sm:block">

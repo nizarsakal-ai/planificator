@@ -27,7 +27,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ShoppingCart className="h-6 w-6 text-[#0f3460]" /> Achats</h1><p className="mt-1 text-sm text-slate-500">{orders.length} commande{orders.length > 1 ? "s" : ""} · {open.length} en attente de réception</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ShoppingCart className="h-6 w-6 text-pf-primary-ink" /> Achats</h1><p className="mt-1 text-sm text-slate-500">{orders.length} commande{orders.length > 1 ? "s" : ""} · {open.length} en attente de réception</p></div>
         <Button variant="outline" asChild><Link href="/stock"><Boxes className="h-4 w-4" /> Stock</Link></Button>
       </div>
       <StockFlash params={params} />
@@ -39,7 +39,7 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
             {orders.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucune commande d&apos;achat.</td></tr>}
             {orders.map((o) => (
               <tr key={o.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/achats/${o.id}`} className="text-[#0f3460] hover:underline">{o.number}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/achats/${o.id}`} className="text-pf-primary-ink hover:underline">{o.number}</Link></td>
                 <td className="px-3 py-2">{o.supplier.name}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{o.warehouse.name}</td>
                 <td className="hidden px-3 py-2 lg:table-cell">{o.worksite?.name ?? "—"}</td>

@@ -78,7 +78,7 @@ export default function ReinitialiserPage() {
               {errors.confirmPassword && <p className="text-xs text-red-500">{errors.confirmPassword.message}</p>}
             </div>
             {errors.root && <p className="text-xs text-red-500 text-center">{errors.root.message}</p>}
-            <Button type="submit" disabled={isSubmitting} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+            <Button type="submit" disabled={isSubmitting} className="w-full bg-pf-primary hover:bg-pf-primary/90">
               {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Modification...</> : "Enregistrer le mot de passe"}
             </Button>
           </form>

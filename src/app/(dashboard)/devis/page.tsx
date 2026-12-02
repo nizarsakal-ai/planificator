@@ -27,7 +27,7 @@ export default async function DevisPage({ searchParams }: { searchParams: Promis
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Devis</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Devis</h1>
           <p className="mt-1 text-sm text-slate-500">{list.total} devis</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -59,7 +59,7 @@ export default async function DevisPage({ searchParams }: { searchParams: Promis
             {list.rows.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-400">Aucun devis.</td></tr>}
             {list.rows.map((q) => (
               <tr key={q.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/devis/${q.id}`} className="text-[#0f3460] hover:underline">{q.number}</Link>{q.subject && <div className="text-xs text-slate-400">{q.subject}</div>}</td>
+                <td className="px-3 py-2 font-medium"><Link href={`/devis/${q.id}`} className="text-pf-primary-ink hover:underline">{q.number}</Link>{q.subject && <div className="text-xs text-slate-400">{q.subject}</div>}</td>
                 <td className="px-3 py-2">{q.clientName}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{q.worksiteName}</td>
                 <td className="px-3 py-2">{dateFr.format(q.issueDate)}</td>

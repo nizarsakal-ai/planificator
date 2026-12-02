@@ -181,7 +181,7 @@ export function VehicleMileagePanel({ truckId, matricule, active, canManage, pla
   }
 
   return <section className="mt-4 border-t border-slate-100 pt-3" aria-label={`Kilométrage de ${matricule}`}>
-    <button type="button" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 text-left text-sm font-medium text-[#0f3460]">
+    <button type="button" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 text-left text-sm font-medium text-pf-primary-ink">
       <Gauge className="h-4 w-4" aria-hidden="true" /> Kilométrage et trajets
       <span className="ml-auto text-xs text-slate-500">{(data ? data.currentMileage : initialMileage) != null ? `${km((data ? data.currentMileage : initialMileage)!)} · ` : ""}{open ? "Réduire" : "Consulter"}</span>
     </button>
@@ -216,7 +216,7 @@ export function VehicleMileagePanel({ truckId, matricule, active, canManage, pla
           <p className="text-xs text-slate-500">La valeur d’origine et chaque correction restent dans le journal.</p>
         </>}
         <div><label htmlFor={`${id}-value`} className="mb-1 block text-xs font-medium text-slate-600">Compteur kilométrique (km)</label><input id={`${id}-value`} className={FIELD} type="number" inputMode="numeric" required min={0} max={9999999} step={1} value={value} disabled={saving || loading} onChange={(e) => setValue(e.target.value)} placeholder={data.currentMileage != null ? String(data.currentMileage) : "Ex. 125000"} /></div>
-        <Button type="submit" data-explicit-submit="true" size="sm" disabled={saving || loading} className="bg-[#0f3460] hover:bg-[#0a2540]">{saving ? "Enregistrement…" : availableAction === "correction" ? "Valider la modification" : "Valider"}</Button>
+        <Button type="submit" data-explicit-submit="true" size="sm" disabled={saving || loading} className="bg-pf-primary hover:bg-pf-primary/90">{saving ? "Enregistrement…" : availableAction === "correction" ? "Valider la modification" : "Valider"}</Button>
         {availableAction === "correction" && <Button type="button" variant="outline" size="sm" disabled={saving || loading} onClick={() => { setAction("reading"); setTargetId(""); setValue(""); setReason(""); setError("") }}>Annuler</Button>}
       </form>}
       {data && <div className="space-y-3">

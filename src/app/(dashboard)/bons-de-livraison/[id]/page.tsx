@@ -34,7 +34,7 @@ export default async function DeliveryNotePage({ params }: { params: Promise<{ i
         <Card><CardContent className="space-y-1 p-4 text-sm">
           <p className="text-xs uppercase text-slate-500">Livraison</p>
           <p>Date : {fmtDate(n.deliveryDate)}</p>
-          {origin && <p>Origine : <Link href={origin.href} className="text-[#0f3460] hover:underline">{origin.label}</Link></p>}
+          {origin && <p>Origine : <Link href={origin.href} className="text-pf-primary-ink hover:underline">{origin.label}</Link></p>}
           {n.receivedByName && n.receivedAt && <p className="text-emerald-700">Reçu par {n.receivedByName} le {fmtDate(n.receivedAt)}</p>}
           {n.cancelledAt && <p className="text-slate-500">Annulé le {fmtDate(n.cancelledAt)}</p>}
         </CardContent></Card>

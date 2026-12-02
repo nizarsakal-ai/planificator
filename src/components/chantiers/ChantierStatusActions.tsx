@@ -175,7 +175,7 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
               />
             </div>
             <Button
-              className="w-full bg-[#0f3460] hover:bg-[#0a2540]"
+              className="w-full bg-pf-primary hover:bg-pf-primary/90"
               onClick={handleProlonger}
               disabled={loading}
             >

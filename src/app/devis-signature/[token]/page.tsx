@@ -20,7 +20,7 @@ export default async function SignaturePage({ params }: { params: Promise<{ toke
     return (
       <div className="min-h-screen bg-slate-50 p-4">
         <div className="mx-auto max-w-3xl space-y-4">
-          <div className="rounded-lg bg-[#0f3460] p-5 text-white"><p className="text-sm opacity-80">{q.company.name}</p><h1 className="text-xl font-semibold">Devis {q.number}</h1></div>
+          <div className="rounded-lg bg-pf-primary p-5 text-white"><p className="text-sm opacity-80">{q.company.name}</p><h1 className="text-xl font-semibold">Devis {q.number}</h1></div>
           <div className="rounded-lg border bg-white p-4 text-sm">
             {q.status === "ACCEPTED" && <p className="text-green-700">Devis accepté{q.signerName ? ` par ${q.signerName}` : ""} le {fmtDate(q.signedAt ?? q.issueDate)}. Merci !</p>}
             {q.status === "REFUSED" && <p className="text-red-600">Devis refusé le {fmtDate(q.refusedAt)}.</p>}
@@ -38,7 +38,7 @@ export default async function SignaturePage({ params }: { params: Promise<{ toke
   return (
     <div className="min-h-screen bg-slate-50 p-4">
       <div className="mx-auto max-w-3xl space-y-4">
-        <div className="rounded-lg bg-[#0f3460] p-5 text-white"><p className="text-sm opacity-80">{q.company.name}</p><h1 className="text-xl font-semibold">Devis {q.number}</h1>{q.subject && <p className="opacity-90">{q.subject}</p>}</div>
+        <div className="rounded-lg bg-pf-primary p-5 text-white"><p className="text-sm opacity-80">{q.company.name}</p><h1 className="text-xl font-semibold">Devis {q.number}</h1>{q.subject && <p className="opacity-90">{q.subject}</p>}</div>
         <div className="rounded-lg border bg-white p-4 text-sm">
           <p>Client : <strong>{q.client.name}</strong> · Émis le {fmtDate(q.issueDate)} · Valable jusqu&apos;au {fmtDate(q.validUntil)}</p>
           {q.company.address && <p className="text-slate-500">{q.company.name} — {q.company.address}{q.company.siret ? ` — SIRET ${q.company.siret}` : ""}</p>}

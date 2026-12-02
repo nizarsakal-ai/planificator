@@ -42,7 +42,7 @@ export default async function WorksiteReservesPage({ params, searchParams }: { p
     <div className="space-y-4">
       <div>
         <Link href="/reserves" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:underline"><ArrowLeft className="h-4 w-4" /> Réserves et réception</Link>
-        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><ClipboardCheck className="h-6 w-6 text-[#0f3460]" /> {worksite.name}</h1>
+        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><ClipboardCheck className="h-6 w-6 text-pf-primary-ink" /> {worksite.name}</h1>
         <p className="mt-1 text-sm text-slate-500">{worksite.client.name}{worksite.address ? ` · ${worksite.address}` : ""}{worksite.archivedAt ? " · chantier archivé" : ""} · {openCount} réserve{openCount > 1 ? "s" : ""} ouverte{openCount > 1 ? "s" : ""} · {reports.length} procès-verbal{reports.length > 1 ? "aux" : ""}</p>
       </div>
       <ReserveFlash />
@@ -78,7 +78,7 @@ export default async function WorksiteReservesPage({ params, searchParams }: { p
                 </td>
                 <td className="hidden px-3 py-2 md:table-cell">
                   {r.files.length === 0 ? <span className="text-xs text-slate-400">—</span> : r.files.map((f) => (
-                    <a key={f.id} href={`/reserves/fichiers/${f.id}`} className="flex items-center gap-1 text-xs text-[#0f3460] hover:underline"><Paperclip className="h-3 w-3" />{f.kind === "LIFT" ? "Levée" : "Constat"} · {f.originalName} ({kb(f.size)})</a>
+                    <a key={f.id} href={`/reserves/fichiers/${f.id}`} className="flex items-center gap-1 text-xs text-pf-primary-ink hover:underline"><Paperclip className="h-3 w-3" />{f.kind === "LIFT" ? "Levée" : "Constat"} · {f.originalName} ({kb(f.size)})</a>
                   ))}
                 </td>
                 <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${RESERVE_STATUS_CLASS[r.status] ?? ""}`}>{STATUS_LABEL[r.status]}</span></td>

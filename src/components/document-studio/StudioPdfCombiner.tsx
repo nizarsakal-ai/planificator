@@ -14,7 +14,7 @@ import { PDF_LIMITS } from "@/lib/document-studio/pdf-workspace.core"
 
 export interface CombinablePdf { id: string; title: string; pageCount: number; revision: number }
 
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460] focus-visible:ring-offset-1"
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary focus-visible:ring-offset-1"
 
 export function StudioPdfCombiner({ pdfs }: { pdfs: CombinablePdf[] }) {
   const uid = useId()

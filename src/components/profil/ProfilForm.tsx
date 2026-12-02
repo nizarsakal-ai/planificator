@@ -107,7 +107,7 @@ export function ProfilForm({ user }: Props) {
             </div>
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={subProfil} className="bg-[#0f3460] hover:bg-[#0a2540]">
+              <Button type="submit" disabled={subProfil} className="bg-pf-primary hover:bg-pf-primary/90">
                 {subProfil ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Enregistrement...</> : "Enregistrer"}
               </Button>
             </div>
@@ -143,7 +143,7 @@ export function ProfilForm({ user }: Props) {
             </div>
 
             <div className="flex justify-end">
-              <Button type="submit" disabled={subPwd} className="bg-[#0f3460] hover:bg-[#0a2540]">
+              <Button type="submit" disabled={subPwd} className="bg-pf-primary hover:bg-pf-primary/90">
                 {subPwd ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Modification...</> : "Modifier le mot de passe"}
               </Button>
             </div>

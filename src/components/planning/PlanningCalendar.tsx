@@ -106,7 +106,7 @@ export function PlanningCalendar({ assignments }: PlanningCalendarProps) {
               key={day.toISOString()}
               className={`min-h-[140px] rounded-xl border p-2 flex flex-col gap-1.5 ${
                 isToday
-                  ? "border-[#0f3460] bg-blue-50"
+                  ? "border-pf-primary bg-blue-50"
                   : isWeekend
                   ? "border-slate-100 bg-slate-50"
                   : "border-slate-200 bg-white"
@@ -118,7 +118,7 @@ export function PlanningCalendar({ assignments }: PlanningCalendarProps) {
                   {JOURS[i]}
                 </p>
                 <p className={`text-lg font-bold leading-tight ${
-                  isToday ? "text-[#0f3460]" : isWeekend ? "text-slate-400" : "text-slate-800"
+                  isToday ? "text-pf-primary-ink" : isWeekend ? "text-slate-400" : "text-slate-800"
                 }`}>
                   {formatDayNum(day)}
                 </p>

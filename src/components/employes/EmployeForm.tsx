@@ -155,7 +155,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
 
       {/* Bouton */}
       <div className="flex justify-end gap-3 pt-2">
-        <Button type="submit" disabled={isSubmitting} className="bg-[#0f3460] hover:bg-[#0a2540]">
+        <Button type="submit" disabled={isSubmitting} className="bg-pf-primary hover:bg-pf-primary/90">
           {isSubmitting ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Création...</>
           ) : (

@@ -32,7 +32,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Wrench className="h-6 w-6 text-[#0f3460]" /> Matériel</h1><p className="mt-1 text-sm text-slate-500">{items.length} équipement{items.length > 1 ? "s" : ""}{status ? ` · filtre : ${EQUIPMENT_STATUS_LABEL[status]}` : ""} · réservations, sorties, retours et entretien</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Wrench className="h-6 w-6 text-pf-primary-ink" /> Matériel</h1><p className="mt-1 text-sm text-slate-500">{items.length} équipement{items.length > 1 ? "s" : ""}{status ? ` · filtre : ${EQUIPMENT_STATUS_LABEL[status]}` : ""} · réservations, sorties, retours et entretien</p></div>
         <Button variant="outline" asChild><Link href="/materiel/locations"><FileText className="h-4 w-4" /> Locations</Link></Button>
       </div>
       <StockFlash params={params} />
@@ -57,7 +57,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
             {items.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">Aucun équipement.</td></tr>}
             {items.map((e) => (
               <tr key={e.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/materiel/${e.id}`} className="text-[#0f3460] hover:underline">{e.number}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/materiel/${e.id}`} className="text-pf-primary-ink hover:underline">{e.number}</Link></td>
                 <td className="px-3 py-2">{e.name}<div className="text-xs text-slate-400">{OWNERSHIP_LABEL[e.ownership]} · {CONDITION_LABEL[e.condition]}{e.overdue > 0 ? ` · ${e.overdue} entretien${e.overdue > 1 ? "s" : ""} en retard` : ""}</div></td>
                 <td className="hidden px-3 py-2 md:table-cell">{e.category}</td>
                 <td className="hidden px-3 py-2 lg:table-cell">{e.warehouse?.name ?? "—"}</td>

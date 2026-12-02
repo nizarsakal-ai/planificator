@@ -23,7 +23,7 @@ export default async function ImportFacturesPage() {
       {pending.length > 0 && (
         <Card><CardContent className="p-4">
           <h2 className="text-sm font-semibold text-slate-700">Imports en cours (non validés)</h2>
-          <ul className="mt-2 space-y-1 text-sm">{pending.map((b) => <li key={b.id}><Link className="text-[#0f3460] underline" href={`/factures/import/${b.id}`}>{b.sourceLabel ?? SOURCE[b.sourceSystem] ?? b.sourceSystem} — {dateFr.format(b.createdAt)}</Link></li>)}</ul>
+          <ul className="mt-2 space-y-1 text-sm">{pending.map((b) => <li key={b.id}><Link className="text-pf-primary-ink underline" href={`/factures/import/${b.id}`}>{b.sourceLabel ?? SOURCE[b.sourceSystem] ?? b.sourceSystem} — {dateFr.format(b.createdAt)}</Link></li>)}</ul>
         </CardContent></Card>
       )}
       <Link className="text-sm underline" href="/factures/importees">Voir les factures importées</Link>

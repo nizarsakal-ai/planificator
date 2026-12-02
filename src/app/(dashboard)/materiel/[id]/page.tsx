@@ -51,7 +51,7 @@ export default async function EquipmentDetailPage({ params, searchParams }: { pa
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Wrench className="h-6 w-6 text-[#0f3460]" /> {e.number} · {e.name}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Wrench className="h-6 w-6 text-pf-primary-ink" /> {e.number} · {e.name}</h1>
           <p className="mt-1 text-sm text-slate-500">{e.category} · {OWNERSHIP_LABEL[e.ownership]} · {CONDITION_LABEL[e.condition]}{e.warehouse ? ` · dépôt ${e.warehouse.name}` : ""}{e.serialNumber ? ` · n° de série ${e.serialNumber}` : ""}{e.dailyCostCents !== null ? ` · coût interne ${formatEuro(BigInt(e.dailyCostCents))}/jour` : ""}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -89,13 +89,13 @@ export default async function EquipmentDetailPage({ params, searchParams }: { pa
               {e.bookings.map((b) => (
                 <tr key={b.id} className="border-t align-top">
                   <td className="px-3 py-2 tabular-nums">{fmtDay(b.startAt)} → {lastDayOf(b.endAt)}{b.depositCents !== null && <div className="text-xs text-slate-400">Caution {formatEuro(BigInt(b.depositCents))}</div>}</td>
-                  <td className="px-3 py-2">{b.worksite ? <Link href={`/chantiers/${b.worksite.id}`} className="text-[#0f3460] hover:underline">{b.worksite.name}</Link> : "—"}</td>
+                  <td className="px-3 py-2">{b.worksite ? <Link href={`/chantiers/${b.worksite.id}`} className="text-pf-primary-ink hover:underline">{b.worksite.name}</Link> : "—"}</td>
                   <td className="hidden px-3 py-2 md:table-cell">{b.responsible ? `${b.responsible.firstName} ${b.responsible.lastName}` : "—"}</td>
                   <td className="hidden px-3 py-2 text-xs text-slate-500 lg:table-cell">
                     {b.checkedOutAt ? `Sorti le ${fmtInstant(b.checkedOutAt)} (${CONDITION_LABEL[b.checkoutCondition ?? ""] ?? "—"})` : "—"}
                     {b.returnedAt && <div>Rendu le {fmtInstant(b.returnedAt)} ({CONDITION_LABEL[b.returnCondition ?? ""] ?? "—"}){b.returnNotes ? ` : ${b.returnNotes}` : ""}</div>}
                   </td>
-                  <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BOOKING_STATUS_CLASS[b.status] ?? ""}`}>{BOOKING_STATUS_LABEL[b.status] ?? b.status}</span><div><Link href={`/materiel/reservations/${b.id}/contrat`} className="text-xs text-[#0f3460] hover:underline">Contrat de location</Link></div></td>
+                  <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${BOOKING_STATUS_CLASS[b.status] ?? ""}`}>{BOOKING_STATUS_LABEL[b.status] ?? b.status}</span><div><Link href={`/materiel/reservations/${b.id}/contrat`} className="text-xs text-pf-primary-ink hover:underline">Contrat de location</Link></div></td>
                   <td className="px-3 py-2 text-right">
                     {b.status === "RESERVED" && <div className="flex flex-wrap justify-end gap-2">
                       <form action={checkoutBookingAction} className="flex gap-2">{hidden}<input type="hidden" name="bookingId" value={b.id} /><select name="condition" required defaultValue={e.condition} className={SELECT_CLASS} aria-label="État à la sortie">{conditionOptions}</select><Button type="submit" size="sm">Sortie</Button></form>
@@ -134,7 +134,7 @@ export default async function EquipmentDetailPage({ params, searchParams }: { pa
               {e.rentals.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Aucun contrat.</td></tr>}
               {e.rentals.map((r) => (
                 <tr key={r.id} className="border-t align-top">
-                  <td className="px-3 py-2 font-medium">{r.number}<div><Link href={`/materiel/locations/${r.id}/contrat`} className="text-xs font-normal text-[#0f3460] hover:underline">Contrat complet</Link></div></td>
+                  <td className="px-3 py-2 font-medium">{r.number}<div><Link href={`/materiel/locations/${r.id}/contrat`} className="text-xs font-normal text-pf-primary-ink hover:underline">Contrat complet</Link></div></td>
                   <td className="px-3 py-2">{r.supplier.name}</td>
                   <td className="px-3 py-2 tabular-nums">{fmtDay(r.startDate)} → {fmtDay(r.endDate)}{r.returnedOn && <div className="text-xs text-slate-400">Rendu le {fmtDay(r.returnedOn)}</div>}</td>
                   <td className="hidden px-3 py-2 md:table-cell">{r.worksite?.name ?? "—"}</td>

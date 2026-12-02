@@ -134,15 +134,15 @@ export default function InscriptionPage() {
               name="acceptTerms"
               type="checkbox"
               required
-              className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-[#0f3460]"
+              className="mt-0.5 h-4 w-4 shrink-0 rounded border-slate-300 accent-pf-primary"
             />
             <label htmlFor="acceptTerms" className="text-sm leading-snug text-slate-600">
               J&apos;accepte les{" "}
-              <Link href="/cgu" target="_blank" className="text-[#0f3460] underline">conditions générales d&apos;utilisation</Link>{" "}
+              <Link href="/cgu" target="_blank" className="text-pf-primary-ink underline">conditions générales d&apos;utilisation</Link>{" "}
               et l&apos;
-              <Link href="/accord-sous-traitance" target="_blank" className="text-[#0f3460] underline">accord de sous-traitance des données</Link>
+              <Link href="/accord-sous-traitance" target="_blank" className="text-pf-primary-ink underline">accord de sous-traitance des données</Link>
               , au nom de mon entreprise. J&apos;ai lu la{" "}
-              <Link href="/confidentialite" target="_blank" className="text-[#0f3460] underline">politique de confidentialité</Link>.
+              <Link href="/confidentialite" target="_blank" className="text-pf-primary-ink underline">politique de confidentialité</Link>.
             </label>
           </div>
 
@@ -153,7 +153,7 @@ export default function InscriptionPage() {
           <Button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#0f3460] hover:bg-[#0f3460]/90 text-white h-10 mt-2"
+            className="w-full bg-pf-primary hover:bg-pf-primary/90 text-white h-10 mt-2"
           >
             {loading ? (
               <>
@@ -169,7 +169,7 @@ export default function InscriptionPage() {
 
       <p className="text-center text-xs text-slate-400 mt-6">
         Déjà un compte ?{" "}
-        <Link href="/login" className="text-[#0f3460] underline">
+        <Link href="/login" className="text-pf-primary-ink underline">
           Se connecter
         </Link>
       </p>

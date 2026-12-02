@@ -52,7 +52,7 @@ export default function MotDePasseOubliePage() {
                   <a href={devLink} className="text-xs text-blue-600 underline break-all">{devLink}</a>
                 </div>
               )}
-              <Link href="/login" className="text-sm text-[#0f3460] underline block">
+              <Link href="/login" className="text-sm text-pf-primary-ink underline block">
                 Retour à la connexion
               </Link>
             </div>
@@ -72,11 +72,11 @@ export default function MotDePasseOubliePage() {
                 />
                 {error && <p className="text-xs text-red-500">{error}</p>}
               </div>
-              <Button type="submit" disabled={loading} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+              <Button type="submit" disabled={loading} className="w-full bg-pf-primary hover:bg-pf-primary/90">
                 {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Envoi...</> : "Envoyer le lien"}
               </Button>
               <p className="text-center text-sm text-slate-500">
-                <Link href="/login" className="text-[#0f3460] underline">Retour à la connexion</Link>
+                <Link href="/login" className="text-pf-primary-ink underline">Retour à la connexion</Link>
               </p>
             </form>
           )}

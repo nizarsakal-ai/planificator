@@ -33,7 +33,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Target className="h-6 w-6 text-[#0f3460]" /> Opportunités</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Target className="h-6 w-6 text-pf-primary-ink" /> Opportunités</h1>
         <p className="mt-1 text-sm text-slate-500">{pipeline.openCount} ouverte{pipeline.openCount > 1 ? "s" : ""} · montants HT estimés</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
@@ -47,7 +47,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
       {due.length > 0 && (
         <Card><CardContent className="space-y-2 p-4">
           <h2 className="text-sm font-semibold text-slate-900">Relances dues</h2>
-          <ul className="space-y-1 text-sm">{due.map((o) => <li key={o.id}><a href={`/crm/opportunites/${o.id}`} className="text-[#0f3460] hover:underline">{o.number} · {o.title}</a> <span className="text-xs text-slate-500">· {o.client?.name ?? o.prospectName} · relance du {fmtDay(o.nextFollowUpDate!)}</span></li>)}</ul>
+          <ul className="space-y-1 text-sm">{due.map((o) => <li key={o.id}><a href={`/crm/opportunites/${o.id}`} className="text-pf-primary-ink hover:underline">{o.number} · {o.title}</a> <span className="text-xs text-slate-500">· {o.client?.name ?? o.prospectName} · relance du {fmtDay(o.nextFollowUpDate!)}</span></li>)}</ul>
         </CardContent></Card>
       )}
 
@@ -67,7 +67,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
             {items.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-slate-400">Aucune opportunité.</td></tr>}
             {items.map((o) => (
               <tr key={o.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2"><a href={`/crm/opportunites/${o.id}`} className="font-medium text-[#0f3460] hover:underline">{o.number} · {o.title}</a>{o.owner && <div className="text-xs text-slate-500">{o.owner.firstName} {o.owner.lastName}</div>}</td>
+                <td className="px-3 py-2"><a href={`/crm/opportunites/${o.id}`} className="font-medium text-pf-primary-ink hover:underline">{o.number} · {o.title}</a>{o.owner && <div className="text-xs text-slate-500">{o.owner.firstName} {o.owner.lastName}</div>}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{o.client?.name ?? <span className="text-slate-500">{o.prospectName} (prospect)</span>}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatEuro(o.amountCents)}<div className="text-xs text-slate-500">{o.probabilityBp / 100} %</div></td>
                 <td className="hidden px-3 py-2 tabular-nums md:table-cell">{o.expectedCloseDate ? fmtDay(o.expectedCloseDate) : "—"}</td>

@@ -25,7 +25,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><PiggyBank className="h-6 w-6 text-[#0f3460]" /> Budgets et marges</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><PiggyBank className="h-6 w-6 text-pf-primary-ink" /> Budgets et marges</h1>
           <p className="mt-1 text-sm text-slate-500">{rows.length} chantier{rows.length > 1 ? "s" : ""} · {withBudget} avec budget · montants HT</p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -61,7 +61,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
             {rows.map((r) => (
               <tr key={r.worksiteId} className="border-t hover:bg-slate-50">
                 <td className="px-3 py-2">
-                  <Link href={`/budgets/${r.worksiteId}`} className="font-medium text-[#0f3460] hover:underline">{r.name}</Link>
+                  <Link href={`/budgets/${r.worksiteId}`} className="font-medium text-pf-primary-ink hover:underline">{r.name}</Link>
                   <div className="text-xs text-slate-500">{r.clientName}{r.archived ? " · archivé" : ""}{r.hasBudget ? ` · budget v${r.budgetRevision}` : " · sans budget"}{r.anomalies.length > 0 ? ` · ${r.anomalies.length} point(s) à vérifier` : ""}{r.anomalies.some((a) => a.code === "EQUIPMENT_COST_MISSING") ? " · marge incomplète (coût matériel manquant)" : ""}</div>
                 </td>
                 <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">{r.hasBudget ? formatEuro(r.plannedRevenueCents) : "—"}</td>

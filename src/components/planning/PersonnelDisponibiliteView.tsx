@@ -96,7 +96,7 @@ export function PersonnelDisponibiliteView({
               href={`/planning/personnel?vue=plages&days=${d}`}
               className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                 horizon === d
-                  ? "bg-[#0f3460] text-white"
+                  ? "bg-pf-primary text-white"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >

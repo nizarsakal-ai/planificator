@@ -18,7 +18,7 @@ import { fmtInstant } from "@/components/equipment/labels"
 import { StudioPdfWorkspace } from "@/components/document-studio/StudioPdfWorkspace"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
-const LIEN = "text-[#0f3460] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460] rounded-sm"
+const LIEN = "text-pf-primary-ink underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary rounded-sm"
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "")
 const sizeFr = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} Ko` : `${(n / (1024 * 1024)).toLocaleString("fr-FR", { maximumFractionDigits: 1 })} Mo`)
 
@@ -45,7 +45,7 @@ export default async function StudioPdfPage({ params, searchParams }: { params: 
     <div className="space-y-4">
       <div>
         <a href="/studio-documents#fichiers" className={`text-xs ${LIEN}`}>← PDF importés</a>
-        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText aria-hidden="true" className="h-6 w-6 shrink-0 text-[#0f3460]" /><span className="min-w-0 break-words">{v.title}</span></h1>
+        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText aria-hidden="true" className="h-6 w-6 shrink-0 text-pf-primary-ink" /><span className="min-w-0 break-words">{v.title}</span></h1>
         <p className="text-sm text-slate-600">
           {v.origin === "IMPORTED" ? `${v.originalName} · importé le ` : `${v.origin === "COMBINED" ? "combiné" : "extrait"} le `}{fmtInstant(v.createdAt)} · {v.shown.pageCount} page{v.shown.pageCount > 1 ? "s" : ""} ·{" "}
           version {v.shown.revision}{isLatest ? "" : ` (la plus récente est la ${v.latest.revision})`}
@@ -71,9 +71,9 @@ export default async function StudioPdfPage({ params, searchParams }: { params: 
         <div className="relative flex-1">
           <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <input id="recherche-pdf" name="q" type="search" defaultValue={q} maxLength={100} placeholder={hasText ? "Rechercher dans le document" : "Document sans texte (scan) : recherche indisponible"} disabled={!hasText}
-            className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus-visible:border-[#0f3460] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460]/30 disabled:bg-slate-50" />
+            className="h-10 w-full rounded-lg border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus-visible:border-pf-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary/30 disabled:bg-slate-50" />
         </div>
-        <button type="submit" disabled={!hasText} className="h-10 rounded-lg bg-[#0f3460] px-3 text-sm font-medium text-white hover:bg-[#0c2a4d] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460] focus-visible:ring-offset-2 disabled:opacity-50">Rechercher</button>
+        <button type="submit" disabled={!hasText} className="h-10 rounded-lg bg-pf-primary px-3 text-sm font-medium text-white hover:bg-pf-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary focus-visible:ring-offset-2 disabled:opacity-50">Rechercher</button>
       </form>
       {q.trim().length >= 2 && (
         <section aria-labelledby="resultats-titre" className="rounded-xl border border-slate-200 bg-white p-3">
@@ -119,7 +119,7 @@ export default async function StudioPdfPage({ params, searchParams }: { params: 
                 <span className="text-xs text-slate-600">
                   · {r.kind === "ORIGINAL" ? (v.origin === "IMPORTED" ? "original importé" : v.origin === "COMBINED" ? "PDF combiné" : "pages extraites") : r.kind === "ORGANIZED" ? "pages organisées" : r.kind === "REDACTED" ? "pages biffées" : r.signerName ? `remplie et signée par ${r.signerName}` : "remplie"} · {fmtInstant(r.createdAt)} · {sizeFr(r.size)} · empreinte {r.sha256.slice(0, 12)}
                 </span>
-                {r.id === v.shown.id && <span className="ml-2 rounded-full bg-[#0f3460]/10 px-2 py-0.5 text-xs font-medium text-[#0f3460]">affichée</span>}
+                {r.id === v.shown.id && <span className="ml-2 rounded-full bg-pf-primary/10 px-2 py-0.5 text-xs font-medium text-pf-primary-ink">affichée</span>}
               </span>
               <span className="flex items-center gap-3 text-sm">
                 {r.id !== v.shown.id && <a href={r.id === v.latest.id ? base : `${base}?r=${r.revision}`} className={LIEN}>Afficher</a>}

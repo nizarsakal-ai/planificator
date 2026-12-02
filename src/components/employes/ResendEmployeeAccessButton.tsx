@@ -42,7 +42,7 @@ export function ResendEmployeeAccessButton({ employeeId, employeeName, email }: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="text-[#0f3460] hover:bg-blue-50">
+        <Button variant="ghost" size="sm" className="text-pf-primary-ink hover:bg-blue-50">
           <Send className="h-4 w-4 mr-1" /> Renvoyer l&apos;accès
         </Button>
       </DialogTrigger>

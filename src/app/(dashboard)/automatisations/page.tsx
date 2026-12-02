@@ -38,7 +38,7 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Workflow className="h-6 w-6 text-[#0f3460]" /> Automatisations</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Workflow className="h-6 w-6 text-pf-primary-ink" /> Automatisations</h1>
           <p className="mt-1 text-sm text-slate-500">Déclencheurs internes · actions internes seulement (tâche, notification dans l&apos;application) · aucun envoi externe</p>
         </div>
         <FormulaireRetour action={runNowAction}><Button type="submit" variant="outline">Exécuter maintenant</Button></FormulaireRetour>

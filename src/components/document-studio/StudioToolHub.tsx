@@ -14,7 +14,7 @@ const ICONES: Record<StudioTool["id"], LucideIcon> = {
 }
 /** Couleur par famille : bleu Planificator, sarcelle, violet, carmin (espace PDF) (pastilles claires assombries par l'apparence sombre). */
 const FAMILLE: Record<ToolFamilyId, { tuile: string; point: string }> = {
-  creer: { tuile: "bg-blue-50 text-[#0f3460]", point: "bg-[#0f3460]" },
+  creer: { tuile: "bg-blue-50 text-pf-primary-ink", point: "bg-pf-primary" },
   retrouver: { tuile: "bg-teal-50 text-[#0d766d]", point: "bg-[#0d766d]" },
   valider: { tuile: "bg-violet-50 text-[#6d4acb]", point: "bg-[#6d4acb]" },
   pdf: { tuile: "bg-rose-50 text-[#b4233c]", point: "bg-[#b4233c]" },
@@ -45,7 +45,7 @@ export function StudioToolHub({ contexte = SANS_CONTEXTE }: { contexte?: Partial
           autoComplete="off"
           maxLength={100}
           aria-describedby={`${id}-resultat`}
-          className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus-visible:border-[#0f3460] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460]/30"
+          className="h-11 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 text-sm text-slate-800 placeholder:text-slate-500 focus-visible:border-pf-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary/30"
         />
         <p id={`${id}-resultat`} aria-live="polite" className="sr-only">
           {saisie.trim() ? `${visibles.length} outil${visibles.length > 1 ? "s" : ""} trouvé${visibles.length > 1 ? "s" : ""}` : ""}
@@ -55,7 +55,7 @@ export function StudioToolHub({ contexte = SANS_CONTEXTE }: { contexte?: Partial
       {visibles.length === 0 ? (
         <div className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-6 text-center">
           <p className="text-sm text-slate-800">Aucun outil ne correspond à « {saisie.trim()} ».</p>
-          <button type="button" onClick={effacer} className="mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-[#0f3460] underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460]">
+          <button type="button" onClick={effacer} className="mt-2 inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-pf-primary-ink underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary">
             <X aria-hidden="true" className="h-4 w-4" /> Effacer la recherche
           </button>
         </div>
@@ -75,14 +75,14 @@ export function StudioToolHub({ contexte = SANS_CONTEXTE }: { contexte?: Partial
                     <li key={o.id} className="min-w-0">
                       <a
                         href={adresseVue(o.href, contexte)}
-                        className="group flex h-full items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460] focus-visible:ring-offset-2"
+                        className="group flex h-full items-start gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary focus-visible:ring-offset-2"
                       >
                         <span aria-hidden="true" className={`shrink-0 rounded-xl p-2 ${FAMILLE[f.id].tuile}`}><Icone className="h-5 w-5" /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-sm font-semibold text-slate-800">{o.title}</span>
                           <span className="mt-0.5 block text-xs leading-relaxed text-slate-600">{o.description}</span>
                         </span>
-                        <ArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-[#0f3460] motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
+                        <ArrowRight aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-pf-primary-ink motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
                       </a>
                     </li>
                   )

@@ -21,7 +21,7 @@ export default async function ClientOrdersPage({ searchParams }: { searchParams:
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ClipboardList className="h-6 w-6 text-[#0f3460]" /> Bons de commande clients</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ClipboardList className="h-6 w-6 text-pf-primary-ink" /> Bons de commande clients</h1>
         <p className="mt-1 text-sm text-slate-500">{total} bon{total > 1 ? "s" : ""} · créés depuis la fiche d&apos;un <Link href="/devis" className="underline">devis accepté</Link>. Les bons de commande fournisseurs sont dans <Link href="/achats" className="underline">Achats</Link>.</p>
       </div>
       <Card><CardContent className="p-0">
@@ -31,7 +31,7 @@ export default async function ClientOrdersPage({ searchParams }: { searchParams:
             {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucun bon de commande client.</td></tr>}
             {rows.map((o) => (
               <tr key={o.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/bons-de-commande/${o.id}`} className="text-[#0f3460] hover:underline">{o.number}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/bons-de-commande/${o.id}`} className="text-pf-primary-ink hover:underline">{o.number}</Link></td>
                 <td className="px-3 py-2">{dateFr.format(o.issueDate)}</td>
                 <td className="px-3 py-2">{o.client.name}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{o.worksite.name}</td>

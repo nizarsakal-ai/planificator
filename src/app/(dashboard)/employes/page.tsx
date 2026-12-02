@@ -60,7 +60,7 @@ export default async function EmployesPage() {
   return (
     <div className="space-y-6">
       {/* Bandeau — image décorative ; le texte reste du vrai HTML */}
-      <section className="relative isolate h-28 overflow-hidden rounded-xl bg-[#0f3460] sm:h-32 lg:h-36">
+      <section className="relative isolate h-28 overflow-hidden rounded-xl bg-pf-primary sm:h-32 lg:h-36">
         <div aria-hidden="true" className="absolute inset-0 -z-10">
           <Image
             src="/images/employees/employees-hero.jpg"
@@ -70,7 +70,7 @@ export default async function EmployesPage() {
             sizes="(min-width: 768px) calc(100vw - 16rem), 100vw"
             className="object-cover object-[78%_35%]"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0f3460]/95 via-[#0f3460]/75 to-[#0f3460]/10 sm:via-[#0f3460]/60 sm:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-r from-pf-primary/95 via-pf-primary/75 to-pf-primary/10 sm:via-pf-primary/60 sm:to-transparent" />
         </div>
         <div className="flex h-full max-w-xl flex-col justify-center px-5 sm:px-8">
           <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Employés</h1>

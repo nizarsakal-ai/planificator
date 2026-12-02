@@ -38,7 +38,7 @@ export function EquipeList({ teams, trucks, canManage }: EquipeListProps) {
                 <td className={TD}>
                   <Link
                     href={`/equipes/${team.id}`}
-                    className="flex items-center gap-2.5 rounded font-semibold text-slate-900 hover:text-[#0f3460] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex items-center gap-2.5 rounded font-semibold text-slate-900 hover:text-pf-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <EquipeMark team={team} className="h-7 w-7 text-xs" />
                     <span className="truncate">{team.name}</span>

@@ -113,7 +113,7 @@ export default async function SuperAdminEntreprisesPage() {
                 <div className="flex items-center justify-between">
                   {/* Identité */}
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#0f3460]/10 flex items-center justify-center font-bold text-[#0f3460] text-sm shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-pf-primary/10 flex items-center justify-center font-bold text-pf-primary-ink text-sm shrink-0">
                       {company.name.charAt(0).toUpperCase()}
                     </div>
                     <div>

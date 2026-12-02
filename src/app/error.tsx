@@ -31,7 +31,7 @@ export default function Error({
           <Button variant="outline" onClick={() => window.location.href = "/dashboard"}>
             Dashboard
           </Button>
-          <Button className="bg-[#0f3460] hover:bg-[#0a2540]" onClick={reset}>
+          <Button className="bg-pf-primary hover:bg-pf-primary/90" onClick={reset}>
             Réessayer
           </Button>
         </div>

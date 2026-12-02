@@ -129,7 +129,7 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className={`h-10 shrink-0 gap-2 px-3 ${activeFilterCount > 0 ? "border-[#0f3460]/40 text-[#0f3460]" : ""}`}
+                className={`h-10 shrink-0 gap-2 px-3 ${activeFilterCount > 0 ? "border-pf-primary/40 text-pf-primary-ink" : ""}`}
                 aria-label={
                   activeFilterCount > 0
                     ? `Filtres (${activeFilterCount} actif${activeFilterCount > 1 ? "s" : ""})`
@@ -139,7 +139,7 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
                 <SlidersHorizontal className="h-4 w-4" />
                 <span className="hidden sm:inline">Filtres</span>
                 {activeFilterCount > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0f3460] px-1.5 text-[11px] font-semibold text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-pf-primary px-1.5 text-[11px] font-semibold text-white">
                     {activeFilterCount}
                   </span>
                 )}
@@ -225,7 +225,7 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
               title={label}
               onClick={() => onViewChange(id)}
               className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${FOCUS_RING} ${
-                view === id ? "bg-white text-[#0f3460] shadow-sm" : "text-slate-500 hover:text-slate-700"
+                view === id ? "bg-white text-pf-primary-ink shadow-sm" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <Icon className="h-4 w-4" />

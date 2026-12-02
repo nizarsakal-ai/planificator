@@ -46,7 +46,7 @@ export function DemanderAbsenceDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-[#0f3460] hover:bg-[#0f3460]/90 text-white h-9 text-sm">
+        <Button className="bg-pf-primary hover:bg-pf-primary/90 text-white h-9 text-sm">
           <Plus className="h-4 w-4 mr-2" />
           Demander une absence
         </Button>
@@ -64,7 +64,7 @@ export function DemanderAbsenceDialog() {
               name="type"
               defaultValue="VACATION"
               required
-              className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f3460]/30"
+              className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-pf-primary/30"
             >
               {Object.entries(TYPE_LABELS).map(([v, l]) => (
                 <option key={v} value={v}>{l}</option>
@@ -92,7 +92,7 @@ export function DemanderAbsenceDialog() {
             <Button type="button" variant="outline" className="flex-1 h-9 text-sm" onClick={() => setOpen(false)}>
               Annuler
             </Button>
-            <Button type="submit" disabled={loading} className="flex-1 h-9 bg-[#0f3460] hover:bg-[#0f3460]/90 text-white text-sm">
+            <Button type="submit" disabled={loading} className="flex-1 h-9 bg-pf-primary hover:bg-pf-primary/90 text-white text-sm">
               {loading && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
               Soumettre
             </Button>

@@ -113,7 +113,7 @@ export function CalendarView({ assignments, month, year }: CalendarViewProps) {
               <>
                 <div className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-medium mb-1 ${
                   isToday(day)
-                    ? "bg-[#0f3460] text-white"
+                    ? "bg-pf-primary text-white"
                     : "text-slate-600"
                 }`}>
                   {day}

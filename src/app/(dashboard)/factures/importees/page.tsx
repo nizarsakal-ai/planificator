@@ -32,7 +32,7 @@ export default async function FacturesImporteesPage({ searchParams }: { searchPa
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Factures importées</h1><p className="mt-1 text-sm text-slate-500">{list.total} pièce{list.total > 1 ? "s" : ""} émise{list.total > 1 ? "s" : ""} dans un autre logiciel — numérotation et statut d’origine conservés, hors relances, règlements et comptabilité de Planificator.</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Factures importées</h1><p className="mt-1 text-sm text-slate-500">{list.total} pièce{list.total > 1 ? "s" : ""} émise{list.total > 1 ? "s" : ""} dans un autre logiciel — numérotation et statut d’origine conservés, hors relances, règlements et comptabilité de Planificator.</p></div>
         <div className="flex gap-2"><Button variant="outline" asChild><Link href="/factures">Factures</Link></Button><Button asChild><Link href="/factures/import"><Upload className="h-4 w-4" /> Importer des factures</Link></Button></div>
       </div>
       {unknownBatches.length > 0 && <Card><CardContent className="space-y-2 p-4">

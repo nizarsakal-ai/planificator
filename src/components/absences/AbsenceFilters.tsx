@@ -87,7 +87,7 @@ export function AbsenceFilters({ absences, employees }: Props) {
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
                 statusFilter === s
-                  ? "bg-[#0f3460] text-white border-[#0f3460]"
+                  ? "bg-pf-primary text-white border-pf-primary"
                   : "text-slate-500 border-slate-200 hover:bg-slate-50"
               }`}
             >

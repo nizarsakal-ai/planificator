@@ -111,7 +111,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className={`h-10 shrink-0 gap-2 px-3 ${vehicle !== "all" ? "border-[#0f3460]/40 text-[#0f3460]" : ""}`}
+              className={`h-10 shrink-0 gap-2 px-3 ${vehicle !== "all" ? "border-pf-primary/40 text-pf-primary-ink" : ""}`}
               aria-label={`Filtre véhicule : ${VEHICLE_FILTER_LABELS[vehicle]}`}
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -170,7 +170,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
               title={label}
               onClick={() => onViewChange(id)}
               className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3 ${FOCUS_RING} ${
-                view === id ? "bg-white text-[#0f3460] shadow-sm" : "text-slate-500 hover:text-slate-700"
+                view === id ? "bg-white text-pf-primary-ink shadow-sm" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <Icon className="h-4 w-4" />

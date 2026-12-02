@@ -90,7 +90,7 @@ export function GmailConnectionCard({ connection, gmailParam }: Props) {
         {needsReconnect && (
           <Button
             size="sm"
-            className="w-full bg-[#0f3460] hover:bg-[#0f3460]/90"
+            className="w-full bg-pf-primary hover:bg-pf-primary/90"
             onClick={() => { window.location.href = "/api/auth/gmail" }}
           >
             <Mail className="h-4 w-4 mr-2" />
@@ -112,7 +112,7 @@ export function GmailConnectionCard({ connection, gmailParam }: Props) {
         ) : (
           <Button
             size="sm"
-            className="w-full bg-[#0f3460] hover:bg-[#0f3460]/90"
+            className="w-full bg-pf-primary hover:bg-pf-primary/90"
             onClick={() => { window.location.href = "/api/auth/gmail" }}
           >
             <Mail className="h-4 w-4 mr-2" />

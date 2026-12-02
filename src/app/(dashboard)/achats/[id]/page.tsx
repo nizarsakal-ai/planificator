@@ -36,7 +36,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: { para
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ShoppingCart className="h-6 w-6 text-[#0f3460]" /> Commande {order.number}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ShoppingCart className="h-6 w-6 text-pf-primary-ink" /> Commande {order.number}</h1>
           <p className="mt-1 text-sm text-slate-500">{order.supplier.name} · dépôt {order.warehouse.name}{order.worksite ? ` · chantier ${order.worksite.name}` : ""}{order.expectedAt ? ` · livraison prévue le ${dateFr.format(order.expectedAt)}` : ""}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

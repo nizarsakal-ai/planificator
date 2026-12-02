@@ -83,7 +83,7 @@ export function EmployeEditForm({ employeeId, defaultValues }: Props) {
       <Button
         type="submit"
         disabled={loading}
-        className={`w-full h-9 text-sm ${saved ? "bg-green-600 hover:bg-green-700" : "bg-[#0f3460] hover:bg-[#0f3460]/90"} text-white`}
+        className={`w-full h-9 text-sm ${saved ? "bg-green-600 hover:bg-green-700" : "bg-pf-primary hover:bg-pf-primary/90"} text-white`}
       >
         {loading
           ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Sauvegarde…</>

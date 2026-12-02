@@ -176,7 +176,7 @@ export function DocumentsSection({ worksiteId, documents }: DocumentsSectionProp
               size="sm"
               onClick={handleAddClick}
               disabled={uploading}
-              className="bg-[#0f3460] hover:bg-[#0a2540] h-8 text-xs"
+              className="bg-pf-primary hover:bg-pf-primary/90 h-8 text-xs"
             >
               {uploading ? (
                 <><Loader2 className="h-3 w-3 mr-1 animate-spin" /> Upload...</>
@@ -197,7 +197,7 @@ export function DocumentsSection({ worksiteId, documents }: DocumentsSectionProp
                 onClick={() => setActiveTab(tab.key)}
                 className={`px-3 py-1.5 text-xs font-medium border-b-2 transition-colors ${
                   activeTab === tab.key
-                    ? "border-[#0f3460] text-[#0f3460]"
+                    ? "border-pf-primary text-pf-primary-ink"
                     : "border-transparent text-slate-500 hover:text-slate-700"
                 }`}
               >
@@ -301,7 +301,7 @@ export function DocumentsSection({ worksiteId, documents }: DocumentsSectionProp
                       href={resolveViewUrl(doc)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-sm font-medium text-[#0f3460] hover:underline truncate block"
+                      className="text-sm font-medium text-pf-primary-ink hover:underline truncate block"
                     >
                       {doc.name}
                     </a>
@@ -315,7 +315,7 @@ export function DocumentsSection({ worksiteId, documents }: DocumentsSectionProp
                     href={resolveDownloadUrl(doc)}
                     download
                     title="Télécharger"
-                    className="text-slate-400 hover:text-[#0f3460] transition-colors"
+                    className="text-slate-400 hover:text-pf-primary-ink transition-colors"
                   >
                     <Download className="h-4 w-4" />
                   </a>

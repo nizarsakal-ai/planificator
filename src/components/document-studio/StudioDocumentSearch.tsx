@@ -21,7 +21,7 @@ export function StudioDocumentSearch({ q, etat, vue = null, depart = null }: { q
         {DOC_ETATS.map((e) => <option key={e} value={e}>{DOC_STATUS_LABEL[e]}</option>)}
       </select>
       <Button type="submit" size="sm" variant="outline">Rechercher</Button>
-      {(q || etat) && <a href={effacer} className="text-xs text-[#0f3460] underline">Effacer</a>}
+      {(q || etat) && <a href={effacer} className="text-xs text-pf-primary-ink underline">Effacer</a>}
     </form>
   )
 }

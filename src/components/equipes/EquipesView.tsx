@@ -77,7 +77,7 @@ export function EquipesView({ teams, trucks, canManage, initialView = "grid", in
                       setSearch("")
                       setVehicle("all")
                     }}
-                    className="mt-2 text-sm font-medium text-[#0f3460] underline underline-offset-2"
+                    className="mt-2 text-sm font-medium text-pf-primary-ink underline underline-offset-2"
                   >
                     Effacer la recherche et les filtres
                   </button>

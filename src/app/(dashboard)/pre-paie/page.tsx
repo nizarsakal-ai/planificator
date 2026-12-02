@@ -30,7 +30,7 @@ export default async function PrepayPage({ searchParams }: { searchParams: Promi
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><CalendarCheck className="h-6 w-6 text-[#0f3460]" /> Pré-paie</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><CalendarCheck className="h-6 w-6 text-pf-primary-ink" /> Pré-paie</h1>
         <p className="mt-1 text-sm text-slate-500">Rassemblez chaque mois les heures, absences, primes et frais de vos salariés, vérifiez-les, puis exportez-les pour votre comptable ou votre logiciel de paie.</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
@@ -61,7 +61,7 @@ export default async function PrepayPage({ searchParams }: { searchParams: Promi
             {periods.length === 0 && <tr><td colSpan={2} className="px-3 py-8 text-center text-slate-400">Aucune période.</td></tr>}
             {periods.map((p) => (
               <tr key={p.id} className="border-t">
-                <td className="px-3 py-2"><a href={`/pre-paie/${p.id}`} className="font-medium text-[#0f3460] underline">{periodLabel(p.year, p.month)}</a></td>
+                <td className="px-3 py-2"><a href={`/pre-paie/${p.id}`} className="font-medium text-pf-primary-ink underline">{periodLabel(p.year, p.month)}</a></td>
                 <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${p.status === "CLOSED" ? "bg-slate-100 text-slate-700" : "bg-green-50 text-green-700"}`}>{p.status === "CLOSED" ? `Clôturée${p.closedAt ? ` le ${fmtInstant(p.closedAt)}` : ""}` : "Ouverte"}</span></td>
               </tr>
             ))}

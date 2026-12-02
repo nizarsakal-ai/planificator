@@ -73,7 +73,7 @@ export default async function PointagePage() {
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-[#0f3460]" />
+            <MapPin className="h-4 w-4 text-pf-primary-ink" />
             Aujourd&apos;hui
           </CardTitle>
         </CardHeader>

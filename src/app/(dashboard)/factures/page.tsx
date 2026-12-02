@@ -105,7 +105,7 @@ export default async function FacturesPage({ searchParams }: { searchParams: Pro
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <FileText className="h-6 w-6 text-[#0f3460]" />
+            <FileText className="h-6 w-6 text-pf-primary-ink" />
             Factures
           </h1>
           <p className="text-sm text-slate-500 mt-1">

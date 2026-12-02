@@ -47,7 +47,7 @@ export default async function ConnectorCenterPage({ searchParams }: { searchPara
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><PlugZap className="h-6 w-6 text-[#0f3460]" /> Centre de connecteurs</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><PlugZap className="h-6 w-6 text-pf-primary-ink" /> Centre de connecteurs</h1>
         <p className="mt-1 text-sm text-slate-500">Services externes (commerce, paiement, marketing, messagerie, assistant IA, agenda, e-mail, documents). Chacun peut être testé avec des données fictives{liveEnabled ? " ; Shopify, Mailchimp, Slack et Google Agenda peuvent aussi être branchés pour de vrai, en lecture seule" : ""}. Les données reçues sont mises de côté sans toucher à vos données.</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
@@ -92,13 +92,13 @@ export default async function ConnectorCenterPage({ searchParams }: { searchPara
                 {isOAuthLiveKey(c.def.key) ? (
                   googleOAuthReady ? (
                     // LOT-8C : lien HTML natif vers le démarrage OAuth (navigation du document, aucune saisie d'identifiant).
-                    <p className="text-xs"><a href="/api/connecteurs/google-agenda/connect" className="font-medium text-[#0f3460] underline">{ls.usable ? "Reconnecter avec Google" : "Se connecter avec Google"}</a> <span className="text-slate-500">· lecture seule de votre agenda principal (titre, début, fin, lieu) ; aucun participant, aucune description, aucun envoi.</span></p>
+                    <p className="text-xs"><a href="/api/connecteurs/google-agenda/connect" className="font-medium text-pf-primary-ink underline">{ls.usable ? "Reconnecter avec Google" : "Se connecter avec Google"}</a> <span className="text-slate-500">· lecture seule de votre agenda principal (titre, début, fin, lieu) ; aucun participant, aucune description, aucun envoi.</span></p>
                   ) : (
                     <p className="text-xs text-slate-500">Connexion Google indisponible : le client OAuth dédié n&apos;est pas configuré sur ce serveur.</p>
                   )
                 ) : (
                 <details>
-                  <summary className="cursor-pointer text-xs text-[#0f3460] underline">{ls.usable ? "Remplacer les identifiants" : "Enregistrer les identifiants"}</summary>
+                  <summary className="cursor-pointer text-xs text-pf-primary-ink underline">{ls.usable ? "Remplacer les identifiants" : "Enregistrer les identifiants"}</summary>
                   <FormulaireRetour action={configureLiveConnectorAction} className="mt-2 space-y-2"><input type="hidden" name="connectorKey" value={c.def.key} />
                     {fields.map((f) => (
                       <label key={f.name} className="block text-xs text-slate-700">{f.label}
@@ -140,7 +140,7 @@ export default async function ConnectorCenterPage({ searchParams }: { searchPara
                 </>
               )}
               {/* v5 (recette Chrome v4) : lien HTML natif, navigation du document (la transition client next/link ne se terminait pas). */}
-              <a href={`/connecteurs?apercu=${c.def.key}`} className="text-xs text-[#0f3460] underline">Aperçu des données reçues</a>
+              <a href={`/connecteurs?apercu=${c.def.key}`} className="text-xs text-pf-primary-ink underline">Aperçu des données reçues</a>
             </div>
             {c.runs.length > 0 && (
               <ul className="space-y-1 text-xs text-slate-600">

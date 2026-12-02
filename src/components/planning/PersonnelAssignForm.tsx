@@ -157,7 +157,7 @@ export function PersonnelAssignForm({ teamId, teamName, worksites, defaultDate }
       <Button
         type="submit"
         disabled={loading}
-        className="w-full h-8 text-xs bg-[#0f3460] hover:bg-[#0a2540]"
+        className="w-full h-8 text-xs bg-pf-primary hover:bg-pf-primary/90"
       >
         {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Confirmer l'affectation"}
       </Button>

@@ -27,7 +27,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ArrowLeftRight className="h-6 w-6 text-[#0f3460]" /> Mouvements de stock</h1><p className="mt-1 text-sm text-slate-500">100 derniers mouvements · chaque mouvement est tracé dans l&apos;historique</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ArrowLeftRight className="h-6 w-6 text-pf-primary-ink" /> Mouvements de stock</h1><p className="mt-1 text-sm text-slate-500">100 derniers mouvements · chaque mouvement est tracé dans l&apos;historique</p></div>
         <Button variant="outline" asChild><Link href="/stock"><Boxes className="h-4 w-4" /> Stock</Link></Button>
       </div>
       <StockFlash params={params} />
@@ -64,7 +64,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
                 <td className="px-3 py-2 font-medium">{m.article.designation}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{m.fromWarehouse && !m.toWarehouse ? "−" : ""}{formatMilli(m.quantityMilli)} {m.article.unit}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{m.fromWarehouse?.name ?? "—"} → {m.toWarehouse?.name ?? "—"}</td>
-                <td className="hidden px-3 py-2 lg:table-cell">{m.worksite ? <Link href={`/chantiers/${m.worksite.id}`} className="text-[#0f3460] hover:underline">{m.worksite.name}</Link> : "—"}</td>
+                <td className="hidden px-3 py-2 lg:table-cell">{m.worksite ? <Link href={`/chantiers/${m.worksite.id}`} className="text-pf-primary-ink hover:underline">{m.worksite.name}</Link> : "—"}</td>
                 <td className="hidden px-3 py-2 text-slate-500 lg:table-cell">{m.reason ?? "—"}</td>
               </tr>
             ))}

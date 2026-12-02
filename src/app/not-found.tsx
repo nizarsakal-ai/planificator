@@ -15,7 +15,7 @@ export default function NotFound() {
           </p>
         </div>
         <Link href="/dashboard">
-          <Button className="bg-[#0f3460] hover:bg-[#0a2540]">
+          <Button className="bg-pf-primary hover:bg-pf-primary/90">
             Retour au dashboard
           </Button>
         </Link>
