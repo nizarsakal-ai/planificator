@@ -23,7 +23,7 @@ export type VehiculeViewMode = "grid" | "list"
 const FOCUS_RING =
   "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
 const SELECT =
-  "h-10 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+  "h-10 min-w-0 rounded-lg border border-slate-200 bg-white px-2.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-pf-primary/40"
 
 interface VehiculesToolbarProps {
   tab: VehicleTab
@@ -62,13 +62,13 @@ export function VehiculesToolbar(props: VehiculesToolbarProps) {
                 aria-pressed={selected}
                 onClick={() => onTabChange(id)}
                 className={`-mb-px whitespace-nowrap rounded-t-md border-b-2 px-3 py-2 text-sm font-medium transition-colors ${FOCUS_RING} ${
-                  selected ? "border-blue-600 text-blue-700" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
+                  selected ? "border-pf-primary text-pf-primary-ink" : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
                 }`}
               >
                 {VEHICLE_TAB_LABELS[id]}
                 <span
                   className={`ml-1.5 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                    selected ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"
+                    selected ? "bg-pf-primary-soft text-pf-primary-ink" : "bg-slate-100 text-slate-400"
                   }`}
                 >
                   {counts[id]}

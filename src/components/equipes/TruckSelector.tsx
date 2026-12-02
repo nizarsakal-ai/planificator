@@ -118,7 +118,7 @@ export function TruckSelector({ teamId, currentTruck, allTrucks, members }: Prop
           disabled={loading}
           value={currentTruck?.id ?? ""}
           onChange={(e) => assign(e.target.value)}
-          className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-pf-primary/40"
         >
           <option value="">Aucun camion</option>
           {allTrucks.map(t => {
@@ -156,7 +156,7 @@ export function TruckSelector({ teamId, currentTruck, allTrucks, members }: Prop
             disabled={loading}
             value={currentTruck.chauffeurId ?? ""}
             onChange={(e) => setChauffeur(e.target.value)}
-            className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-pf-primary/40"
           >
             <option value="">Aucun chauffeur</option>
             {members.map(m => (

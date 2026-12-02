@@ -77,7 +77,7 @@ export function HrMessages({ mode, employeeId, canWrite, canRequest, version, at
       <div className="flex flex-wrap items-end gap-3">
         {attachable.length > 0 && <label className="min-w-48 text-sm">Joindre un document du dossier<select value={documentId} onChange={e => { setDocumentId(e.target.value); key.current = null }} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 text-sm"><option value="">Aucun</option>{attachable.map(d => <option key={d.id} value={d.id}>{d.title} · {d.period}</option>)}</select></label>}
         {canRequest && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={request} onChange={e => { setRequest(e.target.checked); key.current = null }}/>Demander une pièce au salarié</label>}
-        <button disabled={sending} className="rounded-lg bg-blue-800 px-4 py-2 text-sm text-white disabled:opacity-50">{request ? "Envoyer la demande" : "Envoyer"}</button>
+        <button disabled={sending} className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white disabled:opacity-50">{request ? "Envoyer la demande" : "Envoyer"}</button>
       </div>
       <p aria-live="polite" className="text-xs text-green-800">{status}</p>
     </form>}

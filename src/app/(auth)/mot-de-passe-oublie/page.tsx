@@ -49,7 +49,7 @@ export default function MotDePasseOubliePage() {
               {devLink && (
                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-left">
                   <p className="text-xs font-semibold text-amber-800 mb-1">Mode développement</p>
-                  <a href={devLink} className="text-xs text-blue-600 underline break-all">{devLink}</a>
+                  <a href={devLink} className="text-xs text-pf-primary-ink underline break-all">{devLink}</a>
                 </div>
               )}
               <Link href="/login" className="text-sm text-pf-primary-ink underline block">

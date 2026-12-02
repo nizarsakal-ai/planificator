@@ -127,7 +127,7 @@ export function NotificationBell() {
               <div className="flex items-center justify-between w-full gap-2">
                 <p className={`text-sm ${!n.read ? "font-semibold text-slate-800" : "text-slate-600"}`}>{n.title}</p>
                 <span className="flex items-center gap-1 shrink-0">
-                  {!n.read && <span className="h-2 w-2 rounded-full bg-blue-500" />}
+                  {!n.read && <span className="h-2 w-2 rounded-full bg-pf-primary" />}
                   {destination && <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden />}
                 </span>
               </div>

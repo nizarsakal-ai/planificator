@@ -14,7 +14,7 @@ import { applyRecognition, createLatestOnly, recognitionChecks, resetUntouched, 
 import type { RecognitionProposal } from "@/lib/vehicules/v3/document-recognition-domain"
 import { saveTicketDraft, ticketExpenseValues, withDocumentCorrections, type TicketValues } from "./expense-ticket-handoff"
 
-const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-pf-primary/40"
 
 type Dialog = { mode: "add"; category: VehicleDocumentCategoryCode } | { mode: "replace" | "edit"; document: DocumentView } | null
 

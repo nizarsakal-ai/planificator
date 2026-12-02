@@ -64,7 +64,7 @@ export function AssignTruckToTeam({ teamId, teamName, trucks }: { teamId: string
             ))}
           </select>
         </label>
-        <button type="button" disabled={!selected || busy} onClick={() => void assign()} className="rounded bg-blue-700 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
+        <button type="button" disabled={!selected || busy} onClick={() => void assign()} className="rounded bg-pf-primary hover:bg-pf-primary/90 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50">
           {busy ? "Affectation…" : `Affecter à l’équipe ${teamName}`}
         </button>
       </div>

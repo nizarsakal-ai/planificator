@@ -40,7 +40,7 @@ interface VehiculeCardProps {
 }
 
 const SELECT =
-  "flex-1 min-w-0 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+  "flex-1 min-w-0 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-pf-primary/40"
 const ICON_BTN =
   "p-1.5 rounded-lg border border-slate-200 text-slate-500 transition-colors"
 
