@@ -496,7 +496,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
         <div ref={scroller} role="region" aria-label={`Document ${p.title}, version ${p.revisionNumber}`} aria-busy={load.status === "loading"}
           className="max-h-[78vh] min-w-0 overflow-auto rounded-xl border border-slate-200 bg-slate-100 p-3">
           {load.status === "loading" && <p role="status" className="mb-2 text-sm text-slate-600">Ouverture du PDF…</p>}
-          {load.status === "error" && <p role="status" className="mb-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">{load.message}</p>}
+          {load.status === "error" && <p role="status" className="mb-2 rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink">{load.message}</p>}
           <div className="mx-auto max-w-[900px] space-y-4" style={{ width: zoom > 1 ? `${zoom * 100}%` : undefined, maxWidth: zoom > 1 ? `${900 * zoom}px` : undefined }}>
             {p.pages.map((pg, i) => {
               const n = i + 1

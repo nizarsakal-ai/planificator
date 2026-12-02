@@ -93,14 +93,14 @@ export function Documents({manage=false,configure=false,canImport=false,canPubli
       ? <ReviewForm key={`${doc.id}:${doc.version}`} doc={doc} employees={employees} categories={categories} busy={busy} run={action} canPublish={canPublish}/>
       : null
     const viewable = ["READY","REVIEWED","PUBLISHED"].includes(doc.status)
-    const iconButton = "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-blue-950 hover:bg-blue-50 focus-visible:outline focus-visible:outline-2"
+    const iconButton = "inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-pf-primary-ink hover:bg-pf-primary-soft focus-visible:outline focus-visible:outline-2"
     return <li key={doc.id} className={employeeFolder?"px-3 py-3":"rounded-xl border border-slate-200 p-4"}>
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h4 className="flex items-start gap-2 break-words text-sm font-semibold text-slate-900"><FileText size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-blue-950"/>{month??doc.title}</h4>
+            <h4 className="flex items-start gap-2 break-words text-sm font-semibold text-slate-900"><FileText size={17} aria-hidden="true" className="mt-0.5 shrink-0 text-pf-primary-ink"/>{month??doc.title}</h4>
             {month&&doc.title!==categoryLabel(doc.category)&&<p className="ml-6 break-words text-xs text-slate-600">{doc.title}</p>}
             {(!employeeFolder||doc.status!=="PUBLISHED")&&<p className="ml-6 text-xs text-slate-600">{categoryLabel(doc.category)} · {doc.period} · {labels[doc.status]}{!employeeFolder&&` · ${Math.ceil(doc.size/1024)} Ko`}</p>}
-            {manage&&!employeeFolder&&<p className="ml-6 text-sm font-medium text-blue-950">Destinataire : {employees.find(e=>e.id===doc.employeeId)?.lastName??"identifiant interne"} {employees.find(e=>e.id===doc.employeeId)?.firstName??doc.employeeId}</p>}
+            {manage&&!employeeFolder&&<p className="ml-6 text-sm font-medium text-pf-primary-ink">Destinataire : {employees.find(e=>e.id===doc.employeeId)?.lastName??"identifiant interne"} {employees.find(e=>e.id===doc.employeeId)?.firstName??doc.employeeId}</p>}
           </div>
           {viewable&&<div className="flex shrink-0 gap-0.5">
             <button type="button" className={iconButton} title="Visualiser" aria-haspopup="dialog" onClick={e=>{previewTrigger.current=e.currentTarget;setError("");setPreview(old=>old?.id===doc.id?old:{id:doc.id,title:doc.title})}}>
@@ -114,13 +114,13 @@ export function Documents({manage=false,configure=false,canImport=false,canPubli
           {manage&&canImport&&doc.status==="REVIEWED"&&<button disabled={busy} type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={()=>void action(()=>call(`/api/hr-documents/${doc.id}/edit`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expectedVersion:doc.version,key:crypto.randomUUID()})}),"La validation a été retirée. Corrigez puis vérifiez à nouveau.")}>Corriger l’affectation avant publication</button>}
           {manage&&canPublish&&mailEnabled&&doc.status==="PUBLISHED"&&<button type="button" disabled={busy} className="rounded-lg border px-3 py-2 text-sm" onClick={()=>void action(()=>call(`/api/hr-documents/${doc.id}/notify`,{method:"POST"}),"Notification traitée. Aucun renvoi si elle était déjà envoyée.")}>Notifier la disponibilité par email</button>}
         </div>
-        {review && (employeeFolder ? <details className="mt-2"><summary className="cursor-pointer text-sm text-blue-900">{canPublish?"Vérifier et publier":"Vérifier l’affectation"}</summary>{review}</details> : review)}
+        {review && (employeeFolder ? <details className="mt-2"><summary className="cursor-pointer text-sm text-pf-primary-ink">{canPublish?"Vérifier et publier":"Vérifier l’affectation"}</summary>{review}</details> : review)}
         {doc.status==="UPLOADING"&&manage&&canImport&&doc.canResume&&<RecoveryForm key={`${doc.id}:${doc.version}`} doc={doc} action="RESUME" busy={busy} run={action}/>}
         {doc.status==="BLOCKED"&&<div className="mt-2 space-y-3"><p className="text-sm text-red-800">L’intégrité ou les accès Drive doivent être revérifiés par une personne RH habilitée.</p>{manage&&canImport&&<><button disabled={busy} type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={()=>void action(()=>call(`/api/hr-documents/${doc.id}/recover`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"REVERIFY",expectedVersion:doc.version})}),"Intégrité et droits revérifiés. Revue et publication à refaire.")}>Revérifier après réparation des accès</button><RecoveryForm key={`${doc.id}:${doc.version}`} doc={doc} action="RESTORE" busy={busy} run={action}/></>}</div>}
       </li>
   }
   return <section className={`mx-auto space-y-5 ${employeeFolder?"max-w-7xl":"max-w-5xl"}`}>
-    {manage&&<nav aria-label="Parcours RH" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">{[["/employes","Personnel"],["/absences","Absences"],["/pointages","Pointages"],["/notes-de-frais","Notes de frais"],["/rh/documents","Documents RH"]].map(([href,label])=><Link key={href} href={href} aria-current={href==="/rh/documents"?"page":undefined} className={`rounded-lg px-3 py-2 text-sm ${href==="/rh/documents"?"bg-blue-50 font-semibold text-blue-900":"text-slate-600 hover:bg-slate-50"}`}>{label}</Link>)}</nav>}
+    {manage&&<nav aria-label="Parcours RH" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">{[["/employes","Personnel"],["/absences","Absences"],["/pointages","Pointages"],["/notes-de-frais","Notes de frais"],["/rh/documents","Documents RH"]].map(([href,label])=><Link key={href} href={href} aria-current={href==="/rh/documents"?"page":undefined} className={`rounded-lg px-3 py-2 text-sm ${href==="/rh/documents"?"bg-pf-primary-soft font-semibold text-pf-primary-ink":"text-slate-600 hover:bg-slate-50"}`}>{label}</Link>)}</nav>}
     <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold text-slate-900">{employeeFolder
       ? `Dossier de ${selectedEmployee ? `${selectedEmployee.firstName} ${selectedEmployee.lastName}`.trim() : "ce salarié"}`
       : manage ? "Documents RH" : "Mes documents"}
@@ -128,14 +128,14 @@ export function Documents({manage=false,configure=false,canImport=false,canPubli
       <p className="mt-2 text-sm text-slate-600">{manage?"Les informations du salarié proviennent de sa fiche. Vérifiez le PDF avant chaque publication.":"Vos documents personnels, classés par période. Aucun document d’un autre salarié n’est accessible."}</p></div>{manage&&canImport&&<button type="button" className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white" disabled={busy} onClick={()=>setImportOpen(v=>!v)}>{importOpen?"Fermer le dépôt":"Ajouter des fichiers"}</button>}</header>
     {manage&&employeeId&&<AccessPanel employeeId={employeeId} revision={docs.map(d=>`${d.id}:${d.status}:${d.version}`).join("|")}/>}
     {manage&&employeeId&&canImport&&canPublish&&<MergePanel employeeId={employeeId} employeeName={selectedEmployee?`${selectedEmployee.firstName} ${selectedEmployee.lastName}`.trim():"ce salarié"} busy={busy} run={action}/>}
-    {manage&&employeeId&&<div className="flex flex-wrap gap-4 text-sm text-blue-900">{canReturnToEmployee&&<Link className="underline" href={`/employes/${encodeURIComponent(employeeId)}`}>Retour à la fiche employé</Link>}<Link className="underline" href="/rh/documents">Tous les documents RH</Link></div>}
+    {manage&&employeeId&&<div className="flex flex-wrap gap-4 text-sm text-pf-primary-ink">{canReturnToEmployee&&<Link className="underline" href={`/employes/${encodeURIComponent(employeeId)}`}>Retour à la fiche employé</Link>}<Link className="underline" href="/rh/documents">Tous les documents RH</Link></div>}
     {manage&&!employeeId&&employees.length>0&&<div className="flex flex-wrap items-end gap-3 rounded-xl border bg-white p-4">
       <label className="min-w-48 text-sm">Dossier salarié<select className={control} value={employeeChoice} onChange={e=>setEmployeeChoice(e.target.value)}>
         <option value="">Choisir un salarié</option>{employees.filter(e=>!e.draft).map(e=><option key={e.id} value={e.id}>{e.lastName} {e.firstName}</option>)}
       </select></label>
       {employeeChoice&&<Link className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white" href={`/rh/documents?employeeId=${encodeURIComponent(employeeChoice)}`}>Ouvrir le dossier</Link>}
     </div>}
-    <p className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">Copies documentaires privées. Le circuit officiel de remise des bulletins reste inchangé jusqu’à qualification du service.</p>
+    <p className="rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink">Copies documentaires privées. Le circuit officiel de remise des bulletins reste inchangé jusqu’à qualification du service.</p>
     {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error} <button type="button" className="underline" onClick={()=>void load()}>Actualiser</button></p>}
     {message&&<p role="status" className="rounded-lg bg-green-50 p-3 text-green-900">{message}</p>}
     {manage&&configure&&<details className="rounded-xl border bg-white p-4"><summary className="cursor-pointer text-sm font-medium text-slate-600">Stockage privé dédié</summary><p className="my-2 text-sm text-slate-600">L’initialisation crée uniquement la racine RH privée dans le compte explicitement configuré. Elle ne déplace aucun document et ne change aucun partage existant.</p><div className="flex flex-wrap gap-3"><button disabled={busy} type="button" className="rounded-lg bg-slate-800 px-4 py-2 text-white disabled:opacity-50" onClick={()=>void action(()=>call("/api/hr-documents/storage",{method:"POST"}),"Racine privée vérifiée.")}>Initialiser ou vérifier le stockage RH</button><button disabled={busy} type="button" className="rounded-lg border px-4 py-2 text-sm" onClick={()=>void action(()=>call("/api/hr-documents/storage",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"REASSOCIATE"})}),"Racine réassociée après contrôle du même compte et des droits privés.")}>Réassocier après reconnexion du même compte</button></div></details>}
@@ -249,7 +249,7 @@ export function ReviewForm({doc,employees,categories,busy,run,canPublish}:{doc:D
     <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" required className="mt-1"/>J’ai vérifié le contenu du PDF, le salarié et la catégorie de cette version.</label>
     <div className="flex flex-wrap gap-3 sm:col-span-2">
       {canPublish&&<button type="submit" value="publish" disabled={busy} className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white disabled:opacity-50">Valider et publier</button>}
-      <button type="submit" value="review" disabled={busy} className="rounded-lg border border-blue-300 px-4 py-2 text-sm text-blue-900 disabled:opacity-50">{canPublish?"Valider seulement":"Valider cette affectation"}</button>
+      <button type="submit" value="review" disabled={busy} className="rounded-lg border border-pf-primary/40 px-4 py-2 text-sm text-pf-primary-ink disabled:opacity-50">{canPublish?"Valider seulement":"Valider cette affectation"}</button>
     </div>
   </form>
 }
