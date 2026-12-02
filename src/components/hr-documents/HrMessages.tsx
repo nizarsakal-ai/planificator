@@ -18,16 +18,16 @@ export function MessageList({ mode, messages, attachable, onPreview, onAnswerReq
   return <ol className="space-y-3">{messages.map(m => {
     const author = m.mine ? "Vous" : m.authorSide === "HR" ? "RH" : "Salarié"
     const attached = m.documentId ? attachable.find(d => d.id === m.documentId) : undefined
-    return <li key={m.id} className={`rounded-lg border p-3 text-sm ${m.mine ? "border-blue-100 bg-blue-50/60" : "border-slate-200 bg-white"}`}>
+    return <li key={m.id} className={`rounded-lg border p-3 text-sm ${m.mine ? "border-pf-primary/15 bg-pf-primary-soft/60" : "border-slate-200 bg-white"}`}>
       <p className="text-xs text-slate-500"><span className="font-medium text-slate-700">{author}</span> · {when(m.createdAt)}
         {m.kind === "REQUEST" && <span className="ml-2 rounded-full bg-amber-50 px-2 py-0.5 text-amber-900">{m.requestStatus === "DONE" ? "Pièce reçue" : "Pièce à compléter"}</span>}</p>
       <p className="mt-1 whitespace-pre-wrap break-words text-slate-800">{m.body}</p>
       {m.documentId && (attached
-        ? <button type="button" aria-haspopup="dialog" className="mt-2 rounded-lg border border-blue-200 px-3 py-1.5 text-sm text-blue-900" onClick={e => onPreview(attached.id, attached.title, e.currentTarget)}>Visualiser la pièce jointe : {attached.title}</button>
+        ? <button type="button" aria-haspopup="dialog" className="mt-2 rounded-lg border border-pf-primary/25 px-3 py-1.5 text-sm text-pf-primary-ink" onClick={e => onPreview(attached.id, attached.title, e.currentTarget)}>Visualiser la pièce jointe : {attached.title}</button>
         : <p className="mt-2 text-xs text-slate-500">Pièce jointe disponible dans le dossier.</p>)}
       {m.mine && <p className="mt-1 text-xs text-slate-500">{m.readAt ? `Lu le ${when(m.readAt)}` : "Envoyé, pas encore lu"}</p>}
       {mode === "employee" && m.kind === "REQUEST" && m.requestStatus === "OPEN" && onAnswerRequest &&
-        <button type="button" className="mt-2 rounded-lg border border-blue-200 px-3 py-1.5 text-sm text-blue-900" onClick={() => onAnswerRequest(m.id)}>Transmettre la pièce demandée</button>}
+        <button type="button" className="mt-2 rounded-lg border border-pf-primary/25 px-3 py-1.5 text-sm text-pf-primary-ink" onClick={() => onAnswerRequest(m.id)}>Transmettre la pièce demandée</button>}
     </li>
   })}</ol>
 }

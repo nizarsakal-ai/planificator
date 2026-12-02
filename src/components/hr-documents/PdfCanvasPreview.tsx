@@ -200,7 +200,7 @@ export function PdfCanvasPreview({ blob, title, load = loadPdfDocument }: { blob
     <div ref={pagesRef} tabIndex={0} role="region" aria-label={`Aperçu de ${title}`} aria-busy={state.status === "loading"}
       className="max-h-[70vh] space-y-3 overflow-auto rounded-lg border border-slate-200 bg-slate-50 p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary/40"/>
     {state.status === "loading" && <p role="status" className="text-sm text-slate-600">{PDF_CANVAS_MESSAGES.loading}</p>}
-    {state.status === "ready" && state.shown < state.total && <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">{PDF_CANVAS_MESSAGES.truncated(state.shown, state.total)}</p>}
-    {state.status === "error" && <p role="status" className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">{state.message}</p>}
+    {state.status === "ready" && state.shown < state.total && <p role="status" className="rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink">{PDF_CANVAS_MESSAGES.truncated(state.shown, state.total)}</p>}
+    {state.status === "error" && <p role="status" className="rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink">{state.message}</p>}
   </div>
 }
