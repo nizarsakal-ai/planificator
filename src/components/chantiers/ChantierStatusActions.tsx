@@ -155,6 +155,22 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
           </Button>
         )}
 
+        {currentStatus === "ARCHIVED" && (
+          <>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => handleStatus("COMPLETED")}
+              disabled={loading}
+            >
+              Désarchiver le chantier
+            </Button>
+            <p className="text-xs text-slate-500">
+              Le chantier repasse en « terminé » pour 15 jours : les photos d&apos;engins peuvent de nouveau être ajoutées et envoyées.
+            </p>
+          </>
+        )}
+
         {showProlonger && (
           <div className="border rounded-lg p-3 space-y-3 mt-2">
             <div className="space-y-1.5">

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { assertCronBearerAuth } from "@/lib/cron/assert-cron-bearer-auth"
+import { isArchiveDue } from "@/lib/chantiers/archive-delay"
 
 // Protégé par le secret Vercel Cron (Authorization: Bearer <CRON_SECRET>)
 // Déclenché automatiquement via vercel.json — ne jamais exposer publiquement
@@ -66,8 +67,9 @@ export async function GET(req: Request) {
     stats.completed = toComplete.length
   }
 
-  // ── 3. COMPLETED → ARCHIVED : chantiers terminés depuis plus de 48h ──────────
-  // Récupère le délai d'archivage par entreprise (CompanySettings.archiveDelayHours, défaut 48h)
+  // ── 3. COMPLETED → ARCHIVED : chantiers terminés depuis au moins 15 jours ────
+  // Marge de 15 jours pour déposer et envoyer les photos d'engins (un chantier archivé les refuse). Le réglage par
+  // entreprise (CompanySettings.archiveDelayHours) n'est retenu que s'il est plus long : voir archive-delay.ts.
   const settings = await prisma.companySettings.findMany({
     select: { companyId: true, archiveDelayHours: true },
   })
@@ -83,10 +85,7 @@ export async function GET(req: Request) {
   })
 
   const toArchive = completedWorksites.filter((w) => {
-    const delay = delayByCompany.get(w.companyId) ?? 48
-    const archiveAfter = new Date(w.completedAt!)
-    archiveAfter.setHours(archiveAfter.getHours() + delay)
-    return now >= archiveAfter
+    return isArchiveDue(now, w.completedAt!, delayByCompany.get(w.companyId))
   })
 
   if (toArchive.length > 0) {
