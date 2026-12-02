@@ -58,7 +58,7 @@ export function VehiculeCard({
       href={sheetHref}
       title="Documents du véhicule"
       aria-label={`Documents du véhicule ${t.matricule}`}
-      className={`${ICON_BTN} hover:border-blue-400 hover:text-blue-500`}
+      className={`${ICON_BTN} hover:border-pf-primary/60 hover:text-pf-primary`}
     >
       <FolderLock className="h-3.5 w-3.5" />
     </Link>
@@ -72,7 +72,7 @@ export function VehiculeCard({
       aria-label={`Historique du véhicule ${t.matricule}`}
       aria-expanded={historyOpen}
       className={`${ICON_BTN} ${
-        historyOpen ? "border-blue-400 text-blue-500 bg-blue-50" : "hover:border-blue-400 hover:text-blue-500"
+        historyOpen ? "border-pf-primary/60 text-pf-primary bg-pf-primary-soft" : "hover:border-pf-primary/60 hover:text-pf-primary"
       }`}
     >
       <History className="h-3.5 w-3.5" />
@@ -143,7 +143,7 @@ export function VehiculeCard({
                 disabled={loading}
                 title="Modifier le véhicule"
                 aria-label={`Modifier le véhicule ${t.matricule}`}
-                className={`${ICON_BTN} hover:border-blue-400 hover:text-blue-500`}
+                className={`${ICON_BTN} hover:border-pf-primary/60 hover:text-pf-primary`}
               >
                 <Pencil className="h-3.5 w-3.5" />
               </button>

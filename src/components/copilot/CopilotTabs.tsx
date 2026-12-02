@@ -37,7 +37,7 @@ export function CopilotTabBar({ tabs, active, onChange, pendingCount }: { tabs: 
           tabIndex={active === t ? 0 : -1}
           onClick={() => onChange(t)}
           onKeyDown={move}
-          className={`flex-1 border-b-2 px-2 py-2.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-sky-400 ${active === t ? "border-pf-primary bg-white text-pf-primary-ink dark:bg-slate-900 dark:text-sky-300" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
+          className={`flex-1 border-b-2 px-2 py-2.5 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-pf-primary/60 ${active === t ? "border-pf-primary bg-white text-pf-primary-ink dark:bg-slate-900 dark:text-sky-300" : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400"}`}
         >
           {TAB_LABEL[t]}
           {t === "propositions" && pendingCount ? <span className="ml-1.5 rounded-full bg-indigo-100 px-1.5 text-[11px] text-pf-primary-ink">{pendingCount}</span> : null}
@@ -89,7 +89,7 @@ export function ProposalsTab({ onNavigate, onCount }: { onNavigate?: () => void;
   return (
     <div role="tabpanel" id="copilote-panneau-propositions" aria-labelledby="copilote-onglet-propositions" className="flex-1 space-y-3 overflow-y-auto px-4 py-4 text-sm">
       <div className="flex items-center gap-2">
-        <button type="button" onClick={() => void analyse()} disabled={analysing} className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-pf-primary-ink hover:bg-blue-50 disabled:opacity-50 dark:border-slate-600 dark:text-sky-300">
+        <button type="button" onClick={() => void analyse()} disabled={analysing} className="rounded-lg border border-slate-300 px-3 py-1.5 font-semibold text-pf-primary-ink hover:bg-pf-primary-soft disabled:opacity-50 dark:border-slate-600 dark:text-sky-300">
           {analysing ? "Analyse…" : "Analyser maintenant"}
         </button>
         <Link href="/assistant" onClick={onNavigate} className="ml-auto text-xs text-slate-500 underline underline-offset-2">Page complète</Link>
@@ -102,7 +102,7 @@ export function ProposalsTab({ onNavigate, onCount }: { onNavigate?: () => void;
         <div key={p.id} className="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
           <p className="font-medium text-slate-900 dark:text-slate-100">{p.title}</p>
           <p className="mt-0.5 text-xs text-slate-500">{p.rule} · {fmt(p.createdAt)}</p>
-          <Link href={p.href} onClick={onNavigate} className="mt-2 inline-block rounded-lg bg-pf-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#143e72]">Décider</Link>
+          <Link href={p.href} onClick={onNavigate} className="mt-2 inline-block rounded-lg bg-pf-primary px-3 py-1.5 text-xs font-semibold text-white hover:bg-pf-primary/90">Décider</Link>
         </div>
       ))}
       <p className="text-xs text-slate-500">Règles locales : rien n&apos;est fait sans votre approbation sur la page complète.</p>

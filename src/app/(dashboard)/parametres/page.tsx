@@ -156,7 +156,7 @@ export default async function ParametresPage({
           <CardContent className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-2">
               <p className="text-xs font-medium uppercase text-slate-500">Logo de l&apos;entreprise</p>
-              <a href="/profil" className="text-sm text-blue-700 underline">Importer ou télécharger le logo depuis Mon profil</a>
+              <a href="/profil" className="text-sm text-pf-primary-ink underline">Importer ou télécharger le logo depuis Mon profil</a>
             </div>
             <div className="space-y-2">
               <p className="text-xs font-medium uppercase text-slate-500">Identité juridique sur les devis et factures</p>

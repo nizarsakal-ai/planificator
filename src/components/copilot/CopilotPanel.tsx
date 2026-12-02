@@ -57,7 +57,7 @@ export function BriefingView({ data, onAnalyze, onNavigate }: { data: BriefingDa
           ))}
         </ul>
       )}
-      <button type="button" onClick={onAnalyze} className="flex items-center gap-1.5 rounded-lg bg-pf-primary px-3 py-1.5 font-semibold text-white hover:bg-[#143e72]">
+      <button type="button" onClick={onAnalyze} className="flex items-center gap-1.5 rounded-lg bg-pf-primary px-3 py-1.5 font-semibold text-white hover:bg-pf-primary/90">
         <Sparkles className="h-4 w-4" aria-hidden /> Analyser et proposer des actions
       </button>
     </section>
@@ -78,7 +78,7 @@ export function ProposalCardView({ proposal, state, onConfirm, onCancel, onNavig
       <div className="mt-3">
         {state.status === "pending" && (
           <div className="flex gap-2">
-            <button type="button" onClick={onConfirm} className="flex items-center gap-1.5 rounded-lg bg-pf-primary px-3 py-1.5 font-semibold text-white hover:bg-[#143e72]">
+            <button type="button" onClick={onConfirm} className="flex items-center gap-1.5 rounded-lg bg-pf-primary px-3 py-1.5 font-semibold text-white hover:bg-pf-primary/90">
               <Check className="h-4 w-4" aria-hidden /> Je confirme
             </button>
             <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
@@ -130,7 +130,7 @@ export function renderCopilotText(text: string, onNavigate?: () => void): ReactN
   while ((m = re.exec(text))) {
     if (m.index > last) parts.push(<Fragment key={key++}>{text.slice(last, m.index)}</Fragment>)
     if (m[1] && m[2] && !m[2].startsWith("//")) {
-      parts.push(<Link key={key++} href={m[2]} onClick={onNavigate} className="font-medium text-pf-primary-ink underline underline-offset-2 hover:text-blue-700 dark:text-sky-300">{m[1]}</Link>)
+      parts.push(<Link key={key++} href={m[2]} onClick={onNavigate} className="font-medium text-pf-primary-ink underline underline-offset-2 hover:text-pf-primary dark:text-sky-300">{m[1]}</Link>)
     } else if (m[3]) {
       parts.push(<strong key={key++}>{m[3]}</strong>)
     } else {
@@ -257,7 +257,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
           onClick={() => setOpen(true)}
           aria-label="Ouvrir l'assistant IA"
           title="Assistant IA (Ctrl+J)"
-          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-pf-primary px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/30 transition hover:bg-[#143e72] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-pf-primary px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-pf-primary/30 transition hover:bg-pf-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary/60"
         >
           <Sparkles className="h-4 w-4" aria-hidden /> Assistant
         </button>
@@ -272,7 +272,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
             <Sparkles className="h-5 w-5" aria-hidden />
             <div className="flex-1">
               <p className="text-sm font-semibold">Assistant IA</p>
-              <p className="text-xs text-sky-100/80">{isAdmin ? "Rien n'est fait sans votre confirmation" : "Consultation seule · ne modifie rien"}</p>
+              <p className="text-xs text-white/80">{isAdmin ? "Rien n'est fait sans votre confirmation" : "Consultation seule · ne modifie rien"}</p>
             </div>
             {speech.supported && (
               <button type="button" onClick={speech.toggle} aria-pressed={speech.enabled} aria-label={speech.enabled ? "Couper la lecture à voix haute" : "Lire les réponses à voix haute"} title={speech.enabled ? "Lecture à voix haute activée" : "Lire les réponses à voix haute"} className="rounded p-1.5 hover:bg-white/10">
@@ -308,7 +308,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
                 </p>
                 <div className="flex flex-col gap-2">
                   {SUGGESTIONS[audience].map(s => (
-                    <button key={s} type="button" onClick={() => send(s)} className="rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 transition hover:border-pf-primary hover:bg-blue-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                    <button key={s} type="button" onClick={() => send(s)} className="rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 transition hover:border-pf-primary hover:bg-pf-primary-soft dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
                       {s}
                     </button>
                   ))}
@@ -400,7 +400,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
               aria-label="Votre question"
               className="min-h-[44px] flex-1 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-pf-primary focus:outline-none focus:ring-1 focus:ring-pf-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             />
-            <button type="submit" disabled={busy || photoBusy || (!draft.trim() && !photo)} aria-label="Envoyer" className="flex h-11 w-11 items-center justify-center rounded-lg bg-pf-primary text-white transition hover:bg-[#143e72] disabled:opacity-40">
+            <button type="submit" disabled={busy || photoBusy || (!draft.trim() && !photo)} aria-label="Envoyer" className="flex h-11 w-11 items-center justify-center rounded-lg bg-pf-primary text-white transition hover:bg-pf-primary/90 disabled:opacity-40">
               <Send className="h-4 w-4" aria-hidden />
             </button>
           </form>
