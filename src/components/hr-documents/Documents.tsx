@@ -125,7 +125,7 @@ export function Documents({manage=false,configure=false,canImport=false,canPubli
       ? `Dossier de ${selectedEmployee ? `${selectedEmployee.firstName} ${selectedEmployee.lastName}`.trim() : "ce salarié"}`
       : manage ? "Documents RH" : "Mes documents"}
       {employeeFolder && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium"><LockKeyhole size={14} aria-hidden="true"/>Privé</span>}</h1>
-      <p className="mt-2 text-sm text-slate-600">{manage?"Les informations du salarié proviennent de sa fiche. Vérifiez le PDF avant chaque publication.":"Vos documents personnels, classés par période. Aucun document d’un autre salarié n’est accessible."}</p></div>{manage&&canImport&&<button type="button" className="rounded-lg bg-blue-800 px-4 py-2 text-sm text-white" disabled={busy} onClick={()=>setImportOpen(v=>!v)}>{importOpen?"Fermer le dépôt":"Ajouter des fichiers"}</button>}</header>
+      <p className="mt-2 text-sm text-slate-600">{manage?"Les informations du salarié proviennent de sa fiche. Vérifiez le PDF avant chaque publication.":"Vos documents personnels, classés par période. Aucun document d’un autre salarié n’est accessible."}</p></div>{manage&&canImport&&<button type="button" className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white" disabled={busy} onClick={()=>setImportOpen(v=>!v)}>{importOpen?"Fermer le dépôt":"Ajouter des fichiers"}</button>}</header>
     {manage&&employeeId&&<AccessPanel employeeId={employeeId} revision={docs.map(d=>`${d.id}:${d.status}:${d.version}`).join("|")}/>}
     {manage&&employeeId&&canImport&&canPublish&&<MergePanel employeeId={employeeId} employeeName={selectedEmployee?`${selectedEmployee.firstName} ${selectedEmployee.lastName}`.trim():"ce salarié"} busy={busy} run={action}/>}
     {manage&&employeeId&&<div className="flex flex-wrap gap-4 text-sm text-blue-900">{canReturnToEmployee&&<Link className="underline" href={`/employes/${encodeURIComponent(employeeId)}`}>Retour à la fiche employé</Link>}<Link className="underline" href="/rh/documents">Tous les documents RH</Link></div>}
@@ -133,7 +133,7 @@ export function Documents({manage=false,configure=false,canImport=false,canPubli
       <label className="min-w-48 text-sm">Dossier salarié<select className={control} value={employeeChoice} onChange={e=>setEmployeeChoice(e.target.value)}>
         <option value="">Choisir un salarié</option>{employees.filter(e=>!e.draft).map(e=><option key={e.id} value={e.id}>{e.lastName} {e.firstName}</option>)}
       </select></label>
-      {employeeChoice&&<Link className="rounded-lg bg-blue-900 px-4 py-2 text-sm text-white" href={`/rh/documents?employeeId=${encodeURIComponent(employeeChoice)}`}>Ouvrir le dossier</Link>}
+      {employeeChoice&&<Link className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white" href={`/rh/documents?employeeId=${encodeURIComponent(employeeChoice)}`}>Ouvrir le dossier</Link>}
     </div>}
     <p className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">Copies documentaires privées. Le circuit officiel de remise des bulletins reste inchangé jusqu’à qualification du service.</p>
     {error&&<p role="alert" className="rounded-lg bg-red-50 p-3 text-red-800">{error} <button type="button" className="underline" onClick={()=>void load()}>Actualiser</button></p>}
@@ -225,7 +225,7 @@ function MergePanel({employeeId,employeeName,busy,run}:{employeeId:string;employ
 }
 function PublishButton({doc,busy,run}:{doc:Doc;busy:boolean;run:Runner}){
   const key=useRef<string|undefined>(undefined)
-  return <button type="button" disabled={busy} className="rounded-lg bg-blue-800 px-3 py-2 text-sm text-white disabled:opacity-50" onClick={()=>{key.current??=crypto.randomUUID();void run(()=>call(`/api/hr-documents/${doc.id}/publish`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expectedVersion:doc.version,key:key.current})}),"Document publié dans l’espace du salarié. La notification reste suivie séparément.")}}>Publier la version vérifiée</button>
+  return <button type="button" disabled={busy} className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-3 py-2 text-sm text-white disabled:opacity-50" onClick={()=>{key.current??=crypto.randomUUID();void run(()=>call(`/api/hr-documents/${doc.id}/publish`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expectedVersion:doc.version,key:key.current})}),"Document publié dans l’espace du salarié. La notification reste suivie séparément.")}}>Publier la version vérifiée</button>
 }
 export function ReviewForm({doc,employees,categories,busy,run,canPublish}:{doc:Doc;employees:Employee[];categories:Category[];busy:boolean;run:Runner;canPublish:boolean}){
   return <form className="mt-4 grid gap-3 border-t pt-4 sm:grid-cols-2" onSubmit={e=>{
@@ -248,7 +248,7 @@ export function ReviewForm({doc,employees,categories,busy,run,canPublish}:{doc:D
     <MetadataFields employees={employees} categories={categories} defaults={doc}/>
     <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" required className="mt-1"/>J’ai vérifié le contenu du PDF, le salarié et la catégorie de cette version.</label>
     <div className="flex flex-wrap gap-3 sm:col-span-2">
-      {canPublish&&<button type="submit" value="publish" disabled={busy} className="rounded-lg bg-blue-800 px-4 py-2 text-sm text-white disabled:opacity-50">Valider et publier</button>}
+      {canPublish&&<button type="submit" value="publish" disabled={busy} className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white disabled:opacity-50">Valider et publier</button>}
       <button type="submit" value="review" disabled={busy} className="rounded-lg border border-blue-300 px-4 py-2 text-sm text-blue-900 disabled:opacity-50">{canPublish?"Valider seulement":"Valider cette affectation"}</button>
     </div>
   </form>
@@ -434,7 +434,7 @@ function ImportPanel(props:ImportProps){
         :<p className="mt-1 font-medium">Demandez à une personne habilitée à configurer les Documents RH de remettre en état le stockage.</p>}
       <p className="mt-2 text-xs">Si le problème persiste, reconnectez Google Drive dans Paramètres avec le compte prévu pour les RH.</p>
     </div>}
-    {batch&&pending.length>0&&<button type="button" disabled={locked||!sharedCategory} className="mt-4 rounded-lg bg-blue-900 px-4 py-2 text-sm text-white disabled:opacity-50" onClick={()=>void deposit()}>
+    {batch&&pending.length>0&&<button type="button" disabled={locked||!sharedCategory} className="mt-4 rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white disabled:opacity-50" onClick={()=>void deposit()}>
       {sending?"Dépôt en cours…":attempts.current.size?"Reprendre les dépôts en échec":`Déposer ${pending.length} fichier${pending.length===1?"":"s"}`}
     </button>}
   </div>
@@ -486,7 +486,7 @@ function ImportItem({file,fileKey,employees,employeeId,busy,run,categories,recog
       <label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="checked" required className="mt-1"/>J’ai vérifié le salarié et la catégorie sur ce fichier.</label>
     </fieldset> : <><MetadataFields employees={employees} categories={categories} defaults={defaults} hints={p?{employee:employeeHint,category:p.category}:undefined}/>
       {p&&<label className="flex items-start gap-2 text-sm sm:col-span-2"><input type="checkbox" name="checked" required className="mt-1"/>J’ai vérifié la proposition (type, salarié) sur le document.</label>}
-      <button disabled={busy} className="rounded-lg bg-blue-800 px-3 py-2 text-sm text-white disabled:opacity-50">Déposer ce document privé</button></>}</form>}
+      <button disabled={busy} className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-3 py-2 text-sm text-white disabled:opacity-50">Déposer ce document privé</button></>}</form>}
     {p?.canCreateDraft&&drafts&&!selected&&<DraftPanel file={file} proposal={p} categories={categories} busy={busy} run={run} onCreated={(e,expiry)=>{onDraft(e);setSelected(e.id);if(expiry)setPeriodFromDraft(expiry.slice(0,7))}}/>}
   </div>
 }

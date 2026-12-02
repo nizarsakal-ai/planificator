@@ -84,14 +84,14 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
                 onClick={() => onStateChange(id)}
                 className={`-mb-px whitespace-nowrap rounded-t-md border-b-2 px-3 py-2 text-sm font-medium transition-colors ${FOCUS_RING} ${
                   selected
-                    ? "border-blue-600 text-blue-700"
+                    ? "border-pf-primary text-pf-primary-ink"
                     : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
                 }`}
               >
                 {EMPLOYEE_STATE_LABELS[id]}
                 <span
                   className={`ml-1.5 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                    selected ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"
+                    selected ? "bg-pf-primary-soft text-pf-primary-ink" : "bg-slate-100 text-slate-400"
                   }`}
                 >
                   {counts[id]}

@@ -74,7 +74,7 @@ export function mileageErrorMessage(code?: string): string {
 const KIND = { READING: "Relevé", DEPARTURE: "Départ", ARRIVAL: "Arrivée", CORRECTION: "Correction" }
 const km = (value: number) => `${value.toLocaleString("fr-FR")} km`
 const date = (value: string) => new Date(value).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })
-const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-pf-primary/40"
 
 export function VehicleMileagePanel({ truckId, matricule, active, canManage, plannedMileageEnabled = false, initialMileage, onMileageChanged }: {
   truckId: string

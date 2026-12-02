@@ -88,7 +88,7 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
       <CardContent className="space-y-2">
         {currentStatus === "PLANNED" && (
           <Button
-            className="w-full bg-blue-600 hover:bg-blue-700"
+            className="w-full bg-pf-primary hover:bg-pf-primary/90"
             onClick={() => handleStatus("IN_PROGRESS")}
             disabled={loading}
           >
@@ -127,7 +127,7 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
         {currentStatus === "DELAYED" && (
           <>
             <Button
-              className="w-full bg-blue-600 hover:bg-blue-700"
+              className="w-full bg-pf-primary hover:bg-pf-primary/90"
               onClick={() => handleStatus("IN_PROGRESS")}
               disabled={loading}
             >

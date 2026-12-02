@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import type { MaintenanceReadDto } from "@/lib/vehicules/maintenance-service"
 
 export type MaintenanceSummary = MaintenanceReadDto["summary"]
-const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-pf-primary/40"
 const km = (value: number) => `${value.toLocaleString("fr-FR")} km`
 const day = (value: string) => new Date(value).toLocaleDateString("fr-FR", { timeZone: "UTC" })
 
