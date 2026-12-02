@@ -225,9 +225,9 @@ export function PointageWidget({ today, worksites }: Props) {
         </div>
       )}
 
-      <div className="rounded-xl bg-blue-50 border border-blue-100 p-3 text-center">
-        <p className="text-sm font-medium text-blue-700">Journée terminée ✓</p>
-        <p className="text-xs text-blue-500 mt-0.5">Vos pointages ont été enregistrés.</p>
+      <div className="rounded-xl bg-pf-primary-soft border border-pf-primary/15 p-3 text-center">
+        <p className="text-sm font-medium text-pf-primary-ink">Journée terminée ✓</p>
+        <p className="text-xs text-pf-primary mt-0.5">Vos pointages ont été enregistrés.</p>
       </div>
     </div>
   )

@@ -127,13 +127,13 @@ export default async function MesChantiersPage() {
 
                   {/* Prochaine intervention */}
                   {nextAssignment ? (
-                    <div className="rounded-lg border border-blue-100 bg-blue-50 p-3">
-                      <p className="text-xs font-semibold text-blue-800 mb-1">Prochaine intervention</p>
-                      <div className="flex items-center gap-2 text-xs text-blue-700">
+                    <div className="rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3">
+                      <p className="text-xs font-semibold text-pf-primary-ink mb-1">Prochaine intervention</p>
+                      <div className="flex items-center gap-2 text-xs text-pf-primary-ink">
                         <Calendar className="h-3.5 w-3.5" />
                         {new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "2-digit", month: "long" }).format(nextAssignment.date)}
                       </div>
-                      <div className="flex items-center gap-2 text-xs text-blue-700 mt-0.5">
+                      <div className="flex items-center gap-2 text-xs text-pf-primary-ink mt-0.5">
                         <Users className="h-3.5 w-3.5" />
                         {nextAssignment.team.name}
                       </div>

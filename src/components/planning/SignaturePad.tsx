@@ -108,7 +108,7 @@ export function SignaturePad({ assignmentId, worksiteName, date, isSigned, exist
         onClick={() => setOpen(true)}
         className={`mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
           isSigned
-            ? "border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
+            ? "border-pf-primary/25 bg-pf-primary-soft text-pf-primary-ink hover:bg-pf-primary-soft/70"
             : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
         }`}
       >
@@ -132,8 +132,8 @@ export function SignaturePad({ assignmentId, worksiteName, date, isSigned, exist
         <div className="p-5 space-y-4">
           {/* Signature existante */}
           {isSigned && existingSignatureUrl && (
-            <div className="border border-blue-100 bg-blue-50 rounded-lg p-3">
-              <p className="text-xs text-blue-600 font-medium mb-2">Signature actuelle</p>
+            <div className="border border-pf-primary/15 bg-pf-primary-soft rounded-lg p-3">
+              <p className="text-xs text-pf-primary-ink font-medium mb-2">Signature actuelle</p>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={existingSignatureUrl} alt="Signature" className="h-16 object-contain" />
             </div>

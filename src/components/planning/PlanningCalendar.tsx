@@ -106,7 +106,7 @@ export function PlanningCalendar({ assignments }: PlanningCalendarProps) {
               key={day.toISOString()}
               className={`min-h-[140px] rounded-xl border p-2 flex flex-col gap-1.5 ${
                 isToday
-                  ? "border-pf-primary bg-blue-50"
+                  ? "border-pf-primary bg-pf-primary-soft"
                   : isWeekend
                   ? "border-slate-100 bg-slate-50"
                   : "border-slate-200 bg-white"
