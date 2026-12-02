@@ -112,7 +112,7 @@ export function PendingBookingsBanner({ pendings, teams }: Props) {
               onClick={() => setFilter(f.id)}
               className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
                 filter === f.id
-                  ? "border-[#0f3460] bg-[#0f3460] text-white"
+                  ? "border-pf-primary bg-pf-primary text-white"
                   : "border-amber-200 bg-white text-amber-800 hover:bg-amber-100"
               }`}
             >
@@ -130,7 +130,7 @@ export function PendingBookingsBanner({ pendings, teams }: Props) {
           <button
             type="button"
             onClick={() => setDialogOpen(true)}
-            className="ml-auto text-xs font-semibold text-[#0f3460] hover:underline"
+            className="ml-auto text-xs font-semibold text-pf-primary-ink hover:underline"
           >
             Ouvrir la revue
           </button>

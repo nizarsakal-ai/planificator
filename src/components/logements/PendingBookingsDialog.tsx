@@ -381,7 +381,7 @@ export function PendingBookingsDialog({
                     <label className="block text-xs text-slate-600 sm:col-span-2">
                       Notes
                       <textarea
-                        className="mt-1 min-h-[56px] w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#0f3460]"
+                        className="mt-1 min-h-[56px] w-full rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-pf-primary"
                         value={d.notes}
                         onChange={(e) => setField(p.id, "notes", e.target.value)}
                       />
@@ -397,7 +397,7 @@ export function PendingBookingsDialog({
                   <select
                     value={d.teamId}
                     onChange={(e) => setField(p.id, "teamId", e.target.value)}
-                    className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#0f3460]"
+                    className="h-8 w-full rounded-md border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none focus:ring-1 focus:ring-pf-primary"
                   >
                     <option value="" disabled>
                       Choisir une équipe…
@@ -427,7 +427,7 @@ export function PendingBookingsDialog({
                     </Button>
                     <Button
                       size="sm"
-                      className="h-8 flex-1 bg-[#0f3460] text-xs hover:bg-[#0f3460]/90"
+                      className="h-8 flex-1 bg-pf-primary text-xs hover:bg-pf-primary/90"
                       onClick={() => handleConfirm(p.id)}
                       disabled={isPending || !canValidate}
                     >

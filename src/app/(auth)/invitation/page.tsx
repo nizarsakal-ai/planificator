@@ -73,7 +73,7 @@ export default function InvitationPage() {
           <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
           <h2 className="text-lg font-semibold text-slate-800 mb-2">Invitation invalide</h2>
           <p className="text-sm text-slate-500">Ce lien est invalide ou a expiré.</p>
-          <Button className="mt-6 bg-[#0f3460] hover:bg-[#0a2540]" onClick={() => router.push("/login")}>
+          <Button className="mt-6 bg-pf-primary hover:bg-pf-primary/90" onClick={() => router.push("/login")}>
             Retour à la connexion
           </Button>
         </CardContent>
@@ -120,7 +120,7 @@ export default function InvitationPage() {
               {errors.confirmPassword && <p className="text-xs text-red-500">{errors.confirmPassword.message}</p>}
             </div>
             {errors.root && <p className="text-xs text-red-500 text-center">{errors.root.message}</p>}
-            <Button type="submit" disabled={isSubmitting} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+            <Button type="submit" disabled={isSubmitting} className="w-full bg-pf-primary hover:bg-pf-primary/90">
               {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Création...</> : "Créer mon compte"}
             </Button>
           </form>

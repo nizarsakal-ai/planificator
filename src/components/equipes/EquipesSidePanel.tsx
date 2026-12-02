@@ -30,7 +30,7 @@ export const CURRENT_VISIBLE_LIMIT = 5
 
 const FOCUS_RING =
   "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-const LINK = `rounded text-xs font-medium text-[#0f3460] hover:underline underline-offset-2 ${FOCUS_RING}`
+const LINK = `rounded text-xs font-medium text-pf-primary-ink hover:underline underline-offset-2 ${FOCUS_RING}`
 
 interface Employee {
   id: string
@@ -188,7 +188,7 @@ const QUICK_ICONS: Record<QuickActionId, typeof Plus> = {
   vehicles: Truck,
 }
 
-const QUICK_ITEM = `flex min-h-10 items-center gap-2 rounded-lg border border-slate-100 px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:border-[#0f3460]/30 hover:bg-slate-50 ${FOCUS_RING}`
+const QUICK_ITEM = `flex min-h-10 items-center gap-2 rounded-lg border border-slate-100 px-2.5 py-2 text-left text-xs font-medium text-slate-700 transition-colors hover:border-pf-primary/30 hover:bg-slate-50 ${FOCUS_RING}`
 
 function QuickActionsBlock({ actions, employees }: { actions: QuickAction[]; employees: Employee[] }) {
   const router = useRouter()

@@ -47,7 +47,7 @@ export default async function TemplatePage({ params, searchParams }: { params: P
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <a href="/studio-documents" className="text-xs text-[#0f3460] underline">← Document Studio</a>
+        <a href="/studio-documents" className="text-xs text-pf-primary-ink underline">← Document Studio</a>
         <h1 className="text-2xl font-bold text-slate-900">{t.name}</h1>
         <p className="text-sm text-slate-500">{CATEGORY_LABEL[t.category as Category] ?? t.category}</p>
       </div>

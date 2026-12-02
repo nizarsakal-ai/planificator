@@ -55,13 +55,13 @@ export function ArticleDialog({ article }: { article?: ArticleData }) {
       <DialogTrigger asChild>
         {isEdit ? (
           <button
-            className="flex items-center gap-1 text-xs px-2 py-1 rounded text-slate-400 hover:text-[#0f3460] transition-colors"
+            className="flex items-center gap-1 text-xs px-2 py-1 rounded text-slate-400 hover:text-pf-primary-ink transition-colors"
             title="Modifier"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
         ) : (
-          <Button className="bg-[#0f3460] hover:bg-[#0a2540] gap-1.5">
+          <Button className="bg-pf-primary hover:bg-pf-primary/90 gap-1.5">
             <Plus className="h-4 w-4" />
             Nouvel article
           </Button>
@@ -70,7 +70,7 @@ export function ArticleDialog({ article }: { article?: ArticleData }) {
       <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Package className="h-5 w-5 text-[#0f3460]" />
+            <Package className="h-5 w-5 text-pf-primary-ink" />
             {isEdit ? "Modifier l'article" : "Nouvel article"}
           </DialogTitle>
         </DialogHeader>
@@ -94,7 +94,7 @@ export function ArticleDialog({ article }: { article?: ArticleData }) {
               defaultValue={article?.description ?? ""}
               placeholder="Détail optionnel…"
               rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
             />
           </div>
 
@@ -113,7 +113,7 @@ export function ArticleDialog({ article }: { article?: ArticleData }) {
             </div>
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+          <Button type="submit" disabled={loading} className="w-full bg-pf-primary hover:bg-pf-primary/90">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : isEdit ? "Enregistrer" : "Ajouter l'article"}
           </Button>
         </form>

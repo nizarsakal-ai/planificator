@@ -36,7 +36,7 @@ export default function SuppressionComptePage() {
         </p>
         {mailto ? (
           <p>
-            <a href={mailto} className="inline-flex items-center rounded-lg bg-[#0f3460] px-4 py-2 font-medium text-white hover:bg-[#0f3460]/90">
+            <a href={mailto} className="inline-flex items-center rounded-lg bg-pf-primary px-4 py-2 font-medium text-white hover:bg-pf-primary/90">
               Demander la suppression par e-mail
             </a>
             <span className="ml-3 text-slate-500">{contact}</span>

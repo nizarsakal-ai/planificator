@@ -41,7 +41,7 @@ export default async function ClientOrderPage({ params }: { params: Promise<{ id
           <p className="text-xs uppercase text-slate-500">Commande</p>
           <p>Date : {fmtDate(o.issueDate)}</p>
           {o.expectedDeliveryDate && <p>Livraison prévue : {fmtDate(o.expectedDeliveryDate)}</p>}
-          <p>Devis : <Link href={`/devis/${o.quote.id}`} className="text-[#0f3460] hover:underline">{o.quote.number}</Link></p>
+          <p>Devis : <Link href={`/devis/${o.quote.id}`} className="text-pf-primary-ink hover:underline">{o.quote.number}</Link></p>
           {o.clientReference && <p>Réf. client : {o.clientReference}</p>}
           {o.cancelledAt && <p className="text-slate-500">Annulé le {fmtDate(o.cancelledAt)}</p>}
         </CardContent></Card>
@@ -63,7 +63,7 @@ export default async function ClientOrderPage({ params }: { params: Promise<{ id
       {o.notes && <Card><CardContent className="p-4 text-sm"><p className="text-xs uppercase text-slate-500">Notes</p><p className="whitespace-pre-line">{o.notes}</p></CardContent></Card>}
       <Card><CardContent className="space-y-1 p-4 text-sm">
         <p className="font-medium text-slate-700">Bons de livraison</p>
-        {o.deliveryNotes.length === 0 ? <p className="text-slate-400">Aucun bon de livraison.</p> : <ul className="space-y-1">{o.deliveryNotes.map((n) => <li key={n.id} className="flex justify-between gap-2"><Link href={`/bons-de-livraison/${n.id}`} className="text-[#0f3460] hover:underline">{n.number}</Link><span className="flex items-center gap-2 text-slate-500">{fmtDate(n.deliveryDate)} <StatusPill map={DELIVERY_STATUS} status={n.status} /></span></li>)}</ul>}
+        {o.deliveryNotes.length === 0 ? <p className="text-slate-400">Aucun bon de livraison.</p> : <ul className="space-y-1">{o.deliveryNotes.map((n) => <li key={n.id} className="flex justify-between gap-2"><Link href={`/bons-de-livraison/${n.id}`} className="text-pf-primary-ink hover:underline">{n.number}</Link><span className="flex items-center gap-2 text-slate-500">{fmtDate(n.deliveryDate)} <StatusPill map={DELIVERY_STATUS} status={n.status} /></span></li>)}</ul>}
       </CardContent></Card>
     </div>
   )

@@ -133,11 +133,11 @@ export default async function EmployeDetailPage({
             <p className="text-slate-500 text-sm mt-0.5">{employee.jobTitle}</p>
           )}
           <div className="flex flex-wrap gap-4 mt-3">
-            <a href={`mailto:${employee.user.email}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0f3460] transition-colors">
+            <a href={`mailto:${employee.user.email}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-pf-primary-ink transition-colors">
               <Mail className="h-3.5 w-3.5" /> {employee.user.email}
             </a>
             {employee.phone && (
-              <a href={`tel:${employee.phone}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0f3460] transition-colors">
+              <a href={`tel:${employee.phone}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-pf-primary-ink transition-colors">
                 <Phone className="h-3.5 w-3.5" /> {employee.phone}
               </a>
             )}

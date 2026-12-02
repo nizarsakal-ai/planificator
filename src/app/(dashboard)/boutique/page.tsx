@@ -39,7 +39,7 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Store className="h-6 w-6 text-[#0f3460]" /> Boutique</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Store className="h-6 w-6 text-pf-primary-ink" /> Boutique</h1>
         <p className="mt-1 text-sm text-slate-500">Commandes internes de simulation · prix figés depuis le catalogue · promotions</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
@@ -77,7 +77,7 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
             {v.orders.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Aucune commande.</td></tr>}
             {v.orders.map((o) => (
               <tr key={o.id} className="border-t tabular-nums">
-                <td className="px-3 py-2"><a href={`/boutique/commandes/${o.id}`} className="text-[#0f3460] underline">{fmtInstant(o.createdAt)}</a></td>
+                <td className="px-3 py-2"><a href={`/boutique/commandes/${o.id}`} className="text-pf-primary-ink underline">{fmtInstant(o.createdAt)}</a></td>
                 <td className="px-3 py-2">{o.client.name}</td><td className="px-3 py-2 text-right">{o._count.lines}</td><td className="px-3 py-2">{o.promotionCode ?? "—"}</td>
                 <td className="px-3 py-2 text-right">{formatEuro(o.totalHTCents)}</td><td className="px-3 py-2 text-right">{formatEuro(o.totalTTCCents)}</td>
               </tr>

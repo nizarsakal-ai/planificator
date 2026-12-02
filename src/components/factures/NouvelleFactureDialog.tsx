@@ -147,7 +147,7 @@ export function NouvelleFactureDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button className="bg-[#0f3460] hover:bg-[#0a2540] gap-1.5">
+        <Button className="bg-pf-primary hover:bg-pf-primary/90 gap-1.5">
           <Plus className="h-4 w-4" />
           Nouvelle facture
         </Button>
@@ -155,7 +155,7 @@ export function NouvelleFactureDialog({
       <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5 text-[#0f3460]" />
+            <FileText className="h-5 w-5 text-pf-primary-ink" />
             Nouvelle facture
           </DialogTitle>
         </DialogHeader>
@@ -169,7 +169,7 @@ export function NouvelleFactureDialog({
                 value={worksiteId}
                 onChange={(e) => setWorksiteId(e.target.value)}
                 required
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
               >
                 <option value="">Sélectionner…</option>
                 {worksites.map((w) => (
@@ -201,7 +201,7 @@ export function NouvelleFactureDialog({
               <button
                 type="button"
                 onClick={() => setLines((prev) => [...prev, emptyLine()])}
-                className="flex items-center gap-1 text-xs text-[#0f3460] hover:underline"
+                className="flex items-center gap-1 text-xs text-pf-primary-ink hover:underline"
               >
                 <Plus className="h-3.5 w-3.5" /> Ajouter une ligne
               </button>
@@ -214,7 +214,7 @@ export function NouvelleFactureDialog({
                     <select
                       value={l.articleId ?? ""}
                       onChange={(e) => pickArticle(i, e.target.value)}
-                      className="col-span-4 rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+                      className="col-span-4 rounded-md border border-input bg-background px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
                     >
                       <option value="">Ligne libre…</option>
                       {articles.map((a) => (
@@ -313,11 +313,11 @@ export function NouvelleFactureDialog({
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Mentions, conditions de paiement…"
               rows={2}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
             />
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+          <Button type="submit" disabled={loading} className="w-full bg-pf-primary hover:bg-pf-primary/90">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Créer la facture (brouillon)"}
           </Button>
         </form>

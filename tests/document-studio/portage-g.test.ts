@@ -146,7 +146,7 @@ describe("écrans G", () => {
     const liste = code(read(PAGES[0]))
     assert.ok(liste.includes("<a href={`/studio-documents/${t.id}`}"))
     assert.ok(liste.includes("<a href={`/studio-documents/documents/${d.id}`}"))
-    assert.ok(code(read(PAGES[1])).includes(`<a href="/studio-documents" className="text-xs text-[#0f3460] underline">← Document Studio</a>`))
+    assert.ok(code(read(PAGES[1])).includes(`<a href="/studio-documents" className="text-xs text-pf-primary-ink underline">← Document Studio</a>`))
     const doc = code(read(PAGES[2]))
     assert.ok(doc.includes("<a href={`/studio-documents/${d.version.templateId}`}"))
     assert.ok(doc.includes("<a href={`/studio-documents/documents/${d.id}/pdf`}"))

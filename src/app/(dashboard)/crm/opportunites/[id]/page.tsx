@@ -39,11 +39,11 @@ export default async function OpportunityPage({ params, searchParams }: { params
       <div>
         {/* Correctif E4 : retour à la liste par navigation native du document (lien ordinaire, mêmes classes). */}
         <a href="/crm/opportunites" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:underline"><ArrowLeft className="h-4 w-4" /> Opportunités</a>
-        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><Target className="h-6 w-6 text-[#0f3460]" /> {o.number} · {o.title}</h1>
+        <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><Target className="h-6 w-6 text-pf-primary-ink" /> {o.number} · {o.title}</h1>
         <p className="mt-1 text-sm text-slate-500">
           <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STAGE_CLASS[o.stage] ?? ""}`}>{STAGE_LABEL[o.stage]}</span> · {o.client?.name ?? `${o.prospectName} (prospect)`} · {formatEuro(o.amountCents)} à {o.probabilityBp / 100} %
-          {o.quote && <> · devis <Link href={`/devis/${o.quote.id}`} className="text-[#0f3460] hover:underline">{o.quote.number}</Link></>}
-          {o.worksite && <> · chantier <Link href={`/chantiers/${o.worksite.id}`} className="text-[#0f3460] hover:underline">{o.worksite.name}</Link></>}
+          {o.quote && <> · devis <Link href={`/devis/${o.quote.id}`} className="text-pf-primary-ink hover:underline">{o.quote.number}</Link></>}
+          {o.worksite && <> · chantier <Link href={`/chantiers/${o.worksite.id}`} className="text-pf-primary-ink hover:underline">{o.worksite.name}</Link></>}
           {o.closedAt && <> · close le {fmtInstant(o.closedAt)}{o.lostReason ? ` (${o.lostReason})` : ""}</>}
         </p>
       </div>

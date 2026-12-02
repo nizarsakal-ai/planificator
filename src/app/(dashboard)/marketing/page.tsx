@@ -32,7 +32,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Megaphone className="h-6 w-6 text-[#0f3460]" /> Marketing</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Megaphone className="h-6 w-6 text-pf-primary-ink" /> Marketing</h1>
         <p className="mt-1 text-sm text-slate-500">Sources et campagnes · consentement d&apos;attribution · commandes boutique attribuées · indicateurs</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
@@ -147,7 +147,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         <p className="text-xs text-slate-500">Attribution refusée sans consentement en cours du client de la commande. Une commande sans consentement reste une commande ordinaire.</p>
         {v.conversions.length > 0 && (
           <ul className="space-y-1 text-sm">{v.conversions.map((x) => (
-            <li key={x.id}><a href={`/boutique/commandes/${x.orderId}`} className="text-[#0f3460] underline">Attribution du {fmtInstant(x.createdAt)}</a> · {x.campaign.name} · {formatEuro(x.attributedHTCents)} HT</li>
+            <li key={x.id}><a href={`/boutique/commandes/${x.orderId}`} className="text-pf-primary-ink underline">Attribution du {fmtInstant(x.createdAt)}</a> · {x.campaign.name} · {formatEuro(x.attributedHTCents)} HT</li>
           ))}</ul>
         )}
       </CardContent></Card>

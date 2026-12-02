@@ -176,7 +176,7 @@ export function PointageWidget({ today, worksites }: Props) {
         <Button
           onClick={handleClockOut}
           disabled={loading}
-          className="w-full h-14 text-base font-semibold bg-[#0f3460] hover:bg-[#0f3460]/90 text-white gap-2"
+          className="w-full h-14 text-base font-semibold bg-pf-primary hover:bg-pf-primary/90 text-white gap-2"
         >
           {loading ? (
             <><Loader2 className="h-5 w-5 animate-spin" /> Localisation…</>

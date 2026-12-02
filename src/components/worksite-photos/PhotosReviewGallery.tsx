@@ -460,7 +460,7 @@ export function PhotosReviewGallery({ worksites, initialPage }: Props) {
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="État des photos">
           {FILTERS.map((f) => (
             <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} onClick={() => changeFilters({ filter: f.value })} disabled={locked}
-              className={`shrink-0 rounded-full border px-3 py-2 text-xs font-medium disabled:opacity-60 ${filter === f.value ? "bg-[#0f3460] text-white border-[#0f3460]" : "bg-white text-slate-700 border-slate-200"}`}>
+              className={`shrink-0 rounded-full border px-3 py-2 text-xs font-medium disabled:opacity-60 ${filter === f.value ? "bg-pf-primary text-white border-pf-primary" : "bg-white text-slate-700 border-slate-200"}`}>
               {f.label}
             </button>
           ))}

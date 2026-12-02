@@ -137,7 +137,7 @@ export default async function RapportMensuelPage({
             href={`/api/pdf/paie?mois=${currentMois}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-[#0f3460] text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-[#0f3460]/90 transition-colors"
+            className="inline-flex items-center gap-2 bg-pf-primary text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-pf-primary/90 transition-colors"
           >
             <Download className="h-4 w-4" />
             Export PDF
@@ -161,7 +161,7 @@ export default async function RapportMensuelPage({
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
             <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-              <Calendar className="h-5 w-5 text-[#0f3460]" />
+              <Calendar className="h-5 w-5 text-pf-primary-ink" />
             </div>
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalJours}</p>
@@ -204,13 +204,13 @@ export default async function RapportMensuelPage({
                       <>
                         <span className="text-amber-600">− {emp.absenceDays}j</span>
                         <span className="text-slate-400">=</span>
-                        <span className="bg-[#0f3460]/10 text-[#0f3460] px-2.5 py-1 rounded-full font-bold">
+                        <span className="bg-pf-primary/10 text-pf-primary-ink px-2.5 py-1 rounded-full font-bold">
                           {emp.totalDays - emp.absenceDays}j net
                         </span>
                       </>
                     )}
                     {emp.absenceDays === 0 && (
-                      <span className="bg-[#0f3460]/10 text-[#0f3460] px-2.5 py-1 rounded-full font-bold">
+                      <span className="bg-pf-primary/10 text-pf-primary-ink px-2.5 py-1 rounded-full font-bold">
                         {emp.totalDays}j net
                       </span>
                     )}

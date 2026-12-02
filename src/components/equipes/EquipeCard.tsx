@@ -94,13 +94,13 @@ export function EquipeCard({ team, trucks, canManage }: EquipeCardProps) {
   return (
     <div className={`group relative ${team.active ? "" : "opacity-70"}`}>
       <Link href={`/equipes/${team.id}`} className="absolute inset-0 z-0 rounded-xl" aria-label={`Voir ${team.name}`} />
-      <Card className="h-full overflow-hidden border border-slate-100 transition-all group-hover:border-[#0f3460]/30 group-hover:shadow-md">
+      <Card className="h-full overflow-hidden border border-slate-100 transition-all group-hover:border-pf-primary/30 group-hover:shadow-md">
         <div className="h-1 w-full" style={{ backgroundColor: team.color ?? DEFAULT_TEAM_COLOR }} aria-hidden="true" />
         <CardContent className="space-y-3 p-4">
           <div className="flex items-start gap-3">
             <EquipeMark team={team} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold leading-tight text-slate-900 transition-colors group-hover:text-[#0f3460]">
+              <p className="truncate text-sm font-semibold leading-tight text-slate-900 transition-colors group-hover:text-pf-primary-ink">
                 {team.name}
               </p>
               <div className="mt-1 flex items-center gap-2">

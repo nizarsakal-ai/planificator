@@ -101,7 +101,7 @@ export function DailyReportDialog({
                   onClick={() => setWeather(w.value)}
                   className={`flex flex-col items-center gap-0.5 px-3 py-2 rounded-lg border text-xs transition-colors ${
                     weather === w.value
-                      ? "border-[#0f3460] bg-[#0f3460]/5 text-[#0f3460] font-medium"
+                      ? "border-pf-primary bg-pf-primary/5 text-pf-primary-ink font-medium"
                       : "border-slate-200 text-slate-600 hover:border-slate-300"
                   }`}
                 >
@@ -122,7 +122,7 @@ export function DailyReportDialog({
               step={0.5}
               value={hoursWorked}
               onChange={e => setHoursWorked(parseFloat(e.target.value) || 0)}
-              className="w-24 px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+              className="w-24 px-3 py-1.5 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
             />
           </div>
 
@@ -137,7 +137,7 @@ export function DailyReportDialog({
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Décrivez les travaux réalisés aujourd'hui..."
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20 resize-none"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pf-primary/20 resize-none"
             />
           </div>
 
@@ -151,7 +151,7 @@ export function DailyReportDialog({
               value={issues}
               onChange={e => setIssues(e.target.value)}
               placeholder="Incidents, retards, manque de matériaux..."
-              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20 resize-none"
+              className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-pf-primary/20 resize-none"
             />
           </div>
 
@@ -167,7 +167,7 @@ export function DailyReportDialog({
             </Button>
             <Button
               type="submit"
-              className="flex-1 bg-[#0f3460] hover:bg-[#0a2540]"
+              className="flex-1 bg-pf-primary hover:bg-pf-primary/90"
               disabled={isPending}
             >
               {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Enregistrer"}

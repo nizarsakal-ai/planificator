@@ -38,15 +38,15 @@ export default async function GeneratedDocumentPage({ params, searchParams }: { 
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <a href={`/studio-documents/${d.version.templateId}`} className="text-xs text-[#0f3460] underline">← Modèle</a>
+        <a href={`/studio-documents/${d.version.templateId}`} className="text-xs text-pf-primary-ink underline">← Modèle</a>
         <h1 className="text-2xl font-bold text-slate-900">{d.snapshot?.title ?? d.number}</h1>
         <p className="text-sm text-slate-500">{d.number} · créé le {fmtInstant(d.createdAt)} · <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${DOC_STATUS_CLASS[d.status] ?? ""}`}>{DOC_STATUS_LABEL[d.status] ?? d.status}</span></p>
       </div>
       <MessageRetour><StockFlash params={sp} /></MessageRetour>
       {!d.intact && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Empreinte du contenu non conforme : le PDF est bloqué{d.status === "PENDING_APPROVAL" ? " et ce document ne peut pas être validé (il peut seulement être refusé)" : ""}.</p>}
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        {d.intact && <a href={`/studio-documents/documents/${d.id}/pdf`} className="inline-block text-sm text-[#0f3460] underline">Télécharger le PDF</a>}
-        <a href={`/studio-documents/${d.version.templateId}?depuis=${d.id}#generer`} className="text-[#0f3460] underline">Nouveau document à partir de celui-ci</a>
+        {d.intact && <a href={`/studio-documents/documents/${d.id}/pdf`} className="inline-block text-sm text-pf-primary-ink underline">Télécharger le PDF</a>}
+        <a href={`/studio-documents/${d.version.templateId}?depuis=${d.id}#generer`} className="text-pf-primary-ink underline">Nouveau document à partir de celui-ci</a>
       </p>
 
       {d.snapshot && (

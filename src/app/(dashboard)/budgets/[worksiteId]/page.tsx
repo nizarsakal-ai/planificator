@@ -56,7 +56,7 @@ export default async function WorksiteBudgetPage({ params, searchParams }: { par
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <Link href="/budgets" className="inline-flex items-center gap-1 text-sm text-slate-500 hover:underline"><ArrowLeft className="h-4 w-4" /> Budgets et marges</Link>
-          <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><PiggyBank className="h-6 w-6 text-[#0f3460]" /> {worksite.name}</h1>
+          <h1 className="mt-1 flex items-center gap-2 text-2xl font-bold text-slate-900"><PiggyBank className="h-6 w-6 text-pf-primary-ink" /> {worksite.name}</h1>
           <p className="mt-1 text-sm text-slate-500">{worksite.clientName}{worksite.archived ? " · chantier archivé (budget en lecture seule)" : ""} · {budget ? `budget version ${budget.currentRevision}` : "aucun budget"} · montants HT</p>
         </div>
         <div className="flex flex-wrap gap-2">

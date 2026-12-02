@@ -114,13 +114,13 @@ export function MessageRetour({ children }: { children?: ReactNode }) {
       {o && !o.echec && (
         <p data-actualisation="en-cours" aria-live="polite" className="text-xs text-slate-500">
           {o.fiche ? "Ouverture de la fiche en cours… " : "Actualisation des données en cours… "}
-          <a href={o.adresse} className="text-[#0f3460] hover:underline">{o.fiche ? "Ouvrir la fiche" : "Actualiser"}</a>
+          <a href={o.adresse} className="text-pf-primary-ink hover:underline">{o.fiche ? "Ouvrir la fiche" : "Actualiser"}</a>
         </p>
       )}
       {o && o.echec && (
         <p role="alert" data-actualisation="echec" className="text-xs text-slate-500">
           {o.fiche ? "La fiche n'a pas pu être ouverte automatiquement. " : "La page n'a pas pu être actualisée automatiquement. "}
-          <a href={o.adresse} className="font-medium text-[#0f3460] hover:underline">{o.fiche ? "Ouvrir la fiche" : "Actualiser"}</a>
+          <a href={o.adresse} className="font-medium text-pf-primary-ink hover:underline">{o.fiche ? "Ouvrir la fiche" : "Actualiser"}</a>
         </p>
       )}
     </>

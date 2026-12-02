@@ -29,7 +29,7 @@ export default async function TableauDeBordPage() {
       <Card><CardContent className="p-4"><p className="mb-2 text-sm font-medium text-slate-700">Charges fournisseurs validées par catégorie (année)</p>
         {d.supplierByCategory.length === 0 ? <p className="text-sm text-slate-400">Aucune facture fournisseur validée cette année.</p> : (
           <ul className="space-y-2 text-sm">{d.supplierByCategory.map((c) => (
-            <li key={c.category}><div className="flex justify-between"><span>{CATEGORY_LABEL[c.category] ?? c.category} <span className="text-slate-400">({c.count})</span></span><span className="tabular-nums">{formatEuro(c.htCents)}</span></div><div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-[#0f3460]" style={{ width: `${maxCat > BigInt(0) ? Number((c.htCents * BigInt(100)) / maxCat) : 0}%` }} /></div></li>
+            <li key={c.category}><div className="flex justify-between"><span>{CATEGORY_LABEL[c.category] ?? c.category} <span className="text-slate-400">({c.count})</span></span><span className="tabular-nums">{formatEuro(c.htCents)}</span></div><div className="h-2 rounded bg-slate-100"><div className="h-2 rounded bg-pf-primary" style={{ width: `${maxCat > BigInt(0) ? Number((c.htCents * BigInt(100)) / maxCat) : 0}%` }} /></div></li>
           ))}</ul>
         )}
       </CardContent></Card>

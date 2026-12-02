@@ -277,7 +277,7 @@ export function VehicleDocumentsTab({ truckId, canManage, recognitionEnabled = f
         {fields.mileage && <p className="text-xs text-slate-500">Le kilométrage indiqué sur la pièce est conservé à titre d'information : le compteur du véhicule n'est jamais modifié.</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setDialog(null)}>Annuler</Button>
-          <Button type="submit" data-explicit-submit="true" size="sm" className="bg-[#0f3460] hover:bg-[#0a2540]" disabled={busy}>{busy ? "Enregistrement…" : dialog.mode === "add" ? "Valider l’ajout" : "Valider les modifications"}</Button>
+          <Button type="submit" data-explicit-submit="true" size="sm" className="bg-pf-primary hover:bg-pf-primary/90" disabled={busy}>{busy ? "Enregistrement…" : dialog.mode === "add" ? "Valider l’ajout" : "Valider les modifications"}</Button>
         </div>
       </form>
     </div>}

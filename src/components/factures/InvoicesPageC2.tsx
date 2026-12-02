@@ -47,7 +47,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Factures</h1><p className="mt-1 text-sm text-slate-500">{list.total} document{list.total > 1 ? "s" : ""}</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Factures</h1><p className="mt-1 text-sm text-slate-500">{list.total} document{list.total > 1 ? "s" : ""}</p></div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/factures/parametres"><Settings className="h-4 w-4" /> Paramètres</Link></Button>
           <Button variant="outline" asChild><Link href="/devis">Devis</Link></Button>
@@ -55,7 +55,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
           <Button asChild><Link href="/factures/nouvelle"><Plus className="h-4 w-4" /> Nouvelle facture</Link></Button>
         </div>
       </div>
-      {importEnabled && importedCount > 0 && <p className="text-sm text-slate-600"><Link className="text-[#0f3460] underline" href="/factures/importees">{importedCount} facture{importedCount > 1 ? "s" : ""} importée{importedCount > 1 ? "s" : ""} d’un autre logiciel</Link> (incluses dans les totaux ci-dessous, ligne « Importées », et listées sous les factures Planificator){excluded > 0 && importedTotals ? <> — <strong>{excluded}</strong> hors totaux : {[
+      {importEnabled && importedCount > 0 && <p className="text-sm text-slate-600"><Link className="text-pf-primary-ink underline" href="/factures/importees">{importedCount} facture{importedCount > 1 ? "s" : ""} importée{importedCount > 1 ? "s" : ""} d’un autre logiciel</Link> (incluses dans les totaux ci-dessous, ligne « Importées », et listées sous les factures Planificator){excluded > 0 && importedTotals ? <> — <strong>{excluded}</strong> hors totaux : {[
         importedTotals.excluded.unknown ? `${importedTotals.excluded.unknown} au statut non précisé` : "",
         importedTotals.excluded.partial ? `${importedTotals.excluded.partial} partiellement payée(s) (montant réglé inconnu)` : "",
         importedTotals.excluded.cancelled ? `${importedTotals.excluded.cancelled} annulée(s)` : "",
@@ -84,7 +84,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
             {list.rows.length === 0 && <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-400">Aucune facture.</td></tr>}
             {list.rows.map((i) => (
               <tr key={i.id} className={`border-t hover:bg-slate-50 ${i.overdue ? "bg-red-50/40" : ""}`}>
-                <td className="whitespace-nowrap px-3 py-2 font-medium"><Link href={`/factures/${i.id}`} className="text-[#0f3460] hover:underline">{i.number}</Link>{i.quoteNumber && <div className="text-xs text-slate-400">devis {i.quoteNumber}</div>}</td>
+                <td className="whitespace-nowrap px-3 py-2 font-medium"><Link href={`/factures/${i.id}`} className="text-pf-primary-ink hover:underline">{i.number}</Link>{i.quoteNumber && <div className="text-xs text-slate-400">devis {i.quoteNumber}</div>}</td>
                 <td className="px-3 py-2">{i.clientName}<div className="text-xs text-slate-400">{i.worksiteName}</div></td>
                 <td className="px-3 py-2">{i.status === "DRAFT" ? "—" : dateFr.format(i.issueDate)}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{i.dueDate && i.kind !== "CREDIT_NOTE" ? dateFr.format(i.dueDate) : "—"}</td>
@@ -102,7 +102,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
       {imported && <Card><CardContent className="p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
           <h2 className="text-sm font-semibold text-slate-800">Factures importées d’un autre logiciel ({imported.total})</h2>
-          <Link className="text-sm text-[#0f3460] underline" href="/factures/importees">Tout voir et filtrer</Link>
+          <Link className="text-sm text-pf-primary-ink underline" href="/factures/importees">Tout voir et filtrer</Link>
         </div>
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -123,7 +123,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
           </tbody>
         </table>
         </div>
-        {imported.total > imported.rows.length && <p className="border-t px-3 py-2 text-sm text-slate-600">{imported.rows.length} sur {imported.total} affichées. <Link className="text-[#0f3460] underline" href="/factures/importees">Voir toutes les factures importées</Link></p>}
+        {imported.total > imported.rows.length && <p className="border-t px-3 py-2 text-sm text-slate-600">{imported.rows.length} sur {imported.total} affichées. <Link className="text-pf-primary-ink underline" href="/factures/importees">Voir toutes les factures importées</Link></p>}
       </CardContent></Card>}
     </div>
   )

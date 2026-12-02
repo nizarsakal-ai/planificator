@@ -160,7 +160,7 @@ export function VehicleMaintenancePanel({ truckId, matricule, active, canManage,
   const label = maintenanceSummaryLabel(summary)
   const dueColor = summary?.status === "DUE" ? "text-red-700" : summary?.status === "SOON" ? "text-amber-700" : "text-slate-500"
   return <section className="mt-3 border-t border-slate-100 pt-3" aria-label={`Entretien de ${matricule}`}>
-    <button type="button" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(!open)} className="flex w-full flex-wrap items-center gap-2 text-left text-sm font-medium text-[#0f3460]">
+    <button type="button" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(!open)} className="flex w-full flex-wrap items-center gap-2 text-left text-sm font-medium text-pf-primary-ink">
       <Wrench className="h-4 w-4" aria-hidden="true" /> Vidanges et entretien
       <span className={`ml-auto text-xs ${dueColor}`}>{label} · {open ? "Réduire" : "Consulter"}</span>
     </button>
@@ -196,7 +196,7 @@ export function VehicleMaintenancePanel({ truckId, matricule, active, canManage,
           <div><label htmlFor={`${id}-notes`} className="mb-1 block text-xs font-medium text-slate-600">Notes (facultatif)</label><textarea id={`${id}-notes`} className={FIELD} rows={2} maxLength={2000} value={notes} disabled={saving || loading} onChange={(e) => setNotes(e.target.value)} /></div>
           {editingEntryId && <div><label htmlFor={`${id}-correction-reason`} className="mb-1 block text-xs font-medium text-slate-600">Motif de modification</label><input id={`${id}-correction-reason`} className={FIELD} required maxLength={2000} value={correctionReason} onChange={event => setCorrectionReason(event.target.value)} disabled={saving || loading} /></div>}
           <p className="text-xs text-slate-500">L’intervention ne modifie jamais le compteur actuel. Seule une vidange relance ses échéances.</p>
-          <Button type="submit" data-explicit-submit="true" size="sm" className="bg-[#0f3460] hover:bg-[#0a2540]" disabled={saving || loading}>{saving ? "Enregistrement…" : editingEntryId ? "Valider les modifications" : "Valider l’intervention"}</Button>
+          <Button type="submit" data-explicit-submit="true" size="sm" className="bg-pf-primary hover:bg-pf-primary/90" disabled={saving || loading}>{saving ? "Enregistrement…" : editingEntryId ? "Valider les modifications" : "Valider l’intervention"}</Button>
           {editingEntryId && <Button type="button" size="sm" variant="outline" disabled={saving || loading} onClick={() => { setEditingEntryId(""); setCorrectionReason(""); setMileage(""); setOccurredAt(""); setNotes(""); setError("") }}>Annuler</Button>}
         </form>
       </>}

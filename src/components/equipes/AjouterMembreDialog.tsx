@@ -66,7 +66,7 @@ export function AjouterMembreDialog({ teamId, available }: Props) {
                   {loading === emp.id
                     ? <Loader2 className="h-4 w-4 animate-spin text-slate-400 shrink-0" />
                     : (
-                      <span className="w-7 h-7 rounded-full bg-[#0f3460] text-white text-xs font-bold flex items-center justify-center shrink-0">
+                      <span className="w-7 h-7 rounded-full bg-pf-primary text-white text-xs font-bold flex items-center justify-center shrink-0">
                         {emp.firstName[0]}{emp.lastName[0]}
                       </span>
                     )

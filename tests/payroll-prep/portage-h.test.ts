@@ -100,7 +100,7 @@ describe("écrans et export H", () => {
     }
     assert.ok(code(read(PAGES[0])).includes("<a href={`/pre-paie/${p.id}`}"))
     const fiche = code(read(PAGES[1]))
-    assert.ok(fiche.includes(`<a href="/pre-paie" className="text-xs text-[#0f3460] underline">← Pré-paie</a>`))
+    assert.ok(fiche.includes(`<a href="/pre-paie" className="text-xs text-pf-primary-ink underline">← Pré-paie</a>`))
     assert.ok(fiche.includes("<a href={`/pre-paie/${v.period.id}/export`}"))
   })
   it("export : garde HTTP, 409 si instantané non intègre, private no-store, nosniff, nom PROVISOIRE ; CSV neutralisé", () => {

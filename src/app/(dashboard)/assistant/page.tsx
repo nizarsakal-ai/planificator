@@ -35,7 +35,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Sparkles className="h-6 w-6 text-[#0f3460]" /> Propositions</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Sparkles className="h-6 w-6 text-pf-primary-ink" /> Propositions</h1>
           <p className="mt-1 text-sm text-slate-500">Propositions avec leurs sources · rien n&apos;est fait sans votre approbation · journal des actions</p>
         </div>
         <FormulaireRetour action={analyseAction}><Button type="submit">Analyser maintenant</Button></FormulaireRetour>
@@ -59,7 +59,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
               <div className="text-xs text-slate-600">Sources :
                 {/* Lien ordinaire (navigation native du document), comme les liens vers les fiches du pipeline commercial du
                     correctif E4 ; adresse interne seulement (readSources refuse tout lien externe). */}
-                <ul className="ml-4 list-disc">{sources.map((s) => <li key={`${s.type}:${s.id}`}><a href={s.href} className="text-[#0f3460] underline">{s.label}</a> — {s.fact}</li>)}</ul>
+                <ul className="ml-4 list-disc">{sources.map((s) => <li key={`${s.type}:${s.id}`}><a href={s.href} className="text-pf-primary-ink underline">{s.label}</a> — {s.fact}</li>)}</ul>
               </div>
               {payload && (
                 <FormulaireRetour action={approveProposalAction} className="grid gap-2 sm:grid-cols-2">

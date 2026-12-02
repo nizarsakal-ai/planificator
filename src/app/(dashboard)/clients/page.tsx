@@ -124,7 +124,7 @@ export default async function ClientsPage() {
                     <p className="text-xs text-slate-300 italic">Aucune information de contact.</p>
                   )}
                   {(importedCounts.get(client.id) ?? 0) > 0 && (
-                    <Link href={`/factures/importees?client=${client.id}`} className="flex items-center gap-2 text-xs text-[#0f3460] underline">
+                    <Link href={`/factures/importees?client=${client.id}`} className="flex items-center gap-2 text-xs text-pf-primary-ink underline">
                       <FileText className="h-3.5 w-3.5 shrink-0" />
                       {importedCounts.get(client.id)} facture{(importedCounts.get(client.id) ?? 0) > 1 ? "s" : ""} importée{(importedCounts.get(client.id) ?? 0) > 1 ? "s" : ""}
                     </Link>

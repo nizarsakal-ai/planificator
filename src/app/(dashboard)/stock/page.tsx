@@ -31,7 +31,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Boxes className="h-6 w-6 text-[#0f3460]" /> Stock</h1><p className="mt-1 text-sm text-slate-500">{warehouses.filter((w) => w.active).length} dépôt{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} actif{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} · niveaux par article et seuils d&apos;alerte</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Boxes className="h-6 w-6 text-pf-primary-ink" /> Stock</h1><p className="mt-1 text-sm text-slate-500">{warehouses.filter((w) => w.active).length} dépôt{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} actif{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} · niveaux par article et seuils d&apos;alerte</p></div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/stock/mouvements"><ArrowLeftRight className="h-4 w-4" /> Mouvements</Link></Button>
           <Button asChild><Link href="/achats"><ShoppingCart className="h-4 w-4" /> Achats</Link></Button>

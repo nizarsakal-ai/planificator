@@ -62,7 +62,7 @@ export function InstallPrompt() {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-50 p-4 md:hidden">
-      <div className="bg-[#0f3460] text-white rounded-2xl shadow-2xl p-4 flex items-start gap-3">
+      <div className="bg-pf-primary text-white rounded-2xl shadow-2xl p-4 flex items-start gap-3">
         {/* Icône */}
         <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center shrink-0">
           <PlanificatorMark className="h-9 w-9" />
@@ -84,7 +84,7 @@ export function InstallPrompt() {
           {!isIOS && (
             <button
               onClick={install}
-              className="mt-2 flex items-center gap-1.5 bg-white text-[#0f3460] text-xs font-semibold px-3 py-1.5 rounded-lg"
+              className="mt-2 flex items-center gap-1.5 bg-white text-pf-primary-ink text-xs font-semibold px-3 py-1.5 rounded-lg"
             >
               <Download className="h-3.5 w-3.5" />
               Installer

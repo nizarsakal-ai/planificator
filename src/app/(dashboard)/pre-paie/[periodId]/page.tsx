@@ -35,9 +35,9 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <a href="/pre-paie" className="text-xs text-[#0f3460] underline">← Pré-paie</a>
+        <a href="/pre-paie" className="text-xs text-pf-primary-ink underline">← Pré-paie</a>
         <h1 className="text-2xl font-bold text-slate-900">Pré-paie · {periodLabel(v.period.year, v.period.month)}</h1>
-        <p className="text-sm text-slate-500">{open ? "Ouverte : variables calculées en direct (provisoires)" : "Clôturée : variables figées"} · <a href={`/pre-paie/${v.period.id}/export`} className="text-[#0f3460] underline">Exporter (CSV{open ? ", provisoire" : ""})</a></p>
+        <p className="text-sm text-slate-500">{open ? "Ouverte : variables calculées en direct (provisoires)" : "Clôturée : variables figées"} · <a href={`/pre-paie/${v.period.id}/export`} className="text-pf-primary-ink underline">Exporter (CSV{open ? ", provisoire" : ""})</a></p>
       </div>
       <MessageRetour><StockFlash params={sp} /></MessageRetour>
       {!v.intact && <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">Empreinte de l&apos;instantané non conforme : export bloqué.</p>}

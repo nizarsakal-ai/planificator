@@ -23,7 +23,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Locations de matériel</h1><p className="mt-1 text-sm text-slate-500">{contracts.length} contrat{contracts.length > 1 ? "s" : ""} · {active.length} en cours · coûts imputés aux chantiers</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Locations de matériel</h1><p className="mt-1 text-sm text-slate-500">{contracts.length} contrat{contracts.length > 1 ? "s" : ""} · {active.length} en cours · coûts imputés aux chantiers</p></div>
         <Button variant="outline" asChild><Link href="/materiel"><Wrench className="h-4 w-4" /> Parc</Link></Button>
       </div>
       <StockFlash params={params} />
@@ -35,8 +35,8 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
             {contracts.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucun contrat de location.</td></tr>}
             {contracts.map((c) => (
               <tr key={c.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium">{c.number}<div><Link href={`/materiel/locations/${c.id}/contrat`} className="text-xs font-normal text-[#0f3460] hover:underline">Contrat complet</Link></div></td>
-                <td className="px-3 py-2"><Link href={`/materiel/${c.equipment.id}`} className="text-[#0f3460] hover:underline">{c.equipment.number}</Link> {c.equipment.name}</td>
+                <td className="px-3 py-2 font-medium">{c.number}<div><Link href={`/materiel/locations/${c.id}/contrat`} className="text-xs font-normal text-pf-primary-ink hover:underline">Contrat complet</Link></div></td>
+                <td className="px-3 py-2"><Link href={`/materiel/${c.equipment.id}`} className="text-pf-primary-ink hover:underline">{c.equipment.number}</Link> {c.equipment.name}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{c.supplier.name}</td>
                 <td className="hidden px-3 py-2 tabular-nums md:table-cell">{fmtDay(c.startDate)} → {fmtDay(c.returnedOn ?? c.endDate)}</td>
                 <td className="hidden px-3 py-2 lg:table-cell">{c.worksite?.name ?? "—"}</td>
@@ -57,7 +57,7 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
             {costs.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucun coût matériel imputé.</td></tr>}
             {costs.map((w) => (
               <tr key={w.worksiteId} className="border-t">
-                <td className="px-3 py-2 font-medium"><Link href={`/chantiers/${w.worksiteId}`} className="text-[#0f3460] hover:underline">{w.name}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/chantiers/${w.worksiteId}`} className="text-pf-primary-ink hover:underline">{w.name}</Link></td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatEuro(w.rentalActualCents)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatEuro(w.rentalCommittedCents)}</td>
                 <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">{formatEuro(w.ownedCents)}</td>

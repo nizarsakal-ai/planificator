@@ -5,7 +5,7 @@ import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 
 export function ClientHeader({ name }: { name: string }) {
   return (
-    <header className="bg-[#0f3460] text-white px-6 py-4 flex items-center justify-between">
+    <header className="bg-pf-primary text-white px-6 py-4 flex items-center justify-between">
       <div className="flex items-center gap-3">
         <span className="grid h-9 w-9 place-items-center rounded-lg bg-white"><PlanificatorMark className="h-7 w-7" /></span>
         <div>

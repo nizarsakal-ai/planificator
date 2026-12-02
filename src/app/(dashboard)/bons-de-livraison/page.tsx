@@ -20,7 +20,7 @@ export default async function DeliveryNotesPage({ searchParams }: { searchParams
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Truck className="h-6 w-6 text-[#0f3460]" /> Bons de livraison</h1>
+        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Truck className="h-6 w-6 text-pf-primary-ink" /> Bons de livraison</h1>
         <p className="mt-1 text-sm text-slate-500">{total} bon{total > 1 ? "s" : ""} · créés depuis la fiche d&apos;un devis accepté, d&apos;une facture émise ou d&apos;un bon de commande client.</p>
       </div>
       <Card><CardContent className="p-0">
@@ -30,7 +30,7 @@ export default async function DeliveryNotesPage({ searchParams }: { searchParams
             {rows.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">Aucun bon de livraison.</td></tr>}
             {rows.map((n) => (
               <tr key={n.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/bons-de-livraison/${n.id}`} className="text-[#0f3460] hover:underline">{n.number}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/bons-de-livraison/${n.id}`} className="text-pf-primary-ink hover:underline">{n.number}</Link></td>
                 <td className="px-3 py-2">{dateFr.format(n.deliveryDate)}</td>
                 <td className="px-3 py-2">{n.client.name}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{n.worksite.name}</td>

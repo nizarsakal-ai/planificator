@@ -31,7 +31,7 @@ export default async function ShopOrderPage({ params, searchParams }: { params: 
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div>
-        <a href="/boutique" className="text-xs text-[#0f3460] underline">← Boutique</a>
+        <a href="/boutique" className="text-xs text-pf-primary-ink underline">← Boutique</a>
         <h1 className="text-2xl font-bold text-slate-900">Commande de simulation · {o.client.name}</h1>
         <p className="text-sm text-slate-500">Enregistrée le {fmtInstant(o.createdAt)} · prix et taux figés à cette date · aucun paiement, aucune facture</p>
       </div>
@@ -70,7 +70,7 @@ export default async function ShopOrderPage({ params, searchParams }: { params: 
       <Card><CardContent className="p-4 text-sm">
         {conversion
           ? <p>Attribuée à la campagne « {conversion.campaign.name} » le {fmtInstant(conversion.createdAt)} · montant HT net attribué {formatEuro(conversion.attributedHTCents)}.</p>
-          : <p className="text-slate-500">Aucune attribution marketing. <a href="/marketing" className="text-[#0f3460] underline">Attribuer depuis l&apos;écran Marketing</a> (consentement du client requis).</p>}
+          : <p className="text-slate-500">Aucune attribution marketing. <a href="/marketing" className="text-pf-primary-ink underline">Attribuer depuis l&apos;écran Marketing</a> (consentement du client requis).</p>}
       </CardContent></Card>
     </div>
     </ZoneRetour>

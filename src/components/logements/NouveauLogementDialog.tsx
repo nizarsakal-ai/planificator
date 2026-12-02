@@ -126,7 +126,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm() }}>
       <DialogTrigger asChild>
-        <Button className="bg-[#0f3460] hover:bg-[#0a2540] gap-1.5">
+        <Button className="bg-pf-primary hover:bg-pf-primary/90 gap-1.5">
           <BedDouble className="h-4 w-4" />
           Nouveau logement
         </Button>
@@ -142,7 +142,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
             type="button"
             onClick={() => setTab("form")}
             className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-              tab === "form" ? "bg-white text-[#0f3460] shadow-sm" : "text-slate-500 hover:text-slate-700"
+              tab === "form" ? "bg-white text-pf-primary-ink shadow-sm" : "text-slate-500 hover:text-slate-700"
             }`}
           >
             <FileText className="h-3.5 w-3.5" />
@@ -152,7 +152,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
             type="button"
             onClick={() => setTab("ai")}
             className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-              tab === "ai" ? "bg-white text-[#0f3460] shadow-sm" : "text-slate-500 hover:text-slate-700"
+              tab === "ai" ? "bg-white text-pf-primary-ink shadow-sm" : "text-slate-500 hover:text-slate-700"
             }`}
           >
             <Sparkles className="h-3.5 w-3.5" />
@@ -171,13 +171,13 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
               onChange={(e) => setAiText(e.target.value)}
               placeholder={`Ex: Réservation MAKRAM du 29 juin au 5 juillet, Résidence Les Pins 12 rue Voltaire Paris 11e, code porte 4521B, contact Martine au 06 12 34 56 78`}
               rows={5}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
             />
             <Button
               type="button"
               onClick={handleAiParse}
               disabled={aiLoading}
-              className="w-full bg-[#0f3460] hover:bg-[#0a2540]"
+              className="w-full bg-pf-primary hover:bg-pf-primary/90"
             >
               {aiLoading ? (
                 <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Analyse en cours…</>
@@ -261,11 +261,11 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Informations supplémentaires…"
                 rows={3}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
               />
             </div>
 
-            <Button type="submit" disabled={loading} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+            <Button type="submit" disabled={loading} className="w-full bg-pf-primary hover:bg-pf-primary/90">
               {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Créer le logement"}
             </Button>
           </form>
