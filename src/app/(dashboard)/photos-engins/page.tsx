@@ -4,7 +4,9 @@ import { auth } from "@/auth"
 import { isWorksitePhotosEnabled } from "@/lib/worksite-photos/feature-flag"
 import { WorksitePhotoDomainError } from "@/lib/worksite-photos/photo.domain"
 import { listPhotos, listUploadContext } from "@/lib/worksite-photos/photo.service"
-import { listReviewPhotos } from "@/lib/worksite-photos/photo-review.service"
+import { listReviewPhotos, resolveSuperAdmin } from "@/lib/worksite-photos/photo-review.service"
+import { listArchivedWorksitesAwaitingDelivery, mergeReviewWorksites } from "@/lib/worksite-photos/review-worksites"
+import { prisma } from "@/lib/prisma"
 import { productionPhotoDeps } from "@/lib/worksite-photos/photo.deps"
 import { PhotosEnginsView } from "@/components/worksite-photos/PhotosEnginsView"
 import { PhotosReviewGallery } from "@/components/worksite-photos/PhotosReviewGallery"
@@ -26,16 +28,21 @@ export default async function PhotosEnginsPage() {
     const header = (
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Photos engins</h1>
-        <p className="text-sm text-slate-500 mt-1">Avant / Après chantier — enregistrées dans le dossier du chantier sur le Drive de l&apos;entreprise. Aucun envoi automatique au client n&apos;est actif.</p>
+        <p className="text-sm text-slate-500 mt-1">Avant / Après chantier — enregistrées dans le dossier du chantier sur le Drive de l&apos;entreprise. L&apos;envoi au client se fait à la main : choisissez un chantier, puis « Envoyer au client ».</p>
       </div>
     )
     if (context.role === "SUPER_ADMIN" && deps.reviewDb) {
       // SUPER_ADMIN : la galerie de contrôle d'abord ; l'ajout reste possible dans une section repliable secondaire.
-      const review = await listReviewPhotos(session, { worksiteId: null, filter: "ALL", cursor: null, limit: null }, { reviewDb: deps.reviewDb, storage: deps.storage })
+      const reviewDeps = { reviewDb: deps.reviewDb, storage: deps.storage }
+      const admin = await resolveSuperAdmin(session, reviewDeps)
+      const [review, archivedAwaiting] = await Promise.all([
+        listReviewPhotos(session, { worksiteId: null, filter: "ALL", cursor: null, limit: null }, reviewDeps),
+        listArchivedWorksitesAwaitingDelivery(prisma, admin.companyId),
+      ])
       return (
         <div className="space-y-6">
           {header}
-          <PhotosReviewGallery worksites={context.worksites} initialPage={review} />
+          <PhotosReviewGallery worksites={mergeReviewWorksites(context.worksites, archivedAwaiting)} initialPage={review} />
           <details className="group rounded-lg border border-slate-200 bg-white">
             <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-slate-700">Ajouter une photo</summary>
             <div className="px-4 pb-4"><PhotosEnginsView context={context} initialPhotos={[]} showList={false} /></div>
