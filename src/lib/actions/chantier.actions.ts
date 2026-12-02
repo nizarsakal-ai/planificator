@@ -167,6 +167,8 @@ export async function updateChantierStatus(
   const data: Record<string, unknown> = { status }
   if (status === "COMPLETED") data.completedAt = new Date()
   if (status === "ARCHIVED")  data.archivedAt  = new Date()
+  // Désarchivage : le chantier redevient « terminé » maintenant, donc une nouvelle marge complète avant l'archivage automatique.
+  if (worksite.status === "ARCHIVED" && status !== "ARCHIVED") data.archivedAt = null
 
   await prisma.worksite.update({ where: { id: worksiteId }, data })
 
