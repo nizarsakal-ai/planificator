@@ -448,7 +448,7 @@ export function PhotosReviewGallery({ worksites, initialPage }: Props) {
           </select>
         </label>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {worksiteId && filter === "APPROVED" && (
+          {worksiteId && (filter === "APPROVED" || filter === "ALL") && (
             <WorksiteDeliveryPreview key={worksiteId} worksiteId={worksiteId} disabled={locked}
               onSent={() => void load({ worksiteId, filter, cursor: null })} />
           )}
