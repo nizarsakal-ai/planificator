@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -42,7 +43,7 @@ export default async function PlanningEquipePage() {
   if (!team) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-slate-900">Planning équipe</h1>
+        <PageBanner theme="planningEquipe" title="Planning équipe" />
         <Card>
           <CardContent className="py-16 text-center">
             <Users className="h-10 w-10 text-slate-200 mx-auto mb-3" />
@@ -90,12 +91,7 @@ export default async function PlanningEquipePage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Planning — {team.name}</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {employee.firstName} {employee.lastName} · Chef d&apos;équipe
-        </p>
-      </div>
+      <PageBanner theme="planningEquipe" title={<>Planning — {team.name}</>} subtitle={<>{employee.firstName} {employee.lastName} · Chef d&apos;équipe</>} />
 
       {/* Stats rapides */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

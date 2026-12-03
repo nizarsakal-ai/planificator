@@ -1,7 +1,8 @@
 // Lot C Planificator V2 : marges par chantier (prévu, engagé, réel, facturé). Drapeau WORKSITE_BUDGET_ENABLED +
 // ADMIN/SUPER_ADMIN. Lecture seule ; le détail et les révisions sont sur la page du chantier.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { Download, PiggyBank } from "lucide-react"
+import { Download } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { budgetPageAccess } from "@/lib/budget/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -23,11 +24,8 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><PiggyBank className="h-6 w-6 text-pf-primary-ink" /> Budgets et marges</h1>
-          <p className="mt-1 text-sm text-slate-500">{rows.length} chantier{rows.length > 1 ? "s" : ""} · {withBudget} avec budget · montants HT</p>
-        </div>
+      <PageBanner theme="budgets" title="Budgets et marges" subtitle={<>{rows.length} chantier{rows.length > 1 ? "s" : ""} · {withBudget} avec budget · montants HT</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href={includeArchived ? "/budgets" : "/budgets?archives=1"}>{includeArchived ? "Masquer les archivés" : "Inclure les archivés"}</Link></Button>
           <Button variant="outline" asChild><a href={`/budgets/export${includeArchived ? "?archives=1" : ""}`}><Download className="h-4 w-4" /> Export CSV</a></Button>

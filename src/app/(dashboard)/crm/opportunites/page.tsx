@@ -1,6 +1,6 @@
 // Lot E Planificator V2 : opportunités commerciales (pipeline par étape, relances dues, création).
 // Drapeau CRM_OPPORTUNITIES_ENABLED + ADMIN/SUPER_ADMIN.
-import { Target } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { crmPageAccess } from "@/lib/crm/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -32,10 +32,7 @@ export default async function OpportunitiesPage({ searchParams }: { searchParams
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Target className="h-6 w-6 text-pf-primary-ink" /> Opportunités</h1>
-        <p className="mt-1 text-sm text-slate-500">{pipeline.openCount} ouverte{pipeline.openCount > 1 ? "s" : ""} · montants HT estimés</p>
-      </div>
+      <PageBanner theme="pipeline" title="Opportunités" subtitle={<>{pipeline.openCount} ouverte{pipeline.openCount > 1 ? "s" : ""} · montants HT estimés</>} />
       <MessageRetour><StockFlash params={params} /></MessageRetour>
       {truncated && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Affichage et synthèse limités aux 1 000 opportunités les plus récemment modifiées.</p>}
       <div className="grid gap-3 sm:grid-cols-3">

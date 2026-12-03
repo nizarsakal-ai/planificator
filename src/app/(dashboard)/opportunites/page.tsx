@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -25,7 +26,7 @@ export default async function OpportunitesPage({
   if (!isProspectionNavVisible({ enabled: isProspectionWatchEnabled(), role, companyId })) {
     return (
       <div className="space-y-4 p-6">
-        <h1 className="text-2xl font-semibold">Opportunités</h1>
+        <PageBanner theme="opportunites" title="Opportunités" />
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">La veille prospection est désactivée.</CardContent>
         </Card>
@@ -48,8 +49,8 @@ export default async function OpportunitesPage({
 
   return (
     <div className="space-y-4 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Opportunités</h1>
+      <div className="space-y-3">
+        <PageBanner theme="opportunites" title="Opportunités" subtitle="Les pistes repérées pour vous, classées par pertinence" />
         <p className="text-sm text-muted-foreground">
           Classées dans votre ordre : mairies d&apos;Île-de-France, montage-démontage en Île-de-France, autres pistes
           franciliennes, départements voisins, puis le reste de la France. Le chiffre est le score de pertinence métier.

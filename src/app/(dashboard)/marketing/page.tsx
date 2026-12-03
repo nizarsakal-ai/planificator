@@ -3,7 +3,7 @@
 // source. Aucun envoi, aucun pixel, aucun prestataire. Drapeau MARKETING_SHOP_ENABLED + ADMIN/SUPER_ADMIN.
 // Refus rendu sur place avant toute lecture (AdminOnlyNotice), retour explicite E4 (ZoneRetour, MessageRetour,
 // FormulaireRetour), liens HTML natifs vers les fiches de commande.
-import { Megaphone } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { marketingShopPageAccess } from "@/lib/marketing-shop/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -31,10 +31,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Megaphone className="h-6 w-6 text-pf-primary-ink" /> Marketing</h1>
-        <p className="mt-1 text-sm text-slate-500">Sources et campagnes · consentement d&apos;attribution · commandes boutique attribuées · indicateurs</p>
-      </div>
+      <PageBanner theme="marketing" title="Marketing" subtitle={<>Sources et campagnes · consentement d&apos;attribution · commandes boutique attribuées · indicateurs</>} />
       <MessageRetour><StockFlash params={params} /></MessageRetour>
       <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
         Laboratoire interne sur données fictives : aucun envoi, aucun pixel, aucune campagne externe ni prestataire. Le consentement porte uniquement sur l&apos;attribution marketing.

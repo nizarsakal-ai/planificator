@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -102,13 +103,8 @@ export default async function LogementsPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Logements</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {upcoming} à venir · {active} en cours · {completed} terminé{completed > 1 ? "s" : ""}
-          </p>
-        </div>
+      <PageBanner theme="logements" title="Logements" subtitle={<>{upcoming} à venir · {active} en cours · {completed} terminé{completed > 1 ? "s" : ""}</>} />
+      <div className="flex items-center justify-end">
         <NouveauLogementDialog teams={teams} />
       </div>
 

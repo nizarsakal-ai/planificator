@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -79,13 +80,12 @@ export default async function PointagesPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {isTeamLeader ? "Pointages de mon équipe" : "Pointages"}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1 capitalize">{fmtDate(selectedDate)}</p>
-        </div>
+      <PageBanner
+        theme="pointages"
+        title={isTeamLeader ? "Pointages de mon équipe" : "Pointages"}
+        subtitle={<span className="capitalize">{fmtDate(selectedDate)}</span>}
+      />
+      <div className="flex items-center justify-end flex-wrap gap-3">
 
         <DateNavigation
           selectedDate={toISO(selectedDate)}

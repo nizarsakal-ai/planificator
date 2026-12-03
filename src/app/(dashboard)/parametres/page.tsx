@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -77,10 +78,7 @@ export default async function ParametresPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Paramètres</h1>
-        <p className="text-sm text-slate-500 mt-1">Gérez les informations et réglages de votre entreprise</p>
-      </div>
+      <PageBanner theme="parametres" title="Paramètres" subtitle="Gérez les informations et réglages de votre entreprise" />
 
       {/* Stats rapides */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

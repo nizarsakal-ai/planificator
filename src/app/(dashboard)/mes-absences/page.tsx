@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -52,13 +53,8 @@ export default async function MesAbsencesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Mes absences</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {pending} en attente · {approved} approuvée{approved > 1 ? "s" : ""}
-          </p>
-        </div>
+      <PageBanner theme="mesAbsences" title="Mes absences" subtitle={<>{pending} en attente · {approved} approuvée{approved > 1 ? "s" : ""}</>} />
+      <div className="flex items-center justify-end">
         <DemanderAbsenceDialog />
       </div>
 

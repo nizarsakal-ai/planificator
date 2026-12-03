@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import { auth } from "@/auth"
@@ -26,9 +27,9 @@ export default async function PhotosEnginsPage() {
   try {
     const context = await listUploadContext(session, deps)
     const header = (
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Photos engins</h1>
-        <p className="text-sm text-slate-500 mt-1">Avant / Après chantier — enregistrées dans le dossier du chantier sur le Drive de l&apos;entreprise. L&apos;envoi au client se fait à la main : choisissez un chantier, puis « Envoyer au client ».</p>
+      <div className="space-y-3">
+        <PageBanner theme="photosEngins" title="Photos engins" subtitle="Avant / Après chantier, rangées dans le dossier de chaque chantier" />
+        <p className="text-sm text-slate-500">Avant / Après chantier — enregistrées dans le dossier du chantier sur le Drive de l&apos;entreprise. L&apos;envoi au client se fait à la main : choisissez un chantier, puis « Envoyer au client ».</p>
       </div>
     )
     if (context.role === "SUPER_ADMIN" && deps.reviewDb) {

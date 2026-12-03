@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { prisma } from "@/lib/prisma"
@@ -18,9 +19,9 @@ export default async function DepotFacturesClientsPage() {
   const deposits = await listDeposits(prisma, ctx)
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Déposer des factures clients</h1>
-        <p className="mt-1 text-sm text-slate-500">Déposez les PDF ou les photos des factures et avoirs clients, puis vérifiez ce qui a été lu. Un administrateur valide ensuite l’import : rien n’est enregistré dans les factures avant sa validation.</p>
+      <div className="space-y-3">
+        <PageBanner theme="depotFactures" title="Déposer des factures clients" subtitle="PDF ou photos, vérifiés puis validés par un administrateur" />
+        <p className="text-sm text-slate-500">Déposez les PDF ou les photos des factures et avoirs clients, puis vérifiez ce qui a été lu. Un administrateur valide ensuite l’import : rien n’est enregistré dans les factures avant sa validation.</p>
       </div>
       <InvoiceDepositUpload />
       {deposits.length > 0 && (

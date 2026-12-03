@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -101,11 +102,8 @@ export default async function RapportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Rapports</h1>
-          <p className="text-sm text-slate-500 mt-1">Statistiques et exports des 30 derniers jours</p>
-        </div>
+      <PageBanner theme="rapports" title="Rapports" subtitle="Statistiques et exports des 30 derniers jours" />
+      <div className="flex items-start justify-end gap-4 flex-wrap">
         <div className="flex items-center gap-2">
           <a
             href="/rapports/mensuel"

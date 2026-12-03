@@ -1,6 +1,6 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { moduleOptionsFor } from "@/lib/access/module-availability"
-import Image from "next/image"
 import Link from "next/link"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -60,26 +60,7 @@ export default async function EmployesPage() {
 
   return (
     <div className="space-y-6">
-      {/* Bandeau — image décorative ; le texte reste du vrai HTML */}
-      <section className="relative isolate h-28 overflow-hidden rounded-xl bg-pf-primary sm:h-32 lg:h-36">
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
-          <Image
-            src="/images/employees/employees-hero.jpg"
-            alt=""
-            fill
-            priority
-            sizes="(min-width: 768px) calc(100vw - 16rem), 100vw"
-            className="object-cover object-[78%_35%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-pf-primary/95 via-pf-primary/75 to-pf-primary/10 sm:via-pf-primary/60 sm:to-transparent" />
-        </div>
-        <div className="flex h-full max-w-xl flex-col justify-center px-5 sm:px-8">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Employés</h1>
-          <p className="mt-1 text-sm text-white/85">
-            Vos équipes, au service de vos chantiers
-          </p>
-        </div>
-      </section>
+      <PageBanner theme="employes" title="Employés" subtitle="Vos équipes, au service de vos chantiers" />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-end">
         <div className="flex flex-wrap items-center gap-2">

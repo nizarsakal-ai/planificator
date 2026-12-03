@@ -1,6 +1,7 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { FileText, Plus, Settings } from "lucide-react"
+import { Plus, Settings } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireBillingPage } from "@/lib/billing/access"
 import { listQuotes, quoteFormOptions } from "@/lib/billing/quotes/quote-queries"
@@ -25,11 +26,8 @@ export default async function DevisPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Devis</h1>
-          <p className="mt-1 text-sm text-slate-500">{list.total} devis</p>
-        </div>
+      <PageBanner theme="devis" title="Devis" subtitle={<>{list.total} devis</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/factures/parametres"><Settings className="h-4 w-4" /> Paramètres</Link></Button>
           <Button variant="outline" asChild><a href={`/devis/export${query ? `?${query}` : ""}`}>Exporter</a></Button>

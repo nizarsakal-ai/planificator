@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -44,13 +45,8 @@ export default async function SuperAdminEntreprisesPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Entreprises</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {actives} active{actives > 1 ? "s" : ""} · {totalUsr} utilisateur{totalUsr > 1 ? "s" : ""} au total
-          </p>
-        </div>
+      <PageBanner theme="entreprises" title="Entreprises" subtitle={<>{actives} active{actives > 1 ? "s" : ""} · {totalUsr} utilisateur{totalUsr > 1 ? "s" : ""} au total</>} />
+      <div className="flex items-center justify-end">
         <div className="flex items-center gap-3">
           <CreateCompanyDialog />
           <Badge className="bg-red-100 text-red-700 border-red-200 text-xs px-3 py-1">
