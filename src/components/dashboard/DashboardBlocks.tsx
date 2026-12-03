@@ -49,7 +49,7 @@ export function DashboardHero({
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
             {firstName ? `${greeting} ${firstName}` : greeting}
-            <span className="rounded-full bg-white/20 px-3 py-1 text-[11.5px] font-bold tracking-normal text-white">
+            <span className="rounded-full px-3 py-1 text-[11.5px] font-bold tracking-normal text-white" style={{ backgroundColor: "rgb(255 255 255 / 0.2)" }}>
               {roleLabel}
             </span>
           </span>
