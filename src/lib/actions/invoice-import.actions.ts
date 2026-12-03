@@ -66,7 +66,7 @@ const patchSchema = z.object({
   clientId: idSchema.nullable().optional(), createClient: z.boolean().optional(), worksiteId: idSchema.nullable().optional(),
   issueDate: dateSchema.optional(), dueDate: dateSchema.optional(), htCents: centsSchema.optional(), vatCents: centsSchema.optional(), ttcCents: centsSchema.optional(),
   status: z.enum(["ISSUED", "PARTIALLY_PAID", "PAID", "OVERDUE", "CANCELLED", "UNKNOWN"]).optional(), creditedNumber: z.string().trim().max(64).nullable().optional(),
-  decision: z.enum(["KEEP"]).nullable().optional(), excluded: z.boolean().optional(),
+  decision: z.enum(["KEEP", "DISTINCT"]).nullable().optional(), excluded: z.boolean().optional(),
 }).strict()
 export async function updateInvoiceImportRowsAction(batchId: unknown, version: unknown, raw: unknown): Promise<Result> {
   const id = idSchema.safeParse(batchId), v = versionSchema.safeParse(version), p = z.array(patchSchema).min(1).max(2000).safeParse(raw)

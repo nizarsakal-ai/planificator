@@ -24,6 +24,17 @@ export interface ImportContext { companyId: string; userId: string }
 export const MAX_BATCH_ROWS = 2000
 export const MAX_BATCH_FILES = 500
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+export const MAX_LIST_PAGE = 100_000
+/** Un lot resté en aperçu sans modification pendant ce délai est annulé, ses pièces purgées (m3). */
+export const STALE_PREVIEW_MS = 30 * 24 * 60 * 60 * 1000
+/** Budget de lecture (texte, OCR) d'UN dépôt : au-delà, les pièces restantes ne sont pas traitées et l'utilisateur redépose le fichier. */
+export const EXTRACTION_BUDGET_MS = 40_000
+/** Durée maximale accordée à la lecture d'une pièce (l'OCR existant peut attendre 60 s) : au-delà, ligne à compléter à la main. */
+export const EXTRACTION_PER_FILE_MS = 20_000
+/** Le lot est enregistré toutes les N pièces : une interruption ne perd au plus que N lectures. */
+export const SAVE_EVERY_FILES = 5
+/** Une pièce sans facture ni lot en aperçu est purgée après ce délai (dépôt interrompu, lot abandonné puis annulé). */
+export const ORPHAN_FILE_GRACE_MS = 60 * 60 * 1000
 
 export const IMPORT_ERRORS = {
   notFound: "Import introuvable.",
@@ -54,6 +65,8 @@ const toJson = (doc: BatchDocument): Prisma.InputJsonValue => doc as unknown as 
 const jsonCell = (c: Cell): JsonCell => (c instanceof Date ? (Number.isNaN(c.getTime()) ? null : c.toISOString().slice(0, 10)) : c)
 
 export async function createBatch(db: Db, ctx: ImportContext, input: { sourceSystem: ImportSourceSystem; sourceLabel: string | null }): Promise<{ id: string }> {
+  await expireStalePreviews(db, ctx).catch((e) => console.error("[invoice-import] expiration des aperçus anciens en échec", e instanceof Error ? e.name : "erreur"))
+  await purgeOrphanFiles(db, ctx).catch((e) => console.error("[invoice-import] purge des pièces orphelines en échec", e instanceof Error ? e.name : "erreur"))
   return db.invoiceImportBatch.create({
     data: { companyId: ctx.companyId, sourceSystem: input.sourceSystem, sourceLabel: input.sourceSystem === "OTHER" ? input.sourceLabel?.trim().slice(0, 80) || null : null, rows: toJson(emptyDoc()), createdById: ctx.userId },
     select: { id: true },
@@ -82,7 +95,12 @@ async function storeFile(db: Db, ctx: ImportContext, data: Buffer, name: string)
   const sha256 = createHash("sha256").update(data).digest("hex")
   const where = { companyId_sha256: { companyId: ctx.companyId, sha256 } }
   const existing = await db.importedDocumentFile.findUnique({ where, select: { id: true } })
-  if (existing) return { ok: true, value: { id: existing.id, mime } }
+  if (existing) {
+    // Pièce sans facture réutilisée par ce dépôt : son horodatage repart, pour qu'une purge concurrente ne la supprime pas
+    // avant l'enregistrement du lot (`createdAt` vaut ici « dernier dépôt », seul usage : le délai de grâce de la purge).
+    await db.importedDocumentFile.updateMany({ where: { id: existing.id, companyId: ctx.companyId, invoices: { none: {} } }, data: { createdAt: new Date() } })
+    return { ok: true, value: { id: existing.id, mime } }
+  }
   try {
     const f = await db.importedDocumentFile.create({ data: { companyId: ctx.companyId, sha256, mime, size: data.length, data, originalName: name.slice(0, 200) }, select: { id: true } })
     return { ok: true, value: { id: f.id, mime } }
@@ -111,26 +129,59 @@ function findRowForFile(rows: PreviewRow[], fileName: string): PreviewRow | null
   return byNumber.filter((r) => numberKey(r.number).length === best).length === 1 ? byNumber[0] : null
 }
 
-function rowFromExtraction(x: ExtractedDocument, fileName: string, fileId: string, clientHint: string): PreviewRow {
+function rowFromExtraction(x: ExtractedDocument, fileName: string, fileId: string, clientHint: string, clientGuessed = false): PreviewRow {
   const kind: ImportRowKind = x.kind ?? "INVOICE"
   return {
     id: randomUUID(), origin: { type: "pdf", file: fileName.slice(0, 200) }, kind, number: x.number ?? "", clientName: clientHint, clientId: null, createClient: false, worksiteId: null,
     issueDate: x.issueDate, dueDate: x.dueDate, htCents: x.htCents?.toString() ?? null, vatCents: x.vatCents?.toString() ?? null, ttcCents: x.ttcCents?.toString() ?? null,
     sourceStatus: null, status: "UNKNOWN" as ImportStatus, sourceReference: null, creditedNumber: x.creditedNumber, fileId, fileName: baseName(fileName).slice(0, 200), expectedFileName: null,
-    decision: null, excluded: false, extractionNote: x.note,
+    decision: null, excluded: false, extractionNote: x.note, ...(clientGuessed ? { clientGuessed: true } : {}),
   }
 }
 
-/** Client dont le nom figure dans le texte du PDF — retenu seulement s'il est unique (sinon l'utilisateur choisit). */
-function clientHintFromText(text: string, clients: { name: string }[], own: OwnCompany): string {
+/**
+ * Client dont le nom figure dans le texte du PDF — retenu seulement s'il est unique (sinon l'utilisateur choisit).
+ * `labelled` : le nom figure sur une ligne qui désigne le destinataire (« Client : … », « Facturé à … »). Sans cela, le nom
+ * peut n'être qu'un lieu ou une mention en passant : la ligne demandera une confirmation (m2).
+ */
+export function clientHintFromText(text: string, clients: { name: string }[], own: OwnCompany): { name: string; labelled: boolean } | null {
   const hay = ` ${nameKey(text)} `
   const ownKey = nameKey(own.name)
   const hits = clients.filter((c) => { const k = nameKey(c.name); return k.length >= 4 && k !== ownKey && hay.includes(` ${k} `) })
-  return hits.length === 1 ? hits[0].name : ""
+  if (hits.length !== 1) return null
+  const key = ` ${nameKey(hits[0].name)} `
+  // Libellé de destinataire sur la même ligne, ou seul sur la ligne du dessus (« Facturé à » puis le nom à la ligne).
+  // Comparaison sur texte normalisé (sans accents ni ponctuation), nom du client retiré : un client nommé « Client Test »
+  // ne se désigne pas lui-même comme destinataire.
+  const LABEL = /(?:^| )(?:client|destinataire|facturee? a|adressee? a|livree? a)(?: |$)/
+  const lines = text.split("\n").map((line) => ` ${nameKey(line)} `)
+  const labelled = lines.some((line, i) => line.includes(key) && (LABEL.test(line.replace(key, " ").trim()) || (i > 0 && lines[i - 1].trim().length <= 40 && !lines[i - 1].includes(key) && LABEL.test(lines[i - 1].trim()))))
+  return { name: hits[0].name, labelled }
 }
 
-export interface AddFileResult { added: number; attached: number; tables: number; warnings: string[] }
-export interface AddFileDeps { extract?: typeof extractDocument }
+/** Un scan dont le nom de fichier dit « avoir » est proposé comme avoir (m1) : l'OCR existant ne lit pas la nature de la pièce. */
+function looksLikeCreditNoteFile(fileName: string): boolean {
+  return /(^|[^a-z])(avoir|credit[-_ ]?note|note[-_ ]de[-_ ]credit)([^a-z]|$)/i.test(stem(fileName).normalize("NFD").replace(/[\u0300-\u036f]/g, ""))
+}
+
+export interface AddFileResult { added: number; attached: number; tables: number; warnings: string[]; /** Pièces non traitées (budget de temps épuisé, ou lot plein) : ni stockées ni lues. */ remaining: number }
+export interface AddFileDeps { extract?: typeof extractDocument; now?: () => number; budgetMs?: number; perFileMs?: number; /** Plafond de pièces du lot (tests) ; défaut MAX_BATCH_FILES. */ maxFiles?: number }
+
+const UNREAD = (note: string): ExtractedDocument => ({ kind: null, number: null, issueDate: null, dueDate: null, htCents: null, vatCents: null, ttcCents: null, issuerName: null, issuerSiret: null, creditedNumber: null, text: "", method: "NONE", note })
+
+/** Lecture d'une pièce bornée dans le temps ; une erreur ou un dépassement devient une ligne à compléter (la pièce est conservée). */
+async function extractBounded(extract: typeof extractDocument, file: { data: Buffer; mime: string }, own: OwnCompany, ms: number): Promise<ExtractedDocument> {
+  let timer: NodeJS.Timeout | undefined
+  try {
+    return await Promise.race([
+      extract(file, own),
+      new Promise<ExtractedDocument>((resolve) => { timer = setTimeout(() => resolve(UNREAD("Lecture automatique trop longue pour ce document : saisissez les champs.")), ms) }),
+    ])
+  } catch (e) {
+    console.error("[invoice-import] lecture d'une pièce en échec", e instanceof Error ? `${e.name}: ${e.message.slice(0, 200)}` : "erreur")
+    return UNREAD("Lecture automatique impossible pour ce document : saisissez les champs.")
+  } finally { if (timer) clearTimeout(timer) }
+}
 
 /**
  * Ajoute un fichier au lot : ZIP (données + PDF), CSV/XLSX (un seul par lot), PDF ou image (scan).
@@ -154,7 +205,9 @@ export async function addFileToBatch(db: Db, ctx: ImportContext, batchId: string
   const documents = entries.filter((e) => !tables.includes(e))
   if (tables.length > 1 || (tables.length === 1 && doc.table)) return { ok: false, error: IMPORT_ERRORS.oneTable }
 
-  const result: AddFileResult = { added: 0, attached: 0, tables: 0, warnings: [] }
+  const result: AddFileResult = { added: 0, attached: 0, tables: 0, warnings: [], remaining: 0 }
+  let version = batch.version
+  const extra = (): Prisma.InvoiceImportBatchUpdateManyMutationInput => ({ mapping: mapping ? (mapping as unknown as Prisma.InputJsonValue) : undefined, headerSignature: signature })
   let mapping = batch.mapping as ColumnMapping | null
   let signature = batch.headerSignature
 
@@ -191,31 +244,57 @@ export async function addFileToBatch(db: Db, ctx: ImportContext, batchId: string
       db.client.findMany({ where: { companyId: ctx.companyId }, select: { name: true } }),
     ])
     const extract = deps.extract ?? extractDocument
+    const now = deps.now ?? Date.now
+    const deadline = now() + (deps.budgetMs ?? EXTRACTION_BUDGET_MS)
     const knownFiles = new Set(doc.rows.map((r) => r.fileId).filter(Boolean))
-    for (const d of documents) {
-      if (doc.rows.filter((r) => r.fileId).length >= MAX_BATCH_FILES) { result.warnings.push(IMPORT_ERRORS.tooManyFiles); break }
+    let already = 0, sinceSave = 0, outOfTime = false, full = 0
+    for (const [index, d] of documents.entries()) {
+      // Plafonds contrôlés AVANT de stocker la pièce : un lot plein ne laisse aucune pièce hors lot.
+      if (doc.rows.filter((r) => r.fileId).length >= (deps.maxFiles ?? MAX_BATCH_FILES)) { result.warnings.push(IMPORT_ERRORS.tooManyFiles); result.remaining = documents.length - index; break }
+      // Plafond de lignes : il ne s'applique qu'à une pièce qui CRÉERAIT une ligne ; un PDF qui se rattache par son nom à une
+      // ligne du tableau reste accepté dans un lot plein.
+      const target = findRowForFile(doc.rows, d.name)
+      if (!target && doc.rows.length >= MAX_BATCH_ROWS) { full++; continue }
+      // Budget de temps épuisé : les pièces restantes ne sont ni stockées ni lues. Redéposer le même fichier reprend là où
+      // le dépôt s'est arrêté (les pièces déjà dans le lot sont reconnues par leur empreinte, sans nouvelle lecture).
+      if (now() >= deadline) { result.remaining = documents.length - index; outOfTime = true; break }
+      // Progression enregistrée par tranches : une interruption (durée maximale de la plateforme) ne perd pas le travail déjà fait.
+      if (sinceSave >= SAVE_EVERY_FILES) {
+        if (!(await saveDoc(db, ctx, batchId, version, doc, extra()))) return { ok: false, error: IMPORT_ERRORS.stale }
+        version++; sinceSave = 0
+      }
       const stored = await storeFile(db, ctx, d.data, d.name)
       if (!stored.ok) { result.warnings.push(stored.error); continue }
-      if (knownFiles.has(stored.value.id)) { result.warnings.push(`« ${d.name} » est déjà dans cet import.`); continue }
+      if (knownFiles.has(stored.value.id)) { already++; continue }
       knownFiles.add(stored.value.id)
-      const target = findRowForFile(doc.rows, d.name)
+      sinceSave++
       if (target) { target.fileId = stored.value.id; target.fileName = baseName(d.name).slice(0, 200); result.attached++; continue }
-      const raw = await extract({ data: d.data, mime: stored.value.mime }, company)
+      const raw = await extractBounded(extract, { data: d.data, mime: stored.value.mime }, company, Math.max(1_000, Math.min(deps.perFileMs ?? EXTRACTION_PER_FILE_MS, deadline - now())))
       // Numéro illisible dans le PDF (« um ») : celui du nom du fichier (ex. « 2603-F-2026-001 »), à vérifier dans l'aperçu.
-      const x = isPlausibleNumber(raw.number) ? raw : { ...raw, number: invoiceNumberFromFileName(d.name, company.name) || null }
+      const numbered = isPlausibleNumber(raw.number) ? raw : { ...raw, number: invoiceNumberFromFileName(d.name, company.name) || null }
+      const x = numbered.method === "OCR" && numbered.kind === "INVOICE" && looksLikeCreditNoteFile(d.name)
+        ? { ...numbered, kind: "CREDIT_NOTE" as const, note: [numbered.note, "Document proposé comme avoir d'après le nom du fichier : vérifiez le type de pièce."].filter(Boolean).join(" ") }
+        : numbered
       const k = x.number ? numberKey(x.number) : ""
       const byNumber = k && x.kind !== "SUPPLIER" ? doc.rows.filter((r) => r.origin.type === "table" && !r.fileId && numberKey(r.number) === k) : []
       if (byNumber.length === 1) { byNumber[0].fileId = stored.value.id; byNumber[0].fileName = baseName(d.name).slice(0, 200); result.attached++; continue }
       // Client : nom d'un client existant trouvé dans le texte, sinon nom lu dans le nom du fichier (simple proposition).
       const fromFile = clientNameFromFileName(d.name, company.name)
-      const hint = (x.text ? clientHintFromText(x.text, clients, company) : "") || (fromFile ? existingClientByName(fromFile, clients)?.name ?? fromFile : "")
-      doc.rows.push(rowFromExtraction(x, d.name, stored.value.id, x.kind === "SUPPLIER" ? "" : hint))
+      const fromText = x.text ? clientHintFromText(x.text, clients, company) : null
+      const fileClient = fromFile ? existingClientByName(fromFile, clients)?.name ?? fromFile : ""
+      const hint = fromText?.name || fileClient
+      // Nom trouvé dans le texte libre, sans libellé de destinataire ni appui du nom de fichier : simple supposition, à confirmer.
+      const guessed = !!fromText && !fromText.labelled && nameKey(fileClient) !== nameKey(fromText.name)
+      doc.rows.push(rowFromExtraction(x, d.name, stored.value.id, x.kind === "SUPPLIER" ? "" : hint, x.kind !== "SUPPLIER" && guessed))
       result.added++
     }
+    if (already) result.warnings.push(already === 1 ? "1 pièce déjà présente dans cet import : ignorée." : `${already} pièces déjà présentes dans cet import : ignorées.`)
+    if (full) { result.remaining += full; result.warnings.push(IMPORT_ERRORS.tooManyRows) }
+    if (outOfTime) result.warnings.push(`${result.remaining} pièce(s) non traitée(s) faute de temps : redéposez le même fichier pour continuer, rien ne sera lu deux fois.`)
   }
 
   if (doc.rows.length > MAX_BATCH_ROWS) return { ok: false, error: IMPORT_ERRORS.tooManyRows }
-  if (!(await saveDoc(db, ctx, batchId, batch.version, doc, { mapping: mapping ? (mapping as unknown as Prisma.InputJsonValue) : undefined, headerSignature: signature }))) return { ok: false, error: IMPORT_ERRORS.stale }
+  if (!(await saveDoc(db, ctx, batchId, version, doc, extra()))) return { ok: false, error: IMPORT_ERRORS.stale }
   return { ok: true, value: result }
 }
 
@@ -246,7 +325,7 @@ export interface RowPatch {
   id: string
   kind?: ImportRowKind; number?: string; clientName?: string; clientId?: string | null; createClient?: boolean; worksiteId?: string | null
   issueDate?: string | null; dueDate?: string | null; htCents?: string | null; vatCents?: string | null; ttcCents?: string | null
-  status?: ImportStatus; creditedNumber?: string | null; decision?: "KEEP" | null; excluded?: boolean
+  status?: ImportStatus; creditedNumber?: string | null; decision?: "KEEP" | "DISTINCT" | null; excluded?: boolean
 }
 
 /** Applique les corrections de l'aperçu. Les identifiants (client, chantier) sont revérifiés dans la société à l'analyse et à la validation. */
@@ -260,7 +339,9 @@ export async function updateBatchRows(db: Db, ctx: ImportContext, batchId: strin
     if (!row) return { ok: false, error: "Ligne introuvable dans cet import." }
     const { id: _id, ...fields } = p
     void _id
-    Object.assign(row, fields)
+    // Seules les clés réellement fournies sont appliquées (m4) : une clé à `undefined` effacerait le champ du JSON enregistré.
+    if (p.clientName !== undefined && p.clientName !== row.clientName) delete row.clientGuessed
+    Object.assign(row, Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)))
     if (p.clientId) row.createClient = false
     if (p.createClient) row.clientId = null
     if (row.kind !== "CREDIT_NOTE") row.creditedNumber = null
@@ -273,12 +354,16 @@ const day = (d: Date | null): string | null => (d ? d.toISOString().slice(0, 10)
 async function loadState(db: Db | Tx, ctx: ImportContext, rows: PreviewRow[]): Promise<AnalysisState> {
   const keys = [...new Set(rows.flatMap((r) => [numberKey(r.number), r.creditedNumber ? numberKey(r.creditedNumber) : ""]).filter(Boolean))]
   const worksiteIds = [...new Set(rows.map((r) => r.worksiteId).filter((w): w is string => !!w))]
+  // Pièces déjà importées : par numéro (doublon, conflit, avoir) ET par PDF (même fichier redéposé sous un autre numéro ou une autre nature).
+  const fileIds = [...new Set(rows.map((r) => r.fileId).filter((f): f is string => !!f))]
   const [clients, imported, native, worksites] = await Promise.all([
     db.client.findMany({ where: { companyId: ctx.companyId }, orderBy: { name: "asc" }, select: { id: true, name: true } }),
-    keys.length ? db.importedInvoice.findMany({ where: { companyId: ctx.companyId, numberKey: { in: keys } }, include: { client: { select: { name: true } } } }) : Promise.resolve([]),
+    keys.length || fileIds.length
+      ? db.importedInvoice.findMany({ where: { companyId: ctx.companyId, OR: [...(keys.length ? [{ numberKey: { in: keys } }] : []), ...(fileIds.length ? [{ fileId: { in: fileIds } }] : [])] }, include: { client: { select: { name: true } } } })
+      : Promise.resolve([]),
     // Les numéros Planificator sont comparés par clé normalisée : la société n'a que quelques milliers de pièces au plus.
     db.invoice.findMany({ where: { companyId: ctx.companyId }, select: { id: true, number: true, kind: true } }),
-    worksiteIds.length ? db.worksite.findMany({ where: { companyId: ctx.companyId, id: { in: worksiteIds } }, select: { id: true } }) : Promise.resolve([]),
+    worksiteIds.length ? db.worksite.findMany({ where: { companyId: ctx.companyId, id: { in: worksiteIds } }, select: { id: true, clientId: true } }) : Promise.resolve([]),
   ])
   const wanted = new Set(keys)
   return {
@@ -289,6 +374,7 @@ async function loadState(db: Db | Tx, ctx: ImportContext, rows: PreviewRow[]): P
     })),
     native: native.filter((n) => wanted.has(numberKey(n.number))),
     worksiteIds: new Set(worksites.map((w) => w.id)),
+    worksiteClient: new Map(worksites.map((w) => [w.id, w.clientId])),
   }
 }
 
@@ -373,7 +459,9 @@ export async function commitBatch(db: Db, ctx: ImportContext, batchId: string, v
         }
         // Pièce identique déjà importée sans PDF : seul le PDF manquant est ajouté (aucune autre donnée modifiée).
         for (const a of analyzed.filter((x) => x.outcome === "ATTACH")) {
-          await tx.importedInvoice.updateMany({ where: { id: a.conflict?.existingId, companyId: ctx.companyId, fileId: null }, data: { fileId: a.row.fileId, updatedById: ctx.userId } })
+          const attached = await tx.importedInvoice.updateMany({ where: { id: a.conflict?.existingId, companyId: ctx.companyId, fileId: null }, data: { fileId: a.row.fileId, updatedById: ctx.userId } })
+          // La pièce a reçu un PDF entre l'analyse et l'écriture (m6) : rien n'a été ajouté, le résumé serait faux — tout est annulé.
+          if (attached.count !== 1) throw new LifecycleAbort(IMPORT_ERRORS.concurrent)
         }
 
         await tx.invoiceImportBatch.update({ where: { id: batchId }, data: { summary: summary as unknown as Prisma.InputJsonValue } })
@@ -382,10 +470,46 @@ export async function commitBatch(db: Db, ctx: ImportContext, batchId: string, v
       }, { timeout: 60_000, maxWait: 10_000 })
     } catch (e) {
       // Course avec un autre import : l'unicité (société, nature, numéro) arbitre ; rien n'est écrit, l'utilisateur recharge l'aperçu.
-      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return { ok: false, error: IMPORT_ERRORS.concurrent }
+      // Seule l'unicité d'identité (société, nature, numéro) signifie « importée entretemps » (m7) ; toute autre violation remonte.
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
+        const target = (e.meta as { target?: unknown } | undefined)?.target
+        if (Array.isArray(target) ? target.includes("numberKey") : typeof target === "string" && target.includes("numberKey")) return { ok: false, error: IMPORT_ERRORS.concurrent }
+      }
       throw e
     }
   })
+}
+
+/** Annule les lots restés en aperçu sans modification depuis `maxAgeMs` (m3) ; leurs pièces deviennent orphelines, donc purgeables. */
+export async function expireStalePreviews(db: Db, ctx: ImportContext, now: Date = new Date(), maxAgeMs: number = STALE_PREVIEW_MS): Promise<number> {
+  const r = await db.invoiceImportBatch.updateMany({
+    where: { companyId: ctx.companyId, status: "PREVIEW", updatedAt: { lt: new Date(now.getTime() - maxAgeMs) } },
+    data: { status: "CANCELLED", rows: toJson(emptyDoc()), version: { increment: 1 } },
+  })
+  return r.count
+}
+
+/**
+ * Supprime les pièces de la société qui ne servent plus à rien : aucune facture importée ne les porte, aucun lot en aperçu ne
+ * les référence, et elles ont dépassé le délai de grâce (un dépôt en cours stocke la pièce AVANT d'enregistrer le lot).
+ * Appelée à l'ouverture et à l'annulation d'un import : pas de tâche planifiée, coût borné (identifiants seuls, 1 000 par passe).
+ */
+export async function purgeOrphanFiles(db: Db, ctx: ImportContext, now: Date = new Date(), graceMs: number = ORPHAN_FILE_GRACE_MS): Promise<number> {
+  // Pièces protégées d'abord (lots en aperçu), puis candidates hors de cette liste, les plus anciennes en premier : un grand
+  // nombre de pièces protégées ne masque jamais les vraies orphelines.
+  const previews = await db.invoiceImportBatch.findMany({ where: { companyId: ctx.companyId, status: "PREVIEW" }, select: { rows: true } })
+  const kept = new Set<string>()
+  for (const b of previews) for (const row of readDoc(b.rows).rows) if (row.fileId) kept.add(row.fileId)
+  const candidates = await db.importedDocumentFile.findMany({
+    where: { companyId: ctx.companyId, createdAt: { lt: new Date(now.getTime() - graceMs) }, invoices: { none: {} }, ...(kept.size ? { id: { notIn: [...kept] } } : {}) },
+    select: { id: true }, orderBy: { createdAt: "asc" }, take: 1000,
+  })
+  if (candidates.length === 0) return 0
+  const orphans = new Set(candidates.map((c) => c.id))
+  // `invoices: none` répété dans la suppression : une pièce rattachée entre la lecture et la suppression n'est jamais supprimée
+  // (et la clé étrangère Restrict l'interdirait).
+  const r = await db.importedDocumentFile.deleteMany({ where: { companyId: ctx.companyId, id: { in: [...orphans] }, invoices: { none: {} } } })
+  return r.count
 }
 
 /** Annule un lot en aperçu et supprime ses pièces restées sans facture (non partagées avec un autre lot en cours). */
@@ -400,6 +524,8 @@ export async function cancelBatch(db: Db, ctx: ImportContext, batchId: string): 
     for (const o of others) for (const row of readDoc(o.rows).rows) if (row.fileId) mine.delete(row.fileId)
     if (mine.size) await db.importedDocumentFile.deleteMany({ where: { companyId: ctx.companyId, id: { in: [...mine] }, invoices: { none: {} } } })
   }
+  // Pièces d'un dépôt interrompu (jamais inscrites dans un lot) : purgées ici, l'annulation ne doit pas échouer pour autant.
+  await purgeOrphanFiles(db, ctx).catch((e) => console.error("[invoice-import] purge des pièces orphelines en échec", e instanceof Error ? e.name : "erreur"))
   return { ok: true, value: undefined }
 }
 
@@ -411,7 +537,9 @@ export interface ImportedInvoiceListItem {
 
 export async function listImportedInvoices(db: Db, companyId: string, f: { clientId?: string; q?: string; page?: number }): Promise<{ rows: ImportedInvoiceListItem[]; total: number; page: number; pageSize: number }> {
   const pageSize = 50
-  const page = Math.max(1, Math.floor(f.page ?? 1))
+  // Page bornée (m8) : `Infinity`, `NaN` ou un rang démesuré ne doivent jamais atteindre la requête.
+  const requested = Math.floor(f.page ?? 1)
+  const page = Number.isSafeInteger(requested) ? Math.min(Math.max(1, requested), MAX_LIST_PAGE) : 1
   const q = f.q?.trim().slice(0, 80)
   const where: Prisma.ImportedInvoiceWhereInput = {
     companyId, ...(f.clientId ? { clientId: f.clientId } : {}),

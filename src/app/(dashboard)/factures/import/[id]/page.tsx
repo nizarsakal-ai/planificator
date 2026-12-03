@@ -10,6 +10,9 @@ import { InvoiceImportStart } from "@/components/factures/InvoiceImportStart"
 
 export const metadata: Metadata = { title: "Aperçu de l’import" }
 export const dynamic = "force-dynamic"
+// Le dépôt d'un fichier (action serveur de cette page) lit des PDF et peut appeler l'OCR : budget de lecture de 40 s
+// (EXTRACTION_BUDGET_MS) sous une durée maximale de 60 s. Au-delà du budget, le dépôt s'arrête proprement et se reprend.
+export const maxDuration = 60
 
 export default async function ImportPreviewPage({ params }: { params: Promise<{ id: string }> }) {
   const ctx = await requireInvoiceImportPage()

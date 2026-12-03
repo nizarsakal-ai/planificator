@@ -1,5 +1,6 @@
 import { resolveHrDocumentNavigation } from "@/lib/hr-documents/navigation"
 import { resolveSupplierIntakeAccess } from "@/lib/supplier-intake/access"
+import { resolveInvoiceDepositAccess } from "@/lib/invoice-import/deposit-access"
 import { CompanyBrand } from "@/components/company/CompanyBrand"
 import { prisma } from "@/lib/prisma"
 import { companyLogoDisplaySrc } from "@/lib/company-logo"
@@ -60,6 +61,8 @@ export default async function DashboardLayout({
   // Lien « Devis » (Lot C) : drapeau serveur + rôle ADMIN/SUPER_ADMIN + société ; affichage seulement.
   const billingNavVisible = isBillingCompleteEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const supplierIntakeNavVisible = !!(await resolveSupplierIntakeAccess())
+  // Dépôt délégué de factures clients (SPEC-INVOICE-IMPORT-001 §12) : habilitation résolue côté serveur ; affichage seulement.
+  const invoiceDepositNavVisible = !!(await resolveInvoiceDepositAccess())
   // Photos d'engins (SPEC-WORKSITE-PHOTOS-001) : drapeau serveur + rôle interne + société ; affichage seulement.
   const worksitePhotosNavVisible = isWorksitePhotosEnabled() && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role) && !!companyId
   // Opportunités (veille prospection V1) : drapeau serveur + SUPER_ADMIN + société ; affichage seulement.
@@ -123,7 +126,7 @@ export default async function DashboardLayout({
   const companyLogo = companyLogoDisplaySrc(company?.logoUrl)
   const hrNavigation = await resolveHrDocumentNavigation()
   const imprimerieNavVisible = imprimerieProductionMenuVisible({ role, companyId })
-  const user = { ...hrNavigation, ...session.user, role, companyId, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
+  const user = { ...hrNavigation, ...session.user, role, companyId, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
 
   return (
     <div data-app-backdrop="" className="pf-backdrop flex h-screen overflow-hidden">
