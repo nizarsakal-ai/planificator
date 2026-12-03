@@ -55,33 +55,38 @@ interface BannerTheme {
   image?: { src: string; position: string }
 }
 
-/** Un thème par page du menu : icône du sujet, motif et teinte de module. */
+/** Photo de bandeau générée pour la page (`public/images/banners`), cadrée sur le sujet, à droite. */
+function photo(name: string, position = "object-[70%_45%]") {
+  return { src: `/images/banners/${name}.jpg`, position }
+}
+
+/** Un thème par page du menu : photo du sujet, ou à défaut icône, motif et teinte de module. */
 export const PAGE_BANNER_THEMES = {
   employes: { icon: Users, motif: "points", teinte: "team", image: { src: "/images/employees/employees-hero.jpg", position: "object-[78%_35%]" } },
-  dashboard: { icon: LayoutDashboard, motif: "damier", teinte: "accent" },
-  rapports: { icon: ClipboardList, motif: "colonnes", teinte: "plan" },
-  chantiers: { icon: HardHat, motif: "lignes", teinte: "hotel" },
-  photosEngins: { icon: Camera, motif: "cercles", teinte: "truck" },
-  vehicules: { icon: Truck, motif: "rayures", teinte: "truck" },
-  stock: { icon: Boxes, motif: "damier", teinte: "hotel" },
-  achats: { icon: ShoppingCart, motif: "points", teinte: "accent" },
-  materiel: { icon: Wrench, motif: "grille", teinte: "truck" },
-  logements: { icon: BedDouble, motif: "points", teinte: "hotel" },
-  reserves: { icon: ClipboardCheck, motif: "lignes", teinte: "accent" },
-  planning: { icon: Calendar, motif: "grille", teinte: "plan" },
-  gantt: { icon: GanttChart, motif: "rayures", teinte: "plan" },
-  calendrier: { icon: CalendarDays, motif: "damier", teinte: "plan" },
-  personnel: { icon: UsersRound, motif: "points", teinte: "plan" },
-  monPlanning: { icon: CalendarClock, motif: "grille", teinte: "accent" },
-  planningEquipe: { icon: ClipboardList, motif: "grille", teinte: "team" },
-  equipes: { icon: Layers, motif: "lignes", teinte: "team" },
-  absences: { icon: CalendarOff, motif: "cercles", teinte: "team" },
-  pointages: { icon: MapPin, motif: "cercles", teinte: "accent" },
-  notesDeFrais: { icon: Receipt, motif: "lignes", teinte: "doc" },
-  prePaie: { icon: CalendarCheck, motif: "colonnes", teinte: "team" },
-  documentsRh: { icon: FolderLock, motif: "rayures", teinte: "doc" },
-  clients: { icon: UserCheck, motif: "points", teinte: "accent" },
-  consultations: { icon: Mail, motif: "lignes", teinte: "plan" },
+  dashboard: { icon: LayoutDashboard, motif: "damier", teinte: "accent", image: photo("dashboard") },
+  rapports: { icon: ClipboardList, motif: "colonnes", teinte: "plan", image: photo("rapports") },
+  chantiers: { icon: HardHat, motif: "lignes", teinte: "hotel", image: photo("chantiers") },
+  photosEngins: { icon: Camera, motif: "cercles", teinte: "truck", image: photo("photos-engins") },
+  vehicules: { icon: Truck, motif: "rayures", teinte: "truck", image: photo("vehicules") },
+  stock: { icon: Boxes, motif: "damier", teinte: "hotel", image: photo("stock") },
+  achats: { icon: ShoppingCart, motif: "points", teinte: "accent", image: photo("achats") },
+  materiel: { icon: Wrench, motif: "grille", teinte: "truck", image: photo("materiel") },
+  logements: { icon: BedDouble, motif: "points", teinte: "hotel", image: photo("logements") },
+  reserves: { icon: ClipboardCheck, motif: "lignes", teinte: "accent", image: photo("reserves") },
+  planning: { icon: Calendar, motif: "grille", teinte: "plan", image: photo("planning") },
+  gantt: { icon: GanttChart, motif: "rayures", teinte: "plan", image: photo("gantt") },
+  calendrier: { icon: CalendarDays, motif: "damier", teinte: "plan", image: photo("calendrier") },
+  personnel: { icon: UsersRound, motif: "points", teinte: "plan", image: photo("personnel") },
+  monPlanning: { icon: CalendarClock, motif: "grille", teinte: "accent", image: photo("mon-planning") },
+  planningEquipe: { icon: ClipboardList, motif: "grille", teinte: "team", image: photo("planning-equipe") },
+  equipes: { icon: Layers, motif: "lignes", teinte: "team", image: photo("equipes") },
+  absences: { icon: CalendarOff, motif: "cercles", teinte: "team", image: photo("absences") },
+  pointages: { icon: MapPin, motif: "cercles", teinte: "accent", image: photo("pointages") },
+  notesDeFrais: { icon: Receipt, motif: "lignes", teinte: "doc", image: photo("notes-de-frais") },
+  prePaie: { icon: CalendarCheck, motif: "colonnes", teinte: "team", image: photo("pre-paie") },
+  documentsRh: { icon: FolderLock, motif: "rayures", teinte: "doc", image: photo("documents-rh") },
+  clients: { icon: UserCheck, motif: "points", teinte: "accent", image: photo("clients") },
+  consultations: { icon: Mail, motif: "lignes", teinte: "plan", image: photo("consultations") },
   pipeline: { icon: Target, motif: "cercles", teinte: "hotel" },
   opportunites: { icon: Radar, motif: "cercles", teinte: "plan" },
   bibliotheque: { icon: Library, motif: "colonnes", teinte: "hotel" },
