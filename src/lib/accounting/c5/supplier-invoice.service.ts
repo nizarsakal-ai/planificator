@@ -17,7 +17,7 @@ type Db = PrismaClient
 type Tx = Prisma.TransactionClient
 import { SUPPLIER_CATEGORIES, CATEGORY_ACCOUNT } from "./supplier-classification"
 export { SUPPLIER_CATEGORIES, CATEGORY_ACCOUNT } from "./supplier-classification"
-export const CATEGORY_LABEL: Record<string, string> = { marchandises: "Marchandises", services: "Prestations", location: "Locations", deplacement: "Déplacements", honoraires: "Honoraires", entretien: "Entretien", restauration: "Restauration", autre: "Autre" }
+export const CATEGORY_LABEL: Record<string, string> = { marchandises: "Marchandises", services: "Prestations", location: "Locations", deplacement: "Déplacements", honoraires: "Honoraires", entretien: "Entretien", carburant: "Carburant", peage: "Péage", restauration: "Restauration", autre: "Autre" }
 
 export const SUPPLIER_ERRORS = {
   fileType: "Fichier refusé : seuls JPEG, PNG, WebP et PDF sont acceptés (type vérifié par signature).",

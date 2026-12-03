@@ -40,7 +40,8 @@ test("vocabulaire d'une photo courante et absence de compte dans la société", 
 })
 
 test("libellés ambigus ne valent pas une imputation comptable reconnue", () => {
-  for (const category of ["transport", "carburant", "hotel", "hebergement"]) {
+  // 03/12/2026 : « carburant » est désormais une catégorie à part entière (demande de Nizar) ; il sort de cette liste.
+  for (const category of ["transport", "hotel", "hebergement"]) {
     assert.equal(normalizeSupplierCategory(category), null)
     assert.deepEqual(classificationAfterOcr({ category, supplier: "Fournisseur fictif" }, [{ id: "provisional", number: "606000" }]), { category: "autre", expenseAccountId: "provisional", needsReview: true })
   }
@@ -78,4 +79,33 @@ test("restauration : un compte proposé doit être confirmé à l'identique sous
     if(!result.ok) assert.match(result.error,/confirmez/)
   }
   assert.equal(suggestedExpenseAccountId("restauration",[{id:"other",number:"606000"}]),"")
+})
+
+// 03/12/2026 — catégories « Carburant » et « Péage » (demande de Nizar).
+import { test as testCarburantPeage } from "node:test"
+import nodeAssert from "node:assert/strict"
+import { CATEGORY_ACCOUNT as ACC, SUPPLIER_CATEGORIES as CATS, normalizeSupplierCategory as norm, suggestedExpenseAccountId as suggest } from "@/lib/accounting/c5/supplier-classification"
+import { CATEGORY_LABEL as LABELS } from "@/lib/accounting/c5/supplier-invoice.service"
+import { OCR_PROMPT as PROMPT } from "@/lib/accounting/c5/ocr-provider"
+import { readFileSync as readSrc } from "node:fs"
+
+testCarburantPeage("Carburant et Péage : catégories proposées, juste avant Restauration, avec libellé et compte du plan par défaut", () => {
+  nodeAssert.deepEqual(CATS.slice(CATS.indexOf("entretien")), ["entretien", "carburant", "peage", "restauration", "autre"])
+  nodeAssert.equal(LABELS.carburant, "Carburant")
+  nodeAssert.equal(LABELS.peage, "Péage")
+  nodeAssert.equal(ACC.carburant, "606000")
+  nodeAssert.equal(ACC.peage, "625000")
+  for (const c of CATS) nodeAssert.ok(LABELS[c] && ACC[c], c)
+  const accounts = [{ id: "a606", number: "606000" }, { id: "a625", number: "625000" }]
+  nodeAssert.equal(suggest("carburant", accounts), "a606")
+  nodeAssert.equal(suggest("Péage", accounts), "a625")
+})
+testCarburantPeage("Carburant et Péage : libellés usuels reconnus, lecture automatique et formulaire alignés", () => {
+  for (const v of ["Carburant", "carburants", "Gazole", "essence", "Station-service"]) nodeAssert.equal(norm(v), "carburant", v)
+  for (const v of ["Péage", "péages", "Autoroute", "peage autoroute"]) nodeAssert.equal(norm(v), "peage", v)
+  nodeAssert.match(PROMPT, /entretien\|carburant\|peage\|restauration\|autre/)
+  nodeAssert.match(PROMPT, /supplierType="carburant"/)
+  nodeAssert.match(PROMPT, /supplierType="peage"/)
+  const form = readSrc("src/components/comptabilite/SupplierInvoiceForm.tsx", "utf8")
+  nodeAssert.match(form, /\["carburant", "Carburant"\], \["peage", "Péage"\], \["restauration", "Restauration"\]/)
 })
