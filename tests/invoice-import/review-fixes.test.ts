@@ -214,7 +214,7 @@ describe("§12 — menu « Dépôt factures clients »", () => {
     const { readFileSync } = await import("node:fs")
     for (const f of ["src/components/layout/Sidebar.tsx", "src/components/layout/MobileNav.tsx"]) {
       const src = readFileSync(f, "utf8")
-      assert.ok(src.includes("withBudgetNavItem(withInvoiceDepositNavItem(withMarketingShopNavItems(") && src.includes("user.marketingShopNavVisible === true), user.invoiceDepositNavVisible === true), user.budgetNavVisible === true)"), f)
+      assert.ok(src.includes("withImprimerieNavItem(withInvoiceDepositNavItem(getNavItems(user.role), user.invoiceDepositNavVisible === true), user.imprimerieNavVisible === true)"), f)
       assert.equal((src.match(/withInvoiceDepositNavItem\(/g) ?? []).length, 1, `${f} : helper appliqué une seule fois`)
       assert.doesNotMatch(src, /INVOICE_IMPORT_DEPOSIT_EMPLOYEE_IDS|deposit-access/, f)
     }
