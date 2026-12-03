@@ -9,7 +9,7 @@ import { AlertTriangle, CheckCircle2, FileText, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { cancelInvoiceImportAction, commitInvoiceImportAction, updateInvoiceImportMappingAction, updateInvoiceImportRowsAction } from "@/lib/actions/invoice-import.actions"
-import { KIND_LABEL, STATUS_LABEL, centsToEuros, eurosToCents } from "@/lib/invoice-import/format"
+import { KIND_LABEL, STATUS_LABEL, centsToEuros, eurosToCents, isBulkClientCandidate } from "@/lib/invoice-import/format"
 import { clientKey, clientNameFromFileName, existingClientByName, invoiceNumberFromFileName, isPlausibleNumber } from "@/lib/invoice-import/client-hint"
 import { IMPORT_FIELDS, IMPORT_FIELD_LABEL, type AnalyzedRow, type BatchSummary, type ColumnMapping, type ImportField, type ImportRowKind, type ImportStatus, type PreviewRow } from "@/lib/invoice-import/types"
 
@@ -48,7 +48,7 @@ export function InvoiceImportPreview({ batchId, version, analyzed, summary, tabl
   // Pièces sans client dont un nom est connu (source ou nom du fichier) : client existant associé, sinon client à créer.
   const missing = analyzed.flatMap((a) => {
     const d = drafts.get(a.row.id) as Draft
-    if (d.excluded || d.kind === "SUPPLIER" || d.clientId || d.createClient || !d.clientName.trim()) return []
+    if (!isBulkClientCandidate(a.row, d)) return []
     return [{ id: a.row.id, name: d.clientName.trim(), existing: existingClientByName(d.clientName, clients) }]
   })
   const newNames = [...new Map(missing.filter((m) => !m.existing).map((m) => [clientKey(m.name), m.name])).values()].sort((x, y) => x.localeCompare(y, "fr"))
@@ -262,6 +262,7 @@ export function InvoiceImportPreview({ batchId, version, analyzed, summary, tabl
                     <p className="font-medium text-amber-800">Différences avec la pièce déjà importée (elle ne sera pas modifiée) :</p>
                     <ul className="mt-1 space-y-0.5">{a.conflict.differences.map((x) => <li key={x.field}>{x.field} : existant « {x.existing} » · ce fichier « {x.incoming} »</li>)}</ul>
                     <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={d.decision === "KEEP"} onChange={(e) => edit(a.row.id, { decision: e.target.checked ? "KEEP" : null })} /> Conserver l’existant et ignorer cette ligne</label>
+                    {a.canImportAsDistinct && <label className="mt-1 flex items-center gap-2"><input type="checkbox" checked={d.decision === "DISTINCT"} onChange={(e) => edit(a.row.id, { decision: e.target.checked ? "DISTINCT" : null })} /> Autre pièce contenue dans le même PDF : l’importer en plus</label>}
                   </div>
                 )}
               </CardContent></Card>

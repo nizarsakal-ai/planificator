@@ -284,6 +284,17 @@ export function withSupplierIntakeNavItem(items: readonly NavItem[], visible: bo
   return result
 }
 
+/** Dépôt délégué de factures clients (SPEC-INVOICE-IMPORT-001 §12) : capacité résolue côté serveur ; l'affichage n'autorise rien. */
+export function withInvoiceDepositNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === "/depot-factures-clients")) return result
+  const profile = result.findIndex(i => i.href === "/profil")
+  result.splice(profile < 0 ? result.length : profile, 0, {
+    label: "Dépôt factures clients", href: "/depot-factures-clients", icon: FileText,
+  })
+  return result
+}
+
 /** RH documents: supplemental server-resolved capabilities, never authority by menu visibility. */
 export function withHrDocumentNavItems(items: readonly NavItem[], own: boolean, manage: boolean): NavItem[] {
   const result = [...items]

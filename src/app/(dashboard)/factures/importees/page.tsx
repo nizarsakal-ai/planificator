@@ -24,7 +24,7 @@ export default async function FacturesImporteesPage({ searchParams }: { searchPa
   // Le filtre client n'est appliqué que si l'identifiant appartient à la société de session.
   const clientId = clients.some((c) => c.id === clientParam) ? clientParam : undefined
   const [list, unknownBatches] = await Promise.all([
-    listImportedInvoices(prisma, ctx.companyId, { clientId, q, page: Number(one(sp.page)) || 1 }),
+    listImportedInvoices(prisma, ctx.companyId, { clientId, q, page: Number.parseInt(one(sp.page), 10) || 1 }),
     listBatchesWithStatus(prisma, ctx.companyId, "UNKNOWN"),
   ])
   const pages = Math.max(1, Math.ceil(list.total / list.pageSize))
