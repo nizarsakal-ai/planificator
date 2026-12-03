@@ -1,11 +1,13 @@
 "use client"
 // Saisie / vérification d'une facture fournisseur : import ou capture (caméra) du fichier, extraction OCR (si activée), champs avec confiance.
 import { supplierOcrMetadata } from "@/lib/supplier-intake/ocr-metadata"
+import { recordScanDeposit, todayInputDate, type ScanDeposit } from "@/lib/supplier-intake/scan-session"
 import { classificationAfterOcr, suggestedExpenseAccountId } from "@/lib/accounting/c5/supplier-classification"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Camera, CheckCircle2, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -31,6 +33,11 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
   const [classificationEmpty, setClassificationEmpty] = useState(false)
   const [classificationNeedsReview, setClassificationNeedsReview] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Scans enchaînés (dépôt uniquement) : la page reste ouverte après soumission, le formulaire repart vierge.
+  const [deposits, setDeposits] = useState<ScanDeposit[]>([])
+  const [round, setRound] = useState(0)
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const topRef = useRef<HTMLFormElement>(null)
   const set = (k: keyof SupplierFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { const value = e.target.value; setV((current) => ({ ...current, [k]: value })) }
   void fileMime
   // Alerte doublon dès la saisie (après lecture OCR ou frappe) : même fournisseur + même numéro qu'une facture déjà validée.
@@ -79,7 +86,12 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
         const data = { ...payload, fileId: fileId ?? undefined, ocr: supplierOcrMetadata(ocr) }
         const r = await (intake ? createIntakeInvoiceAction(data, fileProof) : createSupplierInvoiceAction(data))
         if (!r.ok) { toast.error(r.error); return }
-        toast.success("Facture fournisseur enregistrée (à valider)."); router.push(`${basePath}/${r.id}`)
+        toast.success("Facture fournisseur enregistrée (à valider).")
+        if (intake) { setDeposits((list) => recordScanDeposit(list, r.id, v.supplierName, v.number))
+          setV({ ...empty, date: todayInputDate() }); setConf({}); setFileId(null); setFileProof(undefined); setOcr(null)
+          setClassificationEmpty(false); setClassificationNeedsReview(false); setDuplicate(null); setRound((n) => n + 1)
+          topRef.current?.scrollIntoView({ block: "start" })
+        } else router.push(`${basePath}/${r.id}`)
       } else {
         const r = await (intake ? updateIntakeInvoiceAction(invoiceId, payload) : updateSupplierInvoiceAction(invoiceId, payload))
         if (!r.ok) { toast.error(r.error); return }
@@ -89,10 +101,15 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
     } catch { toast.error("Erreur serveur.") } finally { setLoading(false) }
   }
   return (
-    <form onSubmit={submit} className="space-y-4">
-      {mode === "create" && <Card><CardContent className="space-y-2 p-4 text-sm">
+    <form ref={topRef} onSubmit={submit} className="scroll-mt-24 space-y-4">
+      {deposits.length > 0 && <Card className="border-green-300 bg-green-50"><CardContent className="space-y-3 p-4 text-sm" role="status">
+        <p className="flex items-start gap-2 font-medium text-green-900"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" /><span>{deposits.length === 1 ? "1 facture déposée" : `${deposits.length} factures déposées`} pendant cette séance. Dernière : <Link className="underline" href={`${basePath}/${deposits[0].id}`}>{deposits[0].label}</Link></span></p>
+        <Button type="button" size="lg" className="w-full sm:w-auto" disabled={loading} onClick={() => cameraRef.current?.click()}><Camera className="h-4 w-4" aria-hidden="true" /> Scanner un autre document</Button>
+        {deposits.length > 1 && <ul className="space-y-1 text-xs text-green-900">{deposits.slice(1).map((d) => <li key={d.id}><Link className="underline" href={`${basePath}/${d.id}`}>{d.label}</Link></li>)}</ul>}
+      </CardContent></Card>}
+      {mode === "create" && <Card key={round}><CardContent className="space-y-2 p-4 text-sm">
         <p className="font-medium text-slate-700">1. Fichier de la facture (JPEG, PNG, WebP ou PDF, 10 Mo max)</p>
-        <div className="flex flex-wrap gap-3"><label className="flex flex-col gap-1 text-xs">Importer<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={loading} onChange={(e) => void onFile(e.target.files?.[0])} /></label><label className="flex flex-col gap-1 text-xs">Scanner (caméra)<input type="file" accept="image/*" capture="environment" disabled={loading} onChange={(e) => void onFile(e.target.files?.[0])} /></label></div>
+        <div className="flex flex-wrap gap-3"><label className="flex flex-col gap-1 text-xs">Importer<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={loading} onChange={(e) => void onFile(e.target.files?.[0])} /></label><label className="flex flex-col gap-1 text-xs">Scanner (caméra)<input ref={cameraRef} type="file" accept="image/*" capture="environment" disabled={loading} onChange={(e) => void onFile(e.target.files?.[0])} /></label></div>
         {fileId && <p className="text-xs text-green-700">Fichier enregistré.</p>}{loading && <p className="flex items-center gap-2 text-xs"><Loader2 className="h-3 w-3 animate-spin" /> Traitement…</p>}
       </CardContent></Card>}
       <Card><CardContent className="grid gap-3 p-4 sm:grid-cols-2">
@@ -100,8 +117,8 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
         <div><Label htmlFor="si">SIRET (14 chiffres)<Conf c={conf.siret} /></Label><Input id="si" value={v.siret} onChange={set("siret")} /></div>
         <div><Label htmlFor="nu">N° de facture *<Conf c={conf.invoiceNumber} /></Label><Input id="nu" required value={v.number} onChange={set("number")} /></div>
         {duplicate && <p role="alert" className="sm:col-span-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">Doublon probable : une facture de ce fournisseur portant ce numéro est déjà validée. Elle ne pourra pas être validée une seconde fois.{duplicate.href && <> <a className="underline" href={duplicate.href}>Voir la facture validée</a></>}</p>}
-        <div><Label htmlFor="da">Date *<Conf c={conf.date} /></Label><Input id="da" type="date" required value={v.date} onChange={set("date")} /></div>
-        <div><Label htmlFor="du">Échéance</Label><Input id="du" type="date" value={v.dueDate} onChange={set("dueDate")} /></div>
+        <div className="min-w-0"><Label htmlFor="da">Date *<Conf c={conf.date} /></Label><Input id="da" type="date" className="min-w-0 appearance-none" required value={v.date} onChange={set("date")} /></div>
+        <div className="min-w-0"><Label htmlFor="du">Échéance</Label><Input id="du" type="date" className="min-w-0 appearance-none" value={v.dueDate} onChange={set("dueDate")} /></div>
         <div><Label htmlFor="vr">Taux de TVA (%)<Conf c={conf.vatRate} /></Label><Input id="vr" value={v.vatRate} onChange={set("vatRate")} /></div>
         <div><Label htmlFor="ht">Montant HT *<Conf c={conf.amountHT} /></Label><Input id="ht" inputMode="decimal" required value={v.totalHT} onChange={set("totalHT")} /></div>
         <div><Label htmlFor="tv">TVA *<Conf c={conf.vatAmount} /></Label><Input id="tv" inputMode="decimal" required value={v.vat} onChange={set("vat")} /></div>
