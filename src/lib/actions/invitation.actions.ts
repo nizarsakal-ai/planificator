@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
+import { isDelegatedSession } from "@/lib/access/module-session"
 import { sendInvitationEmail } from "@/lib/email"
 import bcrypt from "bcryptjs"
 import { IDENTITY_AMBIGUOUS, inviterMembreImpl } from "@/lib/actions/invitation-invite.core"
@@ -15,6 +16,8 @@ async function requireAdmin() {
     throw new Error("Accès refusé")
   // Le SUPER_ADMIN peut ne porter aucune entreprise : le cœur exige alors une cible explicite.
   if (!session.user.companyId && session.user.role !== "SUPER_ADMIN") throw new Error("Entreprise introuvable")
+  // Accès délégués : une personne qui détient la coche « Employés » invite comme un chef d'équipe (jamais un ADMIN).
+  if (isDelegatedSession(session.user)) return { ...session.user, role: "TEAM_LEADER" as const }
   return session.user
 }
 

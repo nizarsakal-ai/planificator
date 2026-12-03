@@ -36,6 +36,9 @@ export async function edgeSessionCallback({
     session.user.id = token.id as string
     session.user.role = token.role as Session["user"]["role"]
     session.user.companyId = (token.companyId as string | null) ?? null
+    // Accès délégués par module : rôle réel et coches de la fiche active (l'élévation éventuelle est appliquée par auth()).
+    session.user.baseRole = token.role as Session["user"]["role"]
+    session.user.moduleGrants = Array.isArray(token.moduleGrants) ? token.moduleGrants.filter((k): k is string => typeof k === "string") : []
   }
   return session
 }

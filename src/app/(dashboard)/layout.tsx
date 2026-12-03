@@ -35,6 +35,7 @@ import { isWorksiteReservesEnabled } from "@/lib/reserves/reserves-feature-flag"
 import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-flag"
 import { isGlobalSearchEnabled } from "@/lib/search/search-feature-flag"
 import { imprimerieProductionMenuVisible } from "@/lib/imprimerie/production"
+import { availableModuleKeys } from "@/lib/access/module-availability"
 import type { Role } from "@prisma/client"
 
 export default async function DashboardLayout({
@@ -46,7 +47,9 @@ export default async function DashboardLayout({
 
   if (!session?.user) redirect("/login")
 
-  const role = session.user.role as Role
+  // Rôle RÉEL de l'appartenance : le menu ne dépend pas de la page affichée (sur une route d'un module coché, la session
+  // est présentée ADMIN ; voir src/lib/access/module-session.ts).
+  const role = (session.user.baseRole ?? session.user.role) as Role
   const companyId = session.user.companyId
   // Les clients ont leur propre portail
   if (role === "CLIENT") redirect("/mes-chantiers")
@@ -126,7 +129,11 @@ export default async function DashboardLayout({
   const companyLogo = companyLogoDisplaySrc(company?.logoUrl)
   const hrNavigation = await resolveHrDocumentNavigation()
   const imprimerieNavVisible = imprimerieProductionMenuVisible({ role, companyId })
-  const user = { ...hrNavigation, ...session.user, role, companyId, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
+  // Accès délégués : modules cochés pour la fiche ET disponibles pour la société ; affichage seulement.
+  const availableModules = new Set(availableModuleKeys(companyId))
+  const moduleAccessKeys = (role === "EMPLOYEE" || role === "TEAM_LEADER")
+    ? (session.user.moduleGrants ?? []).filter((key) => availableModules.has(key)) : []
+  const user = { ...hrNavigation, ...session.user, role, companyId, moduleAccessKeys, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
 
   return (
     <div data-app-backdrop="" className="pf-backdrop flex h-screen overflow-hidden">

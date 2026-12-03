@@ -11,6 +11,7 @@ import {
   withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem,
 } from "@/lib/navigation/nav-config"
 import { getActiveNavCategoryId, groupNavItems } from "@/lib/navigation/nav-categories"
+import { withModuleAccessNavView } from "@/lib/access/module-nav"
 import { NavCategories } from "@/components/layout/NavCategories"
 import type { Role } from "@prisma/client"
 
@@ -23,6 +24,8 @@ interface SidebarUser {
   image?: string | null
   role: Role
   companyId: string | null
+  /** Accès délégués : modules cochés et disponibles (calcul serveur) ; affichage seulement. */
+  moduleAccessKeys?: string[]
   /** Calculé côté serveur (flag + rôle + société) ; affichage seulement, pas une autorisation. */
   accountingNavVisible?: boolean
   imprimerieNavVisible?: boolean
@@ -67,6 +70,8 @@ export function Sidebar({ user }: { user: SidebarUser }) {
   // Regroupement par catégories APRÈS la composition des drapeaux : aucune entrée ajoutée, perdue ou dupliquée.
   const grouped = groupNavItems(menuItems)
   const activeCategoryId = getActiveNavCategoryId(grouped, activeHref)
+  // Accès délégués : entrées des modules cochés par le SUPER_ADMIN (liste calculée côté serveur) ; sans coche, vue inchangée.
+  const view = withModuleAccessNavView(menuItems, user.moduleAccessKeys, pathname, { activeHref, grouped, activeCategoryId })
 
   return (
     // data-appearance-scope : surface qualifiée pour le thème sombre (Apparence).
@@ -77,7 +82,7 @@ export function Sidebar({ user }: { user: SidebarUser }) {
         </div>
 
         <nav className="flex-1 overflow-y-auto [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible px-3 pb-3" aria-label="Menu principal">
-          <NavCategories categories={grouped.categories} activeHref={activeHref} activeCategoryId={activeCategoryId} navigationKey={pathname} assistantEntry={user.copilotVisible === true} />
+          <NavCategories categories={view.grouped.categories} activeHref={view.activeHref} activeCategoryId={view.activeCategoryId} navigationKey={pathname} assistantEntry={user.copilotVisible === true} />
         </nav>
       </div>
     </aside>

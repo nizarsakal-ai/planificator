@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { moduleOptionsFor } from "@/lib/access/module-availability"
 import Image from "next/image"
 import Link from "next/link"
 import { auth } from "@/auth"
@@ -84,9 +85,9 @@ export default async function EmployesPage() {
         <div className="flex flex-wrap items-center gap-2">
           <ResendAccessButton />
           <InviterMembreDialog
-            canInviteAdmin={["ADMIN", "SUPER_ADMIN"].includes(session.user.role)}
+            canInviteAdmin={["ADMIN", "SUPER_ADMIN"].includes(session.user.baseRole ?? session.user.role)}
           />
-          <NouvelEmployeDialog />
+          <NouvelEmployeDialog accessModules={session.user.role === "SUPER_ADMIN" ? moduleOptionsFor(session.user.companyId) : undefined} />
         </div>
       </div>
 

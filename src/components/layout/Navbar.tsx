@@ -17,6 +17,7 @@ interface NavbarUser {
   displayName?: string | null
   role: Role
   companyId: string | null
+  moduleAccessKeys?: string[]
   accountingNavVisible?: boolean
   imprimerieNavVisible?: boolean
   hrDocumentsNavVisible?: boolean
