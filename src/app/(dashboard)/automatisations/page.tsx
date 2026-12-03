@@ -1,7 +1,7 @@
 // Lot E Planificator V2 : automatisations (règles en brouillon, approbation explicite, désactivation immédiate,
 // journal des exécutions). Actions internes seulement (tâche, notification dans l'application), jamais d'envoi externe.
 // Drapeau AUTOMATIONS_ENABLED + ADMIN/SUPER_ADMIN.
-import { Workflow } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { automationPageAccess } from "@/lib/automation/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -36,11 +36,8 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Workflow className="h-6 w-6 text-pf-primary-ink" /> Automatisations</h1>
-          <p className="mt-1 text-sm text-slate-500">Déclencheurs internes · actions internes seulement (tâche, notification dans l&apos;application) · aucun envoi externe</p>
-        </div>
+      <PageBanner theme="automatisations" title="Automatisations" subtitle={<>Déclencheurs internes · actions internes seulement (tâche, notification dans l&apos;application) · aucun envoi externe</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <FormulaireRetour action={runNowAction}><Button type="submit" variant="outline">Exécuter maintenant</Button></FormulaireRetour>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>

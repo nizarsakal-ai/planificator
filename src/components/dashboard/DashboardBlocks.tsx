@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import { cn, formatDate, getInitials } from "@/lib/utils"
 import { travelLabel, type InterventionExtras } from "@/lib/dashboard/next-intervention-extras"
 import { CountUp } from "@/components/dashboard/DashboardMotion"
@@ -41,18 +42,21 @@ export function DashboardHero({
   greeting, firstName, dateLabel, roleLabel, lead, actions,
 }: HeroProps & { lead?: string; actions?: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div>
-        <p className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-pf-muted">{dateLabel}</p>
-        <h1 className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-pf-ink [overflow-wrap:anywhere] md:text-[32px]">
-          {firstName ? `${greeting} ${firstName}` : greeting}
-          <span className="rounded-full bg-pf-primary-soft px-3 py-1 text-[11.5px] font-bold tracking-normal text-pf-primary-ink">
-            {roleLabel}
+    <section className="space-y-4">
+      <PageBanner
+        theme="dashboard"
+        eyebrow={dateLabel}
+        title={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
+            {firstName ? `${greeting} ${firstName}` : greeting}
+            <span className="rounded-full px-3 py-1 text-[11.5px] font-bold tracking-normal text-white" style={{ backgroundColor: "rgb(255 255 255 / 0.2)" }}>
+              {roleLabel}
+            </span>
           </span>
-        </h1>
-        {lead && <p className="mt-1 text-[14.5px] text-pf-muted">{lead}</p>}
-      </div>
-      {actions && <div className="shrink-0 [&_button]:w-full md:[&_button]:w-auto">{actions}</div>}
+        }
+        subtitle={lead}
+      />
+      {actions && <div className="flex justify-end [&_button]:w-full md:[&_button]:w-auto">{actions}</div>}
     </section>
   )
 }

@@ -10,7 +10,7 @@
 // Lot G2 : éditeur visuel avec aperçu pour la création, modèles de départ (?depart=, liste fermée, rien n'est créé avant
 // l'envoi), recherche dans les documents générés (?q=, ?etat=, relus et bornés ici, filtrés dans la requête). Les liens
 // de vue et de modèle de départ reconduisent le reste du contexte validé (`adresseStudio`).
-import { FilePenLine } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { studioPageAccess } from "@/lib/document-studio/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -72,9 +72,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FilePenLine aria-hidden="true" className="h-6 w-6 text-pf-primary-ink" /> Document Studio</h1>
-        <p className="mt-1 text-sm text-slate-600">Modèles versionnés · version publiée figée · génération reproductible · validation par un second administrateur avec signature</p>
+      <div className="space-y-3">
+        <PageBanner theme="studioDocuments" title="Document Studio" subtitle="Vos modèles de documents, prêts à générer et à signer" />
+        <p className="text-sm text-slate-600">Modèles versionnés · version publiée figée · génération reproductible · validation par un second administrateur avec signature</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
 

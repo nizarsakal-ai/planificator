@@ -1,7 +1,7 @@
 // 21/11/2026 — liste des bons de livraison (depuis un devis accepté, une facture émise ou un bon de commande client).
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Truck } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireBillingPage } from "@/lib/billing/access"
 import { listDeliveryNotes } from "@/lib/billing/commercial/delivery-note.service"
@@ -19,9 +19,9 @@ export default async function DeliveryNotesPage({ searchParams }: { searchParams
   const pages = Math.max(1, Math.ceil(total / pageSize))
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Truck className="h-6 w-6 text-pf-primary-ink" /> Bons de livraison</h1>
-        <p className="mt-1 text-sm text-slate-500">{total} bon{total > 1 ? "s" : ""} · créés depuis la fiche d&apos;un devis accepté, d&apos;une facture émise ou d&apos;un bon de commande client.</p>
+      <div className="space-y-3">
+        <PageBanner theme="bonsDeLivraison" title="Bons de livraison" subtitle="Le suivi de ce qui part chez vos clients" />
+        <p className="text-sm text-slate-500">{total} bon{total > 1 ? "s" : ""} · créés depuis la fiche d&apos;un devis accepté, d&apos;une facture émise ou d&apos;un bon de commande client.</p>
       </div>
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">

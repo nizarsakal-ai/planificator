@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -45,10 +46,7 @@ export default async function PlanningPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Planning</h1>
-        <p className="text-sm text-slate-500 mt-1">Vue hebdomadaire des affectations par équipe</p>
-      </div>
+      <PageBanner theme="planning" title="Planning" subtitle="Vue hebdomadaire des affectations par équipe" />
 
       {/* Calendrier */}
       <Card>

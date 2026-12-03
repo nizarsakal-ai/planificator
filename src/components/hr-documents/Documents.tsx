@@ -1,4 +1,5 @@
 "use client"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Download, Eye, FileText, LockKeyhole } from "lucide-react"
@@ -121,11 +122,12 @@ export function Documents({manage=false,configure=false,canImport=false,canPubli
   }
   return <section className={`mx-auto space-y-5 ${employeeFolder?"max-w-7xl":"max-w-5xl"}`}>
     {manage&&<nav aria-label="Parcours RH" className="flex flex-wrap gap-2 border-b border-slate-200 pb-3">{[["/employes","Personnel"],["/absences","Absences"],["/pointages","Pointages"],["/notes-de-frais","Notes de frais"],["/rh/documents","Documents RH"]].map(([href,label])=><Link key={href} href={href} aria-current={href==="/rh/documents"?"page":undefined} className={`rounded-lg px-3 py-2 text-sm ${href==="/rh/documents"?"bg-pf-primary-soft font-semibold text-pf-primary-ink":"text-slate-600 hover:bg-slate-50"}`}>{label}</Link>)}</nav>}
-    <header className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold text-slate-900">{employeeFolder
+    {!employeeFolder&&<PageBanner theme={manage?"documentsRh":"mesDocuments"} title={manage?"Documents RH":"Mes documents"} subtitle={manage?"Les informations du salarié proviennent de sa fiche. Vérifiez le PDF avant chaque publication.":"Vos documents personnels, classés par période. Aucun document d’un autre salarié n’est accessible."}/>}
+    <header className={`flex flex-wrap items-start gap-3 ${employeeFolder?"justify-between":"justify-end"}`}>{employeeFolder&&<div><h1 className="flex flex-wrap items-center gap-3 text-2xl font-semibold text-slate-900">{employeeFolder
       ? `Dossier de ${selectedEmployee ? `${selectedEmployee.firstName} ${selectedEmployee.lastName}`.trim() : "ce salarié"}`
       : manage ? "Documents RH" : "Mes documents"}
       {employeeFolder && <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium"><LockKeyhole size={14} aria-hidden="true"/>Privé</span>}</h1>
-      <p className="mt-2 text-sm text-slate-600">{manage?"Les informations du salarié proviennent de sa fiche. Vérifiez le PDF avant chaque publication.":"Vos documents personnels, classés par période. Aucun document d’un autre salarié n’est accessible."}</p></div>{manage&&canImport&&<button type="button" className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white" disabled={busy} onClick={()=>setImportOpen(v=>!v)}>{importOpen?"Fermer le dépôt":"Ajouter des fichiers"}</button>}</header>
+      <p className="mt-2 text-sm text-slate-600">{manage?"Les informations du salarié proviennent de sa fiche. Vérifiez le PDF avant chaque publication.":"Vos documents personnels, classés par période. Aucun document d’un autre salarié n’est accessible."}</p></div>}{manage&&canImport&&<button type="button" className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white" disabled={busy} onClick={()=>setImportOpen(v=>!v)}>{importOpen?"Fermer le dépôt":"Ajouter des fichiers"}</button>}</header>
     {manage&&employeeId&&<AccessPanel employeeId={employeeId} revision={docs.map(d=>`${d.id}:${d.status}:${d.version}`).join("|")}/>}
     {manage&&employeeId&&canImport&&canPublish&&<MergePanel employeeId={employeeId} employeeName={selectedEmployee?`${selectedEmployee.firstName} ${selectedEmployee.lastName}`.trim():"ce salarié"} busy={busy} run={action}/>}
     {manage&&employeeId&&<div className="flex flex-wrap gap-4 text-sm text-pf-primary-ink">{canReturnToEmployee&&<Link className="underline" href={`/employes/${encodeURIComponent(employeeId)}`}>Retour à la fiche employé</Link>}<Link className="underline" href="/rh/documents">Tous les documents RH</Link></div>}

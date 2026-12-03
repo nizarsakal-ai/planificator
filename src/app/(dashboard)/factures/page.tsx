@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -102,16 +103,8 @@ export default async function FacturesPage({ searchParams }: { searchParams: Pro
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <FileText className="h-6 w-6 text-pf-primary-ink" />
-            Factures
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {invoices.length} facture{invoices.length > 1 ? "s" : ""} · suivi devis &amp; facturation par chantier
-          </p>
-        </div>
+      <PageBanner theme="factures" title="Factures" subtitle={<>{invoices.length} facture{invoices.length > 1 ? "s" : ""} · suivi devis &amp; facturation par chantier</>} />
+      <div className="flex items-center justify-end">
         <NouvelleFactureDialog worksites={worksites} articles={articles} />
       </div>
 

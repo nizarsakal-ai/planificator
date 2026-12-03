@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { headers } from "next/headers"
@@ -77,8 +78,8 @@ export default async function ImprimeriePage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-slate-900">Imprimerie</h1>
+      <PageBanner theme="imprimerie" title="Imprimerie" subtitle="Vos supports imprimés et le Studio Graphique" />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         {imprimerieTarget() === "production" && (
           <Button asChild variant="outline">
             <a href={PRINT_MANAGER_STUDIO_URL}>Ouvrir le Studio Graphique</a>

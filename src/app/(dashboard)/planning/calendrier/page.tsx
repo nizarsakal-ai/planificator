@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -42,10 +43,7 @@ export default async function CalendrierPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Calendrier</h1>
-        <p className="text-sm text-slate-500 mt-1">Vue mensuelle de toutes les affectations</p>
-      </div>
+      <PageBanner theme="calendrier" title="Calendrier" subtitle="Vue mensuelle de toutes les affectations" />
       <CalendarView assignments={entries} month={month} year={year} />
     </div>
   )

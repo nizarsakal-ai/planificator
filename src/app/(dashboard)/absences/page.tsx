@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -81,17 +82,16 @@ export default async function AbsencesPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {isTeamLeader ? "Absences de mon équipe" : "Absences"}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {pending} en attente · {approved} approuvée{approved > 1 ? "s" : ""} · {rejected} refusée{rejected > 1 ? "s" : ""}
-          </p>
+      <PageBanner
+        theme="absences"
+        title={isTeamLeader ? "Absences de mon équipe" : "Absences"}
+        subtitle={<>{pending} en attente · {approved} approuvée{approved > 1 ? "s" : ""} · {rejected} refusée{rejected > 1 ? "s" : ""}</>}
+      />
+      {isAdmin && (
+        <div className="flex items-center justify-end">
+          <NouvelleAbsenceDialog employees={employees} />
         </div>
-        {isAdmin && <NouvelleAbsenceDialog employees={employees} />}
-      </div>
+      )}
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">

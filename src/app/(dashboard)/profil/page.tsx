@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -33,10 +34,7 @@ export default async function ProfilPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Mon profil</h1>
-        <p className="text-sm text-slate-500 mt-1">Gérez vos informations personnelles et votre mot de passe</p>
-      </div>
+      <PageBanner theme="profil" title="Mon profil" subtitle="Gérez vos informations personnelles et votre mot de passe" />
 
       <ProfilForm user={user} />
 

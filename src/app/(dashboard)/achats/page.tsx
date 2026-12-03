@@ -1,7 +1,8 @@
 // Lot A Planificator V2 : commandes d'achat (liste et création). Drapeau STOCK_PURCHASING_ENABLED + ADMIN.
+import { PageBanner } from "@/components/layout/PageBanner"
 import { ArticleOptions } from "@/components/stock/ArticleOptions"
 import Link from "next/link"
-import { Boxes, ShoppingCart } from "lucide-react"
+import { Boxes } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -26,8 +27,8 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ShoppingCart className="h-6 w-6 text-pf-primary-ink" /> Achats</h1><p className="mt-1 text-sm text-slate-500">{orders.length} commande{orders.length > 1 ? "s" : ""} · {open.length} en attente de réception</p></div>
+      <PageBanner theme="achats" title="Achats" subtitle={<>{orders.length} commande{orders.length > 1 ? "s" : ""} · {open.length} en attente de réception</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button variant="outline" asChild><Link href="/stock"><Boxes className="h-4 w-4" /> Stock</Link></Button>
       </div>
       <StockFlash params={params} />

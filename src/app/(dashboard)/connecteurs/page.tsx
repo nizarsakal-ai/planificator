@@ -3,7 +3,7 @@
 // (drapeau CONNECTOR_LIVE_ENABLED, identifiants chiffrés dans le coffre, jamais réaffichés). Les connexions
 // de la plateforme d'intégration existante sont affichées en lecture seule (type, nom, états ; jamais d'identifiant).
 // Drapeau CONNECTOR_CENTER_ENABLED + ADMIN/SUPER_ADMIN.
-import { PlugZap } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { ConsultationSummary } from "@/components/consultations/ConsultationSummary"
 import { consultationSummaryConfig } from "@/lib/acquisition/assistant/consultation-summary"
 import { isAcquisitionEnabled } from "@/lib/acquisition/acquisition-feature-flag"
@@ -46,9 +46,9 @@ export default async function ConnectorCenterPage({ searchParams }: { searchPara
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><PlugZap className="h-6 w-6 text-pf-primary-ink" /> Centre de connecteurs</h1>
-        <p className="mt-1 text-sm text-slate-500">Services externes (commerce, paiement, marketing, messagerie, assistant IA, agenda, e-mail, documents). Chacun peut être testé avec des données fictives{liveEnabled ? " ; Shopify, Mailchimp, Slack et Google Agenda peuvent aussi être branchés pour de vrai, en lecture seule" : ""}. Les données reçues sont mises de côté sans toucher à vos données.</p>
+      <div className="space-y-3">
+        <PageBanner theme="connecteurs" title="Centre de connecteurs" subtitle="Vos services externes, reliés à Planificator" />
+        <p className="text-sm text-slate-500">Services externes (commerce, paiement, marketing, messagerie, assistant IA, agenda, e-mail, documents). Chacun peut être testé avec des données fictives{liveEnabled ? " ; Shopify, Mailchimp, Slack et Google Agenda peuvent aussi être branchés pour de vrai, en lecture seule" : ""}. Les données reçues sont mises de côté sans toucher à vos données.</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
       <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">

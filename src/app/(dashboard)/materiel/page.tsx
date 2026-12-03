@@ -1,7 +1,8 @@
 // Lot B Planificator V2 : parc matériel (équipements en propriété ou loués, état, dépôt, prochaine réservation).
 // Drapeau EQUIPMENT_RENTAL_ENABLED + ADMIN/SUPER_ADMIN de la société de session (equipmentPageAccess) ; sinon 404, /login ou refus rendu sur place.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { FileText, Wrench } from "lucide-react"
+import { FileText } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { equipmentPageAccess } from "@/lib/equipment/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -31,8 +32,8 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Wrench className="h-6 w-6 text-pf-primary-ink" /> Matériel</h1><p className="mt-1 text-sm text-slate-500">{items.length} équipement{items.length > 1 ? "s" : ""}{status ? ` · filtre : ${EQUIPMENT_STATUS_LABEL[status]}` : ""} · réservations, sorties, retours et entretien</p></div>
+      <PageBanner theme="materiel" title="Matériel" subtitle={<>{items.length} équipement{items.length > 1 ? "s" : ""}{status ? ` · filtre : ${EQUIPMENT_STATUS_LABEL[status]}` : ""} · réservations, sorties, retours et entretien</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button variant="outline" asChild><Link href="/materiel/locations"><FileText className="h-4 w-4" /> Locations</Link></Button>
       </div>
       <StockFlash params={params} />

@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -64,10 +65,7 @@ export default async function PointagePage() {
 
   return (
     <div className="space-y-6 max-w-xl">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Pointage</h1>
-        <p className="text-sm text-slate-500 mt-1 capitalize">{fmtDate(new Date())}</p>
-      </div>
+      <PageBanner theme="pointage" title="Pointage" subtitle={<span className="capitalize">{fmtDate(new Date())}</span>} />
 
       {/* Widget pointage du jour */}
       <Card>

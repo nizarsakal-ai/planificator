@@ -1,4 +1,5 @@
 // Liste des factures — facturation complète (Lot C2). Rendue par src/app/(dashboard)/factures/page.tsx quand le drapeau est actif.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
 import { FileText, Plus, Settings, Upload } from "lucide-react"
 import { prisma } from "@/lib/prisma"
@@ -46,8 +47,8 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Factures</h1><p className="mt-1 text-sm text-slate-500">{list.total} document{list.total > 1 ? "s" : ""}</p></div>
+      <PageBanner theme="factures" title="Factures" subtitle={<>{list.total} document{list.total > 1 ? "s" : ""}</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/factures/parametres"><Settings className="h-4 w-4" /> Paramètres</Link></Button>
           <Button variant="outline" asChild><Link href="/devis">Devis</Link></Button>

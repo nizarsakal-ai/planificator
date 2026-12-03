@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -47,11 +48,8 @@ export default async function MesNotesDeFraisPage() {
 
   return (
     <div className="space-y-6 max-w-3xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Mes notes de frais</h1>
-          <p className="text-sm text-slate-500 mt-1">{expenses.length} note{expenses.length > 1 ? "s" : ""} · {totalApproved.toFixed(2)} € approuvés</p>
-        </div>
+      <PageBanner theme="mesNotesDeFrais" title="Mes notes de frais" subtitle={<>{expenses.length} note{expenses.length > 1 ? "s" : ""} · {totalApproved.toFixed(2)} € approuvés</>} />
+      <div className="flex items-center justify-end">
         <NotesDeFraisForm />
       </div>
 

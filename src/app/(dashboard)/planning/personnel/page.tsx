@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -212,13 +213,8 @@ export default async function PersonnelDisponiblePage({
     return (
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-start justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Personnel disponible</h1>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Visualisez et affectez les équipes pour la journée
-            </p>
-          </div>
+        <PageBanner theme="personnel" title="Personnel disponible" subtitle="Visualisez et affectez les équipes pour la journée" />
+        <div className="flex items-start justify-end flex-wrap gap-3">
           <PersonnelViewTabs vue="plages" currentDate={fromStr} />
         </div>
 
@@ -310,13 +306,8 @@ export default async function PersonnelDisponiblePage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Personnel disponible</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Visualisez et affectez les équipes pour la journée
-          </p>
-        </div>
+      <PageBanner theme="personnel" title="Personnel disponible" subtitle="Visualisez et affectez les équipes pour la journée" />
+      <div className="flex items-start justify-end flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <PersonnelViewTabs vue="jour" currentDate={dateStr} />
           <PersonnelDateNav currentDate={dateStr} />

@@ -1,7 +1,8 @@
 // Lot A Planificator V2 : stocks multi-dépôts (dépôts, niveaux par article, seuils d'alerte, inventaire).
 // Drapeau STOCK_PURCHASING_ENABLED + ADMIN/SUPER_ADMIN de la société de session (stockPageAccess) ; sinon 404, /login ou refus rendu sur place.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { ArrowLeftRight, Boxes, ShoppingCart } from "lucide-react"
+import { ArrowLeftRight, ShoppingCart } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -30,8 +31,8 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Boxes className="h-6 w-6 text-pf-primary-ink" /> Stock</h1><p className="mt-1 text-sm text-slate-500">{warehouses.filter((w) => w.active).length} dépôt{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} actif{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} · niveaux par article et seuils d&apos;alerte</p></div>
+      <PageBanner theme="stock" title="Stock" subtitle={<>{warehouses.filter((w) => w.active).length} dépôt{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} actif{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} · niveaux par article et seuils d&apos;alerte</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/stock/mouvements"><ArrowLeftRight className="h-4 w-4" /> Mouvements</Link></Button>
           <Button asChild><Link href="/achats"><ShoppingCart className="h-4 w-4" /> Achats</Link></Button>

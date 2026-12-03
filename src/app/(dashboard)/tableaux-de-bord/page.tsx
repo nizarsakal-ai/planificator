@@ -2,8 +2,8 @@
 // chantier, articles les plus vendus). ESPACE DÉDIÉ : le tableau de bord existant (/dashboard) n'est pas modifié.
 // Lecture seule. Drapeau SALES_DASHBOARD_ENABLED + ADMIN/SUPER_ADMIN ; autres rôles : refus rendu sur place.
 // Barres en CSS (aucune bibliothèque de graphiques côté client) ; chaque montant est aussi écrit en clair.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { BarChart3 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { salesPageAccess } from "@/lib/sales-dashboard/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -55,11 +55,9 @@ export default async function SalesDashboardPage({ searchParams }: { searchParam
 
   return (
     <div className="space-y-4">
+      <PageBanner theme="indicateurs" title="Indicateurs commerciaux" subtitle={<>{period.label} · montants HT</>} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><BarChart3 className="h-6 w-6 text-pf-primary-ink" /> Indicateurs commerciaux</h1>
-          <p className="mt-1 text-sm text-slate-500">{period.label} · montants HT · pièces émises seulement, à leur date d&apos;émission · paiements non pris en compte</p>
-        </div>
+        <p className="text-sm text-slate-500">{period.label} · montants HT · pièces émises seulement, à leur date d&apos;émission · paiements non pris en compte</p>
         <nav aria-label="Période" className="flex flex-wrap gap-1">
           {choices.map((c) => {
             const current = (typeof params.annee === "string" ? params.annee : "") === c.v

@@ -4,7 +4,7 @@
 // Intégration FGHI v2 (incident Chrome) : retour explicite par le mécanisme qualifié E4, comme les Connecteurs : écran
 // enveloppé par ZoneRetour, message par MessageRetour, les trois formulaires par FormulaireRetour ; refus d'accès rendu
 // avant la zone et avant toute lecture ; liens des sources inchangés (navigation native du document).
-import { Sparkles } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { assistantPageAccess } from "@/lib/assistant/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -33,11 +33,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Sparkles className="h-6 w-6 text-pf-primary-ink" /> Propositions</h1>
-          <p className="mt-1 text-sm text-slate-500">Propositions avec leurs sources · rien n&apos;est fait sans votre approbation · journal des actions</p>
-        </div>
+      <PageBanner theme="assistant" title="Propositions" subtitle={<>Propositions avec leurs sources · rien n&apos;est fait sans votre approbation · journal des actions</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <FormulaireRetour action={analyseAction}><Button type="submit">Analyser maintenant</Button></FormulaireRetour>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
