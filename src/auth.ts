@@ -5,6 +5,8 @@ import bcrypt from "bcryptjs"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { authConfig, edgeSessionCallback } from "@/auth.config"
+import { loadModuleGrants } from "@/lib/access/module-grants"
+import { currentRoute, presentSessionForRoute } from "@/lib/access/module-session"
 
 /**
  * Motif d'un refus de connexion, journalisé côté serveur uniquement (jamais renvoyé au navigateur, qui reçoit toujours
@@ -22,7 +24,7 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 })
 
-export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
+const nextAuth = NextAuth({
   ...authConfig,
   providers: [
     Credentials({
@@ -71,6 +73,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
           image: profile?.avatarUrl ?? null,
           role: access.role as typeof user.role,
           companyId: access.companyId,
+          moduleGrants: await loadModuleGrants(prisma, profile, access),
         }
       },
     }),
@@ -87,6 +90,7 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         token.role = (user as { role: typeof token.role }).role
         token.companyId =
           (user as { companyId?: string | null }).companyId ?? null
+        token.moduleGrants = (user as { moduleGrants?: string[] }).moduleGrants ?? []
       } else if (token.id) {
         const dbUser = await prisma.user.findUnique({
           where: { id: token.id as string },
@@ -99,9 +103,23 @@ export const { handlers, auth, signIn, signOut, unstable_update } = NextAuth({
         if (!access) return null
         token.role = access.role as typeof token.role
         token.companyId = access.companyId
+        // Accès délégués : relus à chaque lecture de session, donc effectifs dès que le SUPER_ADMIN coche ou décoche.
+        token.moduleGrants = await loadModuleGrants(prisma, dbUser.employeeProfiles.find(p => p.companyId === access.companyId), access)
       }
       return token
     },
     session: edgeSessionCallback,
   },
 })
+
+export const { handlers, signIn, signOut, unstable_update } = nextAuth
+
+/**
+ * Session serveur. Sans argument (pages, Server Actions, routes) : la session est présentée selon la route en cours —
+ * rôle ADMIN sur les seules routes d'un module coché pour la fiche (accès délégués, voir module-session.ts), rôle réel
+ * partout ailleurs. Avec arguments (formes middleware / enveloppe de route de next-auth) : comportement d'origine.
+ */
+export const auth = ((...args: unknown[]) => {
+  if (args.length > 0) return (nextAuth.auth as (...a: unknown[]) => unknown)(...args)
+  return nextAuth.auth().then((session) => presentSessionForRoute(session, currentRoute()))
+}) as typeof nextAuth.auth

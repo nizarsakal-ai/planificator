@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { resolveCompanyAccess } from "@/lib/company-access"
+import { MODULE_DOCUMENTS_RH } from "@/lib/access/module-catalog"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 import { capabilitiesFor, digest, employeeDraftsEnabled, HrError, MESSAGE_PAGE, OWN_SUBMISSION_STATUSES, REQUEST_SCAN_PAGE, privateSpaceEnabled, SUBMISSION_INTENT_PREFIX, type Actor, type DraftInput, type Identity } from "./domain"
 import type { DocumentRecord, MessageRecord, Repository, Storage, Tx, Notice } from "./service"
 
@@ -30,7 +32,11 @@ export class PrismaHrTx implements Tx {
     if(access?.companyId!==identity.companyId||!["EMPLOYEE","TEAM_LEADER","ADMIN","SUPER_ADMIN"].includes(access.role))throw new HrError("FORBIDDEN",403)
     const profile=user.employeeProfiles.find(p=>p.companyId===identity.companyId)
     if(profile&&!profile.active)throw new HrError("FORBIDDEN",403)
-    return {...identity,employeeId:profile?.id??null,capabilities:capabilitiesFor(this.grants(),identity)}
+    // Accès délégués : la coche « Documents RH » posée par le SUPER_ADMIN sur la fiche vaut habilitation RH (lecture, dépôt,
+    // publication), toujours par personne et par société ; la configuration du stockage reste réservée à la liste serveur.
+    const delegated=profile?(await readEmployeeModuleGrants(this.db,profile.id,identity.companyId,profile.role)).includes(MODULE_DOCUMENTS_RH):false
+    const capabilities=[...new Set([...capabilitiesFor(this.grants(),identity),...(delegated?(["READ","IMPORT","PUBLISH"] as const):[])])]
+    return {...identity,employeeId:profile?.id??null,capabilities}
   }
   async employee(companyId:string,id:string,opts?:{allowDraft?:boolean}) {
     await this.db.$queryRaw`SELECT id FROM employees WHERE id=${id} AND "companyId"=${companyId} FOR SHARE`

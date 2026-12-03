@@ -12,13 +12,17 @@ import { createEmployeSchema, type CreateEmployeInput } from "@/lib/validations/
 import { createEmploye } from "@/lib/actions/employe.actions"
 import { JOB_TITLE_SUGGESTIONS } from "@/lib/employes/job-titles"
 import { EmailCompletionList } from "@/components/employes/EmailCompletionList"
+import { ModuleAccessChecklist, type ModuleOption } from "@/components/employes/ModuleAccessChecklist"
 
 interface EmployeFormProps {
   onSuccess: () => void
+  /** Liste des accès à cocher dès la création (SUPER_ADMIN uniquement ; absente sinon). Le serveur revérifie. */
+  accessModules?: ModuleOption[]
 }
 
-export function EmployeForm({ onSuccess }: EmployeFormProps) {
+export function EmployeForm({ onSuccess, accessModules }: EmployeFormProps) {
   const [showPassword, setShowPassword] = useState(false)
+  const [moduleGrants, setModuleGrants] = useState<string[]>([])
 
   const {
     register,
@@ -34,6 +38,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
   const onSubmit = async (data: CreateEmployeInput) => {
     const formData = new FormData()
     Object.entries(data).forEach(([k, v]) => formData.append(k, v ?? ""))
+    if (accessModules) formData.append("moduleGrants", JSON.stringify(moduleGrants))
 
     const result = await createEmploye(formData)
 
@@ -44,6 +49,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
 
     toast.success("Employé créé avec succès !")
     reset()
+    setModuleGrants([])
     onSuccess()
   }
 
@@ -152,6 +158,19 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
           Nouveau compte : mot de passe provisoire. Compte existant : son mot de passe actuel est conservé.
         </p>
       </div>
+
+      {/* Accès au tableau de bord (Super Admin) */}
+      {accessModules && accessModules.length > 0 && (
+        <div className="space-y-2 border-t border-pf-line pt-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Accès au tableau de bord</p>
+            <p className="text-xs text-slate-500">
+              Cochez ce que cette personne peut ouvrir, en plus de son espace personnel. Modifiable ensuite depuis sa fiche.
+            </p>
+          </div>
+          <ModuleAccessChecklist modules={accessModules} value={moduleGrants} onChange={setModuleGrants} disabled={isSubmitting} idPrefix="nouvel-acces" />
+        </div>
+      )}
 
       {/* Bouton */}
       <div className="flex justify-end gap-3 pt-2">

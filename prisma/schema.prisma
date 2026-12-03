@@ -1059,12 +1059,35 @@ model Employee {
   ownedOpportunities     Opportunity[]           @relation("OpportunityOwner") // Lot E V2
   automationTaskRules    AutomationRule[]        @relation("AutomationTaskAssignee")
   payrollManualVariables PayrollManualVariable[] // Lot H V2 : variables de pré-paie saisies
+  /// Accès délégués par module : relation inverse seulement, aucune colonne ajoutée à employees.
+  moduleGrants           EmployeeModuleGrant[]
 
   @@unique([id, companyId])
   @@unique([userId, companyId])
   @@index([companyId])
   @@index([userId])
   @@map("employees")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMPLOYEE MODULE GRANT — Accès délégué à un module du tableau de bord
+// Une ligne par (fiche employé, module). Attribué par le SUPER_ADMIN uniquement.
+// Habilitation COMPLÉMENTAIRE : ne modifie jamais le rôle de la fiche ni du compte.
+// Les clés de module sont celles du catalogue src/lib/access/module-catalog.ts.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmployeeModuleGrant {
+  employeeId  String
+  companyId   String
+  moduleKey   String
+  grantedById String?
+  createdAt   DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Cascade)
+
+  @@id([employeeId, moduleKey])
+  @@index([companyId])
+  @@map("employee_module_grants")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

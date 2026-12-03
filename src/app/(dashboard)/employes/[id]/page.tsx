@@ -13,6 +13,10 @@ import { EmployeActions } from "@/components/employes/EmployeActions"
 import { ResendEmployeeAccessButton } from "@/components/employes/ResendEmployeeAccessButton"
 import { EmployeeProfileTabs } from "@/components/employes/EmployeeProfileTabs"
 import { resolveEmployeeHrSpace, resolveHrDocumentNavigation } from "@/lib/hr-documents/navigation"
+import { ModuleAccessCard } from "@/components/employes/ModuleAccessCard"
+import { grantableKeysForRole } from "@/lib/access/module-catalog"
+import { moduleOptionsFor } from "@/lib/access/module-availability"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 
 export const metadata: Metadata = { title: "Profil employé" }
 
@@ -93,6 +97,13 @@ export default async function EmployeDetailPage({
   const hrSpace=employee.active?await resolveEmployeeHrSpace():null
 
   const fullName      = `${employee.firstName} ${employee.lastName}`
+  // Accès délégués : carte réservée au SUPER_ADMIN (fiche active) ; l'action d'enregistrement revérifie tout.
+  const accessCard = session.user.role === "SUPER_ADMIN" && employee.active ? await (async () => {
+    const modules = moduleOptionsFor(session.user.companyId)
+    const togglable = grantableKeysForRole(employee.role)
+    const initial = await readEmployeeModuleGrants(prisma, employee.id, employee.companyId, employee.role)
+    return { modules, togglable, initial }
+  })() : null
   const team          = employee.teamMemberships[0]?.team
   const approvedDays  = employee.absences.filter(a => a.status === "APPROVED")
     .reduce((s, a) => s + Math.round((a.endDate.getTime() - a.startDate.getTime()) / 86_400_000) + 1, 0)
@@ -187,6 +198,11 @@ export default async function EmployeDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      {accessCard && (
+        <ModuleAccessCard employeeId={employee.id} employeeName={fullName} employeeRole={employee.role}
+          modules={accessCard.modules} togglable={accessCard.togglable} initial={accessCard.initial} />
+      )}
 
       <EmployeeProfileTabs
         employeeId={employee.id}

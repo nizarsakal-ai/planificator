@@ -1,4 +1,6 @@
 import { resolveCompanyAccess } from "@/lib/company-access"
+import { MODULE_CONSULTATIONS } from "@/lib/access/module-catalog"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 import { AcquisitionMessageContentRepository } from "@/lib/acquisition/content/message-content.repository"
 import type { SanitizedMessageContent } from "@/lib/acquisition/content/message-content.types"
 // ─── Assistant Consultations — service d'acquisition (fondation) ─────────────
@@ -53,18 +55,20 @@ async function requireUploadCompanyAdmin(
       active: true, role: true, companyId: true,
       company: { select: { active: true } },
       employeeProfiles: {
-        select: { companyId: true, role: true, active: true, company: { select: { active: true } } },
+        select: { id: true, companyId: true, role: true, active: true, company: { select: { active: true } } },
       },
     },
   }) : null
   const access = actor?.active ? resolveCompanyAccess(actor, companyId) : null
-  if (
-    access?.companyId !== companyId ||
-    (access.role !== "ADMIN" && access.role !== "SUPER_ADMIN") ||
-    (actor?.role === "SUPER_ADMIN" && !actor.company?.active)
-  ) {
+  if (access?.companyId !== companyId || (actor?.role === "SUPER_ADMIN" && !actor.company?.active)) {
     throw new Error("Acteur UPLOAD non autorisé")
   }
+  if (access.role === "ADMIN" || access.role === "SUPER_ADMIN") return
+  // Accès délégués : fiche EMPLOYEE / TEAM_LEADER active qui détient la coche « Consultations » (relue en base).
+  const profile = actor?.employeeProfiles.find((p) => p.companyId === companyId && p.active && p.company.active && p.role === access.role)
+  const grants = profile && "employeeModuleGrant" in db
+    ? await readEmployeeModuleGrants(db as unknown as Parameters<typeof readEmployeeModuleGrants>[0], profile.id, companyId, profile.role) : []
+  if (!grants.includes(MODULE_CONSULTATIONS)) throw new Error("Acteur UPLOAD non autorisé")
 }
 
 // ─── Enregistrement idempotent d'un message entrant ──────────────────────────

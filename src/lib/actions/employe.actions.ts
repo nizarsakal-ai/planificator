@@ -12,6 +12,8 @@ import crypto from "crypto"
 import { deleteEmployeImpl } from "@/lib/actions/employe-delete.core"
 import { resendAccessForEmployee } from "@/lib/actions/employe-access.core"
 import { inviterMembre } from "@/lib/actions/invitation.actions"
+import { replaceEmployeeModuleGrants } from "@/lib/access/module-grants"
+import { parseModuleKeysField } from "@/lib/access/module-catalog"
 
 // ─── Utilitaire : récupère la session et vérifie le rôle ────────────────────
 
@@ -50,6 +52,19 @@ export async function createEmploye(formData: FormData) {
     await prisma.$transaction(async (tx) => {
       await attachEmployee(tx, { companyId: user.companyId!, firstName, lastName, email, jobTitle, phone, password },
         password => bcrypt.hash(password, 12))
+      // Accès délégués : coches posées dès la création, SUPER_ADMIN uniquement (toute autre session : champ ignoré).
+      if (user.role === "SUPER_ADMIN" && formData.has("moduleGrants")) {
+        const created = await tx.employee.findFirst({
+          where: { companyId: user.companyId!, user: { email: { equals: email.trim(), mode: "insensitive" } } },
+          select: { id: true, role: true },
+        })
+        if (created) {
+          await replaceEmployeeModuleGrants(tx, {
+            employeeId: created.id, companyId: user.companyId!, role: created.role,
+            keys: parseModuleKeysField(formData.get("moduleGrants")), grantedById: user.id!,
+          })
+        }
+      }
     })
   } catch (error) {
     if (error instanceof Error && !('code' in error)) return { error: error.message }

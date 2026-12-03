@@ -5,8 +5,9 @@ import { Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { EmployeForm } from "./EmployeForm"
 import { useRouter } from "next/navigation"
+import type { ModuleOption } from "./ModuleAccessChecklist"
 
-export function NouvelEmployeDialog() {
+export function NouvelEmployeDialog({ accessModules }: { accessModules?: ModuleOption[] }) {
   const [open, setOpen] = useState(false)
   const router = useRouter()
 
@@ -34,7 +35,7 @@ export function NouvelEmployeDialog() {
             onClick={() => setOpen(false)}
           />
           {/* Contenu */}
-          <div className="relative bg-white rounded-2xl shadow-xl w-full max-w-lg mx-4 p-6 z-10">
+          <div className={`relative bg-white rounded-2xl shadow-xl w-full ${accessModules ? "max-w-2xl" : "max-w-lg"} mx-4 p-6 z-10 max-h-[92vh] overflow-y-auto`}>
             <div className="mb-5">
               <h2 className="text-lg font-semibold text-slate-900">
                 Nouvel employé
@@ -43,7 +44,7 @@ export function NouvelEmployeDialog() {
                 Remplissez les informations de l'employé.
               </p>
             </div>
-            <EmployeForm onSuccess={handleSuccess} />
+            <EmployeForm onSuccess={handleSuccess} accessModules={accessModules} />
             <button
               onClick={() => setOpen(false)}
               className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 text-xl leading-none"
