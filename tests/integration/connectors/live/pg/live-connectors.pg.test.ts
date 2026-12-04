@@ -10,7 +10,7 @@ import { after, before, describe, it } from "node:test"
 import { PrismaClient } from "@prisma/client"
 import { CONNECTOR_ERRORS, SYNC_ERROR_LABEL } from "@/lib/connectors/connectors.core"
 import * as svc from "@/lib/connectors/connectors.service"
-import { LIVE_ERRORS, configureLiveConnector, loadLiveStatus, revokeLiveConnector, type LiveDeps } from "@/lib/integration/connectors/live/live-connection.service"
+import { LIVE_ERRORS, activateLiveConnector, configureLiveConnector, loadLiveStatus, revokeLiveConnector, type LiveDeps } from "@/lib/integration/connectors/live/live-connection.service"
 import type { FetchLike } from "@/lib/integration/connectors/live/live-http"
 import { runLiveConnectorSync } from "@/lib/integration/connectors/live/live-sync.service"
 import { resolveCredential } from "@/lib/integration/persistence/secret-provider.service"
@@ -112,7 +112,13 @@ describe("enregistrement des identifiants", () => {
 describe("synchronisation réelle", () => {
   const state = { orders: [101, 102, 103] as number[], status: undefined as number | undefined }
   it("LIVE autorisé une fois les identifiants vérifiés ; synchronisation réelle tout ou rien, journal en mode LIVE", async () => {
-    ok(await svc.setConnectorMode(db, A, "shopify", "LIVE", undefined, { liveAllowed: true }))
+    // 05/12/2026 : activation dans la foulée de la vérification des identifiants ; refusée sans identifiants, idempotente.
+    assert.deepEqual(await activateLiveConnector(db, A, "slack"), { ok: false, error: CONNECTOR_ERRORS.liveUnavailable })
+    // Vestige de simulation avec curseur fictif : effacé à l'activation, jamais relu par la source réelle.
+    await db.$executeRawUnsafe(`UPDATE connector_settings SET mode = 'SIMULATION', watermark = '{"orders":"seq:12"}' WHERE "companyId" = 'lvA' AND "connectorKey" = 'shopify'`)
+    ok(await activateLiveConnector(db, A, "shopify"))
+    ok(await activateLiveConnector(db, A, "shopify"))
+    assert.deepEqual(await svc.readConnectorSetting(db, A, "shopify").then((x) => [x?.mode, x?.watermark]), ["LIVE", null])
     const r = ok(await runLiveConnectorSync(db, A, "shopify", deps(shop(state))))
     assert.deepEqual({ received: r.received, created: r.created, updated: r.updated, unchanged: r.unchanged }, { received: 4, created: 4, updated: 0, unchanged: 0 })
     assert.equal(r.watermark, JSON.stringify({ customers: "sid:7", orders: "sid:103" }))
@@ -152,8 +158,7 @@ describe("synchronisation réelle", () => {
     assert.equal((await svc.readConnectorSetting(db, A, "shopify"))?.watermark, before?.watermark)
     assert.equal(await db.connectorStagedRecord.count(), count)
   })
-  it("la simulation ne s'exécute pas sur un connecteur en connexion réelle (et inversement)", async () => {
-    assert.deepEqual(await svc.runConnectorSync(db, A, "shopify"), { ok: false, error: CONNECTOR_ERRORS.notSimulation })
+  it("un connecteur qui n'est pas en connexion réelle ne se synchronise pas", async () => {
     assert.deepEqual(await runLiveConnectorSync(db, A, "mailchimp", deps(shop(state))), { ok: false, error: CONNECTOR_ERRORS.notLive })
   })
   it("Mailchimp : relecture complète par pages, curseur effacé en fin de lecture ; consentement conservé", async () => {

@@ -1,30 +1,26 @@
 /**
- * Lot F Planificator V2 : service du centre de connecteurs. Toute lecture et écriture est bornée par `ctx.companyId`
- * (session). Aucun appel réseau : la synchronisation reçoit son transport en paramètre et le seul transport livré est
- * la simulation (double fictif). Les éléments reçus vont en zone de transit (`ConnectorStagedRecord`), jamais dans les
- * tables métier (devis, factures, clients) : leur intégration éventuelle relève du lot I, avec ses propres règles.
+ * Service du centre de connecteurs. Toute lecture et écriture est bornée par `ctx.companyId` (session). Ce module ne
+ * fait AUCUN appel réseau : la lecture du service distant est faite par `src/lib/integration/connectors/live/`, qui remet
+ * ici les pages déjà reçues. Les éléments reçus vont en zone de transit (`ConnectorStagedRecord`), jamais dans les
+ * tables métier (devis, factures, clients).
  *
- * Synchronisation : UNE transaction verrouille le réglage du connecteur (`SELECT … FOR UPDATE`, borné par companyId),
- * revérifie le mode SIMULATION, lit les pages depuis le curseur, enregistre chaque élément (créé, nouvelle version ou
- * inchangé selon son empreinte), inscrit l'exécution au journal et avance le curseur. Deux synchronisations du même
- * connecteur sont donc sérialisées et la seconde repart du curseur de la première : rien n'est compté deux fois. En
- * cas d'échec, tout est annulé (curseur compris) et un échec est journalisé à part avec un code stable seulement.
+ * Deux modes seulement depuis le 05/12/2026 : DÉSACTIVÉ ou CONNEXION RÉELLE (LIVE). La simulation est retirée : une
+ * ancienne ligne restée en SIMULATION est lue comme « désactivé », et son curseur fictif est effacé au changement de mode.
  */
 import { randomUUID } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { serverNow } from "@/lib/billing/clock"
 import { connectorByKey, isConnectorKey, type ConnectorKey } from "@/lib/connectors/catalog"
 import {
-  CONNECTOR_ERRORS, MAX_PAGES_PER_RESOURCE, PAGE_SIZE, SYNC_ERROR_LABEL, checkItem, decideUpsert, emptyCounts, isLiveConnectorKey,
+  CONNECTOR_ERRORS, SYNC_ERROR_LABEL, checkItem, decideUpsert, effectiveMode, emptyCounts, isLiveConnectorKey,
   parseWatermark, serializeWatermark, toErrorCode, type ConnectorModeValue, type SourceItem, type SyncCounts, type SyncErrorCode,
 } from "@/lib/connectors/connectors.core"
-import { simulationTransport, type ConnectorTransport } from "@/lib/connectors/transport"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
 export interface ConnectorContext { companyId: string; userId: string }
 export type ConnectorResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string }
-const MODE_LABEL = { DISABLED: "désactivé", SIMULATION: "simulation (données fictives)", LIVE: "connexion réelle (lecture seule)" } as const
+const MODE_LABEL = { DISABLED: "désactivé", LIVE: "connexion réelle (lecture seule)" } as const
 
 class ConnectorFailure extends Error {
   constructor(readonly userMessage: string) { super(userMessage); this.name = "ConnectorFailure" }
@@ -42,12 +38,12 @@ async function lockSetting(tx: Tx, ctx: ConnectorContext, key: ConnectorKey) {
 }
 
 /**
- * Change le mode : DISABLED, SIMULATION, ou LIVE (LOT-8B). LIVE exige `opts.liveAllowed` (drapeau et identifiants
+ * Change le mode : DISABLED ou LIVE. LIVE exige `opts.liveAllowed` (drapeau et identifiants
  * vérifiés par l'appelant) et un connecteur à adaptateur réel ; la base refuse LIVE sans connexion aux identifiants actifs.
  */
 export async function setConnectorMode(db: Db, ctx: ConnectorContext, rawKey: string, rawMode: string, now: Date = serverNow(), opts: { liveAllowed?: boolean } = {}): Promise<ConnectorResult> {
   if (!isConnectorKey(rawKey)) return { ok: false, error: CONNECTOR_ERRORS.notFound }
-  if (rawMode !== "DISABLED" && rawMode !== "SIMULATION" && rawMode !== "LIVE") return { ok: false, error: CONNECTOR_ERRORS.mode }
+  if (rawMode !== "DISABLED" && rawMode !== "LIVE") return { ok: false, error: CONNECTOR_ERRORS.mode }
   if (rawMode === "LIVE" && (!opts.liveAllowed || !isLiveConnectorKey(rawKey))) return { ok: false, error: CONNECTOR_ERRORS.liveUnavailable }
   const key = rawKey, mode: ConnectorModeValue = rawMode
   try {
@@ -55,8 +51,10 @@ export async function setConnectorMode(db: Db, ctx: ConnectorContext, rawKey: st
       const s = await lockSetting(tx, ctx, key)
       if (s && s.mode === mode) fail(CONNECTOR_ERRORS.sameMode)
       if (!s && mode === "DISABLED") fail(CONNECTOR_ERRORS.sameMode)
+      // Vestige de simulation : son curseur désigne des données fictives, il ne doit jamais servir à une lecture réelle.
+      const legacy = s?.mode === "SIMULATION"
       const id = s
-        ? (await tx.connectorSetting.update({ where: { id: s.id }, data: { mode, changedById: ctx.userId, changedAt: now }, select: { id: true } })).id
+        ? (await tx.connectorSetting.update({ where: { id: s.id }, data: { mode, changedById: ctx.userId, changedAt: now, ...(legacy ? { watermark: null } : {}) }, select: { id: true } })).id
         : (await tx.connectorSetting.create({ data: { companyId: ctx.companyId, connectorKey: key, mode, changedById: ctx.userId, changedAt: now }, select: { id: true } })).id
       await audit(tx, ctx, id, `Connecteur ${connectorByKey(key).label} : mode ${MODE_LABEL[mode]}`)
     })
@@ -76,14 +74,14 @@ function isLiveGuardViolation(e: unknown): boolean {
   return m.includes("live mode requires an active PLATFORM_ENCRYPTED connection") || m.includes("connector_settings_live_check")
 }
 
-/** Remet le curseur à zéro (simulation seulement) : la synchronisation suivante relit tout, sans rien dupliquer. */
+/** Remet le curseur à zéro (connexion réelle seulement) : la synchronisation suivante relit tout, sans rien dupliquer. */
 export async function resetConnectorWatermark(db: Db, ctx: ConnectorContext, rawKey: string, now: Date = serverNow()): Promise<ConnectorResult> {
   if (!isConnectorKey(rawKey)) return { ok: false, error: CONNECTOR_ERRORS.notFound }
   const key = rawKey
   try {
     await db.$transaction(async (tx) => {
-      const s = (await lockSetting(tx, ctx, key)) ?? fail(CONNECTOR_ERRORS.notSimulation)
-      if (s.mode !== "SIMULATION" && s.mode !== "LIVE") fail(CONNECTOR_ERRORS.notSimulation)
+      const s = (await lockSetting(tx, ctx, key)) ?? fail(CONNECTOR_ERRORS.notLive)
+      if (s.mode !== "LIVE") fail(CONNECTOR_ERRORS.notLive)
       await tx.connectorSetting.update({ where: { id: s.id }, data: { watermark: null, changedById: ctx.userId, changedAt: now } })
       await audit(tx, ctx, s.id, `Connecteur ${connectorByKey(key).label} : curseur de synchronisation réinitialisé`)
     })
@@ -118,58 +116,8 @@ async function writeItems(tx: Tx, ctx: ConnectorContext, key: ConnectorKey, reso
   }
 }
 
-/** Synchronisation simulée d'un connecteur (toutes ses ressources), tout ou rien. */
-export async function runConnectorSync(
-  db: Db, ctx: ConnectorContext, rawKey: string,
-  opts: { transport?: ConnectorTransport; now?: () => Date } = {},
-): Promise<ConnectorResult<SyncSummary>> {
-  if (!isConnectorKey(rawKey)) return { ok: false, error: CONNECTOR_ERRORS.notFound }
-  const key = rawKey, def = connectorByKey(key)
-  const transport = opts.transport ?? simulationTransport
-  const clock = opts.now ?? serverNow
-  if (transport.kind !== "SIMULATION") return { ok: false, error: SYNC_ERROR_LABEL.REAL_CONNECTION_DISABLED }
-  const startedAt = clock()
-  const runId = randomUUID()
-  try {
-    const value = await db.$transaction(async (tx) => {
-      const s = (await lockSetting(tx, ctx, key)) ?? fail(CONNECTOR_ERRORS.notSimulation)
-      if (s.mode !== "SIMULATION") fail(CONNECTOR_ERRORS.notSimulation)
-      const wm = parseWatermark(def, s.watermark)
-      const counts = emptyCounts()
-      for (const r of def.resources) {
-        let cursor = wm[r.key] ?? null
-        for (let page = 0; page < MAX_PAGES_PER_RESOURCE; page++) {
-          const p = await transport.fetchPage({ connectorKey: key, resource: r.key, cursor, limit: PAGE_SIZE })
-          await writeItems(tx, ctx, key, r.key, p.items, runId, counts)
-          cursor = p.cursor
-          if (!p.hasMore) break
-        }
-        if (cursor !== null) wm[r.key] = cursor
-      }
-      const after = serializeWatermark(wm)
-      await tx.connectorSyncRun.create({ data: { id: runId, companyId: ctx.companyId, settingId: s.id, connectorKey: key, mode: "SIMULATION", status: "SUCCEEDED", triggeredById: ctx.userId, startedAt, finishedAt: clock(), watermarkBefore: s.watermark, watermarkAfter: after, ...counts } })
-      await tx.connectorSetting.update({ where: { id: s.id }, data: { watermark: after } })
-      await audit(tx, ctx, s.id, `Connecteur ${def.label} : synchronisation simulée (${counts.received} reçus, ${counts.created} nouveaux, ${counts.updated} modifiés, ${counts.unchanged} inchangés)`)
-      return { runId, watermark: after, ...counts }
-    }, { timeout: 30_000 })
-    return { ok: true, value }
-  } catch (e) {
-    if (e instanceof ConnectorFailure) return { ok: false, error: e.userMessage }
-    const code: SyncErrorCode = toErrorCode(e)
-    // Journal de l'échec, à part (la transaction de synchronisation est annulée) : code stable seulement.
-    try {
-      const s = await db.connectorSetting.findFirst({ where: { companyId: ctx.companyId, connectorKey: key }, select: { id: true, watermark: true } })
-      if (s) await db.connectorSyncRun.create({ data: { id: runId, companyId: ctx.companyId, settingId: s.id, connectorKey: key, mode: "SIMULATION", status: "FAILED", triggeredById: ctx.userId, startedAt, finishedAt: clock(), watermarkBefore: s.watermark, watermarkAfter: s.watermark, errorCode: code } })
-    } catch (logError) {
-      console.error("[connecteurs] journal d'échec non écrit", { connectorKey: key, name: logError instanceof Error ? logError.name : typeof logError })
-    }
-    if (code === "INTERNAL_ERROR") console.error("[connecteurs] synchronisation en échec", { connectorKey: key, name: e instanceof Error ? e.name : typeof e })
-    return { ok: false, error: SYNC_ERROR_LABEL[code] }
-  }
-}
-
 // ═══════════════════════════════════════════════════════════════════════════
-// LOT-8B : connexion réelle (mode LIVE). Ce module ne fait AUCUN appel réseau et ne touche à aucun identifiant : la
+// Connexion réelle (mode LIVE). Ce module ne fait AUCUN appel réseau et ne touche à aucun identifiant : la
 // lecture du service distant est faite hors transaction par `src/lib/integration/connectors/live/`, qui remet ici les
 // pages déjà reçues. L'écriture reste tout ou rien, sous verrou du réglage, avec revérification du mode et du curseur.
 // ═══════════════════════════════════════════════════════════════════════════
@@ -180,7 +128,7 @@ export interface ConnectorSettingSnapshot { id: string; mode: ConnectorModeValue
 export async function readConnectorSetting(db: Db, ctx: ConnectorContext, rawKey: string): Promise<ConnectorSettingSnapshot | null> {
   if (!isConnectorKey(rawKey)) return null
   const s = await db.connectorSetting.findFirst({ where: { companyId: ctx.companyId, connectorKey: rawKey }, select: { id: true, mode: true, watermark: true, connectionId: true } })
-  return s ? { id: s.id, mode: s.mode as ConnectorModeValue, watermark: s.watermark, connectionId: s.connectionId } : null
+  return s ? { id: s.id, mode: effectiveMode(s.mode), watermark: s.watermark, connectionId: s.connectionId } : null
 }
 
 /** Lie (une seule fois) le réglage du connecteur à sa connexion de plateforme ; crée le réglage, désactivé, s'il manque. */
@@ -247,7 +195,7 @@ export async function commitFetchedSync(db: Db, ctx: ConnectorContext, rawKey: s
 }
 
 /** Journal d'un échec de synchronisation (à part de toute transaction annulée) : code stable seulement. */
-export async function recordFailedSync(db: Db, ctx: ConnectorContext, rawKey: string, mode: "SIMULATION" | "LIVE", code: SyncErrorCode, startedAt: Date, runId: string, clock: () => Date = serverNow): Promise<void> {
+export async function recordFailedSync(db: Db, ctx: ConnectorContext, rawKey: string, mode: "LIVE", code: SyncErrorCode, startedAt: Date, runId: string, clock: () => Date = serverNow): Promise<void> {
   if (!isConnectorKey(rawKey)) return
   try {
     const s = await db.connectorSetting.findFirst({ where: { companyId: ctx.companyId, connectorKey: rawKey }, select: { id: true, watermark: true } })

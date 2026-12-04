@@ -1,5 +1,5 @@
 /**
- * Lot F Planificator V2 : centre de connecteurs — règles PURES (curseurs, validation des éléments reçus, codes
+ * Centre de connecteurs — règles PURES (curseurs, validation des éléments reçus, codes
  * d'erreur stables).
  *
  * - Curseur (watermark) : un curseur opaque par ressource, sérialisé en JSON canonique ; avancé uniquement par une
@@ -34,11 +34,10 @@ export const SYNC_ERROR_LABEL: Record<SyncErrorCode, string> = {
 
 export const CONNECTOR_ERRORS = {
   notFound: "Connecteur inconnu.",
-  mode: "Mode invalide : seuls « désactivé », « simulation » et « connexion réelle » existent.",
+  mode: "Mode invalide : seuls « désactivé » et « connexion réelle » existent.",
   liveUnavailable: "Connexion réelle indisponible : enregistrez d'abord des identifiants valides pour ce service.",
   notLive: "Ce connecteur n'est pas en connexion réelle.",
   sameMode: "Le connecteur est déjà dans ce mode.",
-  notSimulation: "Activez d'abord la simulation : le connecteur est désactivé.",
   changedMeanwhile: "Le connecteur a été modifié entre-temps : rechargez la page.",
   liveCooldown: "Une synchronisation réelle vient d'avoir lieu : patientez une minute avant la suivante.",
 } as const
@@ -115,7 +114,8 @@ export interface SyncCounts { received: number; created: number; updated: number
 export const emptyCounts = (): SyncCounts => ({ received: 0, created: 0, updated: 0, unchanged: 0 })
 
 /**
- * LOT-8B : connecteurs dotés d'une connexion RÉELLE en lecture seule (mode LIVE). Les autres restent en simulation.
+ * LOT-8B : connecteurs dotés d'une connexion RÉELLE en lecture seule (mode LIVE). Depuis le 05/12/2026 c'est tout le
+ * catalogue : la simulation est retirée (la valeur SIMULATION subsiste en base pour l'historique, lue comme « désactivé »).
  * La base porte la même liste (CHECK `connector_settings_live_check`). Le réseau et les identifiants ne vivent pas dans
  * ce module : voir `src/lib/integration/connectors/live/`.
  */
@@ -126,4 +126,6 @@ export const OAUTH_LIVE_KEYS = ["google_calendar"] as const
 export const isOAuthLiveKey = (k: string): k is (typeof OAUTH_LIVE_KEYS)[number] => (OAUTH_LIVE_KEYS as readonly string[]).includes(k)
 export type LiveConnectorKey = (typeof LIVE_CONNECTOR_KEYS)[number]
 export const isLiveConnectorKey = (k: string): k is LiveConnectorKey => (LIVE_CONNECTOR_KEYS as readonly string[]).includes(k)
-export type ConnectorModeValue = "DISABLED" | "SIMULATION" | "LIVE"
+export type ConnectorModeValue = "DISABLED" | "LIVE"
+/** Mode tel que stocké (énumération de la base) : SIMULATION est un vestige, toujours traité comme « désactivé ». */
+export const effectiveMode = (stored: string): ConnectorModeValue => (stored === "LIVE" ? "LIVE" : "DISABLED")
