@@ -11,7 +11,7 @@ import { ensureBaseReferential } from "@/lib/accounting/engine/setup"
 import type { LifecycleResult } from "@/lib/billing/quotes/quote-lifecycle.core"
 import { LifecycleAbort, withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtraction } from "./ocr-provider"
-import { createSireneLookup, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
+import { createSireneLookup, describeSireneDecision, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
 import { postSupplierInvoiceEntry } from "./postings"
 
 type Db = PrismaClient
@@ -155,9 +155,11 @@ export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fil
   try {
     const r = await getOcrProvider().extract({ data: Buffer.from(f.data), mime: f.mime })
     // Compléments après lecture (TVA d'un ticket TTC seul, SIRET par l'annuaire) : propositions signalées, jamais une validation.
-    return { ok: true, value: await enrichSupplierExtraction(r, isSireneLookupEnabled() ? createSireneLookup() : null) }
+    const sireneEnabled = isSireneLookupEnabled()
+    console.info(`[sirene] recherche=${describeSireneDecision(r, sireneEnabled)}`)
+    return { ok: true, value: await enrichSupplierExtraction(r, sireneEnabled ? createSireneLookup() : null) }
   } catch (e) {
-    if (e instanceof OcrError) return { ok: false, error: e.message }
+    if (e instanceof OcrError) { console.info(`[ocr-fournisseur] echec code=${e.code}`); return { ok: false, error: e.message } }
     throw e
   }
 }
