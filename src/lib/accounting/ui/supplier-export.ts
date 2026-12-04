@@ -46,7 +46,7 @@ export function buildSupplierExportCsv(rows: readonly SupplierExportRow[], categ
       { text: r.vatRateBp === null ? "" : vatRate(r.vatRateBp) },
       { text: r.expenseAccount?.number ?? "" },
       { text: r.expenseAccount?.label ?? (r.category ? (categoryLabel[r.category] ?? r.category) : "") },
-      { text: STATUS_LABEL[r.status] ?? r.status },
+      { text: r.status === "REJECTED" && r.validatedAt ? "Annulée" : STATUS_LABEL[r.status] ?? r.status },
       { text: r.validatedAt ? dayFrParis.format(r.validatedAt) : "" },
       { text: r.paidAt ? dayFr.format(r.paidAt) : "" },
     ]),

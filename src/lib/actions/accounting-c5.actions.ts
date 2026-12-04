@@ -19,7 +19,7 @@ import { expenseEnabled } from "@/lib/vehicules/v3/expense-domain"
 import { auth } from "@/auth"
 import { OCR_ESTIMATED_FIELDS } from "@/lib/accounting/c5/ocr-provider"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
-import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
+import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, cancelSupplierInvoice, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
 type Result<T = Record<never, never>> = ({ ok: true } & T) | { ok: false; error: string }
 const idSchema = z.string().trim().min(1).max(64)
@@ -183,6 +183,14 @@ export async function rejectSupplierInvoiceAction(id: unknown, reason: unknown):
   if (!i.success) return { ok: false, error: "Facture introuvable." }
   const motive = typeof reason === "string" ? reason.trim().slice(0, 300) : ""
   const r = await run((ctx) => rejectSupplierInvoice(prisma, ctx, i.data, motive || null))
+  return r.ok ? { ok: true } : r
+}
+
+/** Annulation d'une facture validée (administrateur comptable) : contre-passation tracée, motif obligatoire. */
+export async function cancelSupplierInvoiceAction(id: unknown, reason: unknown): Promise<Result> {
+  const i = idSchema.safeParse(id)
+  if (!i.success) return { ok: false, error: "Facture introuvable." }
+  const r = await run((ctx) => cancelSupplierInvoice(prisma, ctx, i.data, typeof reason === "string" ? reason : ""))
   return r.ok ? { ok: true } : r
 }
 

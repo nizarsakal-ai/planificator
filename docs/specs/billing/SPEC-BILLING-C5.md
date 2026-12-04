@@ -69,6 +69,16 @@ La règle 2 répond au retour du 04/12/2026 : un même ticket de péage (n° 123
 
 La même règle sert à la saisie (alerte), dans la liste (signalement) et à la **validation, qui refuse** la seconde pièce sous verrou par (société, numéro normalisé) : aucun fournisseur créé, aucune écriture. Une pièce réellement distincte qui porterait le même numéro et le même montant sans SIRET doit recevoir un numéro distinct avant validation.
 
+### 3.6 quater — Annulation d'une facture fournisseur validée (04/12/2026)
+
+Besoin : corriger une pièce validée à tort (doublon validé avant le contrôle §3.6 ter) sans intervention en base.
+
+- **Qui** : administrateur comptable uniquement (`cancelSupplierInvoiceAction`, bouton « Annuler la facture » sur la fiche d'une pièce validée). Motif obligatoire (3 caractères minimum).
+- **Effet**, dans une seule transaction : la pièce passe à `REJECTED` en conservant `validatedAt`, `validatedById` et son fournisseur ; le motif est ajouté aux notes (« Annulation : … ») ; l'écriture d'achat est **contre-passée** (écriture miroir, journal HA, `reversalOfId`) à la date du jour, dans l'exercice ouvert qui la couvre ; l'opération est journalisée (`historyLog`, ancien et nouveau statut, identifiant de la contre-passation). Rien n'est supprimé ni modifié dans l'écriture d'origine.
+- **Affichage** : une pièce `REJECTED` portant une date de validation est libellée « Annulée » (liste, fiche, export), distincte d'un rejet avant validation. Pas de nouveau statut en base : tous les filtres existants (`VALIDATED`, `≠ REJECTED`) excluent déjà la pièce de la TVA déductible, des doublons, du budget et du tableau de bord.
+- **Refus** (la pièce reste validée, aucune écriture) : pièce réglée ou rapprochée d'une opération bancaire ; liée à une réception de stock ou à un contrat de location ; imputation chantier active ; date de pièce dans une période de TVA déjà déclarée (une déclaration figée n'est jamais réécrite : régularisation par l'expert-comptable) ; exercice du jour absent ou clos.
+- **Limite connue** : la contre-passation est datée du jour de l'annulation, alors que la TVA déductible est calculée à la date de la pièce. Pour une pièce d'un mois antérieur non encore déclaré, le grand livre porte l'annulation sur le mois courant ; les soldes sont exacts, seul le mois d'imputation diffère.
+
 ### 3.7 Accès et navigation
 Garde A2 (`requireAccountingPage` / `requireAccountingAdmin`) sur tous les écrans et actions ; `AccountingNav` : les entrées réservées deviennent des liens ; `UPCOMING_MODULES` vidé.
 

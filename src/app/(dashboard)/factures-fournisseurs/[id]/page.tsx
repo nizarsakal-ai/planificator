@@ -16,7 +16,7 @@ export default async function IntakeInvoiceDetail({ params }: { params: Promise<
       date: invoice.date.toISOString().slice(0,10), dueDate: invoice.dueDate?.toISOString().slice(0,10) ?? "",
       totalHT: (Number(invoice.totalHTCents)/100).toFixed(2), vat: (Number(invoice.vatCents)/100).toFixed(2), totalTTC: (Number(invoice.totalTTCCents)/100).toFixed(2),
       vatRate: invoice.vatRateBp == null ? "" : bpToPercentString(invoice.vatRateBp), category: invoice.category ?? "", expenseAccountId: invoice.expenseAccountId ?? "", notes: invoice.notes ?? "",
-    }} confidence={(invoice.ocrConfidence ?? {}) as Record<string, number>} /> : <p>Facture {invoice.status === "VALIDATED" ? "validée" : "rejetée"} — consultation seule. TTC : {formatEuro(invoice.totalTTCCents)}</p>}
+    }} confidence={(invoice.ocrConfidence ?? {}) as Record<string, number>} /> : <p>Facture {invoice.status === "VALIDATED" ? "validée" : invoice.validatedAt ? "annulée" : "rejetée"} — consultation seule. TTC : {formatEuro(invoice.totalTTCCents)}</p>}
     {invoice.fileId && <a className="block underline" href={`/factures-fournisseurs/${invoice.id}/fichier`} target="_blank" rel="noopener">Consulter le justificatif</a>}
   </div>
 }

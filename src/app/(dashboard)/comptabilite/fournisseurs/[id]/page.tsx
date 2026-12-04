@@ -5,12 +5,12 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { requireAccountingPage, dateFr } from "@/lib/accounting/ui/page-context"
 import { listAccounts } from "@/lib/accounting/engine/queries"
-import { getSupplierInvoice } from "@/lib/accounting/c5/supplier-invoice.service"
-import { findPostingFor } from "@/lib/accounting/c5/postings"
+import { getSupplierInvoice, isCancelledSupplierInvoice } from "@/lib/accounting/c5/supplier-invoice.service"
+import { findPostingFor, findReversalFor } from "@/lib/accounting/c5/postings"
 import { bpToPercentString, formatEuro } from "@/lib/billing/money"
 import { Card, CardContent } from "@/components/ui/card"
 import { SupplierInvoiceForm } from "@/components/comptabilite/SupplierInvoiceForm"
-import { SupplierValidateButtons } from "@/components/comptabilite/C5Actions"
+import { SupplierCancelButton, SupplierValidateButtons } from "@/components/comptabilite/C5Actions"
 
 export const metadata: Metadata = { title: "Facture fournisseur" }
 
@@ -21,12 +21,15 @@ export default async function FournisseurDetailPage({ params }: { params: Promis
   if (!s) notFound()
   const accounts = (await listAccounts(prisma, ctx)).filter((a) => a.active && /^6/.test(a.number))
   const posting = await findPostingFor(prisma, ctx, "SUPPLIER_INVOICE", s.id)
+  const reversal = posting ? await findReversalFor(prisma, ctx, posting.entryId) : null
+  const cancelled = isCancelledSupplierInvoice(s)
   const confidence = (s.ocrConfidence ?? {}) as Record<string, number>
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-500"><Link href="/comptabilite/fournisseurs" className="hover:underline">Factures fournisseurs</Link> / {s.number}</p>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <h2 className="text-xl font-semibold">{s.supplierName} — {s.number} <span className="text-sm font-normal text-slate-500">({s.status === "PENDING" ? "à valider" : s.status === "VALIDATED" ? "validée" : "rejetée"})</span></h2>
+        <h2 className="text-xl font-semibold">{s.supplierName} — {s.number} <span className="text-sm font-normal text-slate-500">({s.status === "PENDING" ? "à valider" : s.status === "VALIDATED" ? "validée" : cancelled ? "annulée" : "rejetée"})</span></h2>
+        {s.status === "VALIDATED" && <SupplierCancelButton id={s.id} label={`${s.number} — ${s.supplierName}`} />}
         {s.status === "PENDING" && <SupplierValidateButtons id={s.id} expenseAccountId={s.expenseAccountId ?? undefined} expenseAccountLabel={s.expenseAccount ? `${s.expenseAccount.number} ${s.expenseAccount.label}` : undefined} />}
       </div>
       {s.status !== "PENDING" ? (
@@ -35,6 +38,7 @@ export default async function FournisseurDetailPage({ params }: { params: Promis
           <p>HT {formatEuro(s.totalHTCents)} · TVA {formatEuro(s.vatCents)}{s.vatRateBp !== null ? ` (${bpToPercentString(s.vatRateBp)} %)` : ""} · <strong>TTC {formatEuro(s.totalTTCCents)}</strong></p>
           <p>Compte de charge : {s.expenseAccount ? `${s.expenseAccount.number} ${s.expenseAccount.label}` : "—"}</p>
           <p>Écriture : {posting ? <Link className="underline" href={`/comptabilite/ecritures/${posting.entryId}`}>{posting.entry.journal.code} n° {posting.entry.number}</Link> : "non générée"}</p>
+          {reversal && <p>Contre-passation : <Link className="underline" href={`/comptabilite/ecritures/${reversal.id}`}>{reversal.journal.code} n° {reversal.number}</Link> du {dateFr.format(reversal.entryDate)}</p>}
           {s.paidAt && <p>Payée le {dateFr.format(s.paidAt)}</p>}{s.notes && <p className="sm:col-span-2 text-slate-600">{s.notes}</p>}
         </CardContent></Card>
       ) : (
