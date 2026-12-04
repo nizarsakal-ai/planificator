@@ -28,7 +28,7 @@ describe("supplierRowAction — règle d'action par ligne", () => {
 describe("page liste /comptabilite/fournisseurs — source", () => {
   it("le bouton est rendu dans la cellule Statut, juste à côté du badge (côte à côte dès sm, repliable et borné sur mobile), via supplierRowAction, avec aria-label ; pas de colonne séparée", () => {
     assert.match(code, /supplierRowAction\(\{ id: s\.id, status: s\.status/)
-    assert.match(code, /const row = \(<>\s*<span className=\{`rounded-full[^`]*`\}>\{STATUS\[s\.status\]\?\.label \?\? s\.status\}<\/span>\s*<Button asChild size="sm" variant=\{a\.variant\} className="[^"]*whitespace-normal[^"]*sm:whitespace-nowrap[^"]*"><Link href=\{a\.href\} aria-label=\{a\.ariaLabel\}>\{a\.label\}<\/Link><\/Button>\s*<\/>\)/)
+    assert.match(code, /const row = \(<>\s*<span className=\{`rounded-full[^`]*`\}>\{st\?\.label \?\? s\.status\}<\/span>\s*<Button asChild size="sm" variant=\{a\.variant\} className="[^"]*whitespace-normal[^"]*sm:whitespace-nowrap[^"]*"><Link href=\{a\.href\} aria-label=\{a\.ariaLabel\}>\{a\.label\}<\/Link><\/Button>\s*<\/>\)/)
     assert.match(code, /: <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:whitespace-nowrap">\{row\}<\/div>/, "autres statuts : badge + « Consulter » côte à côte")
     assert.match(code, /a\.quickValidate && a\.validateAriaLabel\s*\? <SupplierQuickValidateButton id=\{s\.id\} expenseAccountId=\{s\.expenseAccountId\} ariaLabel=\{a\.validateAriaLabel\} verifyHref=\{a\.href\}>\{row\}<\/SupplierQuickValidateButton>/, "« Valider » dans la même cellule, juste après badge + « Vérifier »")
     assert.doesNotMatch(code, /<th[^>]*>Action<\/th>/)

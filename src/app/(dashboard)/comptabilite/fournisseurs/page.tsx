@@ -61,8 +61,8 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
               <td className="hidden px-3 py-2 sm:table-cell">{s.number}</td><td className="hidden px-3 py-2 sm:table-cell">{dateFr.format(s.date)}</td>
               <td className="hidden px-3 py-2 text-right tabular-nums lg:table-cell">{formatEuro(s.totalHTCents)}</td><td className="hidden px-3 py-2 text-right tabular-nums lg:table-cell">{formatEuro(s.vatCents)}</td><td className="px-3 py-2 text-right tabular-nums">{formatEuro(s.totalTTCCents)}</td>
               <td className="hidden px-3 py-2 md:table-cell">{s.expenseAccount ? `${s.expenseAccount.number} ${s.expenseAccount.label}` : s.category ? CATEGORY_LABEL[s.category] : "—"}</td>
-              <td className="px-3 py-2">{(() => { const a = supplierRowAction({ id: s.id, status: s.status, number: s.number, supplierName: s.supplier?.name ?? s.supplierName }); const row = (<>
-                  {(() => { const st = STATUS[isCancelledSupplierInvoice(s) ? "CANCELLED" : s.status]; return <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st?.cls}`}>{st?.label ?? s.status}</span> })()}
+              <td className="px-3 py-2">{(() => { const a = supplierRowAction({ id: s.id, status: s.status, number: s.number, supplierName: s.supplier?.name ?? s.supplierName }); const st = STATUS[isCancelledSupplierInvoice(s) ? "CANCELLED" : s.status]; const row = (<>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st?.cls}`}>{st?.label ?? s.status}</span>
                   <Button asChild size="sm" variant={a.variant} className="h-auto min-h-8 max-w-[9.5rem] whitespace-normal py-1 text-left leading-tight sm:max-w-none sm:whitespace-nowrap"><Link href={a.href} aria-label={a.ariaLabel}>{a.label}</Link></Button>
                 </>); return a.quickValidate && a.validateAriaLabel
                 ? <SupplierQuickValidateButton id={s.id} expenseAccountId={s.expenseAccountId} ariaLabel={a.validateAriaLabel} verifyHref={a.href}>{row}</SupplierQuickValidateButton>
