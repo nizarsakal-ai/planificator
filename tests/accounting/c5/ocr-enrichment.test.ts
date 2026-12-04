@@ -2,7 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { parseOcrPayload, type OcrExtraction } from "../../../src/lib/accounting/c5/ocr-provider"
-import { completeAmountsFromTtc, createSireneLookup, enrichSupplierExtraction, enrichWithSirene, isSireneLookupEnabled, parseSireneResponse } from "../../../src/lib/accounting/c5/ocr-enrichment"
+import { completeAmountsFromTtc, createSireneLookup, sireneQueries, enrichSupplierExtraction, enrichWithSirene, isSireneLookupEnabled, parseSireneResponse } from "../../../src/lib/accounting/c5/ocr-enrichment"
 import { describeOcrAdjustments } from "../../../src/lib/accounting/c5/supplier-classification"
 import { supplierOcrMetadata } from "../../../src/lib/supplier-intake/ocr-metadata"
 import { parseSupplierForm } from "../../../src/lib/supplier-intake/input"
@@ -93,18 +93,47 @@ test("SIRET lu sur la pièce ou fournisseur illisible : l'annuaire n'est pas int
 })
 
 test("requête à l'annuaire : seuls le nom et le code postal du fournisseur sortent, réponse en erreur ignorée", async () => {
-  const urls: string[] = []
+  const urls: string[] = [], logs: string[] = []
+  const log = (line: string) => { logs.push(line) }
   const ok = (async (input: RequestInfo | URL) => { urls.push(String(input)); return new Response(JSON.stringify(response(etab("12345678900011", "13002"))), { status: 200 }) }) as typeof fetch
-  assert.equal((await createSireneLookup(ok)({ name: "  Le   Bistrot du Port ", postalCode: "13002" })).length, 1)
+  assert.equal((await createSireneLookup(ok, log)({ name: "  Le   Bistrot du Port ", postalCode: "13002" })).length, 1)
   const u = new URL(urls[0])
   assert.equal(u.origin + u.pathname, "https://recherche-entreprises.api.gouv.fr/search")
   assert.deepEqual([...u.searchParams.keys()].sort(), ["code_postal", "per_page", "q"])
   assert.equal(u.searchParams.get("q"), "Le Bistrot du Port"); assert.equal(u.searchParams.get("code_postal"), "13002")
-  await createSireneLookup(ok)({ name: "x".repeat(300), postalCode: null })
+  assert.equal(urls.length, 1)
+  await createSireneLookup(ok, log)({ name: "x".repeat(300), postalCode: null })
   assert.equal(new URL(urls[1]).searchParams.get("q")?.length, 100); assert.equal(new URL(urls[1]).searchParams.has("code_postal"), false)
-  assert.deepEqual(await createSireneLookup(ok)({ name: "ab", postalCode: null }), []); assert.equal(urls.length, 2)
+  assert.deepEqual(await createSireneLookup(ok, log)({ name: "ab", postalCode: null }), []); assert.equal(urls.length, 2)
   const ko = (async () => new Response("trop de requêtes", { status: 429 })) as typeof fetch
-  assert.deepEqual(await createSireneLookup(ko)({ name: "Le Bistrot", postalCode: null }), [])
+  assert.deepEqual(await createSireneLookup(ko, log)({ name: "Le Bistrot", postalCode: null }), [])
+  const down = (async () => { throw new DOMException("délai", "TimeoutError") }) as typeof fetch
+  assert.deepEqual(await createSireneLookup(down, log)({ name: "Le Bistrot", postalCode: "13002" }), [])
+  assert.deepEqual(logs, [
+    "[sirene] essai=1/1 code_postal=lu http=200 resultats=1 retenus=1",
+    "[sirene] essai=1/1 code_postal=absent http=200 resultats=1 retenus=1",
+    "[sirene] aucun essai : nom trop court",
+    "[sirene] essai=1/1 code_postal=absent http=429",
+    "[sirene] essai=1/1 code_postal=lu erreur=TimeoutError",
+  ])
+  // La trace ne contient jamais le nom du fournisseur ni un SIRET.
+  for (const line of logs) assert.doesNotMatch(line, /Bistrot|\d{14}/)
+})
+
+test("nom du ticket : deuxième essai sans les mots génériques quand le premier ne donne rien", async () => {
+  assert.deepEqual(sireneQueries("RESTAURANT  Le Bistrot du Port SARL"), ["RESTAURANT Le Bistrot du Port SARL", "Le Bistrot du Port"])
+  assert.deepEqual(sireneQueries("Café  de la Gare"), ["Café de la Gare"])
+  assert.deepEqual(sireneQueries("Chez Paulette"), ["Chez Paulette"])
+  assert.deepEqual(sireneQueries("SARL"), ["SARL"])
+  assert.deepEqual(sireneQueries("*** LE PORT *** / 04.91"), ["LE PORT 04 91"])
+  assert.deepEqual(sireneQueries("ab"), [])
+  const asked: string[] = []
+  const second = (async (input: RequestInfo | URL) => {
+    const q = new URL(String(input)).searchParams.get("q")!; asked.push(q)
+    return new Response(JSON.stringify(q === "Le Bistrot du Port" ? response(etab("12345678900011", "13002")) : { results: [] }), { status: 200 })
+  }) as typeof fetch
+  const found = await createSireneLookup(second, () => {})({ name: "Restaurant Le Bistrot du Port SARL", postalCode: "13002" })
+  assert.equal(found.length, 1); assert.deepEqual(asked, ["Restaurant Le Bistrot du Port SARL", "Le Bistrot du Port"])
 })
 
 test("chaîne complète : ticket TTC seul → montants estimés puis SIRET ; sans annuaire, montants seuls", async () => {

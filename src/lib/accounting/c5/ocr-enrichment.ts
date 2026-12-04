@@ -81,18 +81,43 @@ export function parseSireneResponse(raw: unknown, postalCode: string | null): Si
 
 export type SireneLookup = (query: { name: string; postalCode: string | null }) => Promise<SiretCandidate[]>
 
-/** Recherche réelle. Seuls le nom et le code postal du FOURNISSEUR sortent du serveur ; aucune donnée de la société cliente. */
-export function createSireneLookup(fetchImpl: typeof fetch = fetch): SireneLookup {
+// Mots qui figurent sur un ticket mais rarement dans la dénomination enregistrée : ils font échouer la recherche plein texte.
+const NOISE_WORDS = new Set(["restaurant", "sarl", "sas", "sasu", "eurl", "sa", "snc", "sci", "ste", "societe", "ets", "etablissements", "etablissement"])
+const fold = (v: string) => v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+/** Requêtes essayées dans l'ordre : le nom lu tel quel, puis sans les mots génériques (forme juridique, « restaurant »…). */
+export function sireneQueries(name: string): string[] {
+  const full = name.replace(/[^\p{L}\p{N}'&-]+/gu, " ").replace(/\s+/g, " ").trim().slice(0, 100)
+  const stripped = full.split(" ").filter((w) => !NOISE_WORDS.has(fold(w))).join(" ").trim()
+  return [...new Set([full, stripped])].filter((q) => q.length >= 3)
+}
+
+/**
+ * Recherche réelle. Seuls le nom et le code postal du FOURNISSEUR sortent du serveur ; aucune donnée de la société cliente.
+ * Chaque appel laisse une trace technique sans nom ni SIRET (statut, nombre de réponses), pour diagnostiquer un SIRET resté vide.
+ */
+export function createSireneLookup(fetchImpl: typeof fetch = fetch, log: (line: string) => void = (line) => console.info(line)): SireneLookup {
   return async ({ name, postalCode }) => {
-    const q = name.replace(/\s+/g, " ").trim().slice(0, 100)
-    if (q.length < 3) return []
-    const url = new URL(SIRENE_SEARCH_URL)
-    url.searchParams.set("q", q)
-    if (postalCode) url.searchParams.set("code_postal", postalCode)
-    url.searchParams.set("per_page", "10")
-    const res = await fetchImpl(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(SIRENE_TIMEOUT_MS), cache: "no-store" })
-    if (!res.ok) return []
-    return parseSireneResponse(await res.json(), postalCode)
+    const queries = sireneQueries(name)
+    for (const [attempt, q] of queries.entries()) {
+      const url = new URL(SIRENE_SEARCH_URL)
+      url.searchParams.set("q", q)
+      if (postalCode) url.searchParams.set("code_postal", postalCode)
+      url.searchParams.set("per_page", "10")
+      const trace = `[sirene] essai=${attempt + 1}/${queries.length} code_postal=${postalCode ? "lu" : "absent"}`
+      let res: Response
+      try { res = await fetchImpl(url, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(SIRENE_TIMEOUT_MS), cache: "no-store" }) }
+      catch (e) { log(`${trace} erreur=${e instanceof Error ? e.name : "inconnue"}`); return [] }
+      if (!res.ok) { log(`${trace} http=${res.status}`); return [] }
+      let body: unknown
+      try { body = await res.json() } catch { log(`${trace} http=${res.status} corps=illisible`); return [] }
+      const results = body && typeof body === "object" && Array.isArray((body as { results?: unknown }).results) ? (body as { results: unknown[] }).results.length : -1
+      const candidates = parseSireneResponse(body, postalCode)
+      log(`${trace} http=${res.status} resultats=${results} retenus=${candidates.length}`)
+      if (candidates.length > 0) return candidates
+    }
+    if (queries.length === 0) log("[sirene] aucun essai : nom trop court")
+    return []
   }
 }
 
