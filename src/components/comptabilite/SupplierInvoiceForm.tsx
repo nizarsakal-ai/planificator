@@ -44,22 +44,23 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
   const topRef = useRef<HTMLFormElement>(null)
   const set = (k: keyof SupplierFormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => { const value = e.target.value; setV((current) => ({ ...current, [k]: value })) }
   void fileMime
-  // Alerte doublon dès la saisie (après lecture OCR ou frappe) : même fournisseur + même numéro qu'une facture déjà validée.
+  // Alerte doublon dès la saisie (après lecture OCR ou frappe) : même numéro qu'une facture déjà validée, pour le même fournisseur
+  // ou pour le même montant TTC.
   // Purement informative : la validation refuse de toute façon un second exemplaire.
   const [duplicate, setDuplicate] = useState<{ href: string | null } | null>(null)
   useEffect(() => {
-    const number = v.number.trim(), supplierName = v.supplierName.trim(), siret = v.siret.trim()
+    const number = v.number.trim(), supplierName = v.supplierName.trim(), siret = v.siret.trim(), totalTTC = v.totalTTC.trim()
     if (!number || !supplierName) { setDuplicate(null); return }
     let live = true
     const timer = setTimeout(() => {
-      const probe = { number, supplierName, ...(siret ? { siret } : {}), ...(invoiceId ? { excludeId: invoiceId } : {}) }
+      const probe = { number, supplierName, ...(siret ? { siret } : {}), ...(totalTTC ? { totalTTC } : {}), ...(invoiceId ? { excludeId: invoiceId } : {}) }
       const check = intake
         ? checkIntakeDuplicateAction(probe).then((r) => (r.duplicate ? { href: null } : null))
         : checkSupplierDuplicateAction(probe).then((r) => (r.duplicateOf ? { href: `/comptabilite/fournisseurs/${encodeURIComponent(r.duplicateOf)}` } : null))
       check.then((d) => { if (live) setDuplicate(d) }).catch(() => { if (live) setDuplicate(null) })
     }, 400)
     return () => { live = false; clearTimeout(timer) }
-  }, [v.number, v.supplierName, v.siret, invoiceId, intake])
+  }, [v.number, v.supplierName, v.siret, v.totalTTC, invoiceId, intake])
 
   async function onFile(file: File | undefined) {
     if (!file) return
@@ -126,7 +127,7 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
           <ul className="space-y-2">{candidates.map((c) => <li key={c.siret} className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 break-words"><span className="font-medium">{c.name || "Établissement"}</span>{c.address ? ` — ${c.address}` : ""} <span className="whitespace-nowrap text-xs">({c.siret})</span></span><Button type="button" size="sm" variant="outline" onClick={() => { setV((current) => ({ ...current, siret: c.siret })); setCandidates([]) }}>Utiliser ce SIRET</Button></li>)}</ul>
         </div>}
         <div><Label htmlFor="nu">N° de facture *<Conf c={conf.invoiceNumber} /></Label><Input id="nu" required value={v.number} onChange={set("number")} /></div>
-        {duplicate && <p role="alert" className="sm:col-span-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">Doublon probable : une facture de ce fournisseur portant ce numéro est déjà validée. Elle ne pourra pas être validée une seconde fois.{duplicate.href && <> <a className="underline" href={duplicate.href}>Voir la facture validée</a></>}</p>}
+        {duplicate && <p role="alert" className="sm:col-span-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">Doublon : une facture déjà validée porte ce numéro (même fournisseur, ou même montant TTC). Elle ne pourra pas être validée une seconde fois.{duplicate.href && <> <a className="underline" href={duplicate.href}>Voir la facture validée</a></>}</p>}
         <div className="min-w-0"><Label htmlFor="da">Date *<Conf c={conf.date} /></Label><Input id="da" type="date" className="min-w-0 appearance-none" required value={v.date} onChange={set("date")} /></div>
         <div className="min-w-0"><Label htmlFor="du">Échéance</Label><Input id="du" type="date" className="min-w-0 appearance-none" value={v.dueDate} onChange={set("dueDate")} /></div>
         <div><Label htmlFor="vr">Taux de TVA (%)<Conf c={conf.vatRate} /></Label><Input id="vr" value={v.vatRate} onChange={set("vatRate")} /></div>
