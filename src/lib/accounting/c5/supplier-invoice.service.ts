@@ -11,6 +11,7 @@ import { ensureBaseReferential } from "@/lib/accounting/engine/setup"
 import type { LifecycleResult } from "@/lib/billing/quotes/quote-lifecycle.core"
 import { LifecycleAbort, withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtraction } from "./ocr-provider"
+import { createSireneLookup, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
 import { postSupplierInvoiceEntry } from "./postings"
 
 type Db = PrismaClient
@@ -115,7 +116,7 @@ export async function createSupplierInvoice(db: Pick<Db, "supplierInvoiceFile" |
         totalHTCents: input.totalHTCents, vatCents: input.vatCents, totalTTCCents: input.totalTTCCents, vatRateBp: input.vatRateBp, category: input.category, expenseAccountId: input.expenseAccountId,
         notes: input.notes, status: "PENDING", fileId: extra.fileId, createdById: ctx.userId,
         ocrProvider: extra.ocr ? "ocr" : null,
-        ocrRaw: extra.ocr ? { supplier: extra.ocr.supplier, siret: extra.ocr.siret, invoiceNumber: extra.ocr.invoiceNumber, date: extra.ocr.date, totalHTCents: extra.ocr.totalHTCents?.toString() ?? null, vatCents: extra.ocr.vatCents?.toString() ?? null, totalTTCCents: extra.ocr.totalTTCCents?.toString() ?? null, vatRateBp: extra.ocr.vatRateBp, category: extra.ocr.category, amountsAdjusted: extra.ocr.amountsAdjusted } : undefined,
+        ocrRaw: extra.ocr ? { supplier: extra.ocr.supplier, siret: extra.ocr.siret, invoiceNumber: extra.ocr.invoiceNumber, date: extra.ocr.date, totalHTCents: extra.ocr.totalHTCents?.toString() ?? null, vatCents: extra.ocr.vatCents?.toString() ?? null, totalTTCCents: extra.ocr.totalTTCCents?.toString() ?? null, vatRateBp: extra.ocr.vatRateBp, category: extra.ocr.category, amountsAdjusted: extra.ocr.amountsAdjusted, ...(extra.ocr.estimated?.length ? { estimated: extra.ocr.estimated } : {}) } : undefined,
         ocrConfidence: extra.ocr ? extra.ocr.confidence : undefined,
       },
       select: { id: true },
@@ -153,7 +154,8 @@ export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fil
   if (!f) return { ok: false, error: "Fichier introuvable." }
   try {
     const r = await getOcrProvider().extract({ data: Buffer.from(f.data), mime: f.mime })
-    return { ok: true, value: r }
+    // Compléments après lecture (TVA d'un ticket TTC seul, SIRET par l'annuaire) : propositions signalées, jamais une validation.
+    return { ok: true, value: await enrichSupplierExtraction(r, isSireneLookupEnabled() ? createSireneLookup() : null) }
   } catch (e) {
     if (e instanceof OcrError) return { ok: false, error: e.message }
     throw e

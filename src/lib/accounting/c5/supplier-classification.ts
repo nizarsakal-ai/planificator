@@ -33,3 +33,14 @@ export function classificationAfterOcr(extraction: { category?: unknown; supplie
   const category = recognized ?? (hasContent ? "autre" : null)
   return { category: category ?? "", expenseAccountId: suggestedExpenseAccountId(category, accounts), needsReview: !recognized && category === "autre" }
 }
+
+/** Mention affichée sous la pièce jointe : ce que l'extraction a ajusté ou déduit, pour guider la revue avant validation. */
+export function describeOcrAdjustments(ocrRaw: unknown): string {
+  const raw = ocrRaw && typeof ocrRaw === "object" ? ocrRaw as { amountsAdjusted?: unknown; estimated?: unknown } : {}
+  const estimated = Array.isArray(raw.estimated) ? raw.estimated.filter((f): f is string => typeof f === "string") : []
+  const notes: string[] = []
+  if (estimated.includes("amounts")) notes.push(estimated.includes("vatRate") ? "HT et TVA estimés depuis le TTC au taux de 10 % (restauration)" : "HT et TVA calculés depuis le TTC au taux imprimé")
+  else if (raw.amountsAdjusted === true) notes.push("montants ajustés (HT + TVA ≠ TTC lu)")
+  if (estimated.includes("siret")) notes.push("SIRET trouvé dans l’annuaire des entreprises, absent de la pièce")
+  return notes.length ? ` — ${notes.join(" ; ")}` : ""
+}
