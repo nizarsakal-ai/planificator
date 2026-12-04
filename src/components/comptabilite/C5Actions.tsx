@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { autoReconcileAction, declareVatAction, matchTransactionAction, postMissingDocumentsAction, rejectSupplierInvoiceAction, resolveBankCollisionAction, resolveImportCollisionsAction, validateSupplierInvoiceAction } from "@/lib/actions/accounting-c5.actions"
+import { autoReconcileAction, cancelSupplierInvoiceAction, declareVatAction, matchTransactionAction, postMissingDocumentsAction, rejectSupplierInvoiceAction, resolveBankCollisionAction, resolveImportCollisionsAction, validateSupplierInvoiceAction } from "@/lib/actions/accounting-c5.actions"
 
 function useAct() {
   const router = useRouter()
@@ -46,6 +46,19 @@ export function MatchButtons({ transactionId, invoices, supplierInvoices }: { tr
       <Button size="sm" variant="outline" disabled={busy || !target} onClick={() => void act(() => matchTransactionAction({ transactionId, ...(target.startsWith("inv:") ? { invoiceId: target.slice(4) } : { supplierInvoiceId: target.slice(4) }) }), () => "Opération rapprochée.")}>Valider</Button>
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => { const notes = window.prompt("Ignorer cette opération ? Note (facultative) :", ""); if (notes !== null) void act(() => matchTransactionAction({ transactionId, ignore: true, notes }), () => "Opération ignorée.") }}>Ignorer</Button>
     </div>
+  )
+}
+
+/** Annulation d'une facture validée : motif obligatoire, contre-passation tracée côté serveur (les refus y sont décidés). */
+export function SupplierCancelButton({ id, label }: { id: string; label: string }) {
+  const { busy, act } = useAct()
+  return (
+    <Button size="sm" variant="destructive" disabled={busy} aria-label={`Annuler la facture ${label}`} onClick={() => {
+      const r = window.prompt(`Annuler la facture validée ${label} ?\nSon écriture d'achat sera contre-passée à la date du jour ; la pièce reste consultable.\n\nMotif de l'annulation (obligatoire) :`, "")
+      if (r === null) return
+      if (r.trim().length < 3) { toast.error("Motif d'annulation obligatoire (3 caractères minimum).") ; return }
+      void act(() => cancelSupplierInvoiceAction(id, r), () => "Facture annulée, écriture contre-passée.")
+    }}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Annuler la facture</Button>
   )
 }
 

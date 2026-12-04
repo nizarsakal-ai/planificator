@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
-import { euroInputToCentsOrNull, findValidatedDuplicates, isSameInvoice, type ValidatedCandidate } from "../../src/lib/accounting/c5/supplier-invoice.service"
+import { euroInputToCentsOrNull, findValidatedDuplicates, isCancelledSupplierInvoice, isSameInvoice, type ValidatedCandidate } from "../../src/lib/accounting/c5/supplier-invoice.service"
 import { listSupplierInvoices } from "../../src/lib/accounting/c5/supplier-invoice.service"
 
 // Données synthétiques. Retour 18/11/2026 : même facture fournisseur importée deux fois (une validée, une rejetée).
@@ -72,10 +72,20 @@ describe("liste des factures fournisseurs : rejetées masquées par défaut", ()
   it("sans filtre : factures rejetées exclues", async () => { assert.deepEqual((await capture()).status, { not: "REJECTED" }) })
   it("« Toutes » : aucune restriction de statut", async () => { assert.equal("status" in (await capture("ALL")), false) })
   it("filtre « Rejetées » : toujours accessibles", async () => { assert.equal((await capture("REJECTED")).status, "REJECTED") })
-  it("la page signale les doublons et propose « Toutes, rejetées comprises »", () => {
+  it("la page signale les doublons et propose « Toutes, rejetées et annulées comprises »", () => {
     const page = readFileSync("src/app/(dashboard)/comptabilite/fournisseurs/page.tsx", "utf8")
     assert.match(page, /findValidatedDuplicates\(prisma, ctx,/)
-    assert.match(page, /<option value="ALL">Toutes, rejetées comprises<\/option>/)
+    assert.match(page, /<option value="ALL">Toutes, rejetées et annulées comprises<\/option>/)
     assert.match(page, /Doublon de la facture validée/)
+  })
+})
+
+describe("facture annulée après validation", () => {
+  it("REJECTED avec date de validation = annulée ; rejet avant validation ou autre statut = non", () => {
+    const at = new Date("2026-12-04T10:00:00Z")
+    assert.equal(isCancelledSupplierInvoice({ status: "REJECTED", validatedAt: at }), true)
+    assert.equal(isCancelledSupplierInvoice({ status: "REJECTED", validatedAt: null }), false)
+    assert.equal(isCancelledSupplierInvoice({ status: "VALIDATED", validatedAt: at }), false)
+    assert.equal(isCancelledSupplierInvoice({ status: "PENDING", validatedAt: null }), false)
   })
 })

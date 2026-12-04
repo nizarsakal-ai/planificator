@@ -4,7 +4,7 @@ import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { requireAccountingPage, dateFr } from "@/lib/accounting/ui/page-context"
 import { searchParam } from "@/lib/accounting/ui/labels"
-import { CATEGORY_LABEL, findValidatedDuplicates, listSupplierInvoices } from "@/lib/accounting/c5/supplier-invoice.service"
+import { CATEGORY_LABEL, findValidatedDuplicates, isCancelledSupplierInvoice, listSupplierInvoices } from "@/lib/accounting/c5/supplier-invoice.service"
 import { formatEuro } from "@/lib/billing/money"
 import { isBillingOcrEnabled } from "@/lib/billing/billing-feature-flag"
 import { Card, CardContent } from "@/components/ui/card"
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Comptabilité — Factures fournisse
 // Liste groupée par mois (date de facture, UTC comme les autres dates comptables).
 const monthFr = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })
 const monthKey = (d: Date) => d.toISOString().slice(0, 7)
-const STATUS: Record<string, { label: string; cls: string }> = { PENDING: { label: "À valider", cls: "bg-amber-50 text-amber-700" }, VALIDATED: { label: "Validée", cls: "bg-green-50 text-green-700" }, REJECTED: { label: "Rejetée", cls: "bg-red-50 text-red-600" } }
+const STATUS: Record<string, { label: string; cls: string }> = { PENDING: { label: "À valider", cls: "bg-amber-50 text-amber-700" }, VALIDATED: { label: "Validée", cls: "bg-green-50 text-green-700" }, REJECTED: { label: "Rejetée", cls: "bg-red-50 text-red-600" }, CANCELLED: { label: "Annulée", cls: "bg-slate-100 text-slate-600" } }
 
 export default async function FournisseursPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await requireAccountingPage()
@@ -35,7 +35,7 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <form method="get" className="flex flex-wrap gap-2"><Input name="q" placeholder="Fournisseur, n°, SIRET / SIREN" defaultValue={q} className="w-64" aria-label="Recherche" />
-          <select name="statut" defaultValue={status ?? ""} className="h-10 rounded-md border border-input bg-background px-3 text-sm" aria-label="Statut"><option value="">Actives (hors rejetées)</option><option value="ALL">Toutes, rejetées comprises</option><option value="PENDING">À valider</option><option value="VALIDATED">Validées</option><option value="REJECTED">Rejetées</option></select>
+          <select name="statut" defaultValue={status ?? ""} className="h-10 rounded-md border border-input bg-background px-3 text-sm" aria-label="Statut"><option value="">Actives (hors rejetées et annulées)</option><option value="ALL">Toutes, rejetées et annulées comprises</option><option value="PENDING">À valider</option><option value="VALIDATED">Validées</option><option value="REJECTED">Rejetées ou annulées</option></select>
           <Button type="submit" variant="secondary">Filtrer</Button></form>
         {/* Export comptable : CSV des factures correspondant aux filtres actifs (toutes pages), téléchargé via <a> (pas de navigation client). */}
         <div className="flex flex-wrap gap-2">
@@ -61,8 +61,8 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
               <td className="hidden px-3 py-2 sm:table-cell">{s.number}</td><td className="hidden px-3 py-2 sm:table-cell">{dateFr.format(s.date)}</td>
               <td className="hidden px-3 py-2 text-right tabular-nums lg:table-cell">{formatEuro(s.totalHTCents)}</td><td className="hidden px-3 py-2 text-right tabular-nums lg:table-cell">{formatEuro(s.vatCents)}</td><td className="px-3 py-2 text-right tabular-nums">{formatEuro(s.totalTTCCents)}</td>
               <td className="hidden px-3 py-2 md:table-cell">{s.expenseAccount ? `${s.expenseAccount.number} ${s.expenseAccount.label}` : s.category ? CATEGORY_LABEL[s.category] : "—"}</td>
-              <td className="px-3 py-2">{(() => { const a = supplierRowAction({ id: s.id, status: s.status, number: s.number, supplierName: s.supplier?.name ?? s.supplierName }); const row = (<>
-                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${STATUS[s.status]?.cls}`}>{STATUS[s.status]?.label ?? s.status}</span>
+              <td className="px-3 py-2">{(() => { const a = supplierRowAction({ id: s.id, status: s.status, number: s.number, supplierName: s.supplier?.name ?? s.supplierName }); const st = STATUS[isCancelledSupplierInvoice(s) ? "CANCELLED" : s.status]; const row = (<>
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${st?.cls}`}>{st?.label ?? s.status}</span>
                   <Button asChild size="sm" variant={a.variant} className="h-auto min-h-8 max-w-[9.5rem] whitespace-normal py-1 text-left leading-tight sm:max-w-none sm:whitespace-nowrap"><Link href={a.href} aria-label={a.ariaLabel}>{a.label}</Link></Button>
                 </>); return a.quickValidate && a.validateAriaLabel
                 ? <SupplierQuickValidateButton id={s.id} expenseAccountId={s.expenseAccountId} ariaLabel={a.validateAriaLabel} verifyHref={a.href}>{row}</SupplierQuickValidateButton>

@@ -19,7 +19,7 @@ import { computeVat } from "@/lib/accounting/c5/vat"
 import { declareVat } from "@/lib/accounting/c5/vat-declaration"
 import { buildFec } from "@/lib/accounting/c5/fec"
 import { autoReconcile, importBankStatement, matchTransaction } from "@/lib/accounting/c5/bank.service"
-import { createSupplierInvoice, storeSupplierFile, validateSupplierInvoice, extractSupplierInvoice } from "@/lib/accounting/c5/supplier-invoice.service"
+import { cancelSupplierInvoice, createSupplierInvoice, storeSupplierFile, validateSupplierInvoice, extractSupplierInvoice } from "@/lib/accounting/c5/supplier-invoice.service"
 import { setOcrProviderForTests, type OcrExtraction } from "@/lib/accounting/c5/ocr-provider"
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL requis (base PostgreSQL jetable migrée)")
@@ -219,5 +219,47 @@ describe("Banque et factures fournisseurs", () => {
     const x = await mk("TOTAL", "TK-77", "2026-03-06", 506); const y = await mk("TotalEnergies", "TK-77", "2026-03-06", 506); assert.ok(x.ok && y.ok); if (!x.ok || !y.ok) return
     const race = await Promise.all([validateSupplierInvoice(db, A, x.value.id), validateSupplierInvoice(db, A, y.value.id)])
     assert.equal(race.filter((r) => r.ok).length, 1)
+  })
+  it("annulation d'une facture validée : contre-passation équilibrée, pièce conservée, doublon libéré ; refus si réglée, imputée, TVA déclarée, autre société", async () => {
+    const mk = (supplierName: string, number: string, date: string, ttc = 1200) => createSupplierInvoice(db, A, { supplierName, siret: null, number, date: D(date), dueDate: null, totalHTCents: BigInt(ttc - 200), vatCents: BigInt(200), totalTTCCents: BigInt(ttc), vatRateBp: 2000, category: "services", expenseAccountId: null, notes: "Ticket caisse", }, { fileId: null, ocr: null })
+    const [b401, b44566] = [await balance(A, "401000"), await balance(A, "445660")]
+    const first = await mk("ESCOTA", "AN-1", "2026-02-10"); const twin = await mk("Escota SA", "AN-1", "2026-02-10"); assert.ok(first.ok && twin.ok); if (!first.ok || !twin.ok) return
+    const v = await validateSupplierInvoice(db, A, first.value.id); assert.ok(v.ok); if (!v.ok) return
+    assert.equal((await validateSupplierInvoice(db, A, twin.value.id)).ok, false) // doublon tant que la première est validée
+    // Refus : motif absent, autre société, pièce non validée.
+    assert.equal((await cancelSupplierInvoice(db, A, first.value.id, "  ")).ok, false)
+    assert.equal((await cancelSupplierInvoice(db, B, first.value.id, "doublon")).ok, false)
+    assert.equal((await cancelSupplierInvoice(db, A, twin.value.id, "doublon")).ok, false)
+    // Refus : réglée ; imputée à un chantier. La pièce reste validée, aucune contre-passation.
+    await db.supplierInvoice.update({ where: { id: first.value.id }, data: { paidAt: D("2026-02-20") } })
+    const paid = await cancelSupplierInvoice(db, A, first.value.id, "doublon"); assert.equal(paid.ok, false); if (!paid.ok) assert.match(paid.error, /réglée/)
+    await db.supplierInvoice.update({ where: { id: first.value.id }, data: { paidAt: null } })
+    const alloc = await db.supplierInvoiceAllocation.create({ data: { companyId: "coA", supplierInvoiceId: first.value.id, worksiteId: "wA", nature: "OTHER", amountHTCents: BigInt(1000), createdById: "admA" } })
+    const allocated = await cancelSupplierInvoice(db, A, first.value.id, "doublon"); assert.equal(allocated.ok, false); if (!allocated.ok) assert.match(allocated.error, /imputation/)
+    await db.supplierInvoiceAllocation.update({ where: { id: alloc.id }, data: { cancelledAt: now, cancelledById: "admA" } })
+    assert.equal((await db.supplierInvoice.findUniqueOrThrow({ where: { id: first.value.id } })).status, "VALIDATED")
+    assert.equal(await db.journalEntry.count({ where: { companyId: "coA", reversalOfId: v.value.entryId } }), 0)
+    // Annulation : statut, date de validation conservée, motif ajouté aux notes, écriture miroir validée au jour de l'annulation.
+    const c = await cancelSupplierInvoice(db, A, first.value.id, "doublon du ticket AN-1"); assert.ok(c.ok); if (!c.ok) return
+    const row = await db.supplierInvoice.findUniqueOrThrow({ where: { id: first.value.id } })
+    assert.equal(row.status, "REJECTED"); assert.ok(row.validatedAt); assert.equal(row.notes, "Ticket caisse\nAnnulation : doublon du ticket AN-1")
+    const rev = await db.journalEntry.findFirstOrThrow({ where: { companyId: "coA", reversalOfId: v.value.entryId }, include: { lines: true } })
+    assert.equal(rev.id, c.value.reversalEntryId); assert.equal(rev.status, "VALIDATED"); assert.equal(rev.entryDate.toISOString().slice(0, 10), "2026-03-10")
+    const orig = await db.journalEntry.findUniqueOrThrow({ where: { id: v.value.entryId }, include: { lines: true } })
+    assert.equal(orig.status, "VALIDATED") // l'écriture d'origine n'est ni modifiée ni supprimée
+    const sum = (ls: { debitCents: bigint; creditCents: bigint }[], k: "debitCents" | "creditCents") => ls.reduce((t, l) => t + l[k], BigInt(0))
+    assert.equal(sum(rev.lines, "debitCents"), sum(orig.lines, "creditCents")); assert.equal(sum(rev.lines, "creditCents"), sum(orig.lines, "debitCents")); assert.equal(sum(rev.lines, "debitCents"), BigInt(1200))
+    assert.equal(await balance(A, "401000"), b401); assert.equal(await balance(A, "445660"), b44566)
+    assert.equal((await db.$transaction((tx) => verifyChain(tx, A, rev.journalId))).ok, true)
+    assert.equal(await db.historyLog.count({ where: { companyId: "coA", entityType: "SupplierInvoice", entityId: first.value.id, detail: { contains: "annulée" } } }), 1)
+    // Seconde annulation refusée, une seule contre-passation ; la pièce jumelle n'est plus un doublon.
+    assert.equal((await cancelSupplierInvoice(db, A, first.value.id, "encore")).ok, false)
+    assert.equal(await db.journalEntry.count({ where: { companyId: "coA", reversalOfId: v.value.entryId } }), 1)
+    assert.ok((await validateSupplierInvoice(db, A, twin.value.id)).ok)
+    // TVA déjà déclarée (mars 2026) : refus, régularisation hors application.
+    const march = await mk("Péage Mars", "AN-2", "2026-03-15"); assert.ok(march.ok); if (!march.ok) return
+    assert.ok((await validateSupplierInvoice(db, A, march.value.id)).ok)
+    const late = await cancelSupplierInvoice(db, A, march.value.id, "erreur"); assert.equal(late.ok, false); if (!late.ok) assert.match(late.error, /déjà déclarée/)
+    assert.equal((await db.supplierInvoice.findUniqueOrThrow({ where: { id: march.value.id } })).status, "VALIDATED")
   })
 })

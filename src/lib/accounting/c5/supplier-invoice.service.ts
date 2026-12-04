@@ -13,7 +13,8 @@ import { LifecycleAbort, withLifecycleAbort } from "@/lib/billing/lifecycle-abor
 import { parseEuroInputToCents } from "@/lib/billing/money"
 import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtraction } from "./ocr-provider"
 import { createSireneLookup, describeSireneDecision, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
-import { postSupplierInvoiceEntry } from "./postings"
+import { postSupplierInvoiceEntry, reverseSupplierInvoiceEntry } from "./postings"
+import { serverNow } from "@/lib/billing/clock"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
@@ -32,6 +33,12 @@ export const SUPPLIER_ERRORS = {
   number: "Numéro de facture obligatoire.",
   supplier: "Nom du fournisseur obligatoire.",
   duplicateNumber: "Une facture validée porte déjà ce numéro pour ce fournisseur.",
+  notValidated: "Seule une facture validée peut être annulée.",
+  cancelReason: "Motif d'annulation obligatoire (3 caractères minimum).",
+  cancelPaid: "Annulation refusée : cette facture est réglée ou rapprochée d'une opération bancaire. Annulez d'abord le rapprochement.",
+  cancelLinked: "Annulation refusée : cette facture est liée à une réception de stock ou à un contrat de location de matériel.",
+  cancelAllocated: "Annulation refusée : cette facture porte une imputation chantier active. Retirez d'abord l'imputation.",
+  cancelVatDeclared: "Annulation refusée : la TVA de cette facture figure dans une période déjà déclarée. La régularisation relève de l'expert-comptable.",
   duplicateDocument: "Doublon : une facture validée porte déjà ce numéro pour le même montant TTC. Rejetez cette pièce, ou corrigez son numéro s'il s'agit bien d'un autre document.",
 } as const
 
@@ -231,6 +238,43 @@ export async function rejectSupplierInvoice(db: Db, ctx: AccountingContext, id: 
   return { ok: true, value: undefined }
 }
 
+/**
+ * Annulation d'une facture VALIDÉE (retour 04/12/2026 : doublon validé à tort). Rien n'est supprimé : la pièce passe à REJECTED en
+ * gardant sa date de validation (c'est ce qui la distingue d'un rejet avant validation), son écriture d'achat est contre-passée
+ * au jour de l'annulation, et le motif est tracé. Refus tant qu'un autre module s'appuie sur la pièce (règlement, stock, location,
+ * chantier) ou que sa TVA est déjà déclarée : une déclaration figée n'est jamais réécrite.
+ */
+export async function cancelSupplierInvoice(db: Db, ctx: AccountingContext, id: string, reason: string): Promise<LifecycleResult<{ reversalEntryId: string | null }>> {
+  const motive = reason.trim().replace(/\s+/g, " ").slice(0, 300)
+  if (motive.length < 3) return { ok: false, error: SUPPLIER_ERRORS.cancelReason }
+  return withLifecycleAbort(() => runAccountingTransaction(db, async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "supplier_invoices" WHERE "id" = ${id} AND "companyId" = ${ctx.companyId} FOR UPDATE`
+    const s = await tx.supplierInvoice.findFirst({
+      where: { id, companyId: ctx.companyId },
+      select: { id: true, number: true, supplierName: true, status: true, date: true, paidAt: true, notes: true, _count: { select: { bankTransactions: true, goodsReceipts: true, equipmentRentals: true, worksiteAllocations: { where: { cancelledAt: null } } } } },
+    })
+    if (!s) return { ok: false as const, error: SUPPLIER_ERRORS.notFound }
+    if (s.status !== "VALIDATED") return { ok: false as const, error: SUPPLIER_ERRORS.notValidated }
+    if (s.paidAt || s._count.bankTransactions > 0) return { ok: false as const, error: SUPPLIER_ERRORS.cancelPaid }
+    if (s._count.goodsReceipts > 0 || s._count.equipmentRentals > 0) return { ok: false as const, error: SUPPLIER_ERRORS.cancelLinked }
+    if (s._count.worksiteAllocations > 0) return { ok: false as const, error: SUPPLIER_ERRORS.cancelAllocated }
+    const declared = await tx.vatDeclaration.findFirst({ where: { companyId: ctx.companyId, status: "DECLARED", periodStart: { lte: s.date }, periodEnd: { gte: s.date } }, select: { id: true } })
+    if (declared) return { ok: false as const, error: SUPPLIER_ERRORS.cancelVatDeclared }
+    const note = `Annulation : ${motive}`
+    const u = await tx.supplierInvoice.updateMany({ where: { id: s.id, companyId: ctx.companyId, status: "VALIDATED" }, data: { status: "REJECTED", notes: s.notes ? `${s.notes}\n${note}` : note } })
+    if (u.count !== 1) throw new Error("SUPPLIER_INVOICE_CONFLICT")
+    // Exercice du jour fermé ou absent ⇒ PostingError ⇒ ROLLBACK complet : jamais une pièce annulée sans sa contre-passation.
+    const reversal = await reverseSupplierInvoiceEntry(tx, ctx, s.id, serverNow())
+    await tx.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action: "STATUS_CHANGED", entityType: "SupplierInvoice", entityId: s.id, detail: `Facture fournisseur ${s.number} annulée (${s.supplierName}) — ${motive}${reversal ? ` — contre-passation ${reversal.entryId}` : ""}`, oldValue: { status: "VALIDATED" }, newValue: { status: "REJECTED", cancelled: true, reason: motive, reversalEntryId: reversal?.entryId ?? null } } })
+    return { ok: true as const, value: { reversalEntryId: reversal?.entryId ?? null } }
+  }))
+}
+
+/** Pièce annulée après validation (et non rejetée avant) : REJECTED avec une date de validation. */
+export function isCancelledSupplierInvoice(row: { status: string; validatedAt: Date | null }): boolean {
+  return row.status === "REJECTED" && row.validatedAt !== null
+}
+
 /** Fournisseur par SIRET (unique par société), sinon par nom exact (insensible à la casse), sinon création. */
 export async function findOrCreateSupplier(tx: Tx, ctx: AccountingContext, input: { name: string; siret: string | null }): Promise<{ id: string; name: string; defaultExpenseAccountId: string | null }> {
   const name = input.name.trim().slice(0, 200)
@@ -286,7 +330,7 @@ export async function listSupplierInvoices(db: Db, ctx: { companyId: string }, f
   const page = Math.max(1, Math.min(10_000, Math.trunc(f.page ?? 1)))
   const [total, rows] = await Promise.all([
     db.supplierInvoice.count({ where }),
-    db.supplierInvoice.findMany({ where, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * SUPPLIER_PAGE_SIZE, take: SUPPLIER_PAGE_SIZE, select: { id: true, supplierName: true, siret: true, number: true, date: true, dueDate: true, totalHTCents: true, vatCents: true, totalTTCCents: true, status: true, category: true, paidAt: true, fileId: true, expenseAccountId: true, expenseAccount: { select: { number: true, label: true } }, supplier: { select: { id: true, name: true } } } }),
+    db.supplierInvoice.findMany({ where, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * SUPPLIER_PAGE_SIZE, take: SUPPLIER_PAGE_SIZE, select: { id: true, supplierName: true, siret: true, number: true, date: true, dueDate: true, totalHTCents: true, vatCents: true, totalTTCCents: true, status: true, validatedAt: true, category: true, paidAt: true, fileId: true, expenseAccountId: true, expenseAccount: { select: { number: true, label: true } }, supplier: { select: { id: true, name: true } } } }),
   ])
   return { total, page, pageSize: SUPPLIER_PAGE_SIZE, rows }
 }
