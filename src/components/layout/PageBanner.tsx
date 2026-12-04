@@ -95,7 +95,7 @@ export const PAGE_BANNER_THEMES = {
   bonsDeCommande: { icon: ClipboardList, motif: "damier", teinte: "doc", image: photo("bons-de-commande", "object-[70%_30%]") },
   bonsDeLivraison: { icon: PackageCheck, motif: "lignes", teinte: "truck", image: photo("bons-de-livraison", "object-[70%_55%]") },
   factures: { icon: FileText, motif: "rayures", teinte: "doc", image: photo("factures", "object-[70%_80%]") },
-  avoirs: { icon: Undo2, motif: "points", teinte: "doc" },
+  avoirs: { icon: Undo2, motif: "points", teinte: "doc", image: photo("avoirs", "object-[70%_50%]") },
   comptabilite: { icon: Calculator, motif: "grille", teinte: "accent", image: photo("comptabilite", "object-[70%_65%]") },
   facturesFournisseurs: { icon: ScanLine, motif: "grille", teinte: "doc", image: photo("factures-fournisseurs") },
   budgets: { icon: PiggyBank, motif: "colonnes", teinte: "hotel", image: photo("budgets", "object-[70%_70%]") },
@@ -112,8 +112,8 @@ export const PAGE_BANNER_THEMES = {
   automatisations: { icon: Workflow, motif: "grille", teinte: "team", image: photo("automatisations") },
   connecteurs: { icon: PlugZap, motif: "points", teinte: "truck", image: photo("connecteurs") },
   imprimerie: { icon: Printer, motif: "rayures", teinte: "hotel", image: photo("imprimerie", "object-[70%_50%]") },
-  studioDocuments: { icon: PenTool, motif: "grille", teinte: "doc" },
-  entreprises: { icon: Building2, motif: "colonnes", teinte: "truck" },
+  studioDocuments: { icon: PenTool, motif: "grille", teinte: "doc", image: photo("studio-documents", "object-[70%_50%]") },
+  entreprises: { icon: Building2, motif: "colonnes", teinte: "truck", image: photo("entreprises", "object-[70%_70%]") },
 } satisfies Record<string, BannerTheme>
 
 export type PageBannerTheme = keyof typeof PAGE_BANNER_THEMES
