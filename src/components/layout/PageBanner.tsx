@@ -73,7 +73,7 @@ export const PAGE_BANNER_THEMES = {
   materiel: { icon: Wrench, motif: "grille", teinte: "truck", image: photo("materiel") },
   logements: { icon: BedDouble, motif: "points", teinte: "hotel", image: photo("logements") },
   reserves: { icon: ClipboardCheck, motif: "lignes", teinte: "accent", image: photo("reserves") },
-  planning: { icon: Calendar, motif: "grille", teinte: "plan", image: photo("planning") },
+  planning: { icon: Calendar, motif: "grille", teinte: "plan", image: photo("planning-tableau") },
   gantt: { icon: GanttChart, motif: "rayures", teinte: "plan", image: photo("gantt") },
   calendrier: { icon: CalendarDays, motif: "damier", teinte: "plan", image: photo("calendrier") },
   personnel: { icon: UsersRound, motif: "points", teinte: "plan", image: photo("personnel") },
