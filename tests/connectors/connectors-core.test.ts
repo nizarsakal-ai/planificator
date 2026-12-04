@@ -1,6 +1,6 @@
 /**
- * Lot F Planificator V2 : centre de connecteurs — règles pures, catalogue fermé, double fictif, AUCUN appel réseau
- * (compteur nul), codes d'erreur sans fuite.
+ * Centre de connecteurs — règles pures, catalogue fermé de connexions RÉELLES (simulation retirée le 05/12/2026),
+ * codes d'erreur sans fuite, aucun module réseau dans le cœur.
  */
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
@@ -10,35 +10,37 @@ import { CONNECTORS, CONNECTOR_KEYS, connectorByKey, isConnectorKey } from "@/li
 import { canonicalJson, sha256Hex } from "@/lib/connectors/canonical"
 import { resolveConnectorAccessCore } from "@/lib/connectors/access"
 import { resolveAssistantAccessCore } from "@/lib/assistant/access"
-import { ConnectorSourceError, SYNC_ERROR_CODES, SYNC_ERROR_LABEL, checkItem, decideUpsert, parseWatermark, serializeWatermark, toErrorCode } from "@/lib/connectors/connectors.core"
-import { SIMULATED_COUNT, simulatedItem, simulationTransport } from "@/lib/connectors/transport"
+import { CONNECTOR_ERRORS, ConnectorSourceError, LIVE_CONNECTOR_KEYS, SYNC_ERROR_CODES, SYNC_ERROR_LABEL, checkItem, decideUpsert, effectiveMode, parseWatermark, serializeWatermark, toErrorCode } from "@/lib/connectors/connectors.core"
+import { LIVE_FIELDS } from "@/lib/integration/connectors/live/live-catalog"
 import { isConnectorCenterEnabled } from "@/lib/connectors/connector-feature-flag"
 
 const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n")
 
 describe("catalogue et drapeau", () => {
-  it("catalogue fermé de dix connecteurs (v4), aucun adaptateur réel, aucune valeur d'identifiant", () => {
-    assert.deepEqual([...CONNECTOR_KEYS], ["shopify", "stripe", "mailchimp", "meta_ads", "google_ads", "slack", "chatgpt", "google_calendar", "outlook", "sharepoint"])
-    assert.ok(CONNECTORS.every((c) => c.realAdapter === false && c.resources.length > 0))
+  it("catalogue fermé de quatre connecteurs, tous dotés d'une vraie connexion ; anciennes clés de simulation refusées", () => {
+    assert.deepEqual([...CONNECTOR_KEYS], ["google_calendar", "slack", "shopify", "mailchimp"])
+    assert.deepEqual([...CONNECTOR_KEYS].sort(), [...LIVE_CONNECTOR_KEYS].sort(), "tout le catalogue a un adaptateur réel")
+    assert.ok(CONNECTORS.every((c) => c.resources.length > 0 && LIVE_FIELDS[c.key] !== undefined))
     assert.equal(isConnectorKey("shopify"), true)
-    assert.equal(isConnectorKey("chatgpt"), true)
-    assert.equal(isConnectorKey("platform.mail.legacy"), false, "la plateforme existante n'est pas pilotée ici")
-    assert.equal(isConnectorKey("SHOPIFY"), false)
-    assert.equal(isConnectorKey("openai"), false)
+    for (const gone of ["stripe", "meta_ads", "google_ads", "chatgpt", "outlook", "sharepoint", "platform.mail.legacy", "SHOPIFY", "openai"]) assert.equal(isConnectorKey(gone), false, gone)
     const sql = readFileSync("prisma/migrations/20261119120000_v2_lot_f_connectors_assistant/migration.sql", "utf8")
-    // Les TROIS listes fermées de la migration (réglages, exécutions, zone de transit) correspondent exactement au catalogue.
+    // Les TROIS listes fermées de la migration (réglages, exécutions, zone de transit) acceptent tout le catalogue.
     const lists = [...sql.matchAll(/"connectorKey" IN \(([^)]+)\)/g)].map((m) => m[1].split(",").map((s) => s.trim().replace(/'/g, "")))
     assert.equal(lists.length, 3)
-    for (const inDb of lists) assert.deepEqual(inDb, [...CONNECTOR_KEYS], "même liste fermée en base")
+    for (const inDb of lists) for (const k of CONNECTOR_KEYS) assert.ok(inDb.includes(k), `${k} admis en base`)
   })
-  it("v4 : ressources des quatre nouveaux connecteurs ; ChatGPT sans accès réel promis", () => {
-    assert.deepEqual(
-      CONNECTORS.filter((c) => ["chatgpt", "google_calendar", "outlook", "sharepoint"].includes(c.key)).map((c) => [c.key, c.label, c.resources.map((r) => r.key)]),
-      [["chatgpt", "ChatGPT", ["conversations"]], ["google_calendar", "Google Agenda", ["events"]], ["outlook", "Microsoft Outlook", ["messages"]], ["sharepoint", "Microsoft SharePoint", ["documents"]]],
-    )
-    const chatgpt = connectorByKey("chatgpt")
-    assert.match(chatgpt.credentialsRequired.join(" "), /à qualifier/, "mode réel à qualifier")
-    assert.match(chatgpt.description, /aucun historique utilisateur/)
+  it("simulation retirée : aucun mode ni message de simulation, vestige lu comme « désactivé », aucun double fictif", () => {
+    assert.equal(effectiveMode("SIMULATION"), "DISABLED")
+    assert.equal(effectiveMode("DISABLED"), "DISABLED")
+    assert.equal(effectiveMode("LIVE"), "LIVE")
+    assert.ok(Object.values(CONNECTOR_ERRORS).every((m) => !/simulation/i.test(m)))
+    assert.ok(!readdirSync("src/lib/connectors").includes("transport.ts"), "double fictif supprimé")
+    for (const f of ["src/lib/actions/connector.actions.ts", "src/app/(dashboard)/connecteurs/page.tsx", "src/lib/connectors/connectors.service.ts"]) {
+      const c = code(readFileSync(f, "utf8"))
+      assert.doesNotMatch(c, /simulationTransport|runConnectorSync|fictitious|Activer la simulation|données fictives/, f)
+    }
+    const page = code(readFileSync("src/app/(dashboard)/connecteurs/page.tsx", "utf8"))
+    assert.doesNotMatch(page, /[Ss]imulation|fictiv/, "l'écran ne parle plus de simulation")
   })
   it("drapeau absent ou différent de « true » ⇒ module désactivé", () => {
     assert.equal(isConnectorCenterEnabled({}), false)
@@ -127,59 +129,7 @@ describe("éléments reçus et idempotence", () => {
   })
 })
 
-describe("double fictif (simulation)", () => {
-  it("déterministe, paginé, toutes les ressources du catalogue couvertes, données marquées fictives", async () => {
-    for (const c of CONNECTORS) for (const r of c.resources) {
-      const p1 = await simulationTransport.fetchPage({ connectorKey: c.key, resource: r.key, cursor: null, limit: 5 })
-      assert.deepEqual([p1.items.length, p1.cursor, p1.hasMore], [5, "seq:5", true], `${c.key}/${r.key}`)
-      const p2 = await simulationTransport.fetchPage({ connectorKey: c.key, resource: r.key, cursor: "seq:5", limit: 50 })
-      assert.deepEqual([p2.items.length, p2.cursor, p2.hasMore], [SIMULATED_COUNT - 5, `seq:${SIMULATED_COUNT}`, false])
-      const p3 = await simulationTransport.fetchPage({ connectorKey: c.key, resource: r.key, cursor: p2.cursor, limit: 50 })
-      assert.deepEqual([p3.items.length, p3.hasMore], [0, false], "rattrapé : rien de nouveau")
-      for (const it of [...p1.items, ...p2.items]) {
-        const v = checkItem(it)
-        assert.equal(v.data.fictitious, true)
-        for (const val of Object.values(v.data)) if (typeof val === "string" && val.includes("@")) assert.match(val, /@exemple\.invalid$/, "adresse réservée, jamais réelle")
-      }
-      assert.deepEqual(simulatedItem(c.key, r.key, 3), simulatedItem(c.key, r.key, 3))
-      assert.equal(new Set([...p1.items, ...p2.items].map((i) => i.externalId)).size, SIMULATED_COUNT)
-    }
-    await assert.rejects(simulationTransport.fetchPage({ connectorKey: "shopify", resource: "orders", cursor: "page-2", limit: 5 }), (e: unknown) => e instanceof ConnectorSourceError && e.code === "WATERMARK_INVALID")
-  })
-  it("v4 : contenu des nouvelles ressources (métadonnées seulement, dates cohérentes, aucun lien ni contenu)", () => {
-    for (let i = 1; i <= SIMULATED_COUNT; i++) {
-      const c = checkItem(simulatedItem("chatgpt", "conversations", i)).data
-      assert.deepEqual(Object.keys(c).sort(), ["createdOn", "fictitious", "title"], "titre et date seulement : aucun message importé")
-      const e = checkItem(simulatedItem("google_calendar", "events", i)).data
-      const start = new Date(e.startsAt as string), end = new Date(e.endsAt as string)
-      assert.ok(!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()), "début et fin explicites")
-      assert.ok(start < end, "fin après début")
-      assert.equal((e.startsAt as string).slice(0, 10), (e.endsAt as string).slice(0, 10), "même jour")
-      const m = checkItem(simulatedItem("outlook", "messages", i)).data
-      assert.match(m.from as string, /@exemple\.invalid$/)
-      assert.match(m.subject as string, /fictive/)
-      const d = checkItem(simulatedItem("sharepoint", "documents", i)).data
-      assert.match(d.name as string, /^document-chantier-fictif-\d{3}\.(?:pdf|docx|xlsx|jpg)$/)
-      assert.equal((d.name as string).endsWith(`.${d.fileType}`), true)
-      for (const v of [c, e, m, d].flatMap((x) => Object.values(x))) if (typeof v === "string") assert.doesNotMatch(v, /https?:|\/\//, "aucun lien ni téléchargement")
-    }
-  })
-  it("AUCUN appel réseau : fetch remplacé par un compteur, toutes les ressources lues jusqu'au bout ⇒ compteur nul", async () => {
-    const original = globalThis.fetch
-    let calls = 0
-    globalThis.fetch = (async () => { calls++; throw new Error("réseau interdit en test") }) as typeof fetch
-    try {
-      for (const c of CONNECTORS) for (const r of c.resources) {
-        let cursor: string | null = null
-        for (let i = 0; i < 10; i++) {
-          const p = await simulationTransport.fetchPage({ connectorKey: c.key, resource: r.key, cursor, limit: 4 })
-          cursor = p.cursor
-          if (!p.hasMore) break
-        }
-      }
-    } finally { globalThis.fetch = original }
-    assert.equal(calls, 0)
-  })
+describe("cœur sans réseau", () => {
   it("contrôle statique : aucun module réseau, aucun secret ni variable d'environnement dans le module connecteurs", () => {
     const files = [...readdirSync("src/lib/connectors").map((f) => `src/lib/connectors/${f}`), "src/lib/actions/connector.actions.ts", "src/app/(dashboard)/connecteurs/page.tsx"]
     for (const f of files) {

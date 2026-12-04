@@ -86,6 +86,15 @@ export async function configureLiveConnector(db: Db, ctx: ConnectorContext, rawK
   return { ok: true, value: { hint: stored.hint } }
 }
 
+/**
+ * Passe le connecteur en connexion réelle dès que ses identifiants sont vérifiés (05/12/2026 : plus d'étape manuelle
+ * intermédiaire). Déjà en connexion réelle ⇒ rien à faire. La base revérifie la connexion active (déclencheur).
+ */
+export async function activateLiveConnector(db: Db, ctx: ConnectorContext, key: LiveConnectorKey, now: Date = new Date()): Promise<ConnectorResult> {
+  const r = await setConnectorMode(db, ctx, key, "LIVE", now, { liveAllowed: true })
+  return !r.ok && r.error === CONNECTOR_ERRORS.sameMode ? { ok: true, value: undefined } : r
+}
+
 /** Révoque les identifiants : connecteur désactivé s'il était en connexion réelle, version active révoquée. */
 export async function revokeLiveConnector(db: Db, ctx: ConnectorContext, rawKey: string, d: LiveDeps = {}): Promise<ConnectorResult> {
   if (!isLiveConnectorKey(rawKey)) return { ok: false, error: CONNECTOR_ERRORS.notFound }
