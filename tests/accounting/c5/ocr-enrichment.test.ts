@@ -2,7 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { parseOcrPayload, type OcrExtraction } from "../../../src/lib/accounting/c5/ocr-provider"
-import { completeAmountsFromTtc, createSireneLookup, sireneQueries, enrichSupplierExtraction, enrichWithSirene, isSireneLookupEnabled, parseSireneResponse } from "../../../src/lib/accounting/c5/ocr-enrichment"
+import { completeAmountsFromTtc, createSireneLookup, describeSireneDecision, sireneQueries, enrichSupplierExtraction, enrichWithSirene, isSireneLookupEnabled, parseSireneResponse } from "../../../src/lib/accounting/c5/ocr-enrichment"
 import { describeOcrAdjustments } from "../../../src/lib/accounting/c5/supplier-classification"
 import { supplierOcrMetadata } from "../../../src/lib/supplier-intake/ocr-metadata"
 import { parseSupplierForm } from "../../../src/lib/supplier-intake/input"
@@ -168,4 +168,11 @@ test("mention de revue côté comptabilité", () => {
   assert.equal(describeOcrAdjustments({ amountsAdjusted: true, estimated: ["amounts", "vatRate", "siret"] }), " — HT et TVA estimés depuis le TTC au taux de 10 % (restauration) ; SIRET trouvé dans l’annuaire des entreprises, absent de la pièce")
   assert.equal(describeOcrAdjustments({ amountsAdjusted: true, estimated: ["amounts"] }), " — HT et TVA calculés depuis le TTC au taux imprimé")
   assert.equal(describeOcrAdjustments({ estimated: "x" }), "")
+})
+
+test("trace du motif : SIRET lu, nom non lu, recherche lancée ou désactivée", () => {
+  assert.equal(describeSireneDecision({ ...base, siret: "12345678901234" }, true), "inutile:siret_lu")
+  assert.equal(describeSireneDecision({ ...base, siret: null, supplier: null }, true), "impossible:nom_non_lu")
+  assert.equal(describeSireneDecision({ ...base, siret: null, supplier: "Chez Paul" }, true), "lancee")
+  assert.equal(describeSireneDecision({ ...base, siret: null, supplier: "Chez Paul" }, false), "desactivee")
 })

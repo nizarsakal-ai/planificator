@@ -136,6 +136,13 @@ export async function enrichWithSirene(e: OcrExtraction, lookup: SireneLookup): 
   return { ...e, siretCandidates: candidates }
 }
 
+/** Motif pour lequel la recherche du SIRET est lancée ou non : trace technique, sans nom ni SIRET. */
+export function describeSireneDecision(e: OcrExtraction, enabled: boolean): string {
+  if (e.siret) return "inutile:siret_lu"
+  if (!e.supplier) return "impossible:nom_non_lu"
+  return enabled ? "lancee" : "desactivee"
+}
+
 /** Chaîne complète appliquée après l'OCR d'une facture fournisseur. */
 export async function enrichSupplierExtraction(e: OcrExtraction, lookup: SireneLookup | null): Promise<OcrExtraction> {
   const withAmounts = completeAmountsFromTtc(e)
