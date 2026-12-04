@@ -58,6 +58,17 @@ Module `c5/ocr-enrichment.ts`, appelé par `extractSupplierInvoice` après l'OCR
 - **Données sortantes** : seuls le nom et le code postal du fournisseur. Coupure : `SUPPLIER_SIRENE_LOOKUP_ENABLED=false` (actif par défaut, jamais en test).
 - **Non couvert** : fiche Google (clé payante, pas de SIRET), remplacement du nom lu par la raison sociale, ventilation d'un ticket à plusieurs taux non détaillés.
 
+### 3.6 ter Doublons de factures fournisseurs (04/12/2026)
+
+Une pièce est un doublon d'une facture **validée** de la société dans deux cas :
+
+1. même fournisseur (même SIRET s'il est connu des deux côtés, sinon même nom, casse ignorée) et même numéro — garanti aussi par l'index unique partiel ;
+2. même numéro (comparé sans espaces ni casse) et même montant TTC, quel que soit le libellé du fournisseur, sauf si deux SIRET connus diffèrent.
+
+La règle 2 répond au retour du 04/12/2026 : un même ticket de péage (n° 12342687312 - 274, 5,20 €) photographié deux fois, lu « VINCI Autoroutes » puis « VINCI Autoroutes (Réseau Escota) », avait été validé deux fois — le libellé lu par l'OCR varie d'un scan à l'autre et l'empreinte du fichier aussi. La date n'entre pas dans la règle (elle avait été lue différemment sur les deux scans).
+
+La même règle sert à la saisie (alerte), dans la liste (signalement) et à la **validation, qui refuse** la seconde pièce sous verrou par (société, numéro normalisé) : aucun fournisseur créé, aucune écriture. Une pièce réellement distincte qui porterait le même numéro et le même montant sans SIRET doit recevoir un numéro distinct avant validation.
+
 ### 3.7 Accès et navigation
 Garde A2 (`requireAccountingPage` / `requireAccountingAdmin`) sur tous les écrans et actions ; `AccountingNav` : les entrées réservées deviennent des liens ; `UPCOMING_MODULES` vidé.
 

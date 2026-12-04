@@ -201,4 +201,23 @@ describe("Banque et factures fournisseurs", () => {
     assert.deepEqual((row.ocrRaw as { estimated?: string[] }).estimated, ["amounts", "vatRate"])
     assert.equal((row.ocrRaw as Record<string, unknown>).postalCode, undefined)
   })
+  it("doublon : même numéro et même TTC sous deux libellés de fournisseur ⇒ seconde validation refusée, une seule écriture", async () => {
+    const mk = (supplierName: string, number: string, date: string, ttc = 520) => createSupplierInvoice(db, A, { supplierName, siret: null, number, date: D(date), dueDate: null, totalHTCents: BigInt(ttc - 87), vatCents: BigInt(87), totalTTCCents: BigInt(ttc), vatRateBp: 2000, category: "services", expenseAccountId: null, notes: null }, { fileId: null, ocr: null })
+    const first = await mk("VINCI Autoroutes (Réseau Escota)", "12342687312 - 274", "2026-03-01"); assert.ok(first.ok); if (!first.ok) return
+    const second = await mk("VINCI Autoroutes", "12342687312-274", "2026-03-04"); assert.ok(second.ok); if (!second.ok) return
+    assert.ok((await validateSupplierInvoice(db, A, first.value.id)).ok)
+    const refused = await validateSupplierInvoice(db, A, second.value.id)
+    assert.equal(refused.ok, false); if (refused.ok) return
+    assert.match(refused.error, /^Doublon/)
+    // Refus = ROLLBACK complet : la pièce reste à valider, aucun fournisseur « VINCI Autoroutes » créé, aucune écriture.
+    assert.equal((await db.supplierInvoice.findUniqueOrThrow({ where: { id: second.value.id } })).status, "PENDING")
+    assert.equal(await db.supplier.count({ where: { companyId: A.companyId, name: "VINCI Autoroutes" } }), 0)
+    // Même numéro mais autre montant : autre pièce, validée normalement.
+    const other = await mk("VINCI Autoroutes", "12342687312 - 274", "2026-03-05", 1040); assert.ok(other.ok); if (!other.ok) return
+    assert.ok((await validateSupplierInvoice(db, A, other.value.id)).ok)
+    // Deux validations simultanées du même document sous deux libellés : une seule passe.
+    const x = await mk("TOTAL", "TK-77", "2026-03-06", 506); const y = await mk("TotalEnergies", "TK-77", "2026-03-06", 506); assert.ok(x.ok && y.ok); if (!x.ok || !y.ok) return
+    const race = await Promise.all([validateSupplierInvoice(db, A, x.value.id), validateSupplierInvoice(db, A, y.value.id)])
+    assert.equal(race.filter((r) => r.ok).length, 1)
+  })
 })

@@ -10,6 +10,7 @@ import { runAccountingTransaction } from "@/lib/accounting/engine/transaction"
 import { ensureBaseReferential } from "@/lib/accounting/engine/setup"
 import type { LifecycleResult } from "@/lib/billing/quotes/quote-lifecycle.core"
 import { LifecycleAbort, withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
+import { parseEuroInputToCents } from "@/lib/billing/money"
 import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtraction } from "./ocr-provider"
 import { createSireneLookup, describeSireneDecision, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
 import { postSupplierInvoiceEntry } from "./postings"
@@ -31,6 +32,7 @@ export const SUPPLIER_ERRORS = {
   number: "Numéro de facture obligatoire.",
   supplier: "Nom du fournisseur obligatoire.",
   duplicateNumber: "Une facture validée porte déjà ce numéro pour ce fournisseur.",
+  duplicateDocument: "Doublon : une facture validée porte déjà ce numéro pour le même montant TTC. Rejetez cette pièce, ou corrigez son numéro s'il s'agit bien d'un autre document.",
 } as const
 
 export interface UploadResult { fileId: string; mime: string; size: number; sha256: string; duplicate: boolean }
@@ -191,6 +193,18 @@ export async function validateSupplierInvoice(db: Db, ctx: AccountingContext, id
     const supplier = await findOrCreateSupplier(tx, ctx, { name: s.supplierName, siret: s.siret })
     const dup = await tx.supplierInvoice.findFirst({ where: { companyId: ctx.companyId, supplierId: supplier.id, number: s.number, status: "VALIDATED", id: { not: s.id } }, select: { id: true } })
     if (dup) throw new LifecycleAbort(SUPPLIER_ERRORS.duplicateNumber)
+    // Même pièce saisie deux fois sous deux libellés de fournisseur (retour 04/12/2026, péage 5,20 € validé deux fois) : le
+    // contrôle par fournisseur ne la voit pas. Verrou par (société, numéro normalisé) : deux validations simultanées du même
+    // document sont mises en file, la seconde est refusée.
+    const key = normalizeInvoiceNumber(s.number)
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('supplier-invoice-number'), hashtext(${`${ctx.companyId}|${key}`}))`
+    const sameAmount = await tx.supplierInvoice.findMany({
+      where: { companyId: ctx.companyId, status: "VALIDATED", totalTTCCents: s.totalTTCCents, id: { not: s.id } },
+      select: { id: true, number: true, supplierName: true, siret: true, totalTTCCents: true, supplier: { select: { name: true, siret: true } } },
+      orderBy: { validatedAt: "desc" }, take: 500,
+    })
+    const probe: DuplicateProbe = { number: s.number, supplierName: s.supplierName, siret: s.siret, totalTTCCents: s.totalTTCCents }
+    if (sameAmount.some(c => isSameInvoice(probe, c))) throw new LifecycleAbort(SUPPLIER_ERRORS.duplicateDocument)
     let expenseAccountId = s.expenseAccountId ?? supplier.defaultExpenseAccountId
     if (!expenseAccountId) {
       const number = CATEGORY_ACCOUNT[s.category ?? "autre"] ?? "606000"
@@ -297,41 +311,60 @@ export async function settleSupplierInvoiceExact(tx: Tx, companyId: string, id: 
   if (u.count !== 1) throw new LifecycleAbort("Facture fournisseur modifiée entre-temps : règlement annulé.")
 }
 
-// Doublons de factures fournisseurs (retour 18/11/2026, CALI GAME n° 36077 importée deux fois) : repérage d'une facture
-// VALIDÉE du même fournisseur portant le même numéro. Lecture seule : la garantie comptable reste l'index partiel « une
-// facture validée par (fournisseur, numéro) » et le refus à la validation ; ce module ne sert qu'à prévenir et à signaler.
+// Doublons de factures fournisseurs (retour 18/11/2026, CALI GAME n° 36077 importée deux fois ; retour 04/12/2026, péage
+// 5,20 € validé deux fois sous « VINCI Autoroutes » et « VINCI Autoroutes (Réseau Escota) »). Deux règles, la même à la saisie
+// (alerte), dans la liste (signalement) et à la validation (refus) :
+// 1) même fournisseur (SIRET, sinon nom exact) et même numéro ;
+// 2) même numéro et même montant TTC, quel que soit le libellé du fournisseur — sauf si deux SIRET connus diffèrent.
 
-/** Ce qu'on compare : le numéro (même égalité stricte que la validation) et l'identité du fournisseur. */
-export interface DuplicateProbe { number: string; supplierName: string; siret: string | null }
-export interface ValidatedCandidate { id: string; number: string; supplierName: string; siret: string | null; supplier: { name: string; siret: string | null } | null }
+/** Ce qu'on compare : le numéro, l'identité du fournisseur et, s'il est connu, le montant TTC. */
+export interface DuplicateProbe { number: string; supplierName: string; siret: string | null; totalTTCCents?: bigint | null }
+export interface ValidatedCandidate { id: string; number: string; supplierName: string; siret: string | null; totalTTCCents?: bigint | null; supplier: { name: string; siret: string | null } | null }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
+/** Montant saisi (« 5,20 ») en centimes pour la sonde de doublon ; saisie vide ou invalide ⇒ null (la règle 2 ne s'applique pas). */
+export function euroInputToCentsOrNull(input: string | null | undefined): bigint | null {
+  if (!input?.trim()) return null
+  try { return parseEuroInputToCents(input) } catch { return null }
+}
+
+/** Numéro comparé sans espaces ni casse : « 12342687312 - 274 » et « 12342687312-274 » désignent la même pièce. */
+export function normalizeInvoiceNumber(number: string): string { return number.replace(/\s+/g, "").toUpperCase() }
+
 /**
- * Même fournisseur, selon la règle de rattachement de la validation (findOrCreateSupplier) : même SIRET s'il est connu des
- * deux côtés, sinon même nom (casse ignorée). Même numéro : égalité stricte après suppression des espaces de bord.
+ * Même pièce. Règle 1 — même fournisseur selon le rattachement de la validation (findOrCreateSupplier : même SIRET s'il est
+ * connu des deux côtés, sinon même nom, casse ignorée) et même numéro (égalité stricte, comme l'index unique). Règle 2 — même
+ * numéro normalisé et même montant TTC : le libellé du fournisseur lu par l'OCR varie d'un scan à l'autre et ne départage rien ;
+ * seuls deux SIRET connus et différents prouvent deux émetteurs distincts.
  */
 export function isSameInvoice(probe: DuplicateProbe, c: ValidatedCandidate): boolean {
-  if (probe.number.trim() !== c.number.trim()) return false
   const siret = probe.siret?.trim() || null
   const candidateSirets = [c.siret, c.supplier?.siret].filter((v): v is string => !!v)
-  if (siret && candidateSirets.length) return candidateSirets.includes(siret)
-  return [c.supplierName, c.supplier?.name].some(n => !!n && sameName(n, probe.supplierName))
+  const siretsKnown = !!siret && candidateSirets.length > 0
+  if (probe.number.trim() === c.number.trim()) {
+    if (siretsKnown ? candidateSirets.includes(siret) : [c.supplierName, c.supplier?.name].some(n => !!n && sameName(n, probe.supplierName))) return true
+  }
+  if (probe.totalTTCCents == null || c.totalTTCCents == null || probe.totalTTCCents !== c.totalTTCCents) return false
+  if (normalizeInvoiceNumber(probe.number) !== normalizeInvoiceNumber(c.number)) return false
+  return !(siretsKnown && !candidateSirets.includes(siret))
 }
 
 type DuplicateDb = { supplierInvoice: { findMany(args: Prisma.SupplierInvoiceFindManyArgs): Promise<unknown[]> } }
 
 /**
  * Pour chaque sonde, l'identifiant d'une facture VALIDÉE qui la double (ou null). `exclude` : factures à ignorer (la sonde
- * elle-même). Une seule requête bornée par numéros, filtrée par société.
+ * elle-même). Une seule requête bornée par numéros et montants, filtrée par société.
  */
 export async function findValidatedDuplicates(db: DuplicateDb, ctx: { companyId: string }, probes: readonly DuplicateProbe[], exclude: readonly string[] = []): Promise<(string | null)[]> {
   const numbers = [...new Set(probes.map(p => p.number.trim()).filter(Boolean))].slice(0, 200)
   if (!numbers.length) return probes.map(() => null)
+  // Candidats : même numéro exact, ou même montant TTC (le numéro normalisé est alors comparé en mémoire).
+  const amounts = [...new Set(probes.flatMap(p => p.totalTTCCents == null ? [] : [p.totalTTCCents]))].slice(0, 200)
   const candidates = await db.supplierInvoice.findMany({
-    where: { companyId: ctx.companyId, status: "VALIDATED", number: { in: numbers }, ...(exclude.length ? { id: { notIn: [...exclude] } } : {}) },
-    select: { id: true, number: true, supplierName: true, siret: true, supplier: { select: { name: true, siret: true } } },
-    take: 500,
+    where: { companyId: ctx.companyId, status: "VALIDATED", OR: [{ number: { in: numbers } }, ...(amounts.length ? [{ totalTTCCents: { in: amounts } }] : [])], ...(exclude.length ? { id: { notIn: [...exclude] } } : {}) },
+    select: { id: true, number: true, supplierName: true, siret: true, totalTTCCents: true, supplier: { select: { name: true, siret: true } } },
+    orderBy: { validatedAt: "desc" }, take: 1000,
   }) as ValidatedCandidate[]
   return probes.map(p => candidates.find(c => isSameInvoice(p, c))?.id ?? null)
 }

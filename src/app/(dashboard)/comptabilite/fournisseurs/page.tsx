@@ -29,7 +29,7 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
   const list = await listSupplierInvoices(prisma, ctx, { search: q || undefined, status, page: Number(searchParam(sp.page) ?? 1) || 1 })
   // Doublons : une facture non validée qui porte le numéro d'une facture VALIDÉE du même fournisseur est signalée (lecture seule).
   const pendingOrRejected = list.rows.filter((s) => s.status !== "VALIDATED")
-  const duplicateIds = await findValidatedDuplicates(prisma, ctx, pendingOrRejected.map((s) => ({ number: s.number, supplierName: s.supplierName, siret: s.siret })), pendingOrRejected.map((s) => s.id))
+  const duplicateIds = await findValidatedDuplicates(prisma, ctx, pendingOrRejected.map((s) => ({ number: s.number, supplierName: s.supplierName, siret: s.siret, totalTTCCents: s.totalTTCCents })), pendingOrRejected.map((s) => s.id))
   const duplicateOf = new Map(pendingOrRejected.flatMap((s, i) => duplicateIds[i] ? [[s.id, duplicateIds[i]!] as const] : []))
   return (
     <div className="space-y-4">

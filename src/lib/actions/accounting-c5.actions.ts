@@ -19,7 +19,7 @@ import { expenseEnabled } from "@/lib/vehicules/v3/expense-domain"
 import { auth } from "@/auth"
 import { OCR_ESTIMATED_FIELDS } from "@/lib/accounting/c5/ocr-provider"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
-import { createSupplierInvoice, extractSupplierInvoice, findValidatedDuplicates, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
+import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
 type Result<T = Record<never, never>> = ({ ok: true } & T) | { ok: false; error: string }
 const idSchema = z.string().trim().min(1).max(64)
@@ -187,10 +187,11 @@ export async function rejectSupplierInvoiceAction(id: unknown, reason: unknown):
 }
 
 const duplicateProbeSchema = z.object({ number: z.string().trim().min(1).max(100), supplierName: z.string().trim().min(1).max(200),
-  siret: z.string().trim().max(20).optional(), excludeId: z.string().trim().min(1).max(64).optional() }).strict()
+  siret: z.string().trim().max(20).optional(), totalTTC: z.string().trim().max(24).optional(), excludeId: z.string().trim().min(1).max(64).optional() }).strict()
 
 /**
- * Alerte de saisie (lecture seule, aucune revalidation) : une facture VALIDÉE du même fournisseur porte-t-elle déjà ce numéro ?
+ * Alerte de saisie (lecture seule, aucune revalidation) : une facture VALIDÉE porte-t-elle déjà ce numéro pour ce fournisseur,
+ * ou ce numéro pour le même montant TTC ?
  * Ne bloque rien : le refus reste celui de la validation et de l'index unique.
  */
 export async function checkSupplierDuplicateAction(raw: unknown): Promise<{ duplicateOf: string | null }> {
@@ -198,7 +199,7 @@ export async function checkSupplierDuplicateAction(raw: unknown): Promise<{ dupl
   if (!p.success) return { duplicateOf: null }
   try {
     const c = await requireAccountingAdmin()
-    const [hit] = await findValidatedDuplicates(prisma, { companyId: c.companyId }, [{ number: p.data.number, supplierName: p.data.supplierName, siret: p.data.siret || null }], p.data.excludeId ? [p.data.excludeId] : [])
+    const [hit] = await findValidatedDuplicates(prisma, { companyId: c.companyId }, [{ number: p.data.number, supplierName: p.data.supplierName, siret: p.data.siret || null, totalTTCCents: euroInputToCentsOrNull(p.data.totalTTC) }], p.data.excludeId ? [p.data.excludeId] : [])
     return { duplicateOf: hit }
   } catch { return { duplicateOf: null } }
 }
