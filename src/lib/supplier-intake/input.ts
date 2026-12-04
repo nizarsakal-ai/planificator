@@ -2,6 +2,7 @@ import { z } from "zod"
 import { isoDateSchema } from "@/lib/accounting/ui/forms"
 import { MoneyError, parseEuroInputToCents, parseVatRateToBp } from "@/lib/billing/money"
 import { SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-classification"
+import { OCR_ESTIMATED_FIELDS } from "@/lib/accounting/c5/ocr-provider"
 const toDate = (s: string) => new Date(`${s}T00:00:00.000Z`)
 const supplierFormSchema = z.object({
   supplierName: z.string().trim().min(1, "Fournisseur obligatoire").max(200), siret: z.string().trim().max(20).optional(), number: z.string().trim().min(1, "Numéro obligatoire").max(64),
@@ -11,7 +12,7 @@ const supplierFormSchema = z.object({
   ocr: z.object({
     supplier: z.string().max(200).nullable().optional(), siret: z.string().max(14).nullable().optional(), invoiceNumber: z.string().max(64).nullable().optional(), date: z.string().max(10).nullable().optional(),
     totalHTCents: z.string().regex(/^-?\d{1,15}$/).nullable().optional(), vatCents: z.string().regex(/^-?\d{1,15}$/).nullable().optional(), totalTTCCents: z.string().regex(/^-?\d{1,15}$/).nullable().optional(),
-    vatRateBp: z.number().int().min(0).max(10000).nullable().optional(), category: z.string().max(20).nullable().optional(), amountsAdjusted: z.boolean().optional(),
+    vatRateBp: z.number().int().min(0).max(10000).nullable().optional(), category: z.string().max(20).nullable().optional(), amountsAdjusted: z.boolean().optional(), estimated: z.array(z.enum(OCR_ESTIMATED_FIELDS)).max(3).optional(),
     confidence: z.record(z.number().min(0).max(1)).optional(),
   }).strict().nullable().optional(),
 }).strict()

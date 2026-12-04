@@ -49,6 +49,15 @@ Import CSV générique : détection du séparateur, aperçu des 5 premières lig
 ### 3.6 Factures fournisseurs (OCR)
 Téléversement (import image/PDF ou capture caméra via `<input capture>`) : type vérifié par **signature binaire** (JPEG/PNG/WebP/PDF), taille ≤ 10 Mo, sha256 (doublon ⇒ refus). Extraction via interface `SupplierOcrProvider` : implémentation `ClaudeSupplierOcrProvider` (API Anthropic, modèle configurable, appelée UNIQUEMENT si `BILLING_OCR_ENABLED=true` et clé présente ; jamais en test), sinon `DisabledOcrProvider` (saisie manuelle). Résultat analysé strictement (JSON, montants en centimes, SIRET 14 chiffres, date ISO, cohérence HT + TVA = TTC à ±2 c sinon « montants ajustés » signalé) avec scores de confiance par champ, affichés pour vérification. Liste : recherche fournisseur / n° / SIRET / SIREN, statut, compte de charge. **Validation** (transactionnelle, idempotente) : crée ou associe le fournisseur par SIRET (sinon par nom exact), fige la pièce (VALIDATED), génère l'écriture d'achat (3.1) ; rejet possible avec motif.
 
+### 3.6 bis Compléments après lecture (04/12/2026)
+Module `c5/ocr-enrichment.ts`, appelé par `extractSupplierInvoice` après l'OCR (dépôt délégué comme comptabilité). Il ne relit jamais la pièce et ne modifie aucune valeur lue. L'import de factures clients, qui partage le prestataire OCR, n'appelle pas ce module.
+- **Pièce affichant seulement un total TTC** (ni HT ni TVA lus) : HT = TTC ÷ (1 + taux) arrondi au centime, TVA = TTC − HT. Taux = celui imprimé sur la pièce ; à défaut **10 % pour la catégorie restauration uniquement**. Aucune déduction pour les autres catégories sans taux lu. La consigne OCR interdit au modèle de calculer un montant absent.
+- **SIRET absent** : recherche dans l'annuaire public des entreprises (`recherche-entreprises.api.gouv.fr`, base Sirene, sans clé) avec le nom et le code postal du fournisseur lus sur la pièce. Rempli d'office seulement si le code postal est lu **et** qu'un seul établissement actif répond ; sinon jusqu'à cinq établissements sont proposés à l'écran. Délai 4 s ; panne ou réponse inattendue ⇒ aucun complément, le dépôt continue.
+- **Signalement** : chaque valeur déduite figure dans `estimated` (`siret`, `amounts`, `vatRate`), confiance 0,5, mention à l'écran de saisie et sur la fiche comptable (`ocrRaw.estimated`). Le code postal et les établissements proposés ne sont pas enregistrés.
+- **Validation** : inchangée et humaine. Une valeur estimée n'est jamais une validation ; 10 % est faux dès que le ticket contient de l'alcool (20 %).
+- **Données sortantes** : seuls le nom et le code postal du fournisseur. Coupure : `SUPPLIER_SIRENE_LOOKUP_ENABLED=false` (actif par défaut, jamais en test).
+- **Non couvert** : fiche Google (clé payante, pas de SIRET), remplacement du nom lu par la raison sociale, ventilation d'un ticket à plusieurs taux non détaillés.
+
 ### 3.7 Accès et navigation
 Garde A2 (`requireAccountingPage` / `requireAccountingAdmin`) sur tous les écrans et actions ; `AccountingNav` : les entrées réservées deviennent des liens ; `UPCOMING_MODULES` vidé.
 

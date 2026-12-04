@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { describeOcrAdjustments } from "@/lib/accounting/c5/supplier-classification"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
@@ -41,7 +42,7 @@ export default async function FournisseurDetailPage({ params }: { params: Promis
           initial={{ supplierName: s.supplierName, siret: s.siret ?? "", number: s.number, date: s.date.toISOString().slice(0, 10), dueDate: s.dueDate ? s.dueDate.toISOString().slice(0, 10) : "", totalHT: (Number(s.totalHTCents) / 100).toFixed(2), vat: (Number(s.vatCents) / 100).toFixed(2), totalTTC: (Number(s.totalTTCCents) / 100).toFixed(2), vatRate: s.vatRateBp !== null ? bpToPercentString(s.vatRateBp) : "", category: s.category ?? "", expenseAccountId: s.expenseAccountId ?? "", notes: s.notes ?? "" }}
           confidence={confidence} fileId={s.fileId} fileMime={s.file?.mime ?? null} />
       )}
-      {s.file && <Card><CardContent className="p-4 text-sm"><p className="mb-2 font-medium text-slate-700">Pièce jointe</p><a className="underline" href={`/comptabilite/fournisseurs/${s.id}/fichier`} target="_blank" rel="noopener">{s.file.originalName} ({s.file.mime}, {Math.round(s.file.size / 1024)} Ko)</a>{s.ocrProvider && <p className="text-xs text-slate-500">Extraction : {s.ocrProvider}{(s.ocrRaw as { amountsAdjusted?: boolean } | null)?.amountsAdjusted ? " — montants ajustés (HT + TVA ≠ TTC lu)" : ""}</p>}</CardContent></Card>}
+      {s.file && <Card><CardContent className="p-4 text-sm"><p className="mb-2 font-medium text-slate-700">Pièce jointe</p><a className="underline" href={`/comptabilite/fournisseurs/${s.id}/fichier`} target="_blank" rel="noopener">{s.file.originalName} ({s.file.mime}, {Math.round(s.file.size / 1024)} Ko)</a>{s.ocrProvider && <p className="text-xs text-slate-500">Extraction : {s.ocrProvider}{describeOcrAdjustments(s.ocrRaw)}</p>}</CardContent></Card>}
     </div>
   )
 }

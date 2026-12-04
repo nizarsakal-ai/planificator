@@ -185,4 +185,20 @@ describe("Banque et factures fournisseurs", () => {
     assert.equal((await matchTransaction(db, A, prlv.id, { supplierInvoiceId: c.value.id })).ok, true)
     assert.ok((await db.supplierInvoice.findUniqueOrThrow({ where: { id: c.value.id } })).paidAt)
   })
+  it("ticket TTC seul : l'extraction complète HT et TVA, et les champs estimés sont conservés pour la revue", async () => {
+    const ticket: OcrExtraction = { supplier: "Le Bistrot du Port", siret: null, invoiceNumber: "T-12", date: "2026-03-06", totalHTCents: null, vatCents: null, totalTTCCents: BigInt(4800), vatRateBp: null, category: "restauration", confidence: {}, amountsAdjusted: false, rawText: "", postalCode: "13002" }
+    setOcrProviderForTests({ name: "fake", extract: async () => ticket })
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.from("ticket-restaurant")])
+    const f = await storeSupplierFile(db, A, jpg, "ticket.jpg"); assert.ok(f.ok); if (!f.ok) return
+    const ocr = await extractSupplierInvoice(db, A, f.value.fileId); assert.ok(ocr.ok); if (!ocr.ok) return
+    // L'annuaire des entreprises n'est jamais interrogé en test : seul le calcul des montants s'applique.
+    assert.equal(ocr.value.totalHTCents, BigInt(4364)); assert.equal(ocr.value.vatCents, BigInt(436)); assert.equal(ocr.value.vatRateBp, 1000)
+    assert.equal(ocr.value.siret, null); assert.deepEqual(ocr.value.estimated, ["amounts", "vatRate"])
+    const c = await createSupplierInvoice(db, A, { supplierName: "Le Bistrot du Port", siret: null, number: "T-12", date: D("2026-03-06"), dueDate: null, totalHTCents: BigInt(4364), vatCents: BigInt(436), totalTTCCents: BigInt(4800), vatRateBp: 1000, category: "restauration", expenseAccountId: null, notes: null }, { fileId: f.value.fileId, ocr: ocr.value })
+    assert.ok(c.ok); if (!c.ok) return
+    const row = await db.supplierInvoice.findUniqueOrThrow({ where: { id: c.value.id } })
+    assert.equal(row.status, "PENDING")
+    assert.deepEqual((row.ocrRaw as { estimated?: string[] }).estimated, ["amounts", "vatRate"])
+    assert.equal((row.ocrRaw as Record<string, unknown>).postalCode, undefined)
+  })
 })

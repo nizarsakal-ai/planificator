@@ -3,6 +3,7 @@
 import { supplierOcrMetadata } from "@/lib/supplier-intake/ocr-metadata"
 import { recordScanDeposit, todayInputDate, type ScanDeposit } from "@/lib/supplier-intake/scan-session"
 import { classificationAfterOcr, suggestedExpenseAccountId } from "@/lib/accounting/c5/supplier-classification"
+import type { SiretCandidate } from "@/lib/accounting/c5/ocr-provider"
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -30,6 +31,9 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
   const [conf, setConf] = useState<Record<string, number>>(confidence)
   const [fileId, setFileId] = useState<string | null>(initialFileId)
   const [ocr, setOcr] = useState<Record<string, unknown> | null>(null)
+  // Valeurs déduites après lecture (SIRET de l'annuaire, HT/TVA calculés) : signalées, jamais validées d'office.
+  const [estimated, setEstimated] = useState<string[]>([])
+  const [candidates, setCandidates] = useState<SiretCandidate[]>([])
   const [classificationEmpty, setClassificationEmpty] = useState(false)
   const [classificationNeedsReview, setClassificationNeedsReview] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -74,6 +78,7 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
         setClassificationEmpty(!suggestion.category)
         setV((current) => ({ ...current, supplierName: (e.supplier as string) ?? current.supplierName, siret: (e.siret as string) ?? "", number: (e.invoiceNumber as string) ?? current.number, date: (e.date as string) ?? current.date, totalHT: cents(e.totalHTCents) || current.totalHT, vat: cents(e.vatCents) || current.vat, totalTTC: cents(e.totalTTCCents) || current.totalTTC, vatRate: typeof e.vatRateBp === "number" ? String(e.vatRateBp / 100) : current.vatRate, category: suggestion.category, expenseAccountId: suggestion.expenseAccountId }))
         setConf(suggestion.needsReview ? { ...((e.confidence as Record<string, number>) ?? {}), category: 0 } : (e.confidence as Record<string, number>) ?? {}); setOcr(e)
+        setEstimated(Array.isArray(e.estimated) ? (e.estimated as string[]) : []); setCandidates(Array.isArray(e.siretCandidates) ? (e.siretCandidates as SiretCandidate[]) : [])
         toast.success("Champs extraits : vérifiez chaque valeur avant validation.")
       } else toast.info(r.extractionError ?? "Fichier enregistré : saisissez les champs manuellement.")
     } catch { toast.error("Erreur serveur : fichier non traité.") } finally { setLoading(false) }
@@ -88,7 +93,7 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
         if (!r.ok) { toast.error(r.error); return }
         toast.success("Facture fournisseur enregistrée (à valider).")
         if (intake) { setDeposits((list) => recordScanDeposit(list, r.id, v.supplierName, v.number))
-          setV({ ...empty, date: todayInputDate() }); setConf({}); setFileId(null); setFileProof(undefined); setOcr(null)
+          setV({ ...empty, date: todayInputDate() }); setConf({}); setFileId(null); setFileProof(undefined); setOcr(null); setEstimated([]); setCandidates([])
           setClassificationEmpty(false); setClassificationNeedsReview(false); setDuplicate(null); setRound((n) => n + 1)
           topRef.current?.scrollIntoView({ block: "start" })
         } else router.push(`${basePath}/${r.id}`)
@@ -114,7 +119,12 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
       </CardContent></Card>}
       <Card><CardContent className="grid gap-3 p-4 sm:grid-cols-2">
         <div><Label htmlFor="sn">Fournisseur *<Conf c={conf.supplier} /></Label><Input id="sn" required value={v.supplierName} onChange={set("supplierName")} /></div>
-        <div><Label htmlFor="si">SIRET (14 chiffres)<Conf c={conf.siret} /></Label><Input id="si" value={v.siret} onChange={set("siret")} /></div>
+        <div><Label htmlFor="si">SIRET (14 chiffres)<Conf c={conf.siret} /></Label><Input id="si" value={v.siret} onChange={(e) => { setEstimated((list) => list.filter((f) => f !== "siret")); set("siret")(e) }} /></div>
+        {estimated.includes("siret") && <p role="status" className="sm:col-span-2 text-sm text-amber-800">SIRET absent de la pièce : trouvé dans l’annuaire des entreprises (Sirene) d’après le nom et le code postal. À vérifier.</p>}
+        {candidates.length > 0 && <div role="group" aria-label="Établissements possibles" className="sm:col-span-2 space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p>SIRET absent de la pièce. {candidates.length === 1 ? "Un établissement correspond" : "Plusieurs établissements correspondent"} dans l’annuaire des entreprises : choisissez le bon ou saisissez le SIRET.</p>
+          <ul className="space-y-2">{candidates.map((c) => <li key={c.siret} className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 break-words"><span className="font-medium">{c.name || "Établissement"}</span>{c.address ? ` — ${c.address}` : ""} <span className="whitespace-nowrap text-xs">({c.siret})</span></span><Button type="button" size="sm" variant="outline" onClick={() => { setV((current) => ({ ...current, siret: c.siret })); setCandidates([]) }}>Utiliser ce SIRET</Button></li>)}</ul>
+        </div>}
         <div><Label htmlFor="nu">N° de facture *<Conf c={conf.invoiceNumber} /></Label><Input id="nu" required value={v.number} onChange={set("number")} /></div>
         {duplicate && <p role="alert" className="sm:col-span-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">Doublon probable : une facture de ce fournisseur portant ce numéro est déjà validée. Elle ne pourra pas être validée une seconde fois.{duplicate.href && <> <a className="underline" href={duplicate.href}>Voir la facture validée</a></>}</p>}
         <div className="min-w-0"><Label htmlFor="da">Date *<Conf c={conf.date} /></Label><Input id="da" type="date" className="min-w-0 appearance-none" required value={v.date} onChange={set("date")} /></div>
@@ -123,6 +133,7 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
         <div><Label htmlFor="ht">Montant HT *<Conf c={conf.amountHT} /></Label><Input id="ht" inputMode="decimal" required value={v.totalHT} onChange={set("totalHT")} /></div>
         <div><Label htmlFor="tv">TVA *<Conf c={conf.vatAmount} /></Label><Input id="tv" inputMode="decimal" required value={v.vat} onChange={set("vat")} /></div>
         <div><Label htmlFor="tt">TTC *<Conf c={conf.amountTTC} /></Label><Input id="tt" inputMode="decimal" required value={v.totalTTC} onChange={set("totalTTC")} /></div>
+        {estimated.includes("amounts") && <p role="status" className="sm:col-span-2 text-sm text-amber-800">{estimated.includes("vatRate") ? "La pièce n’affiche qu’un total TTC : HT et TVA sont calculés au taux de 10 % (restauration). Estimation à vérifier : les boissons alcoolisées relèvent de 20 %." : "La pièce n’affiche qu’un total TTC : HT et TVA sont calculés à partir du taux imprimé. À vérifier."}</p>}
         <div><Label htmlFor="ca">Catégorie<Conf c={conf.category} /></Label><select id="ca" value={v.category} onChange={(e) => { const category = e.target.value; setClassificationEmpty(false); setClassificationNeedsReview(false); setConf((current) => { const { category: _category, ...rest } = current; return rest }); setV((current) => ({ ...current, category, expenseAccountId: !current.expenseAccountId || current.expenseAccountId === suggestedExpenseAccountId(current.category, accounts) ? suggestedExpenseAccountId(category, accounts) : current.expenseAccountId })) }} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{CATS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></div>
         <div className="sm:col-span-2"><Label htmlFor="ac">Compte de charge (modifiable)</Label><select id="ac" value={v.expenseAccountId} onChange={set("expenseAccountId")} className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"><option value="">{v.category === "restauration" ? "— Choisissez un compte —" : "— Selon la catégorie —"}</option>{accounts.map((a) => <option key={a.id} value={a.id}>{a.number} {a.label}</option>)}</select></div>
         {classificationEmpty && <p role="status" className="sm:col-span-2 text-sm text-amber-800">Aucune classification extraite : renseignez la catégorie et le compte de charge manuellement.</p>}

@@ -17,6 +17,7 @@ import { autoRecordBankFuel } from "@/lib/vehicules/v3/bank-fuel-service"
 import { executeExpenseCommand } from "@/lib/vehicules/v3/expense-service"
 import { expenseEnabled } from "@/lib/vehicules/v3/expense-domain"
 import { auth } from "@/auth"
+import { OCR_ESTIMATED_FIELDS } from "@/lib/accounting/c5/ocr-provider"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { createSupplierInvoice, extractSupplierInvoice, findValidatedDuplicates, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
@@ -132,7 +133,7 @@ const supplierFormSchema = z.object({
   ocr: z.object({
     supplier: z.string().max(200).nullable().optional(), siret: z.string().max(14).nullable().optional(), invoiceNumber: z.string().max(64).nullable().optional(), date: z.string().max(10).nullable().optional(),
     totalHTCents: z.string().regex(/^-?\d{1,15}$/).nullable().optional(), vatCents: z.string().regex(/^-?\d{1,15}$/).nullable().optional(), totalTTCCents: z.string().regex(/^-?\d{1,15}$/).nullable().optional(),
-    vatRateBp: z.number().int().min(0).max(10000).nullable().optional(), category: z.string().max(20).nullable().optional(), amountsAdjusted: z.boolean().optional(),
+    vatRateBp: z.number().int().min(0).max(10000).nullable().optional(), category: z.string().max(20).nullable().optional(), amountsAdjusted: z.boolean().optional(), estimated: z.array(z.enum(OCR_ESTIMATED_FIELDS)).max(3).optional(),
     confidence: z.record(z.number().min(0).max(1)).optional(),
   }).strict().nullable().optional(),
 }).strict()
@@ -155,7 +156,7 @@ export async function createSupplierInvoiceAction(raw: unknown): Promise<Result<
   if (!p.ok) return p
   const o = p.value.ocr
   const big = (v: string | null | undefined) => (v === null || v === undefined ? null : BigInt(v))
-  const ocr: Parameters<typeof createSupplierInvoice>[3]["ocr"] = o ? { supplier: o.supplier ?? null, siret: o.siret ?? null, invoiceNumber: o.invoiceNumber ?? null, date: o.date ?? null, totalHTCents: big(o.totalHTCents), vatCents: big(o.vatCents), totalTTCCents: big(o.totalTTCCents), vatRateBp: o.vatRateBp ?? null, category: o.category ?? null, confidence: o.confidence ?? {}, amountsAdjusted: o.amountsAdjusted === true, rawText: "" } : null
+  const ocr: Parameters<typeof createSupplierInvoice>[3]["ocr"] = o ? { supplier: o.supplier ?? null, siret: o.siret ?? null, invoiceNumber: o.invoiceNumber ?? null, date: o.date ?? null, totalHTCents: big(o.totalHTCents), vatCents: big(o.vatCents), totalTTCCents: big(o.totalTTCCents), vatRateBp: o.vatRateBp ?? null, category: o.category ?? null, confidence: o.confidence ?? {}, amountsAdjusted: o.amountsAdjusted === true, rawText: "", estimated: o.estimated ?? [] } : null
   // 29/10/2026 (M2) : création atomique (facture + journal) dans une transaction ; une course sur la même pièce lève LifecycleAbort
   // dans la transaction (ROLLBACK) et devient une erreur explicite ici.
   const r = await run((ctx) => withLifecycleAbort(() => prisma.$transaction((tx) => createSupplierInvoice(tx, ctx, p.value.input, { fileId: p.value.fileId, ocr }))))

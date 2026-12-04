@@ -36,7 +36,7 @@ export async function createIntakeInvoiceAction(raw: unknown, fileProof?: string
     const ocr: Parameters<typeof createSupplierInvoice>[3]["ocr"] = o ? {
       supplier: o.supplier ?? null, siret: o.siret ?? null, invoiceNumber: o.invoiceNumber ?? null, date: o.date ?? null,
       totalHTCents: big(o.totalHTCents), vatCents: big(o.vatCents), totalTTCCents: big(o.totalTTCCents),
-      vatRateBp: o.vatRateBp ?? null, category: o.category ?? null, confidence: o.confidence ?? {}, amountsAdjusted: o.amountsAdjusted === true, rawText: "",
+      vatRateBp: o.vatRateBp ?? null, category: o.category ?? null, confidence: o.confidence ?? {}, amountsAdjusted: o.amountsAdjusted === true, rawText: "", estimated: o.estimated ?? [],
     } : null
     // 29/10/2026 (M2) : la course sur la même pièce arbitrée par l'index partiel lève LifecycleAbort dans la transaction (ROLLBACK) ;
     // convertie ici en erreur explicite au lieu du refus générique.
