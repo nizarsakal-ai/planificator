@@ -1,4 +1,10 @@
+import type { Metadata } from "next"
 import { LegalLinks } from "@/components/legal/LegalDocumentView"
+
+// SEO : connexion, inscription, invitation et réinitialisation ne doivent jamais être indexées (jetons dans les liens).
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+}
 
 // Layout des pages d'authentification — pas de sidebar, fond neutre centré
 export default function AuthLayout({
