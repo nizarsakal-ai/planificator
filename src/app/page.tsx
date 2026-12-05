@@ -1,9 +1,33 @@
+import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import Link from "next/link"
 import { ArrowRight, BedDouble, CalendarCheck, FileText, Truck, Users } from "lucide-react"
 import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 import { FadeUp, InView } from "@/components/landing/LandingMotion"
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo/site"
+
+// SEO : titre et description de la page d'accueil publique (le gabarit « %s | Planificator » ne s'applique pas ici).
+export const metadata: Metadata = {
+  title: { absolute: SITE_TITLE },
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", url: "/", siteName: SITE_NAME, title: SITE_TITLE, description: SITE_DESCRIPTION, locale: "fr_FR" },
+  twitter: { card: "summary", title: SITE_TITLE, description: SITE_DESCRIPTION },
+}
+
+/** Données structurées : décrit le logiciel, sans note ni prix (aucune donnée non vérifiable). */
+const STRUCTURED_DATA = {
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  name: SITE_NAME,
+  alternateName: "Planificator",
+  url: SITE_URL,
+  description: SITE_DESCRIPTION,
+  applicationCategory: "BusinessApplication",
+  operatingSystem: "Web",
+  inLanguage: "fr",
+}
 
 /** Modules mis en avant (icônes en feuille, teintes adoucies des jetons `pf`). */
 const MODULES = [
@@ -43,6 +67,7 @@ export default async function HomePage() {
   // Visiteur non connecté → page d'accueil
   return (
     <div className="min-h-screen bg-pf-bg text-pf-ink">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-[1360px] px-6 lg:px-10">
         {/* Barre du site */}
         <header className="flex items-center justify-between gap-6 border-b border-pf-line py-5">

@@ -6,6 +6,7 @@ import { auth } from "@/auth"
 import { ServiceWorkerUpdater } from "@/components/ServiceWorkerUpdater"
 import { appearanceBootScript } from "@/lib/appearance/appearance"
 import { MotionProvider } from "@/components/motion/MotionProvider"
+import { SITE_URL } from "@/lib/seo/site"
 import "./globals.css"
 import "leaflet/dist/leaflet.css"
 
@@ -13,6 +14,8 @@ import "leaflet/dist/leaflet.css"
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap" })
 
 export const metadata: Metadata = {
+  // SEO : base des URL absolues (canonical, Open Graph). Domaine canonique « www ».
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Planificator",
     template: "%s | Planificator",

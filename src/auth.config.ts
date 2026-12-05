@@ -62,6 +62,10 @@ export function authorizedCallback({
   // Lot 2a juridique : pages légales publiques, connecté ou non, sans redirection (stores et RGPD : lien toujours accessible).
   if (isLegalPublicPath(pathname)) return true
 
+  // SEO : la page d'accueil est publique (exactement « / »). Un visiteur connecté en est redirigé par la page elle-même
+  // selon son rôle ; sans cette règle, tout visiteur (et tout robot d'indexation) était renvoyé vers /login.
+  if (pathname === "/") return true
+
   // ── Routes publiques ────────────────────────────────────────────────
   if (
     pathname.startsWith("/login") ||
