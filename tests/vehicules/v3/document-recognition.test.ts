@@ -111,6 +111,16 @@ describe("règles d'extraction par rubrique (textes synthétiques)", () => {
     // « MONTANT » seul ne prouve pas le TTC (R2) : montant qualifié, à vérifier.
     assert.deepEqual(p.observations, ["Montant total lu (TTC non indiqué, à vérifier) : 88,35 €", "Volume lu : 52,31 L"])
   })
+  it("ticket de carburant : litres sur la ligne du prix au litre, sous le nom du carburant (recette 24/11)", () => {
+    const ticket = "STATION FICTIVE\n06/11/2026 17:15\nGAZOLE\n42,85 L x 1,830 EUR/L\nTOTAL TTC 78,40 EUR"
+    const e = extractVehicleDocumentFields({ category: "EXPENSE_RECEIPT", text: ticket, truck }).expense!
+    assert.equal(e.litres?.value, "42,85")
+    assert.equal(extractVehicleDocumentFields({ category: "EXPENSE_RECEIPT", text: ticket.replace("EUR/L", "€/L"), truck }).expense!.litres?.value, "42,85")
+    // Garde-fous inchangés : sans carburant nommé, aucun litre ; une bouteille d'eau n'est jamais prise.
+    assert.equal(extractVehicleDocumentFields({ category: "EXPENSE_RECEIPT", text: ticket.replace("GAZOLE", "ARTICLE"), truck }).expense!.litres, undefined)
+    const mixed = "SUPERETTE FICTIVE\nGAZOLE PROMO SEMAINE\nEAU MINERALE 1,5 L 0,80\nTOTAL TTC 0,80 EUR"
+    assert.equal(extractVehicleDocumentFields({ category: "EXPENSE_RECEIPT", text: mixed, truck }).expense!.litres, undefined)
+  })
   it("document d'une autre rubrique : signalé, jamais reclassé", () => {
     const p = extractVehicleDocumentFields({ category: "INSURANCE", text: REGISTRATION, truck })
     assert.equal(p.category, "INSURANCE"); assert.equal(p.otherCategory, "REGISTRATION")
