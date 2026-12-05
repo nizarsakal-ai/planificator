@@ -12,6 +12,8 @@ import { LIVE_MAX_RESPONSE_BYTES, buildLiveUrl, liveGetJson, nativeFetch, readBo
 import { SHOPIFY_API_VERSION, bucketUsage, createLiveSource } from "@/lib/integration/connectors/live/live-sources"
 
 const SHOP_TOKEN = "shp" + "at_" + "A".repeat(32)
+const SHOP_CLIENT_ID = "0123456789abcdef".repeat(2)
+const SHOP_SECRET = "shp" + "ss_" + "f".repeat(32)
 const MC_KEY = "0".repeat(32) + "-us" + "21"
 const SLACK_TOKEN = "xox" + "b-" + "1".repeat(24)
 
@@ -30,9 +32,10 @@ const codeOf = async (p: Promise<unknown>): Promise<SyncErrorCode | "NO_ERROR" |
 }
 
 describe("saisie des identifiants (catalogue LOT-8B)", () => {
-  it("Shopify : domaine normalisé, jeton séparé de la configuration non secrète", () => {
-    const r = parseLiveCredentials("shopify", { shopDomain: " https://Ma-Boutique.myshopify.com/ ", accessToken: SHOP_TOKEN })
-    assert.deepEqual(r, { ok: true, secret: SHOP_TOKEN, config: { shopDomain: "ma-boutique.myshopify.com" } })
+  it("Shopify : domaine normalisé, clé secrète séparée de la configuration non secrète (domaine + identifiant client)", () => {
+    const r = parseLiveCredentials("shopify", { shopDomain: " https://Ma-Boutique.myshopify.com/ ", clientId: ` ${SHOP_CLIENT_ID.toUpperCase()} `, clientSecret: ` ${SHOP_SECRET} ` })
+    assert.deepEqual(r, { ok: true, secret: SHOP_SECRET, config: { shopDomain: "ma-boutique.myshopify.com", clientId: SHOP_CLIENT_ID } })
+    assert.deepEqual(LIVE_FIELDS.shopify.map((f) => [f.name, f.secret]), [["shopDomain", false], ["clientId", false], ["clientSecret", true]])
   })
   it("Mailchimp : centre de données tiré de la clé ; audience exigée", () => {
     const r = parseLiveCredentials("mailchimp", { apiKey: MC_KEY, audienceId: "A1B2C3D4E5" })
@@ -43,22 +46,34 @@ describe("saisie des identifiants (catalogue LOT-8B)", () => {
   })
   it("refus sans écho de la saisie : domaine hors myshopify.com, jeton mal formé, audience absente, jeton utilisateur Slack", () => {
     const bad = [
-      parseLiveCredentials("shopify", { shopDomain: "evil.example.com", accessToken: SHOP_TOKEN }),
-      parseLiveCredentials("shopify", { shopDomain: "a.myshopify.com.evil.com", accessToken: SHOP_TOKEN }),
-      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", accessToken: "pas-un-jeton" }),
+      parseLiveCredentials("shopify", { shopDomain: "evil.example.com", clientId: SHOP_CLIENT_ID, clientSecret: SHOP_SECRET }),
+      parseLiveCredentials("shopify", { shopDomain: "a.myshopify.com.evil.com", clientId: SHOP_CLIENT_ID, clientSecret: SHOP_SECRET }),
+      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", clientId: "pas-un-jeton", clientSecret: SHOP_SECRET }),
+      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", clientId: SHOP_CLIENT_ID.slice(1), clientSecret: SHOP_SECRET }),
+      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", clientId: SHOP_CLIENT_ID, clientSecret: "pas-un-jeton" }),
+      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", clientId: SHOP_CLIENT_ID, clientSecret: "cle secrete avec des espaces dedans" }),
+      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", clientId: SHOP_CLIENT_ID, clientSecret: "" }),
+      // Un jeton d'accès collé à la place de la clé secrète est refusé avec un message qui le dit.
+      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", clientId: SHOP_CLIENT_ID, clientSecret: SHOP_TOKEN }),
+      // L'ancien champ « jeton d'accès » n'est plus accepté à la saisie.
+      parseLiveCredentials("shopify", { shopDomain: "ok.myshopify.com", accessToken: SHOP_TOKEN }),
       parseLiveCredentials("mailchimp", { apiKey: MC_KEY, audienceId: "" }),
       parseLiveCredentials("mailchimp", { apiKey: "0".repeat(32) + "-eu1", audienceId: "a1b2c3d4e5" }),
       parseLiveCredentials("slack", { botToken: "xox" + "p-" + "1".repeat(24) }),
     ]
     for (const r of bad) {
       assert.equal(r.ok, false)
-      if (!r.ok) assert.doesNotMatch(r.error, /pas-un-jeton|evil|xoxp/, "le message ne reprend pas la saisie")
+      if (!r.ok) assert.doesNotMatch(r.error, /pas-un-jeton|evil|xoxp|espaces|shpat|shpss/, "le message ne reprend pas la saisie")
     }
   })
   it("configuration relue en base revalidée ; hôte unique dérivé d'une configuration valide", () => {
     assert.equal(readLiveConfig("shopify", { shopDomain: "x.example.com" }), null)
     assert.equal(readLiveConfig("mailchimp", { dataCenter: "us21.evil.com", audienceId: "a1b2c3d4e5" }), null)
     assert.equal(readLiveConfig("shopify", null), null)
+    assert.deepEqual(readLiveConfig("shopify", { shopDomain: "x.myshopify.com", clientId: SHOP_CLIENT_ID, autre: "ignoré" }), { shopDomain: "x.myshopify.com", clientId: SHOP_CLIENT_ID })
+    assert.equal(readLiveConfig("shopify", { shopDomain: "x.myshopify.com", clientId: "mal-formé" }), null, "identifiant client relu en base revalidé")
+    assert.deepEqual(readLiveConfig("shopify", { shopDomain: "x.myshopify.com" }), { shopDomain: "x.myshopify.com" }, "ancienne connexion par jeton permanent toujours lisible")
+    assert.equal(liveHost("shopify", readLiveConfig("shopify", { shopDomain: "x.myshopify.com", clientId: SHOP_CLIENT_ID })!), "x.myshopify.com")
     assert.equal(liveHost("mailchimp", readLiveConfig("mailchimp", { dataCenter: "us21", audienceId: "a1b2c3d4e5" })!), "us21.api.mailchimp.com")
     assert.equal(liveHost("slack", {}), "slack.com")
   })
@@ -130,7 +145,7 @@ describe("correctifs du 22/11/2026 : lecture bornée au fil de l'eau", () => {
 
 describe("sources réelles (fetch simulé)", () => {
   const shopify = { shopDomain: "ma-boutique.myshopify.com" }
-  it("Shopify : en-tête d'accès, hôte de la boutique, lecture incrémentale par since_id, éléments valides pour le lot F", async () => {
+  it("Shopify (ancien jeton permanent déjà enregistré) : en-tête d'accès, hôte de la boutique, lecture incrémentale par since_id, éléments valides pour le lot F", async () => {
     const orders = Array.from({ length: PAGE_SIZE }, (_, i) => ({ id: 1000 + i, name: `#${1000 + i}\u0007`, created_at: "2026-11-02T10:00:00+01:00", total_price: "12.5", currency: "EUR", financial_status: "paid", customer: { first_name: "Ana", last_name: "B", email: "ana@exemple.invalid" } }))
     const f = fakeFetch((u) => ({ body: { orders: u.searchParams.get("since_id") === "1049" ? [] : orders } }))
     const src = createLiveSource("shopify", SHOP_TOKEN, shopify, f.fetch)

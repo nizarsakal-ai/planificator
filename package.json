@@ -40,7 +40,7 @@
     "test:billing:pg": "node --import tsx --test --test-concurrency=1 tests/billing/pg/lot-b-prisma-commit.pg.test.ts",
     "test:secrets": "node --import tsx --test tests/integration/secrets/envelope.test.ts",
     "test:secrets:pg": "node --import tsx --test --test-concurrency=1 tests/integration/secrets/pg/secret-provider.pg.test.ts",
-    "test:live-connectors": "node --import tsx --test tests/integration/connectors/live/live-connectors.test.ts",
+    "test:live-connectors": "node --import tsx --test tests/integration/connectors/live/live-connectors.test.ts tests/integration/connectors/live/shopify-client-credentials.test.ts",
     "test:live-connectors:pg": "node --import tsx --test --test-concurrency=1 tests/integration/connectors/live/pg/live-connectors.pg.test.ts",
     "test:google-calendar": "node --import tsx --test tests/integration/connectors/live/google-calendar.test.ts",
     "test:google-calendar:pg": "node --import tsx --test --test-concurrency=1 tests/integration/connectors/live/pg/google-calendar.pg.test.ts",
