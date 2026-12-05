@@ -22,10 +22,11 @@ const keyring = loadKeyring({ INTEGRATION_KEK_ACTIVE_ID: "k1", INTEGRATION_KEK_K
 const ENV = { GOOGLE_CALENDAR_CLIENT_ID: "1234567890-abcdef.apps.googleusercontent.com", GOOGLE_CALENDAR_CLIENT_SECRET: "secret-de-test-" + "x".repeat(8), NEXTAUTH_URL: "https://planificator.test", CONNECTOR_LIVE_ENABLED: "true" }
 const originalFetch = globalThis.fetch
 let networkCalls = 0
-const token = (c: string) => "shp" + "at_" + c.repeat(32)
+const secret = (c: string) => "shp" + "ss_" + c.repeat(32)
 const shop = (ok: boolean): FetchLike => async () => ({ status: ok ? 200 : 401, text: async () => JSON.stringify(ok ? { shop: { id: 1 } } : {}) })
-const deps = (ok: boolean, now = new Date()): LiveDeps => ({ fetch: shop(ok), secrets: { keyring, environment: "test" }, now: () => now })
-const form = (c: string) => ({ shopDomain: "rl-boutique.myshopify.com", accessToken: token(c) })
+// 05/12/2026 : le refus du service arrive dès l'échange de la clé secrète contre un jeton (serveur de jetons simulé).
+const deps = (ok: boolean, now = new Date()): LiveDeps => ({ fetch: shop(ok), shopifyTokenPost: async () => (ok ? { status: 200, body: { access_token: "jeton-de-test-" + "x".repeat(20), scope: "read_orders,read_customers", expires_in: 86399 } } : { status: 401, body: {} }), secrets: { keyring, environment: "test" }, now: () => now })
+const form = (c: string) => ({ shopDomain: "rl-boutique.myshopify.com", clientId: "cd".repeat(16), clientSecret: secret(c) })
 const connect = (ctx: { companyId: string; userId: string }, now: Date) => {
   const d: GoogleRouteDeps = { access: async () => ({ ok: true, context: { ...ctx, role: "ADMIN" } }), db, env: ENV, now: () => now }
   return handleGoogleCalendarConnect(new Request("https://planificator.test/api/connecteurs/google-agenda/connect"), d)

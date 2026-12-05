@@ -63,7 +63,7 @@ export async function runLiveConnectorSync(db: Db, ctx: ConnectorContext, rawKey
   const resources: FetchedResource[] = []
   try {
     const wm = parseWatermark(def, s.watermark)
-    const source = createLiveSource(key, secret, config, d.fetch ?? nativeFetch, { sleep: d.sleep, now: clock })
+    const source = createLiveSource(key, secret, config, d.fetch ?? nativeFetch, { sleep: d.sleep, now: clock, shopifyTokenPost: d.shopifyTokenPost })
     for (const r of def.resources) {
       let cursor: string | null = wm[r.key] ?? null
       const items: SourceItem[] = []

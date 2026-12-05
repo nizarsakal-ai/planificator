@@ -6,12 +6,15 @@
  * transaction → ACTIVE si le service accepte, FAILED sinon. Une version ACTIVE antérieure reste en service tant que la
  * nouvelle n'est pas vérifiée (aucune coupure). Le secret n'est jamais renvoyé, journalisé, ni réaffiché : seul
  * l'indice (4 derniers caractères) est montré.
+ * Shopify (05/12/2026) : le secret est la clé secrète de l'application ; la vérification l'échange d'abord contre un
+ * jeton de 24 heures (jamais stocké en base), puis fait la lecture minimale.
  * Révocation (§9.3) : le connecteur repasse « désactivé » s'il était en connexion réelle, la version ACTIVE est
  * révoquée et la connexion désactivée.
  */
 import type { PrismaClient } from "@prisma/client"
 import { CONNECTOR_ERRORS, LIVE_CONNECTOR_KEYS, SYNC_ERROR_LABEL, isLiveConnectorKey, isOAuthLiveKey, toErrorCode, type LiveConnectorKey } from "@/lib/connectors/connectors.core"
 import { revokeGoogleCalendarRemotely, type TokenPost } from "@/lib/integration/connectors/oauth/google-calendar-oauth"
+import { SHOPIFY_AUTH_MESSAGES, ShopifyAuthError, clearShopifyTokenCache } from "@/lib/integration/connectors/oauth/shopify-client-credentials"
 import { linkConnectorConnection, readConnectorSetting, setConnectorMode, type ConnectorContext, type ConnectorResult } from "@/lib/connectors/connectors.service"
 import { parseLiveCredentials } from "@/lib/integration/connectors/live/live-catalog"
 import { checkCredentialAttemptLimit } from "@/lib/integration/connectors/live/live-rate-limits"
@@ -21,7 +24,7 @@ import { activateCredential, assignCredentialsRef, failCredential, revokeCredent
 import { SecretProviderError } from "@/lib/integration/secrets/secret-errors"
 
 type Db = PrismaClient
-export interface LiveDeps { fetch?: FetchLike; secrets?: SecretProviderDeps; now?: () => Date; sleep?: (ms: number) => Promise<void>; tokenPost?: TokenPost; env?: Record<string, string | undefined> }
+export interface LiveDeps { fetch?: FetchLike; secrets?: SecretProviderDeps; now?: () => Date; sleep?: (ms: number) => Promise<void>; tokenPost?: TokenPost; shopifyTokenPost?: TokenPost; env?: Record<string, string | undefined> }
 
 export const LIVE_ERRORS = {
   vaultUnavailable: "Le coffre à secrets n'est pas configuré sur ce serveur : enregistrement impossible.",
@@ -75,11 +78,12 @@ export async function configureLiveConnector(db: Db, ctx: ConnectorContext, rawK
   }
   // Vérification réseau HORS transaction : aucune ligne verrouillée pendant l'appel au service.
   try {
-    await createLiveSource(key, parsed.secret, parsed.config, d.fetch ?? nativeFetch).probe()
+    await createLiveSource(key, parsed.secret, parsed.config, d.fetch ?? nativeFetch, { sleep: d.sleep, now: d.now, shopifyTokenPost: d.shopifyTokenPost }).probe()
   } catch (e) {
     const code = toErrorCode(e)
     await failCredential(db, { companyId: ctx.companyId, connectionId, versionId: stored.versionId, actorId: ctx.userId, reasonCode: code }, d.secrets)
-    return { ok: false, error: SYNC_ERROR_LABEL[code] }
+    // Shopify : la raison précise du refus (droits, organisation) est dite en clair, sans rien reprendre de la saisie.
+    return { ok: false, error: e instanceof ShopifyAuthError ? SHOPIFY_AUTH_MESSAGES[e.reason] : SYNC_ERROR_LABEL[code] }
   }
   await activateCredential(db, { companyId: ctx.companyId, connectionId, versionId: stored.versionId, actorId: ctx.userId }, d.secrets)
   await db.integrationConnection.update({ where: { id_companyId: { id: connectionId, companyId: ctx.companyId } }, data: { status: "ACTIVE", config: parsed.config, lastHealthCheckAt: now, lastStableErrorCode: null } })
@@ -105,6 +109,8 @@ export async function revokeLiveConnector(db: Db, ctx: ConnectorContext, rawKey:
     if (!r.ok) return r
   }
   // LOT-8C : pour Google Agenda, l'autorisation est aussi retirée chez Google, au mieux, AVANT la révocation locale.
+  // Shopify : les jetons de 24 heures gardés en mémoire de ce processus sont oubliés.
+  if (rawKey === "shopify") clearShopifyTokenCache()
   if (isOAuthLiveKey(rawKey)) await revokeGoogleCalendarRemotely(db, ctx, s.connectionId, { post: d.tokenPost, secrets: d.secrets })
   try {
     await revokeCredential(db, { companyId: ctx.companyId, connectionId: s.connectionId, actorId: ctx.userId, reasonCode: "ADMIN_REVOKED" }, d.secrets)
