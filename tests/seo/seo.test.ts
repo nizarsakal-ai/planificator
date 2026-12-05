@@ -10,7 +10,7 @@ import { authorizedCallback } from "@/auth.config"
 import { config as middlewareConfig } from "@/middleware"
 import robots from "@/app/robots"
 import sitemap from "@/app/sitemap"
-import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, SITEMAP_PATHS } from "@/lib/seo/site"
+import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL, SITEMAP_PATHS, resolveSiteUrl } from "@/lib/seo/site"
 
 const req = (pathname: string) => ({ nextUrl: new URL(`http://localhost${pathname}`) })
 const user = (role: string) => ({ user: { role } })
@@ -41,6 +41,7 @@ describe("robots.txt et sitemap.xml", () => {
     assert.equal(rule.userAgent, "*")
     assert.ok(rule.allow.includes("/"))
     for (const path of ["/api/", "/dashboard", "/super-admin", "/mes-chantiers"]) assert.ok(rule.disallow.includes(path), path)
+    assert.ok(!rule.disallow.some((p) => p.startsWith("/devis-signature")), "le noindex de /devis-signature doit rester lisible")
     assert.equal(robots().sitemap, `${SITE_URL}/sitemap.xml`)
   })
   it("robots : ne bloque pas les pages de connexion, pour que leur « noindex » reste lisible", () => {
@@ -54,6 +55,20 @@ describe("robots.txt et sitemap.xml", () => {
       assert.ok(url.startsWith("https://"), url)
       assert.ok(!/login|dashboard|super-admin|mes-chantiers|api/.test(url), url)
     }
+  })
+})
+
+describe("adresse publique du site", () => {
+  it("une variable absente, vide ou mal formée retombe sur le domaine canonique (jamais d'exception)", () => {
+    for (const raw of [undefined, "", "   ", "foo", "www.planificatorpro.fr", "javascript:alert(1)", "ftp://x.fr"])
+      assert.equal(resolveSiteUrl(raw), "https://www.planificatorpro.fr", String(raw))
+  })
+  it("une valeur valide est ramenée à son origine (sans slash final ni chemin)", () => {
+    assert.equal(resolveSiteUrl("https://exemple.fr/"), "https://exemple.fr")
+    assert.equal(resolveSiteUrl("https://exemple.fr/chemin?x=1"), "https://exemple.fr")
+  })
+  it("le JSON-LD de l'accueil échappe « < » (aucun </script> possible)", () => {
+    assert.ok(readFileSync("src/app/page.tsx", "utf8").includes('JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\\\u003c")'))
   })
 })
 

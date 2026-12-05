@@ -2,7 +2,22 @@
  * SEO : source unique de l'adresse publique du site et des textes de référencement.
  * Le domaine canonique est « www » : l'apex et galyaevents.fr y redirigent (308) côté Vercel.
  */
-export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.planificatorpro.fr").replace(/\/+$/, "")
+const DEFAULT_SITE_URL = "https://www.planificatorpro.fr"
+
+/**
+ * Origine publique du site. Une variable absente, vide ou mal formée retombe sur le domaine canonique : un `new URL`
+ * invalide dans le layout racine ferait échouer le build de toutes les pages. `origin` retire slash final et chemin.
+ */
+export function resolveSiteUrl(raw: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
+  try {
+    const url = new URL(raw?.trim() || DEFAULT_SITE_URL)
+    return url.protocol === "https:" || url.protocol === "http:" ? url.origin : DEFAULT_SITE_URL
+  } catch {
+    return DEFAULT_SITE_URL
+  }
+}
+
+export const SITE_URL = resolveSiteUrl()
 
 export const SITE_NAME = "Planificator Pro"
 

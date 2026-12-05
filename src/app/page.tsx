@@ -67,7 +67,7 @@ export default async function HomePage() {
   // Visiteur non connecté → page d'accueil
   return (
     <div className="min-h-screen bg-pf-bg text-pf-ink">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-[1360px] px-6 lg:px-10">
         {/* Barre du site */}
         <header className="flex items-center justify-between gap-6 border-b border-pf-line py-5">
