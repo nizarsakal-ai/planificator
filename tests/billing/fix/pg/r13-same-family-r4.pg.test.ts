@@ -16,6 +16,9 @@ import { computeVat } from "@/lib/accounting/c5/vat"
 import { declareVat } from "@/lib/accounting/c5/vat-declaration"
 import { A, AFTER_PERIODS, D, NOW, js, seedCompanies, useTestClock, withClock } from "./helpers"
 import { issuedInvoice } from "./fixtures"
+import React from "react"
+// Le courrier de facture joint le PDF : même amorçage que les autres tests de rendu (JSX classique sous tsx).
+;(globalThis as { React?: typeof React }).React = React
 
 const db = new PrismaClient()
 const fr = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`
