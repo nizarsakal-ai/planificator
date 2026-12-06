@@ -13,6 +13,9 @@ import { buildInvoicePdfData } from "@/lib/billing/pdf/invoice-pdf"
 import { createCreditNoteCore } from "@/lib/billing/invoice-lifecycle.core"
 import { nextDocumentNumber } from "@/lib/billing/numbering"
 import { flushDeferredConstraints } from "@/lib/deferred-constraints"
+import React from "react"
+// Le courrier de facture joint le PDF : même amorçage que les autres tests de rendu (JSX classique sous tsx).
+;(globalThis as { React?: typeof React }).React = React
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL requis (base PostgreSQL jetable migrée)")
 const db = new PrismaClient()

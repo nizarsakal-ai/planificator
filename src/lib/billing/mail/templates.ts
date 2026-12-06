@@ -34,20 +34,22 @@ export function quoteReminderMail(i: QuoteMailInput & { step: 3 | 7 | 15 }): { s
   return { subject, html, text }
 }
 
-export interface InvoiceMailInput { companyName: string; clientName: string; invoiceNumber: string; totalTTC: string; remaining: string; dueDate: string }
+export interface InvoiceMailInput { companyName: string; clientName: string; invoiceNumber: string; totalTTC: string; remaining: string; dueDate: string; /** Vrai : le PDF de la facture est joint au courrier. */ attached?: boolean }
+
+const ATTACHED = "Vous trouverez la facture en pièce jointe (PDF)."
 
 export function invoiceSentMail(i: InvoiceMailInput): { subject: string; html: string; text: string } {
   const subject = `Facture ${i.invoiceNumber} — ${i.companyName}`
   const html = layout(`Votre facture ${i.invoiceNumber}`,
-    `<p>Bonjour ${escapeHtml(i.clientName)},</p><p>Votre facture d'un montant de <strong>${escapeHtml(i.totalTTC)}</strong> TTC est à régler avant le ${escapeHtml(i.dueDate)}. Reste à payer : ${escapeHtml(i.remaining)}.</p>`, i.companyName)
-  const text = `Bonjour ${i.clientName},\nVotre facture ${i.invoiceNumber} de ${i.totalTTC} TTC est à régler avant le ${i.dueDate}. Reste à payer : ${i.remaining}.`
+    `<p>Bonjour ${escapeHtml(i.clientName)},</p><p>Votre facture d'un montant de <strong>${escapeHtml(i.totalTTC)}</strong> TTC est à régler avant le ${escapeHtml(i.dueDate)}. Reste à payer : ${escapeHtml(i.remaining)}.</p>` + (i.attached ? `<p>${ATTACHED}</p>` : ""), i.companyName)
+  const text = `Bonjour ${i.clientName},\nVotre facture ${i.invoiceNumber} de ${i.totalTTC} TTC est à régler avant le ${i.dueDate}. Reste à payer : ${i.remaining}.` + (i.attached ? `\n${ATTACHED}` : "")
   return { subject, html, text }
 }
 
 export function invoiceReminderMail(i: InvoiceMailInput & { daysLate: number; step: 30 | 45 | 60 }): { subject: string; html: string; text: string } {
   const subject = `Relance : facture ${i.invoiceNumber} impayée — ${i.companyName}`
   const html = layout(`Relance : facture ${i.invoiceNumber}`,
-    `<p>Bonjour ${escapeHtml(i.clientName)},</p><p>Sauf erreur de notre part, la facture ${escapeHtml(i.invoiceNumber)} échue le ${escapeHtml(i.dueDate)} (${i.daysLate} jours) reste impayée pour <strong>${escapeHtml(i.remaining)}</strong>. Merci de régulariser.</p>`, i.companyName)
-  const text = `Bonjour ${i.clientName},\nRelance (J+${i.step}) : la facture ${i.invoiceNumber} échue le ${i.dueDate} (${i.daysLate} jours) reste impayée pour ${i.remaining}.`
+    `<p>Bonjour ${escapeHtml(i.clientName)},</p><p>Sauf erreur de notre part, la facture ${escapeHtml(i.invoiceNumber)} échue le ${escapeHtml(i.dueDate)} (${i.daysLate} jours) reste impayée pour <strong>${escapeHtml(i.remaining)}</strong>. Merci de régulariser.</p>` + (i.attached ? `<p>${ATTACHED}</p>` : ""), i.companyName)
+  const text = `Bonjour ${i.clientName},\nRelance (J+${i.step}) : la facture ${i.invoiceNumber} échue le ${i.dueDate} (${i.daysLate} jours) reste impayée pour ${i.remaining}.` + (i.attached ? `\n${ATTACHED}` : "")
   return { subject, html, text }
 }

@@ -19,3 +19,35 @@ export function resolveSender(configured: string | undefined = process.env.FROM_
   const domain = senderDomain(value)
   return domain && (VERIFIED_SENDER_DOMAINS as readonly string[]).includes(domain) ? value : DEFAULT_SENDER
 }
+
+const DIACRITICS = /[\u0300-\u036f]/g
+
+/** Nom affiché sûr dans un en-tête From : sans guillemets, chevrons, séparateurs ni caractères de contrôle. */
+export function senderDisplayName(name: string): string {
+  return name.replace(/[\u0000-\u001f\u007f"<>,;:\\@]/g, " ").replace(/\s+/g, " ").trim().slice(0, 60)
+}
+
+/** Partie locale dérivée du nom de la société : minuscules ASCII, chiffres et tirets (« Noisac Structures » → « noisac-structures »). */
+export function senderLocalPart(name: string): string {
+  return name.normalize("NFD").replace(DIACRITICS, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "")
+}
+
+/**
+ * Expéditeur d'un courrier envoyé POUR LE COMPTE d'une société cliente : son nom en clair et une adresse à son nom, mais
+ * toujours sur un domaine vérifié de Planificator. Envoyer depuis le domaine de la société exigerait qu'elle l'ait vérifié
+ * (SPF/DKIM) chez le prestataire d'envoi : sans cela le courrier est refusé ou classé comme usurpation.
+ */
+export function companySender(companyName: string, configured: string | undefined = process.env.FROM_EMAIL): string {
+  const base = resolveSender(configured)
+  const display = senderDisplayName(companyName)
+  const local = senderLocalPart(companyName)
+  const domain = senderDomain(base)
+  if (!display || !local || !domain) return base
+  return `"${display}" <${local}@${domain}>`
+}
+
+/** Adresse de réponse : celle de la société si elle est bien formée, sinon aucune. */
+export function replyToAddress(email: string | null | undefined): string | undefined {
+  const value = email?.trim()
+  return value && value.length <= 254 && /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(value) ? value : undefined
+}
