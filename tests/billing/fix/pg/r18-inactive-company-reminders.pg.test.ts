@@ -11,6 +11,9 @@ import { parseQuoteForm } from "@/lib/billing/quotes/quote-schemas"
 import { createQuote, runQuoteReminders, sendQuote } from "@/lib/billing/quotes/quote.service"
 import { A, B, NOW, seedCompanies, useTestClock } from "./helpers"
 import { issuedInvoice } from "./fixtures"
+import React from "react"
+// Le courrier de facture joint le PDF : même amorçage que les autres tests de rendu (JSX classique sous tsx).
+;(globalThis as { React?: typeof React }).React = React
 
 const db = new PrismaClient()
 const mailer = new RecordingMailer()

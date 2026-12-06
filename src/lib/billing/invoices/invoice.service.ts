@@ -246,8 +246,13 @@ const STEPS: readonly { step: 30 | 45 | 60; column: "reminderDue30SentAt" | "rem
   { step: 30, column: "reminderDue30SentAt" }, { step: 45, column: "reminderDue45SentAt" }, { step: 60, column: "reminderDue60SentAt" },
 ]
 
-export async function runInvoiceReminders(db: Db, now: Date, limit = 200): Promise<{ reminders: { step: number; sent: number }[] }> {
-  const report: { step: number; sent: number }[] = []
+/**
+ * Chaque relance joint la facture en PDF, comme l'envoi et la relance manuelle. Le PDF est produit AVANT la réclamation du
+ * palier : s'il ne peut pas l'être, aucun courrier ne part et le palier reste libre (nouvel essai au passage suivant),
+ * compté dans `failed`.
+ */
+export async function runInvoiceReminders(db: Db, now: Date, limit = 200, render: InvoicePdfRenderer = renderInvoicePdf): Promise<{ reminders: { step: number; sent: number; failed: number }[] }> {
+  const report: { step: number; sent: number; failed: number }[] = []
   for (const { step, column } of STEPS) {
     const threshold = new Date(now.getTime() - step * 86_400_000)
     const due = await db.invoice.findMany({
@@ -257,6 +262,7 @@ export async function runInvoiceReminders(db: Db, now: Date, limit = 200): Promi
       take: limit,
     })
     let sent = 0
+    let failed = 0
     const remainingOf = (i: { totalTTC: Prisma.Decimal; payments: { amountCents: bigint }[]; creditNotes: { totalTTC: Prisma.Decimal }[] }) => decimalToCents(i.totalTTC) - i.payments.reduce((s2, p) => s2 + p.amountCents, BigInt(0)) - i.creditNotes.reduce((s2, c) => s2 + decimalToCents(c.totalTTC), BigInt(0))
     for (const inv of due) {
       const to = inv.client.email?.trim()
@@ -264,6 +270,8 @@ export async function runInvoiceReminders(db: Db, now: Date, limit = 200): Promi
       // Même famille (audit R4, T2 #4) : le palier n'est réclamé que s'il reste quelque chose à relancer (jamais « brûlé » sans courrier) ;
       // le reste dû du courrier est RELU après la réclamation (un paiement committé entre-temps est pris en compte).
       if (remainingOf(inv) <= BigInt(0)) continue
+      const pdf = await invoiceAttachment(db, inv.companyId, inv.id, render)
+      if (!pdf.ok) { failed++; console.error(`[facturation] relance J+${step} non envoyée, facture ${inv.number} : ${pdf.error}`); continue }
       // Réclamation conditionnée aussi à la société active : une désactivation entre la lecture et la réclamation l'emporte.
       const claimed = await db.invoice.updateMany({ where: { id: inv.id, companyId: inv.companyId, status: { in: ["SENT", "PARTIAL"] }, [column]: null, company: { active: true } }, data: { [column]: now } })
       if (claimed.count !== 1) continue
@@ -272,11 +280,11 @@ export async function runInvoiceReminders(db: Db, now: Date, limit = 200): Promi
       const remaining = fresh ? remainingOf(fresh) : remainingOf(inv)
       if (remaining <= BigInt(0)) { await db.invoice.updateMany({ where: { id: inv.id, companyId: inv.companyId, [column]: now }, data: { [column]: null } }); continue } // soldée entre-temps : palier rendu, aucun courrier
       const daysLate = Math.floor((now.getTime() - inv.dueDate.getTime()) / 86_400_000)
-      const mail = invoiceReminderMail({ step, daysLate, companyName: inv.company.name, clientName: inv.client.name, invoiceNumber: inv.number, totalTTC: formatEuro(ttc), remaining: formatEuro(remaining), dueDate: dateFr.format(inv.dueDate) })
-      await sendBillingMail(db, { companyId: inv.companyId, kind: `INVOICE_REMINDER_${step}`, documentType: "Invoice", documentId: inv.id }, { to, ...mail })
+      const mail = invoiceReminderMail({ step, daysLate, companyName: inv.company.name, clientName: inv.client.name, invoiceNumber: inv.number, totalTTC: formatEuro(ttc), remaining: formatEuro(remaining), dueDate: dateFr.format(inv.dueDate), attached: true })
+      await sendBillingMail(db, { companyId: inv.companyId, kind: `INVOICE_REMINDER_${step}`, documentType: "Invoice", documentId: inv.id }, { to, ...mail, attachments: [pdf.value] })
       sent++
     }
-    report.push({ step, sent })
+    report.push({ step, sent, failed })
   }
   return { reminders: report }
 }

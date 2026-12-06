@@ -170,8 +170,18 @@ describe("Courriers et relances", () => {
     assert.equal(mailer.sent.length, before + 2)
     assert.equal(await db.billingMailLog.count({ where: { documentId: ids.d2 } }), 2)
     const t45 = new Date("2026-05-25T10:00:00Z") // échéance 09/04 + 46 j
+    // PDF impossible : aucune relance automatique, aucun palier consommé (nouvel essai au passage suivant).
+    const sentBefore = mailer.sent.length
+    const r0 = await runInvoiceReminders(db, t45, 200, async () => null)
+    assert.ok(r0.reminders.every((x) => x.sent === 0) && r0.reminders.find((x) => x.step === 30)!.failed >= 1, JSON.stringify(r0))
+    assert.equal(mailer.sent.length, sentBefore)
+    assert.equal((await db.invoice.findUniqueOrThrow({ where: { id: ids.d2 } })).reminderDue30SentAt, null)
     const r1 = await runInvoiceReminders(db, t45)
     const due = r1.reminders
+    const auto = mailer.sent.slice(sentBefore).filter((m) => m.attachments?.[0]?.filename === `${number}.pdf`)
+    assert.equal(auto.length, 2, "relances J+30 et J+45 de la facture, PDF joint")
+    for (const m of auto) { assert.equal(m.attachments?.[0].content.subarray(0, 5).toString("latin1"), "%PDF-"); assert.ok(m.text.includes("pièce jointe")) }
+    assert.ok(mailer.sent.slice(sentBefore).every((m) => m.attachments?.length === 1))
     assert.ok(due.find((x) => x.step === 30)!.sent >= 1 && due.find((x) => x.step === 45)!.sent >= 1 && due.find((x) => x.step === 60)!.sent === 0)
     const r2 = await runInvoiceReminders(db, t45)
     assert.deepEqual(r2.reminders.map((x) => x.sent), [0, 0, 0])
