@@ -18,6 +18,8 @@ import { businessYear } from "@/lib/billing/business-day"
 import { isTransientConcurrencyError } from "@/lib/accounting/engine/transaction"
 import { decisionClock } from "@/lib/billing/clock"
 import type { ParsedInvoice } from "./invoice-schemas"
+import { DocumentIntegrityError } from "@/lib/billing/document-integrity"
+import type { BillingMailAttachment } from "@/lib/billing/mail/mailer"
 
 export interface InvoiceContext { companyId: string; userId: string }
 type Db = PrismaClient
@@ -171,8 +173,28 @@ export async function issueInvoice(db: Db, ctx: InvoiceContext, invoiceId: strin
   return r.ok ? { ok: true, value: { number: r.value.number } } : r
 }
 
-/** Envoi par courrier d'une facture émise (journalisé ; sans effet sur le statut). */
-export async function sendInvoiceMail(db: Db, ctx: InvoiceContext, invoiceId: string): Promise<LifecycleResult<{ status: string }>> {
+export type InvoicePdfRenderer = (db: Db, companyId: string, invoiceId: string) => Promise<BillingMailAttachment | null>
+/** Rendu par défaut : chargé à la demande (le moteur PDF n'est pas importé par les traitements qui n'envoient rien). */
+const renderInvoicePdf: InvoicePdfRenderer = async (db, companyId, invoiceId) => (await import("@/lib/billing/pdf/invoice-pdf-file")).renderInvoicePdfFile(db, companyId, invoiceId)
+export const INVOICE_PDF_ERROR = "Le PDF de la facture n'a pas pu être généré : courrier non envoyé."
+
+/**
+ * PDF joint au courrier (retour 06/12/2026 : « le client ne reçoit pas la facture »). Sans PDF, aucun envoi : un courrier
+ * qui annonce une facture sans la contenir est inutilisable pour le client.
+ */
+async function invoiceAttachment(db: Db, companyId: string, invoiceId: string, render: InvoicePdfRenderer): Promise<LifecycleResult<BillingMailAttachment>> {
+  try {
+    const file = await render(db, companyId, invoiceId)
+    return file ? { ok: true, value: file } : { ok: false, error: INVOICE_PDF_ERROR }
+  } catch (e) {
+    if (e instanceof DocumentIntegrityError) return { ok: false, error: `Pièce ${e.documentNumber} refusée : totaux enregistrés différents du recalcul des lignes. Courrier non envoyé.` }
+    console.error("[facturation] PDF de facture non généré pour le courrier", e instanceof Error ? `${e.name}: ${e.message.slice(0, 200)}` : "erreur")
+    return { ok: false, error: INVOICE_PDF_ERROR }
+  }
+}
+
+/** Envoi par courrier d'une facture émise, PDF joint (journalisé ; sans effet sur le statut). */
+export async function sendInvoiceMail(db: Db, ctx: InvoiceContext, invoiceId: string, render: InvoicePdfRenderer = renderInvoicePdf): Promise<LifecycleResult<{ status: string }>> {
   const inv = await db.invoice.findFirst({
     where: { id: invoiceId, companyId: ctx.companyId },
     select: { id: true, number: true, status: true, kind: true, dueDate: true, totalTTC: true, client: { select: { name: true, email: true } }, company: { select: { name: true } }, payments: { select: { amountCents: true } }, creditNotes: { where: { creditScope: "PARTIAL", status: { not: "CANCELLED" } }, select: { totalTTC: true } } },
@@ -184,8 +206,10 @@ export async function sendInvoiceMail(db: Db, ctx: InvoiceContext, invoiceId: st
   if (!to) return { ok: false, error: "Le client n'a pas d'adresse e-mail." }
   const ttc = decimalToCents(inv.totalTTC)
   const remaining = inv.status === "PAID" ? BigInt(0) : ttc - inv.payments.reduce((s, p) => s + p.amountCents, BigInt(0)) - inv.creditNotes.reduce((s, c) => s + decimalToCents(c.totalTTC), BigInt(0))
-  const mail = invoiceSentMail({ companyName: inv.company.name, clientName: inv.client.name, invoiceNumber: inv.number, totalTTC: formatEuro(ttc), remaining: formatEuro(remaining), dueDate: inv.dueDate ? dateFr.format(inv.dueDate) : "—" })
-  const sent = await sendBillingMail(db, { companyId: ctx.companyId, kind: "INVOICE_SENT", documentType: "Invoice", documentId: inv.id }, { to, ...mail })
+  const pdf = await invoiceAttachment(db, ctx.companyId, inv.id, render)
+  if (!pdf.ok) return pdf
+  const mail = invoiceSentMail({ companyName: inv.company.name, clientName: inv.client.name, invoiceNumber: inv.number, totalTTC: formatEuro(ttc), remaining: formatEuro(remaining), dueDate: inv.dueDate ? dateFr.format(inv.dueDate) : "—", attached: true })
+  const sent = await sendBillingMail(db, { companyId: ctx.companyId, kind: "INVOICE_SENT", documentType: "Invoice", documentId: inv.id }, { to, ...mail, attachments: [pdf.value] })
   await db.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action: "UPDATED", entityType: "Invoice", entityId: inv.id, detail: `Facture ${inv.number} envoyée à ${to} (${sent.status})` } })
   return { ok: true, value: { status: sent.status } }
 }
@@ -258,7 +282,7 @@ export async function runInvoiceReminders(db: Db, now: Date, limit = 200): Promi
 }
 
 /** Relance manuelle depuis le détail (hors paliers automatiques), journalisée. */
-export async function sendManualReminder(db: Db, ctx: InvoiceContext, invoiceId: string, now: Date): Promise<LifecycleResult<{ status: string }>> {
+export async function sendManualReminder(db: Db, ctx: InvoiceContext, invoiceId: string, now: Date, render: InvoicePdfRenderer = renderInvoicePdf): Promise<LifecycleResult<{ status: string }>> {
   const inv = await db.invoice.findFirst({ where: { id: invoiceId, companyId: ctx.companyId, status: { in: ["SENT", "PARTIAL"] }, kind: { not: "CREDIT_NOTE" } }, select: { id: true, number: true, dueDate: true, totalTTC: true, client: { select: { name: true, email: true } }, company: { select: { name: true } }, payments: { select: { amountCents: true } }, creditNotes: { where: { creditScope: "PARTIAL", status: { not: "CANCELLED" } }, select: { totalTTC: true } } } })
   if (!inv) return { ok: false, error: "Seule une facture émise non soldée peut être relancée." }
   const to = inv.client.email?.trim()
@@ -267,8 +291,10 @@ export async function sendManualReminder(db: Db, ctx: InvoiceContext, invoiceId:
   const remaining = ttc - inv.payments.reduce((s, p) => s + p.amountCents, BigInt(0)) - inv.creditNotes.reduce((s, c) => s + decimalToCents(c.totalTTC), BigInt(0))
   if (remaining <= BigInt(0)) return { ok: false, error: "Cette facture n'a plus de reste à payer." }
   const daysLate = inv.dueDate ? Math.max(0, Math.floor((now.getTime() - inv.dueDate.getTime()) / 86_400_000)) : 0
-  const mail = invoiceReminderMail({ step: 30, daysLate, companyName: inv.company.name, clientName: inv.client.name, invoiceNumber: inv.number, totalTTC: formatEuro(ttc), remaining: formatEuro(remaining), dueDate: inv.dueDate ? dateFr.format(inv.dueDate) : "—" })
-  const sent = await sendBillingMail(db, { companyId: ctx.companyId, kind: "INVOICE_REMINDER_MANUAL", documentType: "Invoice", documentId: inv.id }, { to, ...mail })
+  const mail = invoiceReminderMail({ step: 30, daysLate, companyName: inv.company.name, clientName: inv.client.name, invoiceNumber: inv.number, totalTTC: formatEuro(ttc), remaining: formatEuro(remaining), dueDate: inv.dueDate ? dateFr.format(inv.dueDate) : "—", attached: true })
+  const pdf = await invoiceAttachment(db, ctx.companyId, inv.id, render)
+  if (!pdf.ok) return pdf
+  const sent = await sendBillingMail(db, { companyId: ctx.companyId, kind: "INVOICE_REMINDER_MANUAL", documentType: "Invoice", documentId: inv.id }, { to, ...mail, attachments: [pdf.value] })
   await db.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action: "UPDATED", entityType: "Invoice", entityId: inv.id, detail: `Relance manuelle envoyée à ${to} (${sent.status})` } })
   return { ok: true, value: { status: sent.status } }
 }
