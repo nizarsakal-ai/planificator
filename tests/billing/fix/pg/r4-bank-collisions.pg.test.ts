@@ -7,7 +7,7 @@ import assert from "node:assert/strict"
 import { after, before, describe, it, mock } from "node:test"
 import { PrismaClient } from "@prisma/client"
 import { RecordingMailer, setBillingMailerForTests } from "@/lib/billing/mail/mailer"
-import { BANK_ERRORS, autoReconcile, importBankStatement, matchTransaction, resolveBankCollision, resolveImportCollisions } from "@/lib/accounting/c5/bank.service"
+import { BANK_ERRORS, autoReconcile, importBankStatement, listBankTransactions, matchTransaction, resolveBankCollision, resolveImportCollisions } from "@/lib/accounting/c5/bank.service"
 import { A, B, js, seedCompanies, useTestClock } from "./helpers"
 import { issuedInvoice } from "./fixtures"
 
@@ -85,6 +85,19 @@ describe("R4 — collision inter-fichiers conservée, résolution explicite", ()
     // Sociétés distinctes : le même tuple chez B n'est pas une collision avec A.
     assert.deepEqual(counted(await importBankStatement(db, B, `${H}01/04/2026;VIR REP;7,00;\n`, "avr-a.csv", M)), [1, 0, 0, 0]); assert.equal((await rows("VIR REP", B))[0].collisionOfId, null)
   })
+  it("paiements répétés (même jour, même montant, même libellé) réimportés : chaque collision pointe vers SA jumelle d'origine, y compris au troisième import", async () => {
+    const three = `${H}09/06/2026;PEAGE REP;-3,90;\n09/06/2026;PEAGE REP;-3,90;\n09/06/2026;PEAGE REP;-3,90;\n`
+    assert.deepEqual(counted(await importBankStatement(db, A, three, "juin-a.csv", M)), [3, 0, 3, 0])
+    assert.deepEqual(counted(await importBankStatement(db, A, three + "10/06/2026;AUTRE JUIN;-1,00;\n", "juin-b.csv", M)), [1, 0, 0, 3])
+    const p = await rows("PEAGE REP"); assert.equal(p.length, 6)
+    assert.deepEqual(p.slice(3).map((x) => x.collisionOfId), p.slice(0, 3).map((x) => x.id), "une cible distincte par occurrence")
+    // Troisième relevé chevauchant : les cibles restent les opérations d'origine, jamais les collisions en attente du deuxième.
+    assert.deepEqual(counted(await importBankStatement(db, A, three + "11/06/2026;ENCORE JUIN;-2,00;\n", "juin-c.csv", M)), [1, 0, 0, 3])
+    const q = await rows("PEAGE REP"); assert.equal(q.length, 9)
+    assert.deepEqual(q.slice(6).map((x) => x.collisionOfId), q.slice(0, 3).map((x) => x.id))
+    const bulk = await resolveImportCollisions(db, A, q[3].importId, "DUPLICATE"); assert.deepEqual(bulk, { ok: true, value: { resolved: 3 } })
+    assert.deepEqual((await rows("PEAGE REP")).slice(3, 6).map((x) => [x.status, x.collisionResolution]), [["IGNORED", "DUPLICATE"], ["IGNORED", "DUPLICATE"], ["IGNORED", "DUPLICATE"]])
+  })
   it("imports concurrents de relevés chevauchants : une opération certaine + une collision, jamais deux certaines ; action réelle de résolution (session simulée) refuse les identifiants de B", async () => {
     const f7 = `${H}20/05/2026;VIR CONC;7,00;C\n21/05/2026;VIR A;8,00;A\n`, f8 = `${H}20/05/2026;VIR CONC;7,00;C\n22/05/2026;VIR B;9,00;B\n`
     const [a, b] = await Promise.all([importBankStatement(db, A, f7, "f7.csv", M), importBankStatement(db, A, f8, "f8.csv", M)])
@@ -101,5 +114,15 @@ describe("R4 — collision inter-fichiers conservée, résolution explicite", ()
     assert.deepEqual(await resolveImportCollisionsAction({ importId: bImp2.value.importId, resolution: "DUPLICATE" }), { ok: false, error: "Relevé introuvable." })
     assert.equal((await rows("VIR CONC", B))[1].status, "PENDING")
     assert.deepEqual(await resolveBankCollisionAction({ transactionId: conc[1].id, resolution: "DUPLICATE", notes: "même relevé" }), { ok: true, status: "IGNORED" })
+  })
+})
+
+describe("Liste des opérations — filtre « carte » / « hors carte »", () => {
+  it("« CB … », « PAIEMENT CB … » et « Carte **1234 » sont des paiements par carte ; un virement dont un mot contient « cb » ne l'est pas", async () => {
+    const f = `${H}01/07/2026;CB MAGASIN FILTRE;-45,50;\n02/07/2026;PAIEMENT CB 0207 RESTO FILTRE;-12,00;\n03/07/2026;STATION FILTRE Carte **1234;-60,00;\n04/07/2026;VIR SARL ACBAT FILTRE;-80,00;\n05/07/2026;PRLV ASSURANCE FILTRE;-30,00;\n`
+    assert.deepEqual(counted(await importBankStatement(db, A, f, "juillet-filtre.csv", M)), [5, 0, 0, 0])
+    const labels = async (nature: "card" | "other") => (await listBankTransactions(db, A, { q: "FILTRE", nature })).rows.map((r) => r.label).sort()
+    assert.deepEqual(await labels("card"), ["CB MAGASIN FILTRE", "PAIEMENT CB 0207 RESTO FILTRE", "STATION FILTRE Carte **1234"])
+    assert.deepEqual(await labels("other"), ["PRLV ASSURANCE FILTRE", "VIR SARL ACBAT FILTRE"])
   })
 })

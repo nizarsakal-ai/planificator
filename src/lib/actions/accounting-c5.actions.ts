@@ -12,15 +12,14 @@ import { PostingError, postMissingDocuments } from "@/lib/accounting/c5/postings
 import { DocumentIntegrityError } from "@/lib/billing/document-integrity"
 import { declareVat } from "@/lib/accounting/c5/vat-declaration"
 import { autoReconcile, importBankStatement, matchTransaction, resolveBankCollision, resolveImportCollisions } from "@/lib/accounting/c5/bank.service"
-import { guessBankMapping, previewCsv } from "@/lib/accounting/c5/bank-import"
+import { guessBankMapping, parseBankCsv, previewCsv } from "@/lib/accounting/c5/bank-import"
 import { autoRecordBankFuel } from "@/lib/vehicules/v3/bank-fuel-service"
 import { executeExpenseCommand } from "@/lib/vehicules/v3/expense-service"
 import { expenseEnabled } from "@/lib/vehicules/v3/expense-domain"
 import { auth } from "@/auth"
 import { OCR_ESTIMATED_FIELDS } from "@/lib/accounting/c5/ocr-provider"
-import { BankFileError, MAX_BANK_FILE_BYTES, convertBankFile, summarizeStandardTable, type BankFileKind } from "@/lib/accounting/c5/bank-file-convert"
+import { BankFileError, MAX_BANK_FILE_BYTES, convertBankFile, type BankFileKind } from "@/lib/accounting/c5/bank-file-convert"
 import { getBankAiReader } from "@/lib/accounting/c5/bank-pdf"
-import { parseCsv } from "@/lib/billing/quotes/quote-import"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, cancelSupplierInvoice, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
@@ -69,7 +68,7 @@ export async function previewBankCsvAction(text: unknown): Promise<Result<{ head
 }
 
 /** Tous formats (PDF, photo, Excel, OFX, QIF, CAMT, MT940, CSV) : conversion en CSV canonique + aperçu ; rien n'est enregistré ici. */
-export async function convertBankFileAction(form: FormData): Promise<Result<{ kind: BankFileKind; text: string; fileName: string; sourceSha256: string | null; header: string[]; sample: string[][]; mapping: ReturnType<typeof guessBankMapping>; note: string | null; summary: { count: number; debitCents: string; creditCents: string } | null }>> {
+export async function convertBankFileAction(form: FormData): Promise<Result<{ kind: BankFileKind; text: string; fileName: string; sourceSha256: string | null; header: string[]; sample: string[][]; mapping: ReturnType<typeof guessBankMapping>; note: string | null; summary: { count: number; debitCents: string; creditCents: string; invalid: number } | null; autoReady: boolean }>> {
   const file = form instanceof FormData ? form.get("file") : null
   if (!(file instanceof File)) return { ok: false, error: "Fichier manquant." }
   if (file.size > MAX_BANK_FILE_BYTES) return { ok: false, error: "Fichier trop volumineux (10 Mo maximum)." }
@@ -78,10 +77,15 @@ export async function convertBankFileAction(form: FormData): Promise<Result<{ ki
     const c = await convertBankFile(Buffer.from(await file.arrayBuffer()), { ai: getBankAiReader() })
     const converted = c.sourceSha256 !== null
     const p = previewCsv(c.text, converted ? 300 : 5)
-    // Formats à colonnes fixes (Date ; Libellé ; Montant signé) : totaux affichés pour contrôle avant import.
-    const standard = converted && c.kind !== "xlsx" && c.kind !== "html" && c.kind !== "csv"
-    const s = standard ? summarizeStandardTable(parseCsv(c.text, ";").slice(1)) : null
-    return { ok: true, kind: c.kind, text: c.text, fileName: (file.name || "relevé").slice(0, 200), sourceSha256: c.sourceSha256, header: p.header, sample: p.sample, mapping: guessBankMapping(p.header), note: c.note, summary: s ? { count: s.count, debitCents: s.debitCents.toString(), creditCents: s.creditCents.toString() } : null }
+    // Contrôle avant import, tous formats : opérations lisibles avec le mapping deviné, totaux débits / crédits.
+    // `autoReady` = le relevé peut être importé sans réglage manuel des colonnes (import groupé).
+    const mapping = guessBankMapping(p.header)
+    const complete = mapping.amount !== undefined || (mapping.debit !== undefined && mapping.credit !== undefined)
+    const parsed = complete ? parseBankCsv("-", c.text, mapping) : null
+    let debit = BigInt(0), credit = BigInt(0)
+    for (const l of parsed?.lines ?? []) { if (l.amountCents < BigInt(0)) debit += -l.amountCents; else credit += l.amountCents }
+    const summary = parsed && parsed.lines.length > 0 ? { count: parsed.lines.length, debitCents: debit.toString(), creditCents: credit.toString(), invalid: parsed.invalid.length } : null
+    return { ok: true, kind: c.kind, text: c.text, fileName: (file.name || "relevé").slice(0, 200), sourceSha256: c.sourceSha256, header: p.header, sample: p.sample, mapping, note: c.note, summary, autoReady: summary !== null }
   } catch (error) {
     if (error instanceof BankFileError) return { ok: false, error: error.message }
     console.error("[comptabilite] conversion de relevé en échec", error instanceof Error ? error.name : "erreur")
