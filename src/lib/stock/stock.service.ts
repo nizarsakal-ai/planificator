@@ -29,15 +29,19 @@ export type StockResult<T = undefined> = { ok: true; value: T } | { ok: false; e
 class StockFailure extends Error {
   constructor(readonly userMessage: string) { super(userMessage); this.name = "StockFailure" }
 }
-async function inTx<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<StockResult<T>> {
+async function inTx<T>(db: Db, fn: (tx: Tx) => Promise<T>, options?: { timeout?: number; maxWait?: number }): Promise<StockResult<T>> {
   try {
-    return { ok: true, value: await db.$transaction(fn) }
+    return { ok: true, value: await db.$transaction(fn, options) }
   } catch (e) {
     if (e instanceof StockFailure) return { ok: false, error: e.userMessage }
     throw e
   }
 }
 const fail = (m: string): never => { throw new StockFailure(m) }
+/** Transaction de stock composée par un autre service (import d'une facture d'achat) : même conversion des refus. */
+export const runStockTransaction = inTx
+/** Refus métier levé dans une transaction composée : ROLLBACK complet, message rendu à l'utilisateur. */
+export const stockRefusal = fail
 
 const PREFIX = { PURCHASE_ORDER: "CA", GOODS_RECEIPT: "BR" } as const
 /** Numéro séquentiel annuel par entreprise (compteur atomique existant `document_counters`, types dédiés). */
@@ -216,7 +220,15 @@ export async function createPurchaseOrder(db: Db, ctx: StockServiceContext, inpu
   }
   const notes = input.notes?.trim() || null
   if (notes && notes.length > 2000) return { ok: false, error: "Notes trop longues." }
-  return inTx(db, async (tx) => {
+  return inTx(db, (tx) => createPurchaseOrderTx(tx, ctx, { ...input, lines, notes }))
+}
+
+/** Création dans une transaction fournie (lignes et notes déjà contrôlées par l'appelant, voir `createPurchaseOrder`). */
+export async function createPurchaseOrderTx(tx: Tx, ctx: StockServiceContext, input: {
+  supplierId: string; warehouseId: string; worksiteId?: string | null; expectedAt?: Date | null; notes: string | null; lines: PurchaseOrderLineInput[]
+}): Promise<{ id: string; number: string }> {
+  const { lines, notes } = input
+  {
     const supplier = (await tx.supplier.findFirst({ where: { id: input.supplierId, companyId: ctx.companyId, active: true }, select: { id: true, name: true } })) ?? fail(STOCK_ERRORS.notFound)
     await requireWarehouse(tx, ctx, input.warehouseId, true)
     if (input.worksiteId) await requireWorksite(tx, ctx, input.worksiteId)
@@ -241,16 +253,17 @@ export async function createPurchaseOrder(db: Db, ctx: StockServiceContext, inpu
     })
     await audit(tx, ctx, { action: "CREATED", entityType: "PurchaseOrder", entityId: po.id, worksiteId: input.worksiteId || null, detail: `Commande d'achat ${number} créée (brouillon) pour ${supplier.name}` })
     return po
-  })
+  }
 }
 
 export async function markOrdered(db: Db, ctx: StockServiceContext, orderId: string, now: Date = serverNow()): Promise<StockResult> {
-  return inTx(db, async (tx) => {
-    const r = await tx.purchaseOrder.updateMany({ where: { id: orderId, companyId: ctx.companyId, status: "DRAFT" }, data: { status: "ORDERED", orderedAt: now } })
-    if (r.count !== 1) fail(STOCK_ERRORS.orderNotEditable)
-    await audit(tx, ctx, { action: "STATUS_CHANGED", entityType: "PurchaseOrder", entityId: orderId, detail: "Commande d'achat passée au fournisseur" })
-    return undefined
-  })
+  return inTx(db, (tx) => markOrderedTx(tx, ctx, orderId, now))
+}
+export async function markOrderedTx(tx: Tx, ctx: StockServiceContext, orderId: string, now: Date): Promise<undefined> {
+  const r = await tx.purchaseOrder.updateMany({ where: { id: orderId, companyId: ctx.companyId, status: "DRAFT" }, data: { status: "ORDERED", orderedAt: now } })
+  if (r.count !== 1) fail(STOCK_ERRORS.orderNotEditable)
+  await audit(tx, ctx, { action: "STATUS_CHANGED", entityType: "PurchaseOrder", entityId: orderId, detail: "Commande d'achat passée au fournisseur" })
+  return undefined
 }
 
 /** Annulation : brouillon, ou commande passée sans aucune réception. */
@@ -280,7 +293,15 @@ export async function receiveGoods(db: Db, ctx: StockServiceContext, orderId: st
 }): Promise<StockResult<{ id: string; number: string; status: OrderStatus }>> {
   const notes = input.notes?.trim() || null
   if (notes && notes.length > 2000) return { ok: false, error: "Notes trop longues." }
-  return inTx(db, async (tx) => {
+  return inTx(db, (tx) => receiveGoodsTx(tx, ctx, orderId, { ...input, notes }))
+}
+
+/** Réception dans une transaction fournie (notes déjà contrôlées par l'appelant, voir `receiveGoods`). */
+export async function receiveGoodsTx(tx: Tx, ctx: StockServiceContext, orderId: string, input: {
+  lines: ReceiptRequestLine[]; warehouseId?: string | null; supplierInvoiceId?: string | null; notes: string | null; receivedAt?: Date
+}): Promise<{ id: string; number: string; status: OrderStatus }> {
+  const { notes } = input
+  {
     // R2 (revue indépendante) : verrou de la commande AVANT la lecture des lignes et le calcul de l'état. Deux réceptions
     // de la même commande sont sérialisées : la seconde lit les lignes et le statut validés par la première, donc l'état
     // final (soldée ou partielle) est calculé sur des lignes cohérentes. Les comparaisons de ligne et de statut restent.
@@ -314,7 +335,7 @@ export async function receiveGoods(db: Db, ctx: StockServiceContext, orderId: st
     if (st.count !== 1) fail(STOCK_ERRORS.conflict)
     await audit(tx, ctx, { action: "CREATED", entityType: "GoodsReceipt", entityId: receipt.id, worksiteId: order.worksiteId, detail: `Réception ${number} de la commande ${order.number} (${lines.length} ligne(s)) ; commande ${nextStatus === "RECEIVED" ? "soldée" : "partiellement reçue"}${warehouseId !== order.warehouseId ? " ; reçue dans un autre dépôt que celui de la commande" : ""}` })
     return { id: receipt.id, number, status: nextStatus }
-  })
+  }
 }
 
 /** Lie (ou délie, null) une facture fournisseur à une réception, pour le rapprochement. */
@@ -339,6 +360,22 @@ export async function orderMatch(db: Db, ctx: StockServiceContext, orderId: stri
   const invoices = ids.length ? await db.supplierInvoice.findMany({ where: { companyId: ctx.companyId, id: { in: ids } }, select: { totalHTCents: true } }) : []
   const invoicedHTCents = invoices.reduce((s, i) => s + BigInt(i.totalHTCents), BigInt("0"))
   return matchOrder({ lines: order.lines, invoicedHTCents, toleranceCents })
+}
+
+/**
+ * Article de stock pour une ligne de facture d'achat hors catalogue : l'article actif de même désignation (casse et
+ * espaces ignorés) est repris tel quel ; sinon il est créé au prix d'achat (unité « u », TVA 20 %, à ajuster dans Articles).
+ */
+export async function ensurePurchasedArticleTx(tx: Tx, ctx: StockServiceContext, input: { designation: string; unitPriceCents: number }): Promise<string> {
+  const designation = input.designation.trim().replace(/\s+/g, " ").slice(0, 500)
+  if (!designation) fail("Désignation manquante.")
+  if (!Number.isSafeInteger(input.unitPriceCents) || input.unitPriceCents < 0 || input.unitPriceCents > 99_999_999_99) fail("Prix unitaire hors limites.")
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('stock-article-name'), hashtext(${`${ctx.companyId}|${designation.toLowerCase()}`}))`
+  const existing = await tx.article.findFirst({ where: { companyId: ctx.companyId, active: true, designation: { equals: designation, mode: "insensitive" } }, select: { id: true } })
+  if (existing) return existing.id
+  const a = await tx.article.create({ data: { companyId: ctx.companyId, designation, unit: "u", unitPrice: (input.unitPriceCents / 100).toFixed(2) }, select: { id: true } })
+  await audit(tx, ctx, { action: "CREATED", entityType: "Article", entityId: a.id, detail: `Article « ${designation.slice(0, 120)} » créé depuis une facture d'achat` })
+  return a.id
 }
 
 // ─────────────────────────────── Catalogue événementiel ───────────────────────────────
