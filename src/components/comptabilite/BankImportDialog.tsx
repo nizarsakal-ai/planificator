@@ -36,7 +36,7 @@ function StatusIcon({ status }: { status: Status }) {
 
 type ImportResult = Extract<Awaited<ReturnType<typeof importBankStatementAction>>, { ok: true }>
 function resultText(r: ImportResult): string {
-  return `${r.imported} opération(s) importée(s), ${r.duplicates} doublon(s) certain(s) ignoré(s)${r.collisions ? `, ${r.collisions} collision(s) à résoudre (tuple déjà connu d'un relevé antérieur)` : ""}${r.invalid.length ? `, ${r.invalid.length} ligne(s) invalide(s)` : ""}${r.fuelRecorded ? `. ${r.fuelRecorded} plein(s) de carte camion ajouté(s) aux véhicules, à valider` : ""}.`
+  return `${r.imported} nouvelle(s) opération(s) importée(s)${r.duplicates ? `, ${r.duplicates} doublon(s) certain(s) ignoré(s)` : ""}${r.collisions ? `, ${r.collisions} opération(s) déjà présente(s) dans un autre relevé : enregistrée(s) en attente, à confirmer comme doublons ou non` : ""}${r.invalid.length ? `, ${r.invalid.length} ligne(s) invalide(s)` : ""}${r.fuelRecorded ? `. ${r.fuelRecorded} plein(s) de carte camion ajouté(s) aux véhicules, à valider` : ""}.`
 }
 
 export function BankImportDialog() {
@@ -104,7 +104,7 @@ export function BankImportDialog() {
         if (r) { ok++; imported += r.imported; duplicates += r.duplicates; collisions += r.collisions }
       }
       const failed = todo.length - ok
-      const text = `${ok} relevé(s) importé(s) sur ${todo.length} : ${imported} opération(s) ajoutée(s), ${duplicates} doublon(s) ignoré(s)${collisions ? `, ${collisions} collision(s) à résoudre` : ""}.`
+      const text = `${ok} relevé(s) importé(s) sur ${todo.length} : ${imported} nouvelle(s) opération(s)${duplicates ? `, ${duplicates} doublon(s) ignoré(s)` : ""}${collisions ? `, ${collisions} déjà présente(s) à confirmer comme doublons ou non` : ""}.`
       if (failed > 0) toast.warning(`${text} ${failed} relevé(s) non importé(s) : voir le détail.`); else toast.success(text)
       router.refresh()
     } finally { setBusy(false) }
@@ -147,7 +147,7 @@ export function BankImportDialog() {
               </table>
             </div>
             <p className="text-xs text-slate-600">Comparez les totaux avec vos relevés. Un relevé déjà importé ou une opération déjà présente sont ignorés (aucun doublon).</p>
-            <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => { setOpen(false); setItems([]) }}>Fermer</Button><Button disabled={busy || reading || ready.length === 0} onClick={() => void submitAll()}>{busy && !reading ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Importer {ready.length} relevé(s)</Button></div>
+            <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => { setOpen(false); setItems([]) }}>Fermer</Button><Button disabled={busy || reading || ready.length === 0} onClick={() => void submitAll()}>{busy && !reading ? <Loader2 className="h-4 w-4 animate-spin" /> : null} {ready.length > 0 ? `Importer ${ready.length} relevé(s)` : items.some((it) => it.status === "done") ? "Import terminé" : "Importer"}</Button></div>
           </div>
         )}
 
