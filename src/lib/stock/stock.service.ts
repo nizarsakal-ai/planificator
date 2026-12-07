@@ -85,6 +85,28 @@ export async function setWarehouseActive(db: Db, ctx: StockServiceContext, wareh
   })
 }
 
+// ─────────────────────────────── Fournisseurs ───────────────────────────────
+
+/** Fournisseur créé depuis les Achats (nom seul) : sans lui, aucune commande n'est possible avant une première facture.
+ * Même sérialisation par nom que `findOrCreateSupplier` (comptabilité) : jamais deux homonymes dans une société. */
+export async function createSupplier(db: Db, ctx: StockServiceContext, input: { name: string }): Promise<StockResult<{ id: string }>> {
+  const name = input.name.trim()
+  if (!name || name.length > 200) return { ok: false, error: "Nom de fournisseur invalide." }
+  return inTx(db, async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('supplier-name'), hashtext(${`${ctx.companyId}|${name.toLowerCase()}`}))`
+    const exists = await tx.supplier.findFirst({ where: { companyId: ctx.companyId, name: { equals: name, mode: "insensitive" } }, select: { id: true, active: true } })
+    if (exists?.active) fail("Un fournisseur porte déjà ce nom.")
+    if (exists) {
+      await tx.supplier.updateMany({ where: { id: exists.id, companyId: ctx.companyId }, data: { active: true } })
+      await audit(tx, ctx, { action: "UPDATED", entityType: "Supplier", entityId: exists.id, detail: `Fournisseur « ${name} » réactivé` })
+      return { id: exists.id }
+    }
+    const s = await tx.supplier.create({ data: { companyId: ctx.companyId, name }, select: { id: true } })
+    await audit(tx, ctx, { action: "CREATED", entityType: "Supplier", entityId: s.id, detail: `Fournisseur « ${name} » créé` })
+    return s
+  })
+}
+
 async function requireArticle(tx: Tx, ctx: StockServiceContext, articleId: string) {
   return (await tx.article.findFirst({ where: { id: articleId, companyId: ctx.companyId }, select: { id: true, designation: true, unit: true, unitPrice: true } })) ?? fail(STOCK_ERRORS.notFound)
 }

@@ -6,6 +6,8 @@ import { Boxes, FileUp, Plus } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
+import { PurchasePrerequisites } from "@/components/stock/PurchasePrerequisites"
+import { resolveAccountingAccessForRequest } from "@/lib/accounting/access/accounting-access"
 import { listPurchaseOrders, stockFormOptions } from "@/lib/stock/queries"
 import { formatEuro } from "@/lib/billing/money"
 import { createPurchaseOrderAction } from "@/lib/actions/stock.actions"
@@ -22,17 +24,23 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
   // Rôle ou société non habilités : refus rendu sur place, avant toute lecture métier.
   if (!ctx) return <AdminOnlyNotice />
   const params = await searchParams
-  const [orders, options] = await Promise.all([listPurchaseOrders(prisma, ctx.companyId), stockFormOptions(prisma, ctx.companyId)])
+  const [orders, options, accounting] = await Promise.all([listPurchaseOrders(prisma, ctx.companyId), stockFormOptions(prisma, ctx.companyId), resolveAccountingAccessForRequest()])
+  const missingSupplier = options.suppliers.length === 0
+  const missingWarehouse = options.warehouses.length === 0
   const open = orders.filter((o) => o.status === "ORDERED" || o.status === "PARTIALLY_RECEIVED")
 
   return (
     <div className="space-y-4">
       <PageBanner theme="achats" title="Achats" subtitle={<>{orders.length} commande{orders.length > 1 ? "s" : ""} · {open.length} en attente de réception</>} />
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <Button asChild><Link href="#nouvel-achat"><Plus className="h-4 w-4" /> Nouvel achat</Link></Button>
-        <Button variant="outline" asChild><Link href="/achats/import"><FileUp className="h-4 w-4" /> Importer une facture</Link></Button>
+        {/* Lien natif (et non `Link`) : l'ancre met le bloc en évidence (`target:`), même s'il est déjà à l'écran. */}
+        <Button asChild><a href="#nouvel-achat"><Plus className="h-4 w-4" /> Nouvel achat</a></Button>
+        {accounting.ok
+          ? <Button variant="outline" asChild><Link href="/achats/import"><FileUp className="h-4 w-4" /> Importer une facture</Link></Button>
+          : <Button variant="outline" disabled aria-describedby="import-indisponible"><FileUp className="h-4 w-4" /> Importer une facture</Button>}
         <Button variant="outline" asChild><Link href="/stock"><Boxes className="h-4 w-4" /> Stock</Link></Button>
       </div>
+      {!accounting.ok && <p id="import-indisponible" className="text-right text-xs text-slate-500">« Importer une facture » est indisponible : l&apos;import enregistre aussi la pièce en comptabilité et demande l&apos;accès au module Comptabilité.</p>}
       <StockFlash params={params} />
 
       <Card><CardContent className="p-0">
@@ -55,10 +63,10 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
         </table>
       </CardContent></Card>
 
-      <Card id="nouvel-achat" className="scroll-mt-24"><CardContent className="space-y-3 p-4">
+      <Card id="nouvel-achat" className="scroll-mt-24 target:ring-2 target:ring-pf-primary"><CardContent className="space-y-3 p-4">
         <h2 className="text-sm font-semibold text-slate-900">Nouvel achat (commande)</h2>
-        {options.suppliers.length === 0 || options.warehouses.length === 0
-          ? <p className="text-sm text-slate-500">Il faut au moins un fournisseur actif et un dépôt actif pour créer une commande.</p>
+        {missingSupplier || missingWarehouse
+          ? <PurchasePrerequisites missingSupplier={missingSupplier} missingWarehouse={missingWarehouse} returnTo="/achats" purpose="créer une commande" />
           : <form action={createPurchaseOrderAction} className="space-y-3">
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               <select name="supplierId" required className={SELECT_CLASS} aria-label="Fournisseur">{options.suppliers.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select>
