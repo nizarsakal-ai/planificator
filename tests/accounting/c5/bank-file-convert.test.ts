@@ -91,6 +91,21 @@ describe("relevés bancaires — tous formats", () => {
     assert.equal(parseStatementLines([line(700, [[40, 200, "Bonjour"]]), line(680, [[40, 62, "05/03"], [90, 160, "X"], [330, 368, "1,00"]])]), null)
   })
 
+  it("PDF : mise en page néobanque (montants « - 70.80 EUR », encadré de soldes avant le tableau, libellé sur deux lignes)", () => {
+    const t = parseStatementLines([
+      line(702, [[70, 203, "Du 01/12/2025 au 31/12/2025"]]),
+      line(654, [[70, 137, "SOCIETE EXEMPLE"], [321, 384, "Solde au 01/12"], [473, 527, "+ 86.36 EUR"]]),
+      line(612, [[321, 350, "Sorties"], [474, 527, "- 80.40 EUR"]]),
+      line(585, [[321, 384, "Solde au 31/12"], [479, 527, "+ 5.96 EUR"]]),
+      line(524, [[70, 132, "Date de valeur"], [148, 204, "Transactions"], [441, 463, "Débit"], [516, 542, "Crédit"]]),
+      line(503, [[70, 90, "01/12"], [148, 171, "Banque"], [417, 464, "- 70.80 EUR"]]),
+      line(491, [[148, 254, "Abonnement / Frais additionnels"]]),
+      line(473, [[70, 90, "02/12"], [148, 190, "Client A"], [480, 542, "+ 1,250.00 EUR"]]),
+      line(411, [[70, 527, "Toutes les cartes de votre compte sont compatibles."]]),
+    ])
+    assert.deepEqual(t?.rows, [["01/12/2025", "Banque Abonnement / Frais additionnels", "-70.80", ""], ["02/12/2025", "Client A", "1250.00", ""]])
+  })
+
   it("lecture par reconnaissance : opérations mal formées écartées, jamais corrigées", () => {
     const t = parseStatementPayload('```json\n{"operations":[["2026-03-05","PRLV  EDF",-89.9,null],["05/03/2026","date invalide",1,null],["2026-03-06","VIR",1200,"R1"],["2026-03-07","nul",0,null],["2026-03-08","texte","12",null]]}\n```')
     assert.deepEqual(t.rows, [["05/03/2026", "PRLV EDF", "-89.90", ""], ["06/03/2026", "VIR", "1200.00", "R1"]])
