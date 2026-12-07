@@ -3,7 +3,7 @@ import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { requireAccountingPage, dateFr } from "@/lib/accounting/ui/page-context"
 import { searchParam } from "@/lib/accounting/ui/labels"
-import { listBankTransactions, matchCandidates } from "@/lib/accounting/c5/bank.service"
+import { listBankImports, listBankTransactions, matchCandidates } from "@/lib/accounting/c5/bank.service"
 import { formatEuro } from "@/lib/billing/money"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -33,7 +33,17 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
   const sp = await searchParams
   const st = searchParam(sp.statut)
   const status = st === "PENDING" || st === "MATCHED" || st === "IGNORED" ? st : "PENDING"
-  const list = await listBankTransactions(prisma, ctx, { status, page: Number(searchParam(sp.page) ?? 1) || 1 })
+  const q = (searchParam(sp.q) ?? "").trim().slice(0, 100)
+  const sens = searchParam(sp.sens), nature = searchParam(sp.nature)
+  const direction = sens === "in" || sens === "out" ? sens : undefined
+  const kind = nature === "card" || nature === "other" ? nature : undefined
+  const imports = await listBankImports(prisma, ctx)
+  const importId = imports.find((i) => i.id === searchParam(sp.releve))?.id
+  const list = await listBankTransactions(prisma, ctx, { status, page: Number(searchParam(sp.page) ?? 1) || 1, q, direction, nature: kind, importId })
+  const filtered = Boolean(q || direction || kind || importId)
+  // Liens (onglets, pagination) : les filtres en cours sont conservés.
+  const href = (o: { statut?: string; page?: number }) => { const u = new URLSearchParams({ statut: o.statut ?? status }); if (q) u.set("q", q); if (direction) u.set("sens", direction); if (kind) u.set("nature", kind); if (importId) u.set("releve", importId); if (o.page && o.page > 1) u.set("page", String(o.page)); return `/comptabilite/banque?${u.toString()}` }
+  const selectClass = "h-9 rounded-md border border-input bg-background px-2 text-sm"
   const candidates = status === "PENDING" ? await Promise.all(list.rows.slice(0, 50).map((r) => matchCandidates(prisma, ctx, r.id))) : []
   // SPEC-BANK-VERIF-001 : drapeau OFF ⇒ page strictement identique à avant.
   let bankCard: BankAccountCardProps | null = null
@@ -49,13 +59,36 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
     <div className="space-y-4">
       {bankCard && <BankAccountCard {...bankCard} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2 text-sm">{(["PENDING", "MATCHED", "IGNORED"] as const).map((s) => <Link key={s} href={`/comptabilite/banque?statut=${s}`} className={`rounded-md px-3 py-1.5 ${status === s ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`}>{STATUS[s]} ({list.counts[s] ?? 0})</Link>)}</div>
+        <div className="flex gap-2 text-sm">{(["PENDING", "MATCHED", "IGNORED"] as const).map((s) => <Link key={s} href={href({ statut: s })} className={`rounded-md px-3 py-1.5 ${status === s ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`}>{STATUS[s]} ({list.counts[s] ?? 0})</Link>)}</div>
         <div className="flex gap-2"><BankImportDialog /><AutoReconcileButton /></div>
       </div>
+      <form method="get" action="/comptabilite/banque" className="flex flex-wrap items-center gap-2">
+        <input type="hidden" name="statut" value={status} />
+        <input type="search" name="q" defaultValue={q} placeholder="Rechercher un libellé (nom, salaire, loyer…)" className="h-9 min-w-56 flex-1 rounded-md border border-input bg-background px-3 text-sm" />
+        <select name="nature" defaultValue={kind ?? ""} className={selectClass} aria-label="Nature"><option value="">Toutes les opérations</option><option value="other">Hors carte (virements, prélèvements…)</option><option value="card">Paiements par carte</option></select>
+        <select name="sens" defaultValue={direction ?? ""} className={selectClass} aria-label="Sens"><option value="">Entrées et sorties</option><option value="in">Entrées</option><option value="out">Sorties</option></select>
+        <select name="releve" defaultValue={importId ?? ""} className={`${selectClass} max-w-56`} aria-label="Relevé"><option value="">Tous les relevés</option>{imports.map((i) => <option key={i.id} value={i.id}>{i.fileName}</option>)}</select>
+        <Button type="submit" variant="outline">Filtrer</Button>
+        {filtered && <Button variant="link" asChild><Link href={`/comptabilite/banque?statut=${status}`}>Effacer</Link></Button>}
+      </form>
+      {imports.length > 0 && (
+        <details className="rounded-lg border bg-white text-sm">
+          <summary className="cursor-pointer px-3 py-2 font-medium">Relevés importés ({imports.length}){imports.some((i) => i.collisions > 0) ? " — des doublons possibles sont à confirmer" : ""}</summary>
+          <div className="overflow-x-auto border-t"><table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Relevé</th><th className="px-3 py-2">Période</th><th className="px-3 py-2 text-right">Opérations</th><th className="px-3 py-2 text-right">Sorties</th><th className="px-3 py-2 text-right">Entrées</th></tr></thead>
+            <tbody>{imports.map((i) => (
+              <tr key={i.id} className="border-t align-top">
+                <td className="px-3 py-2"><Link className="underline" href={`/comptabilite/banque?statut=${status}&releve=${i.id}`}>{i.fileName}</Link><div className="text-xs text-slate-400">importé le {dateFr.format(i.importedAt)}</div>{i.collisions > 0 && <div className="text-xs text-amber-700">{i.collisions} opération(s) déjà présentes dans un autre relevé : à confirmer comme doublons.</div>}</td>
+                <td className="px-3 py-2">{i.from && i.to ? `${dateFr.format(i.from)} – ${dateFr.format(i.to)}` : "—"}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{i.count}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-red-700">{formatEuro(-i.debitCents)}</td>
+                <td className="px-3 py-2 text-right tabular-nums text-green-700">{formatEuro(i.creditCents)}</td>
+              </tr>))}</tbody></table></div>
+        </details>
+      )}
       <Card><CardContent className="p-0">
         <table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Libellé</th><th className="px-3 py-2 text-right">Montant</th><th className="px-3 py-2">Rapprochement</th></tr></thead>
           <tbody>
-            {list.rows.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-slate-400">Aucune opération. Importez un relevé (PDF, CSV, Excel, OFX…).</td></tr>}
+            {list.rows.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-slate-400">{filtered ? "Aucune opération ne correspond à ces filtres." : "Aucune opération. Importez un relevé (PDF, CSV, Excel, OFX…)."}</td></tr>}
             {list.rows.map((r, i) => { const c = candidates[i]; return (
               <tr key={r.id} className="border-t align-top">
                 <td className="px-3 py-2">{dateFr.format(r.date)}</td>
@@ -69,7 +102,7 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
                 </td>
               </tr>) })}
           </tbody></table>
-        {list.total > list.pageSize && <div className="flex justify-between border-t px-3 py-2 text-sm"><span>Page {list.page} / {Math.ceil(list.total / list.pageSize)}</span><div className="flex gap-2">{list.page > 1 && <Button variant="link" asChild><Link href={`/comptabilite/banque?statut=${status}&page=${list.page - 1}`}>Précédente</Link></Button>}{list.page * list.pageSize < list.total && <Button variant="link" asChild><Link href={`/comptabilite/banque?statut=${status}&page=${list.page + 1}`}>Suivante</Link></Button>}</div></div>}
+        {list.total > list.pageSize && <div className="flex justify-between border-t px-3 py-2 text-sm"><span>Page {list.page} / {Math.ceil(list.total / list.pageSize)}</span><div className="flex gap-2">{list.page > 1 && <Button variant="link" asChild><Link href={href({ page: list.page - 1 })}>Précédente</Link></Button>}{list.page * list.pageSize < list.total && <Button variant="link" asChild><Link href={href({ page: list.page + 1 })}>Suivante</Link></Button>}</div></div>}
       </CardContent></Card>
     </div>
   )

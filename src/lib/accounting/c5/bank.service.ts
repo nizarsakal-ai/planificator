@@ -314,14 +314,41 @@ export async function resolveImportCollisions(db: Db, ctx: AccountingContext, im
   return { ok: true, value: { resolved } }
 }
 
-export async function listBankTransactions(db: Db, ctx: { companyId: string }, f: { status?: "PENDING" | "MATCHED" | "IGNORED"; page?: number }) {
+/** Filtres d'affichage de la liste (lecture seule) : recherche dans le libellé, sens, nature (carte ou non), relevé d'origine. */
+export interface BankListFilters { status?: "PENDING" | "MATCHED" | "IGNORED"; page?: number; q?: string; direction?: "in" | "out"; nature?: "card" | "other"; importId?: string }
+export async function listBankTransactions(db: Db, ctx: { companyId: string }, f: BankListFilters) {
   const companyId = ctx.companyId
-  const where: Prisma.BankTransactionWhereInput = { companyId, ...(f.status ? { status: f.status } : {}) }
+  const q = (f.q ?? "").trim().slice(0, 100)
+  const filters: Prisma.BankTransactionWhereInput = {
+    ...(q ? { OR: [{ label: { contains: q, mode: "insensitive" } }, { reference: { contains: q, mode: "insensitive" } }] } : {}),
+    ...(f.direction === "in" ? { amountCents: { gt: BigInt(0) } } : f.direction === "out" ? { amountCents: { lt: BigInt(0) } } : {}),
+    ...(f.nature === "card" ? { label: { contains: "carte", mode: "insensitive" } } : f.nature === "other" ? { NOT: { label: { contains: "carte", mode: "insensitive" } } } : {}),
+    ...(f.importId ? { importId: f.importId } : {}),
+  }
+  const where: Prisma.BankTransactionWhereInput = { companyId, ...(f.status ? { status: f.status } : {}), ...filters }
   const page = Math.max(1, Math.min(10_000, Math.trunc(f.page ?? 1)))
   const [total, rows, summary] = await Promise.all([
     db.bankTransaction.count({ where }),
     db.bankTransaction.findMany({ where, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * 100, take: 100, select: { id: true, date: true, label: true, amountCents: true, reference: true, status: true, matchedAt: true, notes: true, externalId: true, occurrence: true, identityAmbiguous: true, importId: true, collisionOfId: true, collisionResolution: true, collisionOf: { select: { id: true, occurrence: true, status: true, import: { select: { fileName: true, createdAt: true } } } }, matchedInvoice: { select: { id: true, number: true } }, matchedSupplierInvoice: { select: { id: true, number: true, supplierName: true } } } }),
-    db.bankTransaction.groupBy({ by: ["status"], where: { companyId }, _count: { _all: true } }),
+    db.bankTransaction.groupBy({ by: ["status"], where: { companyId, ...filters }, _count: { _all: true } }),
   ])
   return { total, page, pageSize: 100, rows, counts: Object.fromEntries(summary.map((s) => [s.status, s._count._all])) as Record<string, number> }
+}
+
+/** Relevés importés de la société, avec leur période, leurs totaux et les collisions restant à résoudre (lecture seule). */
+export async function listBankImports(db: Db, ctx: { companyId: string }) {
+  const companyId = ctx.companyId
+  const [imports, all, credits, debits, collisions] = await Promise.all([
+    db.bankStatementImport.findMany({ where: { companyId }, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, fileName: true, createdAt: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId }, _count: { _all: true }, _min: { date: true }, _max: { date: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId, amountCents: { gt: BigInt(0) } }, _sum: { amountCents: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId, amountCents: { lt: BigInt(0) } }, _sum: { amountCents: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId, collisionOfId: { not: null }, collisionResolution: null }, _count: { _all: true } }),
+  ])
+  const byId = <T extends { importId: string }>(rows: T[]) => new Map(rows.map((r) => [r.importId, r]))
+  const a = byId(all), c = byId(credits), d = byId(debits), k = byId(collisions)
+  return imports.map((i) => ({
+    id: i.id, fileName: i.fileName, importedAt: i.createdAt, count: a.get(i.id)?._count._all ?? 0, from: a.get(i.id)?._min.date ?? null, to: a.get(i.id)?._max.date ?? null,
+    creditCents: c.get(i.id)?._sum.amountCents ?? BigInt(0), debitCents: -(d.get(i.id)?._sum.amountCents ?? BigInt(0)), collisions: k.get(i.id)?._count._all ?? 0,
+  })).sort((x, y) => (y.to?.getTime() ?? 0) - (x.to?.getTime() ?? 0))
 }
