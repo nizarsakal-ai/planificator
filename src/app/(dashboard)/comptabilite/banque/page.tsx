@@ -14,6 +14,8 @@ import { isBankAccountVerificationEnabled } from "@/lib/invoice-import/invoice-i
 import { bankFailureLabel, getBankAccountPanel } from "@/lib/bank-verification/bank-account.service"
 import { PROVIDER_BLOCKED_MESSAGE, resolveBankVerificationProvider } from "@/lib/bank-verification/provider"
 
+// Lecture d'un relevé PDF scanné par reconnaissance : jusqu'à quelques minutes.
+export const maxDuration = 300
 export const metadata: Metadata = { title: "Comptabilité — Banque et rapprochement" }
 const STATUS: Record<string, string> = { PENDING: "À rapprocher", MATCHED: "Rapprochée", IGNORED: "Ignorée" }
 // SPEC-BANK-VERIF-001 : message affiché au retour du parcours (le statut réel vient toujours de la base, jamais de ce paramètre).
@@ -53,7 +55,7 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
       <Card><CardContent className="p-0">
         <table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Libellé</th><th className="px-3 py-2 text-right">Montant</th><th className="px-3 py-2">Rapprochement</th></tr></thead>
           <tbody>
-            {list.rows.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-slate-400">Aucune opération. Importez un relevé CSV.</td></tr>}
+            {list.rows.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-slate-400">Aucune opération. Importez un relevé (PDF, CSV, Excel, OFX…).</td></tr>}
             {list.rows.map((r, i) => { const c = candidates[i]; return (
               <tr key={r.id} className="border-t align-top">
                 <td className="px-3 py-2">{dateFr.format(r.date)}</td>

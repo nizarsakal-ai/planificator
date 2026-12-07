@@ -18,6 +18,9 @@ import { executeExpenseCommand } from "@/lib/vehicules/v3/expense-service"
 import { expenseEnabled } from "@/lib/vehicules/v3/expense-domain"
 import { auth } from "@/auth"
 import { OCR_ESTIMATED_FIELDS } from "@/lib/accounting/c5/ocr-provider"
+import { BankFileError, MAX_BANK_FILE_BYTES, convertBankFile, summarizeStandardTable, type BankFileKind } from "@/lib/accounting/c5/bank-file-convert"
+import { getBankAiReader } from "@/lib/accounting/c5/bank-pdf"
+import { parseCsv } from "@/lib/billing/quotes/quote-import"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, cancelSupplierInvoice, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
@@ -65,13 +68,34 @@ export async function previewBankCsvAction(text: unknown): Promise<Result<{ head
   return { ok: true, header: p.header, sample: p.sample, mapping: guessBankMapping(p.header) }
 }
 
+/** Tous formats (PDF, photo, Excel, OFX, QIF, CAMT, MT940, CSV) : conversion en CSV canonique + aperçu ; rien n'est enregistré ici. */
+export async function convertBankFileAction(form: FormData): Promise<Result<{ kind: BankFileKind; text: string; fileName: string; sourceSha256: string | null; header: string[]; sample: string[][]; mapping: ReturnType<typeof guessBankMapping>; note: string | null; summary: { count: number; debitCents: string; creditCents: string } | null }>> {
+  const file = form instanceof FormData ? form.get("file") : null
+  if (!(file instanceof File)) return { ok: false, error: "Fichier manquant." }
+  if (file.size > MAX_BANK_FILE_BYTES) return { ok: false, error: "Fichier trop volumineux (10 Mo maximum)." }
+  try { await requireAccountingAdmin() } catch { return { ok: false, error: "Accès refusé." } }
+  try {
+    const c = await convertBankFile(Buffer.from(await file.arrayBuffer()), { ai: getBankAiReader() })
+    const converted = c.sourceSha256 !== null
+    const p = previewCsv(c.text, converted ? 300 : 5)
+    // Formats à colonnes fixes (Date ; Libellé ; Montant signé) : totaux affichés pour contrôle avant import.
+    const standard = converted && c.kind !== "xlsx" && c.kind !== "html" && c.kind !== "csv"
+    const s = standard ? summarizeStandardTable(parseCsv(c.text, ";").slice(1)) : null
+    return { ok: true, kind: c.kind, text: c.text, fileName: (file.name || "relevé").slice(0, 200), sourceSha256: c.sourceSha256, header: p.header, sample: p.sample, mapping: guessBankMapping(p.header), note: c.note, summary: s ? { count: s.count, debitCents: s.debitCents.toString(), creditCents: s.creditCents.toString() } : null }
+  } catch (error) {
+    if (error instanceof BankFileError) return { ok: false, error: error.message }
+    console.error("[comptabilite] conversion de relevé en échec", error instanceof Error ? error.name : "erreur")
+    return { ok: false, error: "Lecture du fichier impossible." }
+  }
+}
+
 const mappingSchema = z.object({ date: z.number().int().min(0).max(100), label: z.number().int().min(0).max(100), amount: z.number().int().min(0).max(100).optional(), debit: z.number().int().min(0).max(100).optional(), credit: z.number().int().min(0).max(100).optional(), reference: z.number().int().min(0).max(100).optional(), bankId: z.number().int().min(0).max(100).optional(), headerRows: z.number().int().min(0).max(10) }).strict()
 
 export async function importBankStatementAction(raw: unknown): Promise<Result<{ importId: string; imported: number; duplicates: number; ambiguous: number; collisions: number; invalid: { row: number; error: string }[]; fuelRecorded: number }>> {
-  const p = z.object({ text: z.string().max(2_100_000), fileName: z.string().max(200), mapping: mappingSchema }).strict().safeParse(raw)
+  const p = z.object({ text: z.string().max(2_100_000), fileName: z.string().max(200), mapping: mappingSchema, sourceSha256: z.string().regex(/^[0-9a-f]{64}$/).optional() }).strict().safeParse(raw)
   if (!p.success) return { ok: false, error: "Import invalide (mapping ou fichier)." }
   if (p.data.mapping.amount === undefined && (p.data.mapping.debit === undefined || p.data.mapping.credit === undefined)) return { ok: false, error: "Indiquez la colonne montant, ou les colonnes débit et crédit." }
-  const r = await run((ctx) => importBankStatement(prisma, ctx, p.data.text, p.data.fileName, p.data.mapping))
+  const r = await run((ctx) => importBankStatement(prisma, ctx, p.data.text, p.data.fileName, p.data.mapping, p.data.sourceSha256))
   if (!r.ok) return r
   // Pleins des cartes d'entreprise reconnues : dépenses « à valider » créées sur le bon camion. Jamais bloquant.
   let fuelRecorded = 0

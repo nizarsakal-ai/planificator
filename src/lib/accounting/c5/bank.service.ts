@@ -54,9 +54,10 @@ export const BANK_ERRORS = {
 /** R4 : `collisions` = lignes conservées en attente de résolution (tuple déjà connu d'un relevé antérieur) ; `duplicates` = identité CERTAINE (identifiant bancaire déjà importé). */
 export interface BankImportReport { importId: string; imported: number; duplicates: number; ambiguous: number; collisions: number; invalid: { row: number; error: string }[] }
 
-export async function importBankStatement(db: Db, ctx: AccountingContext, text: string, fileName: string, mapping: BankColumnMapping): Promise<LifecycleResult<BankImportReport>> {
+/** `sourceSha256` : empreinte du fichier d'origine pour un relevé converti (PDF, Excel, OFX…) ; à défaut, empreinte du texte CSV. */
+export async function importBankStatement(db: Db, ctx: AccountingContext, text: string, fileName: string, mapping: BankColumnMapping, sourceSha256?: string): Promise<LifecycleResult<BankImportReport>> {
   if (Buffer.byteLength(text, "utf8") > MAX_BANK_BYTES) return { ok: false, error: "Fichier trop volumineux (2 Mo maximum)." }
-  const sha256 = createHash("sha256").update(text, "utf8").digest("hex")
+  const sha256 = sourceSha256 ?? createHash("sha256").update(text, "utf8").digest("hex")
   const ALREADY = "Ce relevé a déjà été importé."
   const parsed = parseBankCsv(ctx.companyId, text, mapping)
   if (parsed.lines.length === 0) return { ok: false, error: parsed.invalid[0]?.error ? `Aucune ligne valide (${parsed.invalid[0].error}).` : "Aucune ligne valide." }
