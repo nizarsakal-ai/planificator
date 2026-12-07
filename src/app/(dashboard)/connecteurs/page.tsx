@@ -10,9 +10,10 @@ import { isAcquisitionEnabled } from "@/lib/acquisition/acquisition-feature-flag
 import { prisma } from "@/lib/prisma"
 import { connectorPageAccess } from "@/lib/connectors/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
-import { CATEGORY_LABEL, isConnectorKey } from "@/lib/connectors/catalog"
+import { CATEGORY_LABEL, connectorByKey, isConnectorKey } from "@/lib/connectors/catalog"
 import { SYNC_ERROR_CODES, SYNC_ERROR_LABEL, type SyncErrorCode } from "@/lib/connectors/connectors.core"
 import { listStagedRecords, loadConnectorCenter } from "@/lib/connectors/queries"
+import { describeStagedRecord } from "@/lib/connectors/preview"
 import { configureLiveConnectorAction, resetConnectorWatermarkAction, revokeLiveConnectorAction, setConnectorModeAction, syncConnectorAction } from "@/lib/actions/connector.actions"
 import { isConnectorLiveEnabled } from "@/lib/connectors/connector-feature-flag"
 import { isOAuthLiveKey } from "@/lib/connectors/connectors.core"
@@ -160,10 +161,24 @@ export default async function ConnectorCenterPage({ searchParams }: { searchPara
         <Card><CardContent className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Données reçues — {connectors.find((c) => c.def.key === preview)?.def.label}</caption>
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Ressource</th><th scope="col" className="px-3 py-2">Identifiant externe</th><th scope="col" className="px-3 py-2">Version</th><th scope="col" className="px-3 py-2">Contenu</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Type</th><th scope="col" className="px-3 py-2">Élément</th><th scope="col" className="px-3 py-2">Détails</th><th scope="col" className="px-3 py-2">Reçu le</th></tr></thead>
             <tbody>
               {records.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucune donnée reçue.</td></tr>}
-              {records.map((r) => <tr key={r.id} className="border-t align-top"><td className="px-3 py-2">{r.resource}</td><td className="px-3 py-2 font-mono text-xs">{r.externalId}</td><td className="px-3 py-2">{r.version}</td><td className="px-3 py-2 font-mono text-xs break-all">{JSON.stringify(r.payload)}</td></tr>)}
+              {preview && records.map((r) => {
+                const row = describeStagedRecord(preview, r.resource, r.payload)
+                return (
+                  <tr key={r.id} className="border-t align-top">
+                    <td className="px-3 py-2 text-slate-600">{connectorByKey(preview).resources.find((x) => x.key === r.resource)?.label ?? r.resource}</td>
+                    <td className="px-3 py-2 font-medium text-slate-900">{row.title}</td>
+                    <td className="px-3 py-2 text-slate-700">
+                      {row.details.length === 0 ? <span className="text-slate-400">—</span> : (
+                        <ul className="space-y-0.5">{row.details.map((d) => <li key={d.label}><span className="text-slate-500">{d.label} : </span>{d.value}</li>)}</ul>
+                      )}
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap text-slate-600">{r.updatedAt.toLocaleString("fr-FR", { timeZone: "Europe/Paris", dateStyle: "short", timeStyle: "short" })}</td>
+                  </tr>
+                )
+              })}
             </tbody>
           </table>
         </CardContent></Card>
