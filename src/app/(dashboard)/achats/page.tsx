@@ -2,7 +2,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import { ArticleOptions } from "@/components/stock/ArticleOptions"
 import Link from "next/link"
-import { Boxes } from "lucide-react"
+import { Boxes, FileUp, Plus } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -29,6 +29,8 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
     <div className="space-y-4">
       <PageBanner theme="achats" title="Achats" subtitle={<>{orders.length} commande{orders.length > 1 ? "s" : ""} · {open.length} en attente de réception</>} />
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button asChild><Link href="#nouvel-achat"><Plus className="h-4 w-4" /> Nouvel achat</Link></Button>
+        <Button variant="outline" asChild><Link href="/achats/import"><FileUp className="h-4 w-4" /> Importer une facture</Link></Button>
         <Button variant="outline" asChild><Link href="/stock"><Boxes className="h-4 w-4" /> Stock</Link></Button>
       </div>
       <StockFlash params={params} />
@@ -53,8 +55,8 @@ export default async function PurchaseOrdersPage({ searchParams }: { searchParam
         </table>
       </CardContent></Card>
 
-      <Card><CardContent className="space-y-3 p-4">
-        <h2 className="text-sm font-semibold text-slate-900">Nouvelle commande d&apos;achat</h2>
+      <Card id="nouvel-achat" className="scroll-mt-24"><CardContent className="space-y-3 p-4">
+        <h2 className="text-sm font-semibold text-slate-900">Nouvel achat (commande)</h2>
         {options.suppliers.length === 0 || options.warehouses.length === 0
           ? <p className="text-sm text-slate-500">Il faut au moins un fournisseur actif et un dépôt actif pour créer une commande.</p>
           : <form action={createPurchaseOrderAction} className="space-y-3">
