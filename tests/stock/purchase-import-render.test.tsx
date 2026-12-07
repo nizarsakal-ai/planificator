@@ -38,8 +38,11 @@ describe("écran d'import d'une facture d'achat", () => {
   })
   it("rubrique Achats : boutons « Nouvel achat » et « Importer une facture »", () => {
     const page = readFileSync("src/app/(dashboard)/achats/page.tsx", "utf8")
-    assert.match(page, /href="#nouvel-achat"><Plus className="h-4 w-4" \/> Nouvel achat</)
+    assert.match(page, /href="\/achats\/nouveau"><Plus className="h-4 w-4" \/> Nouvel achat</)
     assert.match(page, /href="\/achats\/import"><FileUp className="h-4 w-4" \/> Importer une facture</)
-    assert.match(page, /<Card id="nouvel-achat"/)
+    // Le bouton ouvre une page à part : une ancre vers un bloc déjà à l'écran ne produisait aucun effet visible.
+    const form = readFileSync("src/app/(dashboard)/achats/nouveau/page.tsx", "utf8")
+    assert.match(form, /<form action=\{createPurchaseOrderAction\}/)
+    assert.match(readFileSync("src/lib/actions/stock.actions.ts", "utf8"), /createPurchaseOrderAction\(form: FormData\) \{\n  return run\("\/achats\/nouveau",/)
   })
 })

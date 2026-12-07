@@ -108,7 +108,7 @@ export async function inventoryCountAction(form: FormData) {
 }
 
 export async function createPurchaseOrderAction(form: FormData) {
-  return run("/achats", async (ctx) => {
+  return run("/achats/nouveau", async (ctx) => {
     const lines: svc.PurchaseOrderLineInput[] = []
     for (let i = 0; i < 50; i++) {
       const articleId = (await articleFrom(form, `line${i}_article`, ctx)) || null
