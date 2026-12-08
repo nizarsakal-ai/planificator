@@ -45,6 +45,13 @@ describe("migration des heures RH", () => {
 })
 
 describe("gardes", () => {
+  it("Mon planning : les horaires du salarié passent par le drapeau, la société et la fiche de la session", () => {
+    const src = code(read("src/app/(dashboard)/planning/moi/page.tsx"))
+    assert.match(src, /isHrHoursEnabled\(\) \? await listMyUpcomingShifts\(prisma, session\.user\.companyId!, employee\.id, new Date\(\)\) : \[\]/)
+    assert.match(src, /\{isHrHoursEnabled\(\) && \(\s*<section className="space-y-3" aria-labelledby="mes-horaires">/)
+    const svc = code(read("src/lib/hr-hours/hr-hours.service.ts"))
+    assert.match(svc, /export async function listMyUpcomingShifts[\s\S]*?where: \{ companyId, employeeId, status: "PUBLISHED", endAt: \{ gt: now \}/)
+  })
   const pages = [
     "src/app/(dashboard)/planning-horaire/page.tsx", "src/app/(dashboard)/planning-horaire/semaine/[lundi]/page.tsx",
     "src/app/(dashboard)/planning-horaire/contrats/page.tsx", "src/app/(dashboard)/planning-horaire/rapport/page.tsx",

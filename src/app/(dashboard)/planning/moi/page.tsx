@@ -9,6 +9,9 @@ import { HardHat, MapPin, Clock, CalendarDays, Users, BedDouble, KeyRound, Phone
 import Link from "next/link"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { listMyUpcomingShifts } from "@/lib/hr-hours/hr-hours.service"
+import { fmtClock, fmtMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
 
 export const metadata: Metadata = { title: "Mon Planning" }
 
@@ -103,6 +106,10 @@ export default async function MonPlanningPage() {
     orderBy: { date: "asc" },
   })
 
+  // Heures RH, lot 1 : créneaux horaires publiés du salarié (seulement si le module est allumé).
+  const myShifts = isHrHoursEnabled() ? await listMyUpcomingShifts(prisma, session.user.companyId!, employee.id, new Date()) : []
+  const shiftDay = (day: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(parseDay(day) as Date)
+
   const upcoming = assignments.filter((a) => isUpcoming(a.date))
   const past     = assignments.filter((a) => !isUpcoming(a.date))
   const myTeam   = employee.teamMemberships[0]?.team
@@ -122,6 +129,45 @@ export default async function MonPlanningPage() {
         <p className="text-sm text-slate-600">
           <a href="/messagerie" className="font-medium text-pf-primary-ink underline">Messagerie</a> : écrivez à un collègue ou à votre responsable.
         </p>
+      )}
+
+      {/* Heures RH, lot 1 : mes horaires publiés. */}
+      {isHrHoursEnabled() && (
+        <section className="space-y-3" aria-labelledby="mes-horaires">
+          <h2 id="mes-horaires" className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            <Clock className="h-4 w-4 text-pf-primary-ink" />
+            Mes horaires
+          </h2>
+          {myShifts.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <p className="text-slate-500 text-sm">Aucun horaire publié pour les 4 semaines à venir.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <ul className="space-y-2">
+              {myShifts.map((s) => (
+                <li key={s.id}>
+                  <Card className="border-l-4 border-l-pf-primary">
+                    <CardContent className="p-4 flex items-start justify-between gap-4">
+                      <div className="space-y-1 min-w-0">
+                        <p className="text-xs text-slate-500 font-medium capitalize">{shiftDay(s.day)}</p>
+                        <p className="font-semibold text-slate-800 text-sm">
+                          {fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}{s.endsNextDay ? " (lendemain)" : ""}
+                        </p>
+                        <p className="text-xs text-slate-500 break-words">
+                          {fmtMinutes(s.workMinutes, "0h00")} de travail{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.position ? ` · ${s.position}` : ""}
+                        </p>
+                        {s.note && <p className="text-xs text-slate-500 break-words">{s.note}</p>}
+                      </div>
+                      {s.toReplace && <Badge variant="secondary" className="shrink-0 text-xs">À remplacer</Badge>}
+                    </CardContent>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       )}
 
       {/* Mon équipe & chef d'équipe */}
