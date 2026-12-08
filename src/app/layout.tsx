@@ -71,7 +71,14 @@ export default async function RootLayout({
         <SessionProvider session={session}>
           <ServiceWorkerUpdater />
           <MotionProvider>{children}</MotionProvider>
-          <Toaster position="top-right" richColors closeButton />
+          {/* Messages en haut : décalés sous la barre d'état iOS (heure, encoche), sinon illisibles. */}
+          <Toaster
+            position="top-right"
+            richColors
+            closeButton
+            offset={{ top: "calc(env(safe-area-inset-top, 0px) + 24px)" }}
+            mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
+          />
         </SessionProvider>
       </body>
     </html>
