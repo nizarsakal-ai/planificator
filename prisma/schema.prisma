@@ -511,6 +511,7 @@ model Company {
   pipelineBindings           PipelineBinding[]
   leavePolicies              LeavePolicy[]
   kioskDevices               KioskDevice[]
+  payrollExportCodes         PayrollExportCode[]
 
   @@map("companies")
 }
@@ -1072,6 +1073,8 @@ model Employee {
   timeclockEvents        TimeclockEvent[]
   kioskPins              EmployeeKioskPin[] // au plus un : la clé primaire est employeeId
   attendanceDays         AttendanceDay[]
+  salaryAdvances         SalaryAdvance[]
+  payrollNumbers         EmployeePayrollNumber[] // au plus un : la clé primaire est employeeId
 
   @@unique([id, companyId])
   @@unique([userId, companyId])
@@ -5905,4 +5908,61 @@ model AttendanceDay {
   @@unique([employeeId, day])
   @@index([companyId, day])
   @@map("attendance_days")
+}
+
+// Heures RH, lot 4 (08/12/2026) : acomptes sur salaire, matricules de paie et codes de l'export pour le logiciel de paie.
+
+enum SalaryAdvanceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model SalaryAdvance {
+  id          String              @id @default(cuid())
+  companyId   String
+  employeeId  String
+  year        Int // mois de paie sur lequel l'acompte est retenu
+  month       Int
+  amountCents BigInt
+  note        String?
+  status      SalaryAdvanceStatus @default(PENDING)
+  createdById String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  decidedById String?
+  decidedAt   DateTime?
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([companyId, year, month])
+  @@index([employeeId, companyId])
+  @@map("salary_advances")
+}
+
+model PayrollExportCode {
+  id          String   @id @default(cuid())
+  companyId   String
+  element     String // NORMAL_HOURS, OVERTIME_25… (liste fermée, contrôlée en base)
+  exportCode  String // rubrique du dossier de paie, fournie par le cabinet comptable
+  updatedById String
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, element])
+  @@map("payroll_export_codes")
+}
+
+model EmployeePayrollNumber {
+  employeeId    String   @id
+  companyId     String
+  payrollNumber String // matricule du salarié dans le logiciel de paie
+  updatedById   String
+  updatedAt     DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, payrollNumber])
+  @@map("employee_payroll_numbers")
 }

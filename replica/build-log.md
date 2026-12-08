@@ -136,4 +136,65 @@ factice injectée dans la page. À essayer sur un vrai téléphone.
 Mise en production (non faite) : appliquer `docs/runbooks/neon-20261210090000_hr_attendance_punches_kiosks.sql` sur Neon
 (production et staging) avant la fusion, puis poser `HR_ATTENDANCE_ENABLED=true` sur Vercel.
 
-Suite : lot 4 (paie préparée et export Silae), 5 (confort), 6 (plus tard).
+Fait depuis : script appliqué sur Neon (production et staging), PR fusionnée, `HR_ATTENDANCE_ENABLED=true` posé en production.
+
+## Lot 4 — paie préparée, acomptes et export pour le logiciel de paie (08/12/2026)
+
+Écrans S19 (acomptes) et S22 (paie : collecter, contrôler, verrouiller). Le lot s'appuie sur la pré-paie existante de
+Planificator (périodes mensuelles, contrôles, clôture figée et empreinte), qui reste réservée à la société pilote.
+Drapeau `HR_PAYROLL_ENABLED` (éteint par défaut, exige `HR_HOURS_ENABLED`). Éteint : la pré-paie calcule exactement
+comme avant.
+
+| Écran | État | Ce qui est fait |
+| --- | --- | --- |
+| S19 Acomptes (`/planning-horaire/acomptes`) | partiel | le responsable enregistre la demande d'un salarié (mois de paie, montant, note), l'accorde ou la refuse, peut la supprimer ; état visible ; figé dès que la pré-paie du mois est clôturée |
+| S22 Pré-paie d'un mois (`/pre-paie/…`) | fait pour le périmètre | détail des heures pointées par salarié (normales, supplémentaires à 25 % et à 50 %, nuit) et acomptes accordés ; contrôle bloquant « acompte en attente » ; le tout figé à la clôture |
+| Export pour le logiciel de paie | partiel | fichier « matricule ; code ; valeur ; début ; fin », une ligne par salarié et par élément non nul ; ce qui n'est pas réglé est signalé à l'écran et n'est pas exporté |
+| Réglages de l'export (`/pre-paie/reglages`) | fait | un code par élément (12 éléments) et un matricule par salarié, uniques par société |
+
+Tables neuves : `salary_advances`, `payroll_export_codes`, `employee_payroll_numbers` (migration en ajout seul, aucune
+table existante modifiée).
+
+Promesse du lot 3 tenue : avec ce lot, la pré-paie compte les allers-retours du pointage (pauses exclues) pour les jours
+badgés, et non plus le résumé « première arrivée → dernier départ ».
+
+Règle de calcul retenue, à faire contrôler par le cabinet comptable : heures supplémentaires par semaine civile entière
+terminée dans le mois, au-delà de la durée hebdomadaire du contrat ; les 8 premières à 25 %, les suivantes à 50 % ; nuit de
+21 h à 6 h. Une semaine à cheval sur deux mois est comptée dans le mois où elle se termine. Sans contrat, aucune heure
+supplémentaire.
+
+Écarts connus, dits franchement :
+
+- le vrai modèle d'import Silae du cabinet n'a pas été fourni : le fichier est un format générique plausible, jamais
+  essayé dans Silae ; les codes de rubriques sont à demander au cabinet ;
+- temps partiel (heures complémentaires), conventions collectives, modulation, repos compensateur de remplacement et
+  jours fériés : non traités ; les majorations sont des quantités d'heures, jamais des euros ;
+- RTT et repos compensateur restent comptés avec les « autres absences » dans la pré-paie ;
+- le salarié ne demande pas son acompte lui-même depuis son espace : c'est le responsable qui saisit ; pas de
+  justificatif joint ; aucun versement n'est fait par l'application ;
+- la suppression d'un acompte est immédiate, sans demande de confirmation ;
+- une période clôturée avant ce lot n'a pas le détail des heures : son export pour le logiciel de paie ne contient que
+  les absences, primes et frais ;
+- la pré-paie reste réservée à la société pilote ; l'ouvrir aux autres sociétés est une décision à part ;
+- aucun bulletin, salaire ni cotisation n'est calculé (hors périmètre, voulu).
+
+Vérifié le 08/12/2026 sur une base jetable locale :
+
+- 111 tests unitaires et de câblage (lots 1 à 4), 14 tests sur base réelle pour le lot 4 (semaine à cheval, nuit,
+  allers-retours, acomptes figés par la clôture, lot éteint = calcul d'origine, isolation entre sociétés, bornes en base),
+  10 pour la pré-paie d'origine, 9, 10 et 23 pour les lots 1 à 3 ; compilation de production réussie ;
+- script Neon éprouvé sur une base jetable nommée `neondb` : s'applique une fois, refuse un rejeu, une mauvaise base, ou
+  l'absence de la migration du lot 3 ;
+- à l'écran : acompte demandé, accordé, refusé ; pré-paie de novembre ouverte (170 h pointées dont 23 h à 25 % et 7 h à
+  50 % pour un salarié à 35 h, 8 h de nuit pour une autre) ; codes et matricules réglés, doublon de matricule refusé ;
+  fichier d'export relu ligne à ligne ; clôture refusée tant qu'un acompte attend, puis faite ; acomptes du mois figés ;
+  1440 px et 375 px, aucune erreur dans la console ;
+- corrigé pendant la vérification : débordement horizontal sur téléphone (pages Acomptes et Tablettes) ; majuscule du mois.
+
+Constat hors lot : le test `test:lot-h` (hors intégration continue) échoue déjà sur la branche principale, sur une
+vérification du schéma sans rapport avec ce lot ; non corrigé ici.
+
+Mise en production (non faite) : appliquer `docs/runbooks/neon-20261211090000_hr_payroll_advances_export.sql` sur Neon
+(production et staging) avant la fusion, puis poser `HR_PAYROLL_ENABLED=true` sur Vercel.
+
+Suite : lot 5 (confort), 6 (plus tard).
