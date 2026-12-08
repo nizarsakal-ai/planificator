@@ -1,1 +1,0 @@
-(()=>{"use strict";let t=["pages","pages-rsc","pages-rsc-prefetch","start-url","apis","cross-origin","next-data","static-data-assets"];self.addEventListener("activate",a=>{a.waitUntil(Promise.all(t.map(t=>caches.delete(t).catch(()=>!1))))})})();
