@@ -172,7 +172,8 @@ describe("Banque et factures fournisseurs", () => {
     const c = await createSupplierInvoice(db, A, { supplierName: fake.supplier!, siret: fake.siret, number: "FZ-1", date: D("2026-03-05"), dueDate: null, totalHTCents: BigInt(25000), vatCents: BigInt(5000), totalTTCCents: BigInt(30000), vatRateBp: 2000, category: "services", expenseAccountId: null, notes: null }, { fileId: f.value.fileId, ocr: fake })
     assert.ok(c.ok); if (!c.ok) return
     assert.deepEqual(await storeSupplierFile(db, A, png, "facture.png"), { ok: false, error: "Ce fichier a déjà été importé." })
-    assert.equal((await createSupplierInvoice(db, A, { supplierName: "x", siret: null, number: "n", date: now, dueDate: null, totalHTCents: BigInt(1), vatCents: BigInt(1), totalTTCCents: BigInt(3), vatRateBp: null, category: null, expenseAccountId: null, notes: null }, { fileId: null, ocr: null })).ok, false)
+    // Écart au-delà de l'arrondi toléré (2 c) : refusé. Un écart de 1-2 c est accepté (tests/accounting/c5/supplier-amounts.test.ts).
+    assert.equal((await createSupplierInvoice(db, A, { supplierName: "x", siret: null, number: "n", date: now, dueDate: null, totalHTCents: BigInt(1), vatCents: BigInt(1), totalTTCCents: BigInt(10), vatRateBp: null, category: null, expenseAccountId: null, notes: null }, { fileId: null, ocr: null })).ok, false)
     const v1 = await validateSupplierInvoice(db, A, c.value.id); assert.ok(v1.ok); if (!v1.ok) return
     const v2 = await validateSupplierInvoice(db, A, c.value.id); assert.deepEqual(v2, v1)
     assert.equal(await db.supplier.count({ where: { companyId: "coA", siret: "11111111100011" } }), 1)

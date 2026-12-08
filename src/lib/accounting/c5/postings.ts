@@ -10,6 +10,7 @@ import type { LineInput } from "@/lib/accounting/engine/validate"
 import { runAccountingTransaction } from "@/lib/accounting/engine/transaction"
 import { computeDocumentTotals, decimalToCents, storedVatRateToBp } from "@/lib/billing/money"
 import { DocumentIntegrityError, assertStoredTotalsMatch } from "@/lib/billing/document-integrity"
+import { supplierExpenseCents } from "./supplier-amounts"
 
 type Tx = Prisma.TransactionClient
 export type PostingSourceType = "INVOICE" | "CREDIT_NOTE" | "DEPOSIT" | "PAYMENT" | "SUPPLIER_INVOICE"
@@ -119,7 +120,8 @@ export async function postSupplierInvoiceEntry(tx: Tx, ctx: AccountingContext, s
   if (!exp) throw new PostingError("ACCOUNT_MISSING", "Compte de charge introuvable ou inactif.")
   const [a44566, a401] = await Promise.all([accountId(tx, ctx, ACCOUNTS.vatDeductible), accountId(tx, ctx, ACCOUNTS.suppliers)])
   const label = `Facture fournisseur ${s.number} — ${s.supplierName}`
-  const lines = [side(exp.id, s.totalHTCents, BigInt(0), label), side(a44566, s.vatCents, BigInt(0), `${label} TVA`, s.vatRateBp), side(a401, BigInt(0), s.totalTTCCents, label)].filter((l): l is LineInput => !!l)
+  // Charge = TTC − TVA : un écart d'arrondi de la pièce (HT + TVA ≠ TTC à 1-2 c) est absorbé par la charge, écriture équilibrée.
+  const lines = [side(exp.id, supplierExpenseCents(s.vatCents, s.totalTTCCents), BigInt(0), label), side(a44566, s.vatCents, BigInt(0), `${label} TVA`, s.vatRateBp), side(a401, BigInt(0), s.totalTTCCents, label)].filter((l): l is LineInput => !!l)
   if (lines.length < 2) throw new PostingError("DOCUMENT_EMPTY")
   const draft = await createDraftEntry(tx, ctx, { journalId: await journalId(tx, ctx, "HA"), fiscalYearId: await fiscalYearFor(tx, ctx, s.date), entryDate: dayOf(s.date), documentDate: dayOf(s.date), documentRef: s.number, label, lines, source: { type: "SUPPLIER_INVOICE", id: s.id, version: 1 } })
   await postEntry(tx, ctx, draft.id)
