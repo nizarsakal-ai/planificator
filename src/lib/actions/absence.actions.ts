@@ -8,9 +8,15 @@ import {
   parseCreateAbsenceInput,
   formDataString,
   toAbsencePersistenceData,
+  halfDaysOf,
 } from "@/lib/validations/absence"
 import { sendAbsenceApprovedEmail, sendAbsenceRejectedEmail } from "@/lib/email"
 import { openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
+import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
+import type { CreateAbsenceInput } from "@/lib/validations/absence"
+
+/** Heures RH, lot 8 : les demi-journées ne sont enregistrées que si le lot des congés est allumé (sinon journées entières). */
+const halfDays = (input: CreateAbsenceInput) => (isHrLeaveEnabled() ? halfDaysOf(input) : {})
 
 /** Heures RH, lot 2 : RTT et repos compensateur ne sont acceptés que si la société a activé leur règle. */
 async function typeRefuse(companyId: string, type: string): Promise<boolean> {
@@ -69,6 +75,7 @@ export async function createAbsence(formData: FormData) {
       startDate:   persistence.startDate,
       endDate:     persistence.endDate,
       reason:      persistence.reason,
+      ...halfDays(parsed.data),
       status:      "PENDING",
       createdById: user.id,
     },
@@ -100,6 +107,8 @@ export async function demanderAbsence(formData: FormData) {
     startDate: formDataString(formData, "startDate"),
     endDate: formDataString(formData, "endDate"),
     reason: formDataString(formData, "reason"),
+    startsAfternoon: formData.get("startsAfternoon") === "oui",
+    endsAtNoon: formData.get("endsAtNoon") === "oui",
   })
   if (!parsed.success) return { error: parsed.error.errors[0].message }
   if (await typeRefuse(employee.companyId, parsed.data.type)) return { error: "Type d'absence invalide" }
@@ -114,6 +123,7 @@ export async function demanderAbsence(formData: FormData) {
       startDate:   persistence.startDate,
       endDate:     persistence.endDate,
       reason:      persistence.reason,
+      ...halfDays(parsed.data),
       status:      "PENDING",
       createdById: session.user.id,
     },

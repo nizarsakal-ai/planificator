@@ -57,7 +57,7 @@ export default async function HrLeaveBalancesPage({ searchParams }: { searchPara
           )}
 
           <Card><CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[900px] text-sm">
+            <table className="w-full min-w-[980px] text-sm">
               <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">
                 Soldes au {longDay(parseDay(todayKey) as Date)}
                 {firstPeriod && <span className="ml-2 font-normal text-slate-500">{firstPeriod.map((b) => `${LEAVE_KIND_LABEL[b.kind]} : période du ${longDay(b.period.start)} au ${longDay(b.period.end)}`).join(" · ")}</span>}
@@ -65,7 +65,7 @@ export default async function HrLeaveBalancesPage({ searchParams }: { searchPara
               <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
                   <th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2">Type</th>
-                  <th scope="col" className="px-3 py-2 text-right">Acquis avant</th><th scope="col" className="px-3 py-2 text-right">Dotation</th>
+                  <th scope="col" className="px-3 py-2 text-right">Acquis avant</th><th scope="col" className="px-3 py-2 text-right">Report</th><th scope="col" className="px-3 py-2 text-right">Dotation</th>
                   <th scope="col" className="px-3 py-2 text-right">Ajustements</th><th scope="col" className="px-3 py-2 text-right">Pris</th>
                   <th scope="col" className="px-3 py-2 text-right">Disponible</th><th scope="col" className="px-3 py-2 text-right">En attente</th>
                   <th scope="col" className="px-3 py-2 text-right">En cours d&apos;acquisition</th>
@@ -84,6 +84,7 @@ export default async function HrLeaveBalancesPage({ searchParams }: { searchPara
                       )}
                       <td className="px-3 py-2 text-slate-700">{LEAVE_KIND_LABEL[b.kind]}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{fmtDays(b.carriedX100)}</td>
+                      <td className="px-3 py-2 text-right tabular-nums">{fmtDays(b.carryOverX100)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{fmtDays(b.grantedX100)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{fmtDays(b.adjustmentsX100)}</td>
                       <td className="px-3 py-2 text-right tabular-nums">{fmtDays(b.takenX100)}</td>
@@ -97,8 +98,8 @@ export default async function HrLeaveBalancesPage({ searchParams }: { searchPara
             </table>
           </CardContent></Card>
           <p className="text-xs text-slate-500">
-            Disponible = acquis de la période précédente + dotation + ajustements − jours pris (plus les jours en cours d&apos;acquisition si la règle autorise la prise anticipée).
-            Les jours fériés et les dimanches ne sont pas décomptés. Les jours non pris en fin de période ne sont pas reportés : un report se saisit par un ajustement.
+            Disponible = acquis de la période précédente + report + dotation + ajustements − jours pris (plus les jours en cours d&apos;acquisition si la règle autorise la prise anticipée).
+            Les jours fériés et les dimanches ne sont pas décomptés ; une demi-journée compte 0,5 jour. Report : jours non pris de la période précédente, dans la limite fixée dans <a href="/planning-horaire/conges/regles" className="underline">Règles de congés</a> (sans limite saisie, rien n&apos;est reporté).
             Règles légales par défaut ; votre convention collective peut en prévoir d&apos;autres. À contrôler.
           </p>
 

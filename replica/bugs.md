@@ -28,3 +28,5 @@ Cause : le lot 1 n'avait construit que les écrans du responsable.
 - Pré-paie : l'onglet du navigateur affiche « Planificator » sans le nom de la page (module antérieur à ce chantier).
 - Le salarié n'était pas prévenu quand sa semaine était publiée : fait au lot 7 (message dans la cloche, lien vers
   « Mon planning »).
+- Lot 8 : la pré-paie compte encore une demi-journée d'absence comme une journée entière (les soldes de congés, eux,
+  comptent 0,5 jour). Écart connu, à traiter avec le format de paie du cabinet.

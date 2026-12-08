@@ -24,7 +24,7 @@ export async function getPolicies(db: Db | Tx, companyId: string): Promise<Polic
   return LEAVE_KINDS.map((kind) => {
     const r = rows.find((x) => x.kind === kind)
     return r
-      ? { kind, enabled: r.enabled, countingMethod: r.countingMethod, accrualPerMonthX100: r.accrualPerMonthX100, annualAllowanceX100: r.annualAllowanceX100, annualCapX100: r.annualCapX100, periodStartMonth: r.periodStartMonth, allowAnticipated: r.allowAnticipated, saved: true }
+      ? { kind, enabled: r.enabled, countingMethod: r.countingMethod, accrualPerMonthX100: r.accrualPerMonthX100, annualAllowanceX100: r.annualAllowanceX100, annualCapX100: r.annualCapX100, periodStartMonth: r.periodStartMonth, allowAnticipated: r.allowAnticipated, carryOverCapX100: r.carryOverCapX100, saved: true }
       : { ...defaultPolicy(kind), saved: false }
   })
 }
@@ -57,12 +57,13 @@ export async function addAdjustment(db: Db, ctx: LeaveCtx, employeeId: string, i
   })
 }
 
-/** Fenêtre de lecture qui couvre la période en cours et la précédente de toutes les règles (au plus 24 mois + marge). */
+/** Fenêtre de lecture qui couvre la période en cours et les deux précédentes de toutes les règles (la plus ancienne sert au report). */
 function readWindow(policies: readonly LeavePolicyValues[], today: Date) {
   let from = today, to = today
   for (const p of policies) {
     const period = periodOf(today, p.periodStartMonth), previous = periodOf(addDays(period.start, -1), p.periodStartMonth)
-    if (previous.start.getTime() < from.getTime()) from = previous.start
+    const older = periodOf(addDays(previous.start, -1), p.periodStartMonth)
+    if (older.start.getTime() < from.getTime()) from = older.start
     if (period.end.getTime() > to.getTime()) to = period.end
   }
   return { from, to }
@@ -76,7 +77,7 @@ async function balancesFor(db: Db | Tx, companyId: string, employeeIds: readonly
   const ids = [...employeeIds]
   const [contracts, absences, adjustments] = await Promise.all([
     db.employeeContract.findMany({ where: { companyId, employeeId: { in: ids } }, select: { employeeId: true, startDate: true, endDate: true } }),
-    db.absence.findMany({ where: { companyId, employeeId: { in: ids }, type: { in: [...LEAVE_KINDS] }, status: { in: ["APPROVED", "PENDING"] }, startDate: { lte: to }, endDate: { gte: from } }, select: { employeeId: true, type: true, startDate: true, endDate: true, status: true } }),
+    db.absence.findMany({ where: { companyId, employeeId: { in: ids }, type: { in: [...LEAVE_KINDS] }, status: { in: ["APPROVED", "PENDING"] }, startDate: { lte: to }, endDate: { gte: from } }, select: { employeeId: true, type: true, startDate: true, endDate: true, status: true, startsAfternoon: true, endsAtNoon: true } }),
     db.leaveAdjustment.findMany({ where: { companyId, employeeId: { in: ids }, effectiveDate: { gte: from, lte: to } }, select: { employeeId: true, kind: true, daysX100: true, effectiveDate: true } }),
   ])
   return ids.map((employeeId) => {

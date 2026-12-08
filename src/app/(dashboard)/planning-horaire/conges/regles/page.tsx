@@ -63,6 +63,10 @@ export default async function HrLeaveRulesPage({ searchParams }: { searchParams:
             <label className={LABEL}>Dotation de la période (jours)
               <Input name="annualAllowance" inputMode="decimal" maxLength={8} defaultValue={daysFieldValue(p.annualAllowanceX100)} />
             </label>
+            <label className={LABEL}>Report des jours non pris (jours)
+              <Input name="carryOverCap" inputMode="decimal" maxLength={8} defaultValue={p.carryOverCapX100 === null ? "" : daysFieldValue(p.carryOverCapX100)} placeholder="Aucun report" aria-describedby={`report-${p.kind}`} />
+              <span id={`report-${p.kind}`} className="text-xs font-normal text-slate-500">Au plus, d&apos;une période sur la suivante. Vide : rien n&apos;est reporté.</span>
+            </label>
             <label className={`${LABEL} lg:col-span-2`}>La période commence le 1er
               <select name="periodStartMonth" required defaultValue={String(p.periodStartMonth)} className={`${SELECT_CLASS} capitalize`}>
                 {MONTH_NAMES.map((m, i) => <option key={m} value={String(i + 1)}>{m}</option>)}

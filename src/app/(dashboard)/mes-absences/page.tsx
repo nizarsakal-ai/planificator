@@ -85,7 +85,7 @@ export default async function MesAbsencesPage() {
         </p>
       )}
       <div className="flex items-center justify-end">
-        <DemanderAbsenceDialog extraTypes={extraTypes} />
+        <DemanderAbsenceDialog extraTypes={extraTypes} halfDays={leaveOn} />
       </div>
 
       {balances.length > 0 && (
@@ -98,6 +98,7 @@ export default async function MesAbsencesPage() {
                   <dt className="text-xs font-medium text-slate-500">{LEAVE_KIND_LABEL[b.kind]}</dt>
                   <dd className={`mt-1 text-xl font-semibold tabular-nums ${b.availableX100 < 0 ? "text-red-700" : "text-slate-900"}`}>{fmtDays(b.availableX100)}</dd>
                   <dd className="mt-1 text-xs text-slate-500">
+                    {b.carryOverX100 > 0 ? `Dont ${fmtDays(b.carryOverX100)} reportés de la période précédente · ` : ""}
                     {b.takenX100 > 0 ? `${fmtDays(b.takenX100)} pris` : "Aucun jour pris"}
                     {b.pendingX100 > 0 ? ` · ${fmtDays(b.pendingX100)} en attente` : ""}
                     {b.accruingX100 > 0 ? ` · ${fmtDays(b.accruingX100)} en cours d'acquisition` : ""}
@@ -124,7 +125,7 @@ export default async function MesAbsencesPage() {
             <div className="divide-y divide-slate-50">
               {absences.map((absence) => {
                 const st   = STATUS_STYLE[absence.status] ?? { label: absence.status, variant: "secondary" as const }
-                const days = diffDays(absence.startDate, absence.endDate)
+                const days = String(diffDays(absence.startDate, absence.endDate) - (absence.startsAfternoon ? 0.5 : 0) - (absence.endsAtNoon ? 0.5 : 0)).replace(".", ",")
                 return (
                   <div key={absence.id} className="px-5 py-3.5 hover:bg-slate-50 transition-colors">
                     <div className="flex items-start justify-between">
@@ -135,6 +136,7 @@ export default async function MesAbsencesPage() {
                         <p className="text-xs text-slate-500 mt-0.5">
                           {formatDate(absence.startDate)} → {formatDate(absence.endDate)}{" "}
                           <span className="text-slate-400">({days}j)</span>
+                          {absence.startsAfternoon || absence.endsAtNoon ? <span className="text-slate-500"> · {absence.startDate.getTime() === absence.endDate.getTime() ? (absence.startsAfternoon ? "après-midi" : "matin") : [absence.startsAfternoon ? "dès l'après-midi du premier jour" : "", absence.endsAtNoon ? "jusqu'à midi le dernier jour" : ""].filter(Boolean).join(", ")}</span> : null}
                         </p>
                         {absence.reason && (
                           <p className="text-xs text-slate-400 mt-0.5 italic">{absence.reason}</p>

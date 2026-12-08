@@ -6,8 +6,9 @@
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { attachEmployee } from "@/lib/actions/employee-membership.core"
-import { addDays, contractAt, formatDay, localParts, localToUtc, mondayOf, parseDay, shiftWorkMinutes, shiftsOverlap, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, contractAt, formatDay, localParts, longDay, localToUtc, mondayOf, parseDay, shiftWorkMinutes, shiftsOverlap, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
+import { coversWholeDay } from "@/lib/hr-hours/leave.core"
 import {
   COMFORT_ERRORS, MAX_SLOTS_PER_EMPLOYEE, dueThreshold, planAvailability, planDeadline, rankReplacements, remainingDays, reminderTexts, slotsOverlap, weekdayOf,
   type ImportRow, type ReplacementCandidate, type Slot, type Suggestion,
@@ -34,7 +35,7 @@ async function inTx<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<ComfortResul
 async function lockEmployee(tx: Tx, employeeId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`hr-hours:${employeeId}`}))`
 }
-type Entity = "EmployeeAvailability" | "WorkShift" | "EmployeeDeadline" | "Employee"
+type Entity = "EmployeeAvailability" | "WorkShift" | "EmployeeDeadline" | "Employee" | "ShiftOffer"
 async function audit(tx: Tx, ctx: ComfortCtx, action: "CREATED" | "UPDATED" | "DELETED", entityType: Entity, entityId: string, detail: string) {
   await tx.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action, entityType, entityId, detail } })
 }
@@ -90,6 +91,8 @@ export async function setShiftToReplace(db: Db, ctx: ComfortCtx, shiftId: string
   return inTx(db, async (tx) => {
     const n = await tx.workShift.updateMany({ where: { id: shiftId, companyId: ctx.companyId }, data: { toReplace } })
     if (n.count !== 1) fail(COMFORT_ERRORS.shift)
+    // Lot 8 : un remplacement annulé retire les propositions encore sans réponse.
+    if (!toReplace) await closePendingOffers(tx, ctx.companyId, shiftId)
     await audit(tx, ctx, "UPDATED", "WorkShift", shiftId, toReplace ? "Créneau marqué à remplacer" : "Créneau : remplacement annulé")
     return undefined
   })
@@ -108,18 +111,121 @@ export async function reassignShift(db: Db, ctx: ComfortCtx, shiftId: string, to
     const fresh = await tx.workShift.findFirst({ where: { id: shiftId, companyId: ctx.companyId, employeeId: before.employeeId }, select: { id: true, startAt: true, endAt: true, toReplace: true } })
     const shift = fresh ?? fail(COMFORT_ERRORS.shift)
     if (!shift.toReplace) fail(COMFORT_ERRORS.notToReplace)
-    const day = parseDay(localParts(shift.startAt, timeZone).day) as Date
-    const absent = await tx.absence.count({ where: { companyId: ctx.companyId, employeeId: target.id, status: "APPROVED", startDate: { lte: day }, endDate: { gte: day } } })
-    if (absent > 0) fail(COMFORT_ERRORS.absent)
-    const near = await tx.workShift.findMany({ where: { companyId: ctx.companyId, employeeId: target.id, startAt: { lt: shift.endAt }, endAt: { gt: shift.startAt } }, select: { startAt: true, endAt: true }, take: 5 })
-    if (near.some((o) => shiftsOverlap(o, shift))) fail(COMFORT_ERRORS.busy)
+    const day = await assertCanTakeOver(tx, ctx.companyId, shift, target.id, timeZone)
     await tx.workShift.updateMany({ where: { id: shift.id, companyId: ctx.companyId }, data: { employeeId: target.id, toReplace: false } })
+    await closePendingOffers(tx, ctx.companyId, shift.id)
     await audit(tx, ctx, "UPDATED", "WorkShift", shift.id, "Créneau confié à un remplaçant")
     return { monday: formatDay(mondayOf(day)) }
   })
 }
 
-export interface ReplacementRow { id: string; employee: string; day: string; startMinute: number; endMinute: number; workMinutes: number; position: string | null; suggestions: Suggestion[] }
+/** Contrôles communs avant qu'un salarié reprenne un créneau : ni absent toute la journée, ni déjà pris sur ces heures. */
+async function assertCanTakeOver(tx: Tx, companyId: string, shift: { startAt: Date; endAt: Date }, targetId: string, timeZone: string): Promise<Date> {
+  const day = parseDay(localParts(shift.startAt, timeZone).day) as Date
+  const absent = await tx.absence.count({ where: { companyId, employeeId: targetId, status: "APPROVED", startDate: { lte: day }, endDate: { gte: day }, NOT: [{ startDate: day, startsAfternoon: true }, { endDate: day, endsAtNoon: true }] } })
+  if (absent > 0) fail(COMFORT_ERRORS.absent)
+  const near = await tx.workShift.findMany({ where: { companyId, employeeId: targetId, startAt: { lt: shift.endAt }, endAt: { gt: shift.startAt } }, select: { startAt: true, endAt: true }, take: 5 })
+  if (near.some((o) => shiftsOverlap(o, shift))) fail(COMFORT_ERRORS.busy)
+  return day
+}
+
+// ───────────────────────────── lot 8 : proposition du remplacement au salarié ─────────────────────────────
+
+/** Retire les propositions sans réponse d'un créneau (créneau confié, démarqué, modifié ou supprimé). */
+export async function closePendingOffers(tx: Tx, companyId: string, shiftId: string, exceptOfferId?: string) {
+  await tx.shiftOffer.updateMany({ where: { companyId, shiftId, status: "PENDING", ...(exceptOfferId ? { NOT: { id: exceptOfferId } } : {}) }, data: { status: "CANCELLED", respondedAt: new Date() } })
+}
+const slotText = (shift: { startAt: Date; endAt: Date }, timeZone: string) => {
+  const a = localParts(shift.startAt, timeZone), b = localParts(shift.endAt, timeZone)
+  const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`
+  return `${longDay(parseDay(a.day) as Date)}, de ${clock(a.minute)} à ${clock(b.minute)}`
+}
+
+/** Propose un créneau « à remplacer » à un salarié : il reçoit un message et répond lui-même dans « Mon planning ». */
+export async function proposeShift(db: Db, ctx: ComfortCtx, shiftId: string, toEmployeeId: string, now: Date): Promise<ComfortResult<{ id: string }>> {
+  const timeZone = await companyTimeZone(db, ctx.companyId)
+  return inTx(db, async (tx) => {
+    const found = await tx.workShift.findFirst({ where: { id: shiftId, companyId: ctx.companyId }, select: { id: true, employeeId: true } })
+    const before = found ?? fail(COMFORT_ERRORS.shift)
+    const target = await tx.employee.findFirst({ where: { id: toEmployeeId, companyId: ctx.companyId, active: true }, select: { id: true, userId: true } }) ?? fail(COMFORT_ERRORS.employee)
+    if (target.id === before.employeeId) fail(COMFORT_ERRORS.sameEmployee)
+    for (const id of [before.employeeId, target.id].sort()) await lockEmployee(tx, id)
+    const shift = await tx.workShift.findFirst({ where: { id: shiftId, companyId: ctx.companyId, employeeId: before.employeeId }, select: { id: true, startAt: true, endAt: true, toReplace: true } }) ?? fail(COMFORT_ERRORS.shift)
+    if (!shift.toReplace) fail(COMFORT_ERRORS.notToReplace)
+    if (shift.startAt.getTime() <= now.getTime()) fail(COMFORT_ERRORS.started)
+    await assertCanTakeOver(tx, ctx.companyId, shift, target.id, timeZone)
+    const pending = await tx.shiftOffer.count({ where: { companyId: ctx.companyId, shiftId: shift.id, employeeId: target.id, status: "PENDING" } })
+    if (pending > 0) fail(COMFORT_ERRORS.alreadyOffered)
+    const created = await tx.shiftOffer.create({ data: { companyId: ctx.companyId, shiftId: shift.id, employeeId: target.id, createdById: ctx.userId }, select: { id: true } })
+    await tx.notification.create({ data: { userId: target.userId, companyId: ctx.companyId, type: "ASSIGNMENT_CREATED", title: "Un remplacement vous est proposé", message: `Créneau du ${slotText(shift, timeZone)}. Acceptez ou refusez dans « Mon planning ».`, link: "/planning/moi" } })
+    await audit(tx, ctx, "CREATED", "ShiftOffer", created.id, "Remplacement proposé à un salarié")
+    return created
+  })
+}
+
+/** Le responsable retire une proposition encore sans réponse. */
+export async function cancelShiftOffer(db: Db, ctx: ComfortCtx, offerId: string): Promise<ComfortResult> {
+  return inTx(db, async (tx) => {
+    const n = await tx.shiftOffer.updateMany({ where: { id: offerId, companyId: ctx.companyId, status: "PENDING" }, data: { status: "CANCELLED", respondedAt: new Date() } })
+    if (n.count !== 1) fail(COMFORT_ERRORS.offer)
+    await audit(tx, ctx, "UPDATED", "ShiftOffer", offerId, "Proposition de remplacement retirée")
+    return undefined
+  })
+}
+
+/**
+ * Réponse du salarié à SA proposition (`self.employeeId` vient de la session, jamais du formulaire). Accepter refait,
+ * sous verrou, les contrôles de « Confier » : le créneau lui revient, les autres propositions tombent. Dans les deux cas
+ * les responsables sont prévenus.
+ */
+export async function respondToShiftOffer(db: Db, self: ComfortCtx & { employeeId: string }, offerId: string, accept: boolean, now: Date): Promise<ComfortResult<{ accepted: boolean }>> {
+  const timeZone = await companyTimeZone(db, self.companyId)
+  return inTx(db, async (tx) => {
+    const mine = { id: offerId, companyId: self.companyId, employeeId: self.employeeId, status: "PENDING" as const }
+    const offer = await tx.shiftOffer.findFirst({ where: mine, select: { id: true, shiftId: true, shift: { select: { employeeId: true } } } }) ?? fail(COMFORT_ERRORS.offer)
+    const me = await tx.employee.findFirst({ where: { id: self.employeeId, companyId: self.companyId, active: true }, select: { firstName: true, lastName: true } }) ?? fail(COMFORT_ERRORS.employee)
+    for (const id of [offer.shift.employeeId, self.employeeId].sort()) await lockEmployee(tx, id)
+    // Relecture sous verrou : la proposition a pu être retirée, le créneau confié à un autre.
+    if ((await tx.shiftOffer.count({ where: mine })) !== 1) fail(COMFORT_ERRORS.offer)
+    const shift = await tx.workShift.findFirst({ where: { id: offer.shiftId, companyId: self.companyId }, select: { id: true, employeeId: true, startAt: true, endAt: true, toReplace: true } }) ?? fail(COMFORT_ERRORS.offerGone)
+    if (accept) {
+      if (!shift.toReplace || shift.employeeId !== offer.shift.employeeId) fail(COMFORT_ERRORS.offerGone)
+      if (shift.startAt.getTime() <= now.getTime()) fail(COMFORT_ERRORS.started)
+      await assertCanTakeOver(tx, self.companyId, shift, self.employeeId, timeZone)
+      await tx.workShift.updateMany({ where: { id: shift.id, companyId: self.companyId }, data: { employeeId: self.employeeId, toReplace: false } })
+      await closePendingOffers(tx, self.companyId, shift.id, offer.id)
+    }
+    await tx.shiftOffer.updateMany({ where: mine, data: { status: accept ? "ACCEPTED" : "DECLINED", respondedAt: now } })
+    await audit(tx, self, "UPDATED", "ShiftOffer", offer.id, accept ? "Remplacement accepté par le salarié" : "Remplacement refusé par le salarié")
+    if (accept) await audit(tx, self, "UPDATED", "WorkShift", shift.id, "Créneau repris par un remplaçant")
+    const recipients = await deadlineRecipients(tx, self.companyId)
+    const name = `${me.firstName} ${me.lastName}`.trim()
+    if (recipients.length > 0) await tx.notification.createMany({ data: recipients.map((userId) => ({
+      userId, companyId: self.companyId, type: "ASSIGNMENT_CREATED" as const,
+      title: accept ? "Remplacement accepté" : "Remplacement refusé",
+      message: accept ? `${name} reprend le créneau du ${slotText(shift, timeZone)}.` : `${name} ne peut pas reprendre le créneau du ${slotText(shift, timeZone)}. Il reste à remplacer.`,
+      link: accept ? "/planning-horaire" : "/planning-horaire/remplacements",
+    })) })
+    return { accepted: accept }
+  })
+}
+
+export interface MyOffer { id: string; day: string; startMinute: number; endMinute: number; endsNextDay: boolean; workMinutes: number; position: string | null }
+/** Propositions de remplacement en attente pour le salarié connecté (créneau encore à remplacer et pas commencé). */
+export async function listMyShiftOffers(db: Db, companyId: string, employeeId: string, now: Date): Promise<MyOffer[]> {
+  const timeZone = await companyTimeZone(db, companyId)
+  const offers = await db.shiftOffer.findMany({
+    where: { companyId, employeeId, status: "PENDING", shift: { toReplace: true, startAt: { gt: now } } }, orderBy: [{ shift: { startAt: "asc" } }], take: 50,
+    select: { id: true, shift: { select: { startAt: true, endAt: true, breakMinutes: true, position: true } } },
+  })
+  return offers.map((o) => {
+    const a = localParts(o.shift.startAt, timeZone), b = localParts(o.shift.endAt, timeZone)
+    return { id: o.id, day: a.day, startMinute: a.minute, endMinute: b.minute, endsNextDay: a.day !== b.day, workMinutes: shiftWorkMinutes(o.shift), position: o.shift.position }
+  })
+}
+
+export interface OfferRow { id: string; employeeId: string; name: string; status: "PENDING" | "DECLINED" }
+export interface ReplacementRow { id: string; employee: string; day: string; startMinute: number; endMinute: number; workMinutes: number; position: string | null; suggestions: Suggestion[]; offers: OfferRow[] }
 /** Créneaux « à remplacer » à venir (et ceux commencés depuis moins de 12 h), avec les remplaçants suggérés. */
 export async function listReplacementsView(db: Db, companyId: string, now: Date): Promise<{ rows: ReplacementRow[]; timeZone: string }> {
   const timeZone = await companyTimeZone(db, companyId)
@@ -135,9 +241,10 @@ export async function listReplacementsView(db: Db, companyId: string, now: Date)
     activeEmployees(db, companyId),
     db.employeeAvailability.findMany({ where: { companyId }, take: 20000, select: { employeeId: true, weekday: true, startMinute: true, endMinute: true } }),
     db.employeeContract.findMany({ where: { companyId, startDate: { lte: lastSunday }, OR: [{ endDate: null }, { endDate: { gte: firstMonday } }] }, take: 5000, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
-    db.absence.findMany({ where: { companyId, status: "APPROVED", startDate: { lte: lastSunday }, endDate: { gte: firstMonday } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true } }),
+    db.absence.findMany({ where: { companyId, status: "APPROVED", startDate: { lte: lastSunday }, endDate: { gte: firstMonday } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true } }),
     db.workShift.findMany({ where: { companyId, startAt: { gte: from, lt: to } }, take: 20000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true } }),
   ])
+  const offers = await db.shiftOffer.findMany({ where: { companyId, shiftId: { in: open.map((s) => s.id) }, status: { in: ["PENDING", "DECLINED"] } }, orderBy: [{ createdAt: "asc" }], take: 1000, select: { id: true, shiftId: true, employeeId: true, status: true } })
   const nameOf = new Map(employees.map((e) => [e.id, `${e.lastName} ${e.firstName}`]))
   const holders = await db.employee.findMany({ where: { companyId, id: { in: [...new Set(open.map((s) => s.employeeId))] } }, select: { id: true, firstName: true, lastName: true } })
   for (const h of holders) nameOf.set(h.id, `${h.lastName} ${h.firstName}`)
@@ -150,7 +257,7 @@ export async function listReplacementsView(db: Db, companyId: string, now: Date)
       const mine = shifts.filter((x) => x.employeeId === e.id)
       return {
         id: e.id, name: nameOf.get(e.id) ?? "",
-        absent: absences.some((a) => a.employeeId === e.id && a.startDate.getTime() <= day.getTime() && a.endDate.getTime() >= day.getTime()),
+        absent: absences.some((a) => a.employeeId === e.id && coversWholeDay(a, day)),
         busy: mine.some((x) => x.id !== s.id && shiftsOverlap(x, s)),
         slots: slots.filter((x) => x.employeeId === e.id),
         weeklyMinutes: contractAt((contracts as ContractLike[]).filter((c) => c.employeeId === e.id), day)?.weeklyMinutes ?? null,
@@ -161,6 +268,8 @@ export async function listReplacementsView(db: Db, companyId: string, now: Date)
     return {
       id: s.id, employee: nameOf.get(s.employeeId) ?? "—", day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes, position: s.position,
       suggestions: rankReplacements({ employeeId: s.employeeId, weekday: weekdayOf(day), startMinute: start.minute, lengthMinutes, workMinutes }, candidates).slice(0, 5),
+      // Une seule ligne par salarié : la proposition en attente l'emporte sur un refus plus ancien.
+      offers: [...new Map(offers.filter((o) => o.shiftId === s.id).sort((x, y) => (x.status === "PENDING" ? 1 : 0) - (y.status === "PENDING" ? 1 : 0)).map((o) => [o.employeeId, { id: o.id, employeeId: o.employeeId, name: nameOf.get(o.employeeId) ?? "Salarié", status: o.status as OfferRow["status"] }])).values()],
     }
   })
   return { rows, timeZone }

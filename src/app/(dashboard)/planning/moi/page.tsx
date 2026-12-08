@@ -11,6 +11,11 @@ import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { listMyUpcomingShifts } from "@/lib/hr-hours/hr-hours.service"
+import { listMyShiftOffers } from "@/lib/hr-hours/comfort.service"
+import { respondShiftOfferAction } from "@/lib/actions/hr-comfort.actions"
+import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"
+import { StockFlash } from "@/components/stock/StockFlash"
+import { Button } from "@/components/ui/button"
 import { fmtClock, fmtMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
 
 export const metadata: Metadata = { title: "Mon Planning" }
@@ -30,7 +35,7 @@ function isUpcoming(d: Date) {
   return d >= today
 }
 
-export default async function MonPlanningPage() {
+export default async function MonPlanningPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
 
@@ -41,6 +46,7 @@ export default async function MonPlanningPage() {
       id: true,
       firstName: true,
       lastName: true,
+      active: true,
       teamMemberships: {
         where: { leftAt: null },
         select: {
@@ -108,6 +114,9 @@ export default async function MonPlanningPage() {
 
   // Heures RH, lot 1 : créneaux horaires publiés du salarié (seulement si le module est allumé).
   const myShifts = isHrHoursEnabled() ? await listMyUpcomingShifts(prisma, session.user.companyId!, employee.id, new Date()) : []
+  // Heures RH, lot 8 : remplacements proposés à ce salarié (les siens seulement), en attente de sa réponse.
+  const myOffers = isHrHoursEnabled() && isHrComfortEnabled() && employee.active ? await listMyShiftOffers(prisma, session.user.companyId!, employee.id, new Date()) : []
+  const params = await searchParams
   const shiftDay = (day: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(parseDay(day) as Date)
 
   const upcoming = assignments.filter((a) => isUpcoming(a.date))
@@ -129,6 +138,51 @@ export default async function MonPlanningPage() {
         <p className="text-sm text-slate-600">
           <a href="/messagerie" className="font-medium text-pf-primary-ink underline">Messagerie</a> : écrivez à un collègue ou à votre responsable.
         </p>
+      )}
+
+      {/* Heures RH, lot 8 : remplacements qui me sont proposés. */}
+      {(myOffers.length > 0 || typeof params.ok === "string") && (
+        <div>
+        <ZoneRetour rendu={Date.now()}>
+        <section className="space-y-3" aria-label="Remplacements proposés">
+          <MessageRetour><StockFlash params={params} /></MessageRetour>
+          {myOffers.length > 0 && (
+            <>
+              <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <Clock className="h-4 w-4 text-pf-primary-ink" />
+                Remplacements proposés
+              </h2>
+              <p className="text-xs text-slate-500">Votre responsable vous propose de reprendre ces créneaux. Rien ne change dans vos horaires tant que vous n&apos;avez pas accepté.</p>
+              <ul className="space-y-2">
+                {myOffers.map((o) => (
+                  <li key={o.id}>
+                    <Card className="border-l-4 border-l-sky-500">
+                      <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-xs text-slate-500 font-medium capitalize">{shiftDay(o.day)}</p>
+                          <p className="font-semibold text-slate-800 text-sm">{fmtClock(o.startMinute)} – {fmtClock(o.endMinute)}{o.endsNextDay ? " (lendemain)" : ""}</p>
+                          <p className="text-xs text-slate-500 break-words">{fmtMinutes(o.workMinutes, "0h00")} de travail{o.position ? ` · ${o.position}` : ""}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <FormulaireRetour action={respondShiftOfferAction}>
+                            <input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="answer" value="decline" />
+                            <Button type="submit" size="sm" variant="outline" aria-label={`Refuser le créneau du ${shiftDay(o.day)}`}>Refuser</Button>
+                          </FormulaireRetour>
+                          <FormulaireRetour action={respondShiftOfferAction}>
+                            <input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="answer" value="accept" />
+                            <Button type="submit" size="sm" aria-label={`Accepter le créneau du ${shiftDay(o.day)}`}>Accepter</Button>
+                          </FormulaireRetour>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+        </ZoneRetour>
+        </div>
       )}
 
       {/* Heures RH, lot 1 : mes horaires publiés. */}

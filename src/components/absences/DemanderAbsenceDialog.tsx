@@ -29,7 +29,7 @@ const EXTRA_TYPE_LABELS: Record<string, string> = { RTT: "RTT", COMP_REST: "Repo
 
 const today = new Date().toISOString().split("T")[0]
 
-export function DemanderAbsenceDialog({ extraTypes = [] }: { extraTypes?: readonly string[] }) {
+export function DemanderAbsenceDialog({ extraTypes = [], halfDays = false }: { extraTypes?: readonly string[]; halfDays?: boolean }) {
   const router = useRouter()
   const [open,    setOpen]    = useState(false)
   const [loading, setLoading] = useState(false)
@@ -88,6 +88,14 @@ export function DemanderAbsenceDialog({ extraTypes = [] }: { extraTypes?: readon
               <Input type="date" name="endDate" defaultValue={today} required className="h-9 text-sm" />
             </div>
           </div>
+
+          {halfDays && (
+            <fieldset className="space-y-1.5">
+              <legend className="text-sm font-medium text-slate-700">Demi-journées <span className="font-normal text-slate-400">(optionnel)</span></legend>
+              <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="startsAfternoon" value="oui" /> Le premier jour : l&apos;après-midi seulement</label>
+              <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="endsAtNoon" value="oui" /> Le dernier jour : le matin seulement</label>
+            </fieldset>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-sm">Motif <span className="text-slate-400">(optionnel)</span></Label>

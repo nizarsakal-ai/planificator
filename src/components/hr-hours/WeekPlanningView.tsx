@@ -108,11 +108,12 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                         <span className="block truncate text-xs font-normal text-slate-500">{e.jobTitle ?? "—"}</span>
                       </th>
                       {days.map((d) => {
-                        const key = formatDay(d), cell = byCell.get(`${e.id}|${key}`) ?? [], absent = v.absentDays.has(`${e.id}|${key}`)
+                        const key = formatDay(d), cell = byCell.get(`${e.id}|${key}`) ?? [], absent = v.absentDays.has(`${e.id}|${key}`), halfAbsent = v.halfAbsentDays.has(`${e.id}|${key}`)
                         return (
                           <td key={key} className={`px-2 py-2 ${absent ? "bg-amber-50" : ""}`}>
                             {absent && <span className="mb-1 block text-xs font-medium text-amber-800">Absent</span>}
-                            {cell.length === 0 && !absent && <span className="text-slate-300">—</span>}
+                            {halfAbsent && <span className="mb-1 block text-xs font-medium text-amber-800">Absent une demi-journée</span>}
+                            {cell.length === 0 && !absent && !halfAbsent && <span className="text-slate-300">—</span>}
                             <ul className="space-y-1">
                               {cell.map((s) => (
                                 <li key={s.id} className={`rounded-md border px-2 py-1 ${comfort && s.toReplace ? "border-amber-300 bg-amber-50" : s.status === "PUBLISHED" ? "border-green-200 bg-green-50" : "border-dashed border-slate-300 bg-white"}`}>

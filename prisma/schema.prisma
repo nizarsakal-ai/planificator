@@ -1076,6 +1076,7 @@ model Employee {
   /// Heures RH (lot 1) : relations inverses seulement, aucune colonne ajoutée à employees.
   contracts              EmployeeContract[]
   workShifts             WorkShift[]
+  shiftOffers            ShiftOffer[]            @relation("ShiftOfferEmployee")
   leaveAdjustments       LeaveAdjustment[]
   timeclockEvents        TimeclockEvent[]
   kioskPins              EmployeeKioskPin[] // au plus un : la clé primaire est employeeId
@@ -1398,19 +1399,22 @@ model Extension {
 // ═══════════════════════════════════════════════════════════════════════════
 
 model Absence {
-  id           String        @id @default(cuid())
-  employeeId   String
-  companyId    String
-  createdById  String?
-  type         AbsenceType   @default(OTHER)
-  status       AbsenceStatus @default(PENDING)
-  startDate    DateTime      @db.Date
-  endDate      DateTime      @db.Date
-  reason       String?
-  refusalNote  String?
-  approvedById String? // userId du validateur
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  employeeId      String
+  companyId       String
+  createdById     String?
+  type            AbsenceType   @default(OTHER)
+  status          AbsenceStatus @default(PENDING)
+  startDate       DateTime      @db.Date
+  endDate         DateTime      @db.Date
+  // Heures RH, lot 8 : demi-journées. Le premier jour ne compte que l'après-midi ; le dernier ne compte que le matin.
+  startsAfternoon Boolean       @default(false)
+  endsAtNoon      Boolean       @default(false)
+  reason          String?
+  refusalNote     String?
+  approvedById    String? // userId du validateur
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   // Relations
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -5757,9 +5761,37 @@ model WorkShift {
 
   employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
 
+  offers ShiftOffer[]
+
   @@index([companyId, startAt])
   @@index([employeeId, companyId, startAt])
   @@map("work_shifts")
+}
+
+// Heures RH, lot 8 (08/12/2026) : proposition d'un créneau « à remplacer » à un salarié, qui accepte ou refuse lui-même.
+enum ShiftOfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+model ShiftOffer {
+  id          String           @id @default(cuid())
+  companyId   String
+  shiftId     String
+  employeeId  String // salarié à qui le créneau est proposé
+  status      ShiftOfferStatus @default(PENDING)
+  createdById String
+  createdAt   DateTime         @default(now())
+  respondedAt DateTime?
+
+  shift    WorkShift @relation(fields: [shiftId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  employee Employee  @relation("ShiftOfferEmployee", fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([shiftId, status])
+  @@index([employeeId, companyId, status])
+  @@map("shift_offers")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -5790,6 +5822,7 @@ model LeavePolicy {
   annualCapX100       Int? // plafond de l'acquis sur une période
   periodStartMonth    Int // 6 : la période commence le 1er juin
   allowAnticipated    Boolean             @default(false) // prise des jours en cours d'acquisition
+  carryOverCapX100    Int? // lot 8 : jours non pris reportés sur la période suivante, au plus (vide : aucun report)
   updatedById         String
   createdAt           DateTime            @default(now())
   updatedAt           DateTime            @updatedAt

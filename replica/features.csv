@@ -13,7 +13,7 @@ Chefs d'équipe,salariés,must,yes,yes,Planificator : rôle chef d'équipe et é
 Structure : sites services équipes,structure,should,yes,partial,Planificator : équipes et chantiers ; pas de services
 Plusieurs organisations sur un même compte,structure,could,yes,no,absent : un compte appartient à une seule société
 Planning par créneaux,planning,must,yes,yes,lot 1 : créneaux à l'heure par salarié et par semaine ; brouillon puis publication ; refus des chevauchements et des jours d'absence ; le salarié voit ses horaires publiés dans Mon planning ; lot 7 : créneau modifiable ; semaine copiable vers une autre (en brouillon) ; salarié prévenu à la publication et quand un créneau publié change
-Créneau à remplacer avec suggestion du salarié idéal,planning,should,yes,partial,lot 5 : créneau marqué « à remplacer » puis salariés libres classés (disponibilité déclarée ; heures restantes au contrat) ; le responsable confie ; pas de proposition envoyée au salarié ni de compétences ou de distance
+Créneau à remplacer avec suggestion du salarié idéal,planning,should,yes,yes,lots 5 et 8 : créneau marqué « à remplacer » puis salariés libres classés (disponibilité déclarée ; heures restantes au contrat) ; le responsable confie ou propose au salarié qui accepte ou refuse dans « Mon planning » ; classement sans compétences ni distance
 Disponibilités déclarées par le salarié,planning,should,yes,yes,lot 5 : plages hebdomadaires saisies par le salarié (Mes disponibilités) ou par le responsable ; servent aux suggestions ; pas de dates ponctuelles
 Pointage sur téléphone avec position,pointage,must,yes,yes,lot 3 : plusieurs allers-retours par jour ; sens décidé par le serveur ; pas de zone autorisée ni de carte
 Pointage sur tablette partagée,pointage,must,yes,yes,lot 3 : page /tablette ; appareil enregistré par un responsable ; code personnel 4 à 6 chiffres ; pas de mode hors connexion
@@ -22,7 +22,7 @@ Présences absences et retards à valider,présences,must,yes,yes,lot 3 : écran
 Demande de congé par le salarié,congés,must,yes,yes,Planificator : Mes absences ; parcouru à l'écran pendant la recette
 Approuver ou refuser une demande,congés,must,yes,yes,Planificator : Absences ; parcouru à l'écran pendant la recette
 Politique de congés paramétrable (CP RTT repos compensateur),congés,must,yes,yes,lot 2 : une règle par type et par société ; repos compensateur crédité par ajustement
-Soldes de congés calculés automatiquement,congés,must,yes,partial,lot 2 : calcul à l'affichage ; pas de demi-journée ni de report automatique ni de blocage si solde insuffisant
+Soldes de congés calculés automatiquement,congés,must,yes,yes,lots 2 et 8 : calcul à l'affichage ; demi-journées comptées pour un demi-jour ; report des jours non pris plafonné par la règle (un seul niveau) ; un solde insuffisant est signalé en rouge mais ne bloque pas la demande
 Rapport d'activité par période (heures normales nuit supplémentaires),rapports,must,yes,partial,lot 1 : rapport mensuel prévu / normales / supp. / nuit / pointé / écart ; lot 4 : dans la pré-paie les heures pointées sont réparties en normales / supp. 25 % / supp. 50 % / nuit ; règle par défaut à contrôler par le cabinet ; temps partiel et conventions non traités
 Export Excel des rapports,rapports,must,yes,yes,lot 1 fait : export .xlsx du rapport d'heures mensuel
 Export au format d'import Silae,rapports,must,yes,partial,lot 4 : export générique matricule ; code ; valeur ; début ; fin avec codes et matricules réglables ; modèle réel du cabinet non reçu donc format non validé dans Silae
@@ -33,7 +33,7 @@ Rappel avant expiration d'un document,documents,should,yes,partial,lot 5 : éch�
 Signature électronique des contrats et avenants,documents,should,yes,no,absent : Planificator signe les devis ; pas les contrats ni les avenants des salariés (note précédente corrigée ; vérifié dans le code le 08/12/2026)
 Messagerie interne en temps réel,communication,should,yes,partial,lot 6 : conversations à deux et groupes ; relève toutes les 5 s (pas de vrai temps réel) ; ni pièce jointe ni modification
 Notifications internes,communication,must,yes,yes,Planificator : cloche de notifications ; alimentée par les lots 5 et 6
-Journal d'activité,sécurité,should,yes,partial,Planificator : chaque écriture RH est tracée en base ; aucun écran pour consulter ce journal (vérifié dans le code le 08/12/2026)
+Journal d'activité,sécurité,should,yes,yes,lot 8 : onglet « Journal » du planning horaire (qui ; quand ; sur quoi) avec filtre par sujet et par dates ; lecture seule ; les absences elles-mêmes ne sont pas tracées dans ce journal
 Espace salarié,salarié,must,yes,yes,Planificator : Mon planning ; Mes absences ; Mes disponibilités ; Mes documents ; Pointage ; Messagerie
 Abonnement payant Starter / Business avec limites,facturation,should,yes,no,absent ; hors chantier
 Page d'accueil publique avec tarifs et demande de démo,vente,could,yes,partial,Planificator : page d'accueil publique ; sans tarifs ni demande de démo (vérifié dans le code le 08/12/2026)

@@ -96,8 +96,8 @@ describe("drapeau et gardes", () => {
     assert.match(src, /if \(!isHrComfortEnabled\(\)\) throw new HrHoursAccessError\("MODULE_DISABLED"\)\s+result = await fn\(await requireHrHoursAdmin\(\)\)/)
     assert.match(src, /if \(!isHrComfortEnabled\(\)\) return retour\(false, hrHoursAccessMessage\("MODULE_DISABLED"\)\)\s+const self = await resolveHrSelf\(\)/)
     assert.doesNotMatch(src, /form\.get\("companyId"\)|champ\(form, "companyId"/)
-    const admin = ["addAvailabilityAction", "deleteAvailabilityAction", "markShiftToReplaceAction", "reassignShiftAction", "createDeadlineAction", "setDeadlineDateAction", "deleteDeadlineAction"]
-    const self = ["addMyAvailabilityAction", "deleteMyAvailabilityAction"]
+    const admin = ["addAvailabilityAction", "deleteAvailabilityAction", "markShiftToReplaceAction", "reassignShiftAction", "proposeShiftAction", "cancelShiftOfferAction", "createDeadlineAction", "setDeadlineDateAction", "deleteDeadlineAction"]
+    const self = ["addMyAvailabilityAction", "deleteMyAvailabilityAction", "respondShiftOfferAction"]
     for (const name of admin) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return run\\(async \\(ctx\\) =>`), name)
     for (const name of self) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return runSelf\\(async \\(self\\) =>`), name)
     assert.deepEqual([...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]).sort(), [...admin, ...self].sort())

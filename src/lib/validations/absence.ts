@@ -41,10 +41,17 @@ export const createAbsenceSchema = z
     startDate: z.string().min(1, "La date de début est requise"),
     endDate: z.string().min(1, "La date de fin est requise"),
     reason: optionalReasonSchema,
+    // Heures RH, lot 8 : demi-journées (le premier jour ne compte que l'après-midi ; le dernier que le matin).
+    startsAfternoon: z.boolean().optional(),
+    endsAtNoon: z.boolean().optional(),
   })
   .refine((d) => new Date(d.endDate) >= new Date(d.startDate), {
     message: "La date de fin doit être après la date de début",
     path: ["endDate"],
+  })
+  .refine((d) => !(d.startsAfternoon && d.endsAtNoon && d.startDate === d.endDate), {
+    message: "Sur une seule journée, choisissez le matin ou l'après-midi, pas les deux.",
+    path: ["endsAtNoon"],
   })
 
 export type CreateAbsenceInput = z.infer<typeof createAbsenceSchema>
@@ -56,6 +63,8 @@ export type CreateAbsenceRawInput = {
   startDate?: string
   endDate?: string
   reason?: string
+  startsAfternoon?: boolean
+  endsAtNoon?: boolean
 }
 
 /**
@@ -69,6 +78,8 @@ export function parseCreateAbsenceInput(input: CreateAbsenceRawInput) {
     startDate: emptyToUndefined(input.startDate),
     endDate: emptyToUndefined(input.endDate),
     reason: emptyToUndefined(input.reason),
+    ...(input.startsAfternoon === true ? { startsAfternoon: true } : {}),
+    ...(input.endsAtNoon === true ? { endsAtNoon: true } : {}),
   })
 }
 
@@ -80,6 +91,8 @@ export function parseCreateAbsenceFormData(formData: FormData) {
     startDate: formDataString(formData, "startDate"),
     endDate: formDataString(formData, "endDate"),
     reason: formDataString(formData, "reason"),
+    startsAfternoon: formData.get("startsAfternoon") === "oui",
+    endsAtNoon: formData.get("endsAtNoon") === "oui",
   })
 }
 
@@ -98,6 +111,13 @@ export function appendCreateAbsenceFormData(
   if (data.reason !== undefined && data.reason.trim() !== "") {
     formData.set("reason", data.reason.trim())
   }
+  if (data.startsAfternoon) formData.set("startsAfternoon", "oui")
+  if (data.endsAtNoon) formData.set("endsAtNoon", "oui")
+}
+
+/** Heures RH, lot 8 : demi-journées à enregistrer (toujours deux booléens). */
+export function halfDaysOf(input: CreateAbsenceInput): { startsAfternoon: boolean; endsAtNoon: boolean } {
+  return { startsAfternoon: input.startsAfternoon === true, endsAtNoon: input.endsAtNoon === true }
 }
 
 /** Données prêtes pour `prisma.absence.create` (reason DB nullable). */

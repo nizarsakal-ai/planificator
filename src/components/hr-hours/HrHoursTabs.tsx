@@ -3,6 +3,7 @@
 // Lot 3 : onglets « Présences » et « Tablettes », affichés seulement si HR_ATTENDANCE_ENABLED est allumé.
 // Lot 4 : onglet « Acomptes », affiché seulement si HR_PAYROLL_ENABLED est allumé.
 // Lot 6 : onglet « Pointeuses » si HR_BADGE_READER_ENABLED est allumé ; lien « Messagerie » (page hors module) si HR_MESSAGING_ENABLED l'est.
+// Lot 8 : onglet « Journal » (journal d'activité du module), toujours affiché.
 // Lot 5 : onglets « Disponibilités », « Remplacements », « Échéances » et « Import », affichés seulement si HR_COMFORT_ENABLED est allumé.
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
@@ -26,6 +27,7 @@ const TABS = [
   { key: "echeances", label: "Échéances", href: "/planning-horaire/echeances" },
   { key: "import", label: "Import", href: "/planning-horaire/import" },
   { key: "messagerie", label: "Messagerie", href: "/messagerie" },
+  { key: "journal", label: "Journal", href: "/planning-horaire/journal" },
 ] as const
 const LEAVE_TABS: readonly string[] = ["conges", "regles"]
 const ATTENDANCE_TABS: readonly string[] = ["presences", "tablettes"]

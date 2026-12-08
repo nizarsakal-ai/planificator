@@ -13,9 +13,9 @@ const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").f
 const body = (src: string, name: string) => { const i = src.indexOf(`export async function ${name}(`); assert.ok(i >= 0, name); const j = src.indexOf("\nexport ", i + 1); return src.slice(i, j < 0 ? undefined : j) }
 
 describe("aucune migration", () => {
-  it("la dernière migration reste celle du lot 6 ; le message de publication réutilise un type existant", () => {
+  it("le lot 7 n'ajoute aucune migration (celle du lot 6 est suivie de celle du lot 8) ; le message de publication réutilise un type existant", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), "20261213090000_hr_messaging_device_badges")
+    assert.deepEqual(dirs.slice(dirs.indexOf("20261213090000_hr_messaging_device_badges"), dirs.indexOf("20261213090000_hr_messaging_device_badges") + 2), ["20261213090000_hr_messaging_device_badges", "20261214090000_hr_half_days_carry_over_shift_offers"])
     const svc = code(read("src/lib/hr-hours/hr-hours.service.ts"))
     assert.match(svc, /type: "ASSIGNMENT_CREATED" as const, title, message: message\(p\.id\), link: "\/planning\/moi"/)
     assert.match(read("prisma/schema.prisma"), /enum NotificationType \{[^}]*ASSIGNMENT_CREATED/)
