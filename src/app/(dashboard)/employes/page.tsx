@@ -13,6 +13,11 @@ import { EmployesView } from "@/components/employes/EmployesView"
 import { EmployeStats } from "@/components/employes/EmployeStats"
 import { ResendAccessButton } from "@/components/employes/ResendAccessButton"
 import { computeEmployeeStats, toEmployeeViewItems } from "@/lib/employes/employes-view"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { getHeadcountSeries } from "@/lib/hr-hours/headcount.service"
+import { HeadcountChart } from "@/components/hr-hours/HeadcountChart"
+import { parisToday } from "@/lib/equipment/equipment.core"
+import { serverNow } from "@/lib/billing/clock"
 
 export const metadata: Metadata = { title: "Employés" }
 
@@ -57,6 +62,9 @@ export default async function EmployesPage() {
 
   const employees = toEmployeeViewItems(rows, companyId)
   const stats = computeEmployeeStats(employees)
+  // Heures RH, lot 9 : courbe des effectifs, réservée aux administrateurs (le chef d'équipe ne voit pas toute la société).
+  const headcount = isHrHoursEnabled() && ["ADMIN", "SUPER_ADMIN"].includes(session.user.role) && rows.length > 0
+    ? await getHeadcountSeries(prisma, companyId, parisToday(serverNow())) : null
 
   return (
     <div className="space-y-6">
@@ -73,6 +81,7 @@ export default async function EmployesPage() {
       </div>
 
       <EmployeStats stats={stats} />
+      {headcount && <HeadcountChart points={headcount} />}
 
       {employees.length === 0 ? (
         <Card>

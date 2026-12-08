@@ -139,7 +139,7 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
     ].sort((a, b) => a.date.getTime() - b.date.getTime() || (a.employeeId < b.employeeId ? -1 : a.employeeId > b.employeeId ? 1 : 0) || (a.checkInAt?.getTime() ?? 0) - (b.checkInAt?.getTime() ?? 0))
   }
   const timeclocks = pointed.filter((t) => t.date.getTime() >= start.getTime())
-  const absences = await db.absence.findMany({ where: { companyId, startDate: { lt: end }, endDate: { gte: start } }, orderBy: [{ startDate: "asc" }, { id: "asc" }], select: { id: true, employeeId: true, type: true, status: true, startDate: true, endDate: true } })
+  const absences = await db.absence.findMany({ where: { companyId, startDate: { lt: end }, endDate: { gte: start } }, orderBy: [{ startDate: "asc" }, { id: "asc" }], select: { id: true, employeeId: true, type: true, status: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true } })
   const variables = await db.payrollManualVariable.findMany({ where: { companyId, periodId: period.id }, select: { employeeId: true, kind: true, amountCents: true } })
   const advances = payroll ? await db.salaryAdvance.findMany({ where: { companyId, year: period.year, month: period.month, status: { not: "REJECTED" } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { employeeId: true, status: true, amountCents: true } }) : []
   const withData = [...new Set([...timeclocks.map((t) => t.employeeId), ...absences.map((a) => a.employeeId), ...variables.map((v) => v.employeeId), ...advances.map((a) => a.employeeId)])]

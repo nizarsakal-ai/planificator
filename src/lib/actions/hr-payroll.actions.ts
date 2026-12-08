@@ -7,7 +7,9 @@
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { serverNow } from "@/lib/billing/clock"
-import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin } from "@/lib/hr-hours/access"
+import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin, resolveHrSelf, type HrSelfContext } from "@/lib/hr-hours/access"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { parisToday } from "@/lib/equipment/equipment.core"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { PrepayAccessError, prepayAccessMessage, requirePrepayAdmin } from "@/lib/payroll-prep/access"
 import { PAYROLL_DETAIL_ERRORS, PAYROLL_ELEMENTS } from "@/lib/payroll-prep/payroll-detail.core"
@@ -67,6 +69,43 @@ export async function deleteAdvanceAction(a: RetourAction | FormData, b?: FormDa
   return run("heures", async (ctx) => {
     const r = await svc.deleteAdvance(prisma, ctx, id(champ(form, "advanceId", 64)))
     return r.ok ? { ok: true, okMessage: "Acompte supprimé." } : r
+  })
+}
+
+// ───────────────────────────── acomptes demandés par le salarié (lot 9) ─────────────────────────────
+
+/** Le salarié agit pour lui-même : la fiche vient de la session (jamais du formulaire), sans droit d'administrateur. */
+async function runSelf(fn: (self: HrSelfContext) => Promise<Outcome>): Promise<RetourAction> {
+  let result: Outcome
+  try {
+    if (!isHrHoursEnabled() || !isHrPayrollEnabled()) return retour(false, hrHoursAccessMessage("MODULE_DISABLED"))
+    const self = await resolveHrSelf()
+    if (self === "UNAUTHENTICATED") redirect("/login")
+    if (!self) return retour(false, "Votre compte n'a pas de fiche salarié active dans cette entreprise.")
+    result = await fn(self)
+  } catch (e) {
+    if (e && typeof e === "object" && "digest" in e) throw e
+    console.error("[heures-rh] action acompte salarié en échec", e instanceof Error ? e.name : "erreur")
+    return retour(false, "Opération impossible pour le moment.")
+  }
+  return result.ok ? retour(true, result.okMessage) : retour(false, result.error)
+}
+export async function requestMyAdvanceAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return runSelf(async (self) => {
+    const month = champ(form, "month", 7), amount = champ(form, "amount", 30), note = champ(form, "note", 200)
+    if (month === null) return { ok: false, error: PAYROLL_DETAIL_ERRORS.month }
+    if (amount === null) return { ok: false, error: TOO_LONG }
+    if (note === null) return { ok: false, error: PAYROLL_DETAIL_ERRORS.note }
+    const r = await svc.requestMyAdvance(prisma, self, { month, amount, note }, parisToday(serverNow()))
+    return r.ok ? { ok: true, okMessage: "Demande envoyée : votre responsable va l'accorder ou la refuser." } : r
+  })
+}
+export async function cancelMyAdvanceAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return runSelf(async (self) => {
+    const r = await svc.cancelMyAdvance(prisma, self, id(champ(form, "advanceId", 64)))
+    return r.ok ? { ok: true, okMessage: "Demande retirée." } : r
   })
 }
 

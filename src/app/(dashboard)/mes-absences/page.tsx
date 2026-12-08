@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge"
 import { CalendarOff } from "@/components/icons/icones"
 import { DemanderAbsenceDialog } from "@/components/absences/DemanderAbsenceDialog"
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
+import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 import { getEmployeeBalances, openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
@@ -76,6 +78,11 @@ export default async function MesAbsencesPage() {
       {isHrComfortEnabled() && (
         <p className="text-sm text-slate-600">
           <a href="/mes-disponibilites" className="font-medium text-pf-primary-ink underline">Mes disponibilités</a> : indiquez les plages de la semaine où vous pouvez travailler.
+        </p>
+      )}
+      {isHrHoursEnabled() && isHrPayrollEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/mes-acomptes" className="font-medium text-pf-primary-ink underline">Mes acomptes</a> : demandez une avance sur votre salaire et suivez la réponse.
         </p>
       )}
       {/* Heures RH, lot 6 : accès à la messagerie interne (seulement si le lot est allumé). */}

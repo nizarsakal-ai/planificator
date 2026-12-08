@@ -433,3 +433,30 @@ Vérifié le 08/12/2026 sur une base jetable locale :
 
 Non vérifié à l'écran : le refus d'une proposition et le message reçu par le responsable (couverts par les tests sur
 base) ; les écrans de production connectés.
+
+## Lot 9 : demi-journées en pré-paie, acompte demandé par le salarié, courbe des effectifs (08/12/2026)
+
+Trois points : une limite laissée par le lot 8 et deux lignes du relevé de parité. Aucune migration, aucun nouveau
+drapeau : chaque ajout suit le drapeau du lot dont il dépend (paie, heures RH).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Demi-journées dans la pré-paie | fait | Pré-paie : une demi-journée d'absence compte 0,5 jour (écran, fichier CSV, export pour le logiciel de paie) |
+| Acompte demandé par le salarié | fait | « Mes acomptes » (lien depuis Mes absences et Mon planning) ; décision dans Planning horaire, onglet « Acomptes » |
+| Courbe des effectifs | fait | Page Employés, sous les compteurs (administrateurs) |
+
+Plus dur que prévu : la clôture de la pré-paie refusait tout nombre non entier dans son instantané (règle du lot H, pour
+garder une empreinte stable). Le test sur base l'a montré avant toute mise en ligne. La forme canonique admet maintenant
+les demis exacts (0,5 ; 2,5), qui s'écrivent d'une seule façon ; tout autre décimal reste refusé, et un instantané sans
+demi-journée garde la même empreinte qu'avant.
+
+Limites dites :
+- acompte : pas de justificatif joint ; le versement reste hors de l'application ;
+- courbe : la date de sortie d'une fiche désactivée est la fin de son dernier contrat, sinon la date de sa dernière
+  modification (estimation) ;
+- pré-paie : jours fériés toujours non déduits ; un pointage le jour d'une demi-journée n'est plus signalé.
+
+Vérifié : 241 tests unitaires et de câblage ; 10 tests sur base jetable pour ce lot ; suites sur base des lots 1 à 8 et
+de la pré-paie d'origine ; `tsc` et `npm run build`. À l'écran en local : demande d'acompte par le salarié à 375 px,
+accord par le responsable, reprise dans la pré-paie de décembre (250,00 €), demi-journées de Max comptées 2 jours
+(0,5 + 1 + 0,5) sans alerte sur son pointage du matin, courbe sur grand écran et sur téléphone.

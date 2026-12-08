@@ -14,7 +14,7 @@
  */
 import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import {
-  ABSENCE_KINDS, MAX_WORK_MINUTES_PER_DAY, csvCell, eurosPlain, hoursDecimal, monthBounds, parseAmount,
+  ABSENCE_KINDS, MAX_WORK_MINUTES_PER_DAY, csvCell, daysPlain, eurosPlain, hoursDecimal, monthBounds, parseAmount,
   type AbsenceKind, type HoursDetail, type PrepayLine,
 } from "@/lib/payroll-prep/prepay.core"
 
@@ -31,6 +31,10 @@ export const PAYROLL_DETAIL_ERRORS = {
   exportCode: "Code invalide : 20 caractères au plus, lettres, chiffres, point, tiret ou tiret bas.",
   payrollNumber: "Matricule invalide : 20 caractères au plus, lettres, chiffres, point, tiret ou tiret bas.",
   duplicateNumber: "Deux salariés ne peuvent pas avoir le même matricule.",
+  // Lot 9 : demande d'acompte faite par le salarié depuis son espace.
+  selfMonth: "Mois de paie invalide : une demande ne peut viser que le mois en cours ou le mois suivant.",
+  tooMany: "Vous avez déjà 3 demandes d'acompte en attente : attendez une décision ou retirez-en une.",
+  notYours: "Seule une demande en attente que vous avez faite vous-même peut être retirée.",
 } as const
 
 // ───────────────────────────── détail des heures ─────────────────────────────
@@ -106,6 +110,14 @@ export function advanceMonths(today: Date): string[] {
   return [1, 0, -1, -2].map((d) => `${Math.floor((cur + d) / 12)}-${String(((cur + d) % 12) + 1).padStart(2, "0")}`)
 }
 
+/** Lot 9 : mois qu'un salarié peut viser lui-même (mois en cours puis mois suivant). */
+export function selfAdvanceMonths(today: Date): string[] {
+  const cur = today.getUTCFullYear() * 12 + today.getUTCMonth()
+  return [0, 1].map((d) => `${Math.floor((cur + d) / 12)}-${String(((cur + d) % 12) + 1).padStart(2, "0")}`)
+}
+/** Lot 9 : demandes en attente qu'un salarié peut avoir en même temps. */
+export const MAX_PENDING_SELF_ADVANCES = 3
+
 // ───────────────────────────── export pour le logiciel de paie ─────────────────────────────
 
 export const PAYROLL_ELEMENTS = ["NORMAL_HOURS", "OVERTIME_25", "OVERTIME_50", "NIGHT_HOURS", "ABS_VACATION", "ABS_SICK", "ABS_UNPAID", "ABS_TRAINING", "ABS_OTHER", "BONUS", "EXPENSE", "ADVANCE"] as const
@@ -133,7 +145,7 @@ export function elementValues(l: PrepayLine): { element: PayrollElement; value: 
     minutes("NORMAL_HOURS", l.hours.normalMinutes); minutes("OVERTIME_25", l.hours.overtime25Minutes)
     minutes("OVERTIME_50", l.hours.overtime50Minutes); minutes("NIGHT_HOURS", l.hours.nightMinutes)
   }
-  for (const k of ABSENCE_KINDS) if (l.absenceDays[k] > 0) out.push({ element: ABSENCE_ELEMENT[k], value: String(l.absenceDays[k]) })
+  for (const k of ABSENCE_KINDS) if (l.absenceDays[k] > 0) out.push({ element: ABSENCE_ELEMENT[k], value: daysPlain(l.absenceDays[k]) })
   const cents = (element: PayrollElement, c: string | undefined) => { if (c && c !== "0") out.push({ element, value: eurosPlain(c) }) }
   cents("BONUS", l.bonusCents); cents("EXPENSE", l.expenseCents); cents("ADVANCE", l.advanceCents)
   return out
