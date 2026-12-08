@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Camera, Loader2 } from "lucide-react"
+import { Camera, Loader2 } from "@/components/icons/icones"
 import { updateEmployeAvatar } from "@/lib/actions/employe.actions"
 import Image from "next/image"
 

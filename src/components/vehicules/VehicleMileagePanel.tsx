@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react"
-import { Gauge, RefreshCw } from "lucide-react"
+import { Gauge, RefreshCw } from "@/components/icons/icones"
 import { preventImplicitEnter, isExplicitSubmit } from "./explicit-submit"
 import { Button } from "@/components/ui/button"
 import { VehiclePlannedMileage } from "./VehiclePlannedMileage"

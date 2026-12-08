@@ -1,7 +1,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Plus, Settings } from "lucide-react"
+import { Plus, Settings } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { requireBillingPage } from "@/lib/billing/access"
 import { listQuotes, quoteFormOptions } from "@/lib/billing/quotes/quote-queries"
@@ -50,7 +50,7 @@ export default async function DevisPage({ searchParams }: { searchParams: Promis
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr>
             <th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="hidden px-3 py-2 md:table-cell">Chantier</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Validité</th><th className="px-3 py-2 text-right">Total TTC</th><th className="px-3 py-2">Statut</th><th className="hidden px-3 py-2 lg:table-cell">Facture</th>
           </tr></thead>
           <tbody>

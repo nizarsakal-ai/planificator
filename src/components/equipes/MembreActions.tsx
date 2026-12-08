@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { UserMinus } from "lucide-react"
+import { UserMinus } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { removeMembre } from "@/lib/actions/equipe.actions"
 import { useRouter } from "next/navigation"

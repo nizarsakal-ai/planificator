@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
-import { Package } from "lucide-react"
+import { Package } from "@/components/icons/icones"
 import { ArticleDialog, type ArticleData } from "@/components/articles/ArticleDialog"
 import { ArticleDeleteButton } from "@/components/articles/ArticleDeleteButton"
 

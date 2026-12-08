@@ -50,7 +50,7 @@ export default async function SalesDashboardPage({ searchParams }: { searchParam
   const year = businessDay(now).getUTCFullYear()
   const choices = [{ v: "", l: "12 derniers mois" }, ...[0, 1, 2].map((d) => ({ v: String(year - d), l: `Année ${year - d}` }))]
   const tile = (label: string, value: string, sub: string) => (
-    <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{value}</p><p className="text-xs text-slate-500">{sub}</p></CardContent></Card>
+    <Card><CardContent className="p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{value}</p><p className="text-xs text-slate-500">{sub}</p></CardContent></Card>
   )
 
   return (

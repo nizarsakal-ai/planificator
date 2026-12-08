@@ -2,7 +2,7 @@
 // ADMIN/SUPER_ADMIN. Lecture seule ; le détail et les révisions sont sur la page du chantier.
 import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { Download } from "lucide-react"
+import { Download } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { budgetPageAccess } from "@/lib/budget/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -35,14 +35,14 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
       {truncated && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Affichage, totaux et export limités aux {MAX_WORKSITES} premiers chantiers (ordre alphabétique) : chiffres partiels.</p>}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Facturé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.invoiced)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Coûts réels</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.actual)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Engagé non consommé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.committed)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Facturé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.invoiced)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Coûts réels</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.actual)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Engagé non consommé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.committed)}</p></CardContent></Card>
       </div>
 
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+          <thead className="bg-slate-50 text-left text-xs text-slate-500">
             <tr>
               <th className="px-3 py-2">Chantier</th>
               <th className="hidden px-3 py-2 text-right md:table-cell">Recette prévue</th>

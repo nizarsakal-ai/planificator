@@ -12,7 +12,7 @@ export type ResolvedPalette = "violet" | "terre"
 
 export const APPEARANCE_PREFERENCES: readonly AppearancePreference[] = ["light", "dark", "terre", "system"]
 export const DEFAULT_APPEARANCE: AppearancePreference = "system"
-export const APPEARANCE_LABELS: Record<AppearancePreference, string> = { light: "Clair", dark: "Sombre", terre: "Terre", system: "Système" }
+export const APPEARANCE_LABELS: Record<AppearancePreference, string> = { light: "Clair", dark: "Nuit", terre: "Terre", system: "Système" }
 /** Choix proposés par la bascule « Apparence » (trois positions) ; « Système » reste la valeur sans choix explicite. */
 export const APPEARANCE_CHOICES: readonly Exclude<AppearancePreference, "system">[] = ["light", "dark", "terre"]
 /** Événement émis dans l'onglet courant quand la préférence change (synchronise Sidebar et menu mobile). */

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { HardDrive, Wifi, WifiOff, CheckCircle, Loader2, AlertTriangle } from "lucide-react"
+import { HardDrive, Wifi, WifiOff, CheckCircle, Loader2, AlertTriangle } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"

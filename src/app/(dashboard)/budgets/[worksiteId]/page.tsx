@@ -3,7 +3,7 @@
 // Drapeau WORKSITE_BUDGET_ENABLED + ADMIN/SUPER_ADMIN ; un chantier d'une autre entreprise donne 404.
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Download, PiggyBank } from "lucide-react"
+import { ArrowLeft, Download, PiggyBank } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { budgetPageAccess } from "@/lib/budget/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -36,11 +36,11 @@ export default async function WorksiteBudgetPage({ params, searchParams }: { par
   const hidden = <input type="hidden" name="worksiteId" value={worksite.id} />
   const versionFields = (
     <>
-      <label className="text-sm sm:col-span-2 lg:col-span-3"><span className="text-xs uppercase text-slate-500">Recette prévue HT (€)</span>
+      <label className="text-sm sm:col-span-2 lg:col-span-3"><span className="text-xs text-slate-500">Recette prévue HT (€)</span>
         <Input name="plannedRevenue" inputMode="decimal" defaultValue={current ? centsToInput(current.plannedRevenueCents) : ""} placeholder="0,00" className="mt-1" /></label>
       {COST_NATURES.map((n) => (
         <div key={n} className="grid gap-1">
-          <span className="text-xs uppercase text-slate-500">{COST_NATURE_LABEL[n]} (€ HT)</span>
+          <span className="text-xs text-slate-500">{COST_NATURE_LABEL[n]} (€ HT)</span>
           <Input name={`amount_${n}`} inputMode="decimal" defaultValue={centsToInput(currentAmount(n)?.amountCents ?? BigInt(0))} placeholder="0,00" aria-label={`Budget ${COST_NATURE_LABEL[n]}`} />
           <Input name={`label_${n}`} maxLength={200} defaultValue={currentAmount(n)?.label ?? ""} placeholder="Précision (facultatif)" aria-label={`Précision ${COST_NATURE_LABEL[n]}`} />
         </div>
@@ -48,7 +48,7 @@ export default async function WorksiteBudgetPage({ params, searchParams }: { par
     </>
   )
   const kpi = (label: string, cents: bigint, sub?: string, signed = false) => (
-    <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">{label}</p><p className={`mt-1 text-xl font-semibold tabular-nums ${signed ? signedClass(cents) : ""}`}>{formatEuro(cents)}</p>{sub && <p className="text-xs text-slate-500">{sub}</p>}</CardContent></Card>
+    <Card><CardContent className="p-4"><p className="text-xs text-slate-500">{label}</p><p className={`mt-1 text-xl font-semibold tabular-nums ${signed ? signedClass(cents) : ""}`}>{formatEuro(cents)}</p>{sub && <p className="text-xs text-slate-500">{sub}</p>}</CardContent></Card>
   )
 
   return (
@@ -83,7 +83,7 @@ export default async function WorksiteBudgetPage({ params, searchParams }: { par
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="sr-only">Coûts du chantier par nature : prévu, engagé, réel</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Nature</th><th className="px-3 py-2 text-right">Prévu</th><th className="px-3 py-2 text-right">Engagé</th><th className="px-3 py-2 text-right">Réel</th><th className="hidden px-3 py-2 text-right md:table-cell">Reste</th><th className="hidden px-3 py-2 text-right md:table-cell">Consommé</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Nature</th><th className="px-3 py-2 text-right">Prévu</th><th className="px-3 py-2 text-right">Engagé</th><th className="px-3 py-2 text-right">Réel</th><th className="hidden px-3 py-2 text-right md:table-cell">Reste</th><th className="hidden px-3 py-2 text-right md:table-cell">Consommé</th></tr></thead>
           <tbody>
             {m.natures.map((n) => (
               <tr key={n.nature} className="border-t">
@@ -117,7 +117,7 @@ export default async function WorksiteBudgetPage({ params, searchParams }: { par
           <form action={budget ? reviseBudgetAction : createBudgetAction} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{hidden}
             {budget && <input type="hidden" name="expectedRevision" value={budget.currentRevision} />}
             {versionFields}
-            {budget && <label className="text-sm sm:col-span-2 lg:col-span-3"><span className="text-xs uppercase text-slate-500">Motif de la révision (obligatoire)</span><Input name="reason" required minLength={3} maxLength={500} className="mt-1" placeholder="Ex. avenant n° 2 signé, ajout du lot peinture" /></label>}
+            {budget && <label className="text-sm sm:col-span-2 lg:col-span-3"><span className="text-xs text-slate-500">Motif de la révision (obligatoire)</span><Input name="reason" required minLength={3} maxLength={500} className="mt-1" placeholder="Ex. avenant n° 2 signé, ajout du lot peinture" /></label>}
             <div className="sm:col-span-2 lg:col-span-3"><Button type="submit">{budget ? "Enregistrer la révision" : "Enregistrer le budget"}</Button>{budget && <span className="ml-2 text-xs text-slate-500">Les versions précédentes restent consultables et ne sont jamais modifiées.</span>}</div>
           </form>
         </CardContent></Card>
@@ -143,7 +143,7 @@ export default async function WorksiteBudgetPage({ params, searchParams }: { par
         <h2 className="text-sm font-semibold text-slate-900">Factures fournisseurs imputées</h2>
         <p className="text-xs text-slate-500">Pour les factures sans réception ni location liées (sous-traitance, prestations, frais). Une facture déjà rattachée à une réception ou à une location est comptée par celle-ci et ne peut pas être imputée.</p>
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Facture</th><th className="hidden px-3 py-2 md:table-cell">Nature</th><th className="px-3 py-2 text-right">Montant HT</th><th className="px-3 py-2" /></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Facture</th><th className="hidden px-3 py-2 md:table-cell">Nature</th><th className="px-3 py-2 text-right">Montant HT</th><th className="px-3 py-2" /></tr></thead>
           <tbody>
             {allocations.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucune imputation.</td></tr>}
             {allocations.map((a) => (

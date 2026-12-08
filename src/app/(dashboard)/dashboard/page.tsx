@@ -17,7 +17,7 @@ import {
   FileText,
   CalendarOff,
   Download,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 import { AssignmentsChart } from "@/components/dashboard/AssignmentsChart"
 import { WorksiteStatusChart } from "@/components/dashboard/WorksiteStatusChart"
@@ -200,7 +200,7 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
 
       {/* Alerte absences en attente */}
       {pendingAbsences > 0 && (
-        <Reveal className="flex flex-wrap items-center gap-3 rounded-[18px] border border-pf-hotel/30 bg-pf-hotel-soft py-3 pl-4 pr-3.5">
+        <Reveal className="flex flex-wrap items-center gap-3 rounded-lg border border-pf-hotel/30 bg-pf-hotel-soft py-3 pl-4 pr-3.5">
           <span className={cn("grid h-8 w-8 shrink-0 place-items-center bg-pf-card text-pf-hotel", LEAF)}>
             <AlertCircle className="h-4 w-4" aria-hidden="true" />
           </span>
@@ -209,7 +209,7 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
           </p>
           <Link
             href="/absences"
-            className="ml-[44px] inline-flex items-center gap-1.5 rounded-[16px_4px_16px_4px] border border-pf-hotel/30 bg-pf-card px-3 py-1.5 text-sm font-bold text-pf-ink outline-none transition-colors hover:bg-pf-card/80 focus-visible:ring-2 focus-visible:ring-pf-primary/60 sm:ml-auto"
+            className="ml-[44px] inline-flex items-center gap-1.5 rounded-md border border-pf-hotel/30 bg-pf-card px-3 py-1.5 text-sm font-bold text-pf-ink outline-none transition-colors hover:bg-pf-card/80 focus-visible:ring-2 focus-visible:ring-pf-primary/60 sm:ml-auto"
           >
             Voir les absences <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
@@ -296,14 +296,14 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
 
       {/* Bannière onboarding si l'entreprise est vide */}
       {employeesCount === 0 && clientsCount === 0 && (
-        <Reveal className="flex items-center justify-between gap-4 rounded-[20px] border border-dashed border-pf-primary/40 bg-pf-primary-soft px-5 py-4">
+        <Reveal className="flex items-center justify-between gap-4 rounded-lg border border-dashed border-pf-primary/40 bg-pf-primary-soft px-5 py-4">
           <div>
             <p className="text-sm font-bold text-pf-primary-ink">Configurez votre espace</p>
             <p className="mt-0.5 text-xs text-pf-muted">Suivez le guide de démarrage pour créer vos équipes et chantiers.</p>
           </div>
           <a
             href="/onboarding"
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-[16px_4px_16px_4px] bg-pf-primary px-4 py-2 text-xs font-bold text-white transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-pf-primary px-4 py-2 text-xs font-bold text-white transition-transform motion-reduce:transition-none"
           >
             Démarrer <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </a>
@@ -466,7 +466,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
             <Link
               href="/dashboard?days=7"
               className={`rounded-[9px] px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                days === 7 ? "bg-pf-card text-pf-primary-ink shadow-[0_1px_2px_rgb(var(--pf-ink)/0.08)]" : "text-pf-muted hover:text-pf-ink"
+                days === 7 ? "bg-pf-card text-pf-primary-ink" : "text-pf-muted hover:text-pf-ink"
               }`}
             >
               7 jours
@@ -474,7 +474,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
             <Link
               href="/dashboard?days=30"
               className={`rounded-[9px] px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                days === 30 ? "bg-pf-card text-pf-primary-ink shadow-[0_1px_2px_rgb(var(--pf-ink)/0.08)]" : "text-pf-muted hover:text-pf-ink"
+                days === 30 ? "bg-pf-card text-pf-primary-ink" : "text-pf-muted hover:text-pf-ink"
               }`}
             >
               30 jours
@@ -558,7 +558,7 @@ export default async function DashboardPage({
           <>
             <div className="flex items-center gap-3 pt-2">
               <div className="h-px flex-1 bg-pf-line" />
-              <span className="text-xs font-bold uppercase tracking-wider text-pf-muted">Mon entreprise</span>
+              <span className="text-xs font-bold text-pf-muted">Mon entreprise</span>
               <div className="h-px flex-1 bg-pf-line" />
             </div>
             <AdminDashboard companyId={companyId} />

@@ -5,7 +5,7 @@
  * Le ticket devient le justificatif comptable du plein et complète le plein du relevé bancaire s'il existe.
  */
 import { useEffect, useState } from "react"
-import { Camera, Loader2, CheckCircle2 } from "lucide-react"
+import { Camera, Loader2, CheckCircle2 } from "@/components/icons/icones"
 import { compressImage, PhotoCompressionError } from "@/lib/worksite-photos/client/compress-image"
 
 type Truck = { id: string; matricule: string; marque: string | null; modele: string | null }

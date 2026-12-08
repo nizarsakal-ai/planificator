@@ -2,7 +2,7 @@
 import { ArticleOptions } from "@/components/stock/ArticleOptions"
 import { WorksitePicker } from "@/components/equipment/WorksitePicker"
 import Link from "next/link"
-import { ArrowLeftRight, Boxes } from "lucide-react"
+import { ArrowLeftRight, Boxes } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -54,7 +54,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Article</th><th className="px-3 py-2 text-right">Quantité</th><th className="hidden px-3 py-2 md:table-cell">Départ → arrivée</th><th className="hidden px-3 py-2 lg:table-cell">Chantier</th><th className="hidden px-3 py-2 lg:table-cell">Motif</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Article</th><th className="px-3 py-2 text-right">Quantité</th><th className="hidden px-3 py-2 md:table-cell">Départ → arrivée</th><th className="hidden px-3 py-2 lg:table-cell">Chantier</th><th className="hidden px-3 py-2 lg:table-cell">Motif</th></tr></thead>
           <tbody>
             {movements.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucun mouvement.</td></tr>}
             {movements.map((m) => (

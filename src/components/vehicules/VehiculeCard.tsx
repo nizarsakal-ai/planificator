@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Archive, ArchiveRestore, FolderLock, History, Layers, Pencil, Truck, User } from "lucide-react"
+import { Archive, ArchiveRestore, FolderLock, History, Layers, Pencil, Truck, User } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"

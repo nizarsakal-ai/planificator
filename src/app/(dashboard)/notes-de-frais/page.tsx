@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
-import { Receipt } from "lucide-react"
+import { Receipt } from "@/components/icons/icones"
 import Image from "next/image"
 import { ExpenseActions } from "@/components/expenses/ExpenseActions"
 

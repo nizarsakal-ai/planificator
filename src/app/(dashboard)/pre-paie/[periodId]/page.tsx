@@ -53,7 +53,7 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Variables par salarié</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr>
             <th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2 text-right">Heures</th><th scope="col" className="px-3 py-2 text-right">Jours</th>
             {ABSENCE_KINDS.map((k) => <th key={k} scope="col" className="px-3 py-2 text-right">{ABSENCE_LABEL[k]} (j)</th>)}
             <th scope="col" className="px-3 py-2 text-right">Primes (€)</th><th scope="col" className="px-3 py-2 text-right">Frais (€)</th>

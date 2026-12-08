@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { toast } from "sonner"
-import { Link2Off, Loader2 } from "lucide-react"
+import { Link2Off, Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   listClientLinkedPartners,

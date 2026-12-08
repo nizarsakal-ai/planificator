@@ -62,7 +62,7 @@ export default async function HrLeaveBalancesPage({ searchParams }: { searchPara
                 Soldes au {longDay(parseDay(todayKey) as Date)}
                 {firstPeriod && <span className="ml-2 font-normal text-slate-500">{firstPeriod.map((b) => `${LEAVE_KIND_LABEL[b.kind]} : période du ${longDay(b.period.start)} au ${longDay(b.period.end)}`).join(" · ")}</span>}
               </caption>
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
                   <th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2">Type</th>
                   <th scope="col" className="px-3 py-2 text-right">Acquis avant</th><th scope="col" className="px-3 py-2 text-right">Dotation</th>
@@ -133,7 +133,7 @@ export default async function HrLeaveBalancesPage({ searchParams }: { searchPara
           <Card><CardContent className="overflow-x-auto p-0">
             <table className="w-full min-w-[720px] text-sm">
               <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Derniers ajustements</caption>
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr><th scope="col" className="px-3 py-2">Date d&apos;effet</th><th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2">Type</th><th scope="col" className="px-3 py-2 text-right">Jours</th><th scope="col" className="px-3 py-2">Motif</th></tr>
               </thead>
               <tbody>

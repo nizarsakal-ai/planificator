@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Mail, Plus, CheckCircle, RefreshCw } from "lucide-react"
+import { Mail, Plus, CheckCircle, RefreshCw } from "@/components/icons/icones"
 import {
   acquisitionGmailOAuthErrorMessage,
   acquisitionGmailReconnectUrl,

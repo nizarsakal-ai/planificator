@@ -165,6 +165,7 @@
     "@capacitor/ios": "^8.3.4",
     "@ducanh2912/next-pwa": "^10.2.9",
     "@hookform/resolvers": "^3.9.1",
+    "@phosphor-icons/react": "^2.1.7",
     "@prisma/client": "^5.22.0",
     "@radix-ui/react-avatar": "^1.1.11",
     "@radix-ui/react-dialog": "^1.1.15",

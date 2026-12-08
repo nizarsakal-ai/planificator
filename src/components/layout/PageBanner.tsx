@@ -4,10 +4,10 @@ import {
   BarChart3, BedDouble, Boxes, Building2, Calculator, Calendar, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
   Camera, ClipboardCheck, ClipboardList, Clock, FilePenLine, FileText, FolderLock, FolderOpen, GanttChart, HardHat,
   FileUp, Layers, LayoutDashboard, Library, Mail, MapPin, Megaphone, PackageCheck, PenTool, PiggyBank, PlugZap,
-  Printer, Radar, Receipt, ScanLine, Settings, ShoppingCart, Sparkles, Store, Target, TreePalm, Truck, Undo2, User,
+  Printer, Radar, Receipt, ScanLine, Settings, ShoppingCart, Lightbulb, Store, Target, TreePalm, Truck, Undo2, User,
   UserCheck, Users, UsersRound, Wallet, Workflow, Wrench,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 
 /**
@@ -38,18 +38,10 @@ const MOTIFS: Record<Motif, CSSProperties> = {
   rayures: { backgroundImage: `repeating-linear-gradient(0deg, ${TRAIT} 0 6px, transparent 6px 22px)` },
 }
 
-const TEINTES: Record<Teinte, string> = {
-  accent: "bg-pf-accent",
-  plan: "bg-pf-plan",
-  team: "bg-pf-team",
-  hotel: "bg-pf-hotel",
-  truck: "bg-pf-truck",
-  doc: "bg-pf-doc",
-}
-
 interface BannerTheme {
   icon: LucideIcon
   motif: Motif
+  /** Teinte de module (réservée : le bandeau reste dans la couleur principale du thème). */
   teinte: Teinte
   /** Photo libre déjà présente dans `public/images` (remplace icône et motif). */
   image?: { src: string; position: string }
@@ -105,7 +97,7 @@ export const PAGE_BANNER_THEMES = {
   pointage: { icon: Clock, motif: "cercles", teinte: "team", image: photo("pointage", "object-[70%_70%]") },
   mesDocuments: { icon: FolderOpen, motif: "rayures", teinte: "team", image: photo("mes-documents", "object-[70%_70%]") },
   profil: { icon: User, motif: "points", teinte: "doc", image: photo("profil", "object-[70%_40%]") },
-  assistant: { icon: Sparkles, motif: "points", teinte: "plan", image: photo("assistant", "object-[70%_60%]") },
+  assistant: { icon: Lightbulb, motif: "points", teinte: "plan", image: photo("assistant", "object-[70%_60%]") },
   boutique: { icon: Store, motif: "damier", teinte: "accent", image: photo("boutique") },
   depotFactures: { icon: FileUp, motif: "lignes", teinte: "doc", image: photo("depot-factures", "object-[70%_60%]") },
   marketing: { icon: Megaphone, motif: "cercles", teinte: "hotel", image: photo("marketing", "object-[70%_55%]") },
@@ -128,9 +120,9 @@ export function PageBanner({
   eyebrow?: ReactNode
   className?: string
 }) {
-  const { icon: Icon, motif, teinte, image }: BannerTheme = PAGE_BANNER_THEMES[theme]
+  const { icon: Icon, motif, image }: BannerTheme = PAGE_BANNER_THEMES[theme]
   return (
-    <section className={cn("relative isolate flex min-h-28 items-center overflow-hidden rounded-xl bg-pf-primary sm:min-h-32 lg:min-h-36", className)}>
+    <section className={cn("relative isolate flex min-h-28 items-center overflow-hidden rounded-lg bg-pf-primary sm:min-h-32 lg:min-h-36", className)}>
       {/* Décor — purement décoratif ; le texte reste du vrai HTML */}
       <div aria-hidden="true" className="absolute inset-0 -z-10">
         {image ? (
@@ -147,15 +139,14 @@ export function PageBanner({
           </>
         ) : (
           <>
-            <div className={cn("absolute -right-10 -top-16 h-56 w-56 rounded-full opacity-60 blur-3xl sm:h-72 sm:w-72", TEINTES[teinte])} />
             <div className="absolute inset-0 [mask-image:linear-gradient(to_right,transparent_30%,black)]" style={MOTIFS[motif]} />
             <div className="absolute inset-0 bg-gradient-to-r from-black/30 via-black/10 to-transparent" />
-            <Icon strokeWidth={1.25} className="absolute -right-3 top-1/2 h-32 w-32 -translate-y-1/2 -rotate-12 text-white/20 sm:right-6 sm:h-40 sm:w-40 lg:h-44 lg:w-44" />
+            <Icon strokeWidth={1.25} className="absolute -right-3 top-1/2 h-32 w-32 -translate-y-1/2 text-white/20 sm:right-6 sm:h-40 sm:w-40 lg:h-44 lg:w-44" />
           </>
         )}
       </div>
       <div className="max-w-xl px-5 py-4 sm:px-8">
-        {eyebrow && <p className="mb-1 text-[11.5px] font-bold uppercase tracking-[0.12em] text-white/80">{eyebrow}</p>}
+        {eyebrow && <p className="mb-1 text-[12.5px] font-semibold text-white/85">{eyebrow}</p>}
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-white/85">{subtitle}</p>}
       </div>

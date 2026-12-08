@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Charte graphique Planificator — Tableau de bord</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="charte.css">
+<style>
+  body { background: var(--surface-2); }
+  .cadre { width: 1440px; margin: 0 auto; padding: 28px 40px 40px; }
+  .cadre > .ref { display: flex; justify-content: space-between; font-size: 13px; color: var(--texte-2); margin-bottom: 14px; }
+  .appli { display: grid; grid-template-columns: 248px 1fr; background: var(--fond); border: 1px solid var(--trait-fort); border-radius: 10px; overflow: hidden; }
+  .lateral { background: var(--surface); border-right: 1px solid var(--trait); padding: 16px 12px; display: flex; flex-direction: column; }
+  .lateral .groupe { font-size: 12px; font-weight: 600; color: var(--texte-3); padding: 14px 10px 4px; }
+  .lateral a { display: flex; align-items: center; gap: 10px; height: 34px; padding: 0 10px; border-radius: 6px; color: var(--texte-2); font-weight: 600; text-decoration: none; }
+  .lateral a svg { width: 18px; height: 18px; flex: none; }
+  .lateral a.actif { background: var(--primaire-fond); color: var(--encre); }
+  .lateral a.actif svg { color: var(--primaire); }
+  .lateral a em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--danger); }
+  .barre { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 28px; background: var(--surface); border-bottom: 1px solid var(--trait); }
+  .barre .saisie { width: 340px; }
+  .profil { width: 32px; height: 32px; border-radius: 50%; background: var(--primaire-fond); color: var(--primaire-texte); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+  .contenu { padding: 24px 28px 32px; }
+  .titre { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 20px; }
+  .titre h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; color: var(--encre); }
+  .titre p { color: var(--texte-2); margin-top: 2px; }
+  .chiffres { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .chiffres > div { padding: 16px 18px; border-right: 1px solid var(--trait); }
+  .chiffres > div:last-child { border-right: 0; }
+  .chiffres span { font-size: 13px; font-weight: 600; color: var(--texte-2); }
+  .chiffres b { display: block; font-size: 28px; font-weight: 700; color: var(--encre); line-height: 1.3; }
+  .chiffres small { font-size: 12px; color: var(--texte-2); }
+  .colonnes .tableau td, .colonnes .tableau th { white-space: nowrap; padding-left: 14px; padding-right: 14px; }
+  .colonnes { align-items: start; display: grid; grid-template-columns: 2.1fr 1fr; gap: 16px; margin-top: 16px; }
+  .barres { display: grid; grid-template-columns: 110px 1fr 28px; gap: 12px 12px; align-items: center; }
+  .barres .jauge { height: 10px; border-radius: 2px; }
+  .barres .jauge i { border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="cadre">
+  <div class="ref"><span>Charte graphique · planche 4 sur 5 · Application au tableau de bord</span><span>Même organisation qu'aujourd'hui : menu, blocs et libellés conservés</span></div>
+  <div class="appli">
+    <aside class="lateral">
+      <div class="logo" style="padding:4px 8px 8px">
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30C6 14 16 5 34 5c0 16-9 25-25 25z"/><path d="M14 35c0-9 6-15 20-15 0 9-6 15-20 15z" fill-opacity=".95"/></svg>
+        <b>Planificator</b>
+      </div>
+      <div class="groupe">Pilotage</div>
+      <a class="actif"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M120,56v48a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40h48A16,16,0,0,1,120,56Zm80-16H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm-96,96H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm96,0H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Z"/></svg>Tableau de bord</a>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M232,208a8,8,0,0,1-8,8H32a8,8,0,0,1,0-16h8V136a8,8,0,0,1,8-8H72a8,8,0,0,1,8,8v64H96V88a8,8,0,0,1,8-8h32a8,8,0,0,1,8,8V200h16V40a8,8,0,0,1,8-8h40a8,8,0,0,1,8,8V200h8A8,8,0,0,1,232,208Z"/></svg>Rapports</a>
+      <div class="groupe">Chantiers et terrain</div>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M152,152H104V40a16,16,0,0,1,16-16h16a16,16,0,0,1,16,16Zm72,16H32a16,16,0,0,0-16,16v8a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16v-8A16,16,0,0,0,224,168Zm0-20V136a96.44,96.44,0,0,0-50.11-84.31A4,4,0,0,0,168,55.22V152h52A4,4,0,0,0,224,148ZM36,152H88V55.22a4,4,0,0,0-5.89-3.53A96.44,96.44,0,0,0,32,136v12A4,4,0,0,0,36,152Z"/></svg>Chantiers</a>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M255.43,117l-14-35A15.93,15.93,0,0,0,226.58,72H192V64a8,8,0,0,0-8-8H32A16,16,0,0,0,16,72V184a16,16,0,0,0,16,16H49a32,32,0,0,0,62,0h50a32,32,0,0,0,62,0h17a16,16,0,0,0,16-16V120A8.13,8.13,0,0,0,255.43,117ZM80,208a16,16,0,1,1,16-16A16,16,0,0,1,80,208ZM32,136V72H176v64Zm160,72a16,16,0,1,1,16-16A16,16,0,0,1,192,208Zm0-96V88h34.58l9.6,24Z"/></svg>Véhicules</a>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.35,44L178.57,92.29l-80.35-44Zm0,88L47.65,76,81.56,57.43l80.35,44Zm88,55.85h0l-80,43.79V133.83l32-17.51V152a8,8,0,0,0,16,0V107.56l32-17.51v85.76Z"/></svg>Stock</a>
+      <div class="groupe">Planning</div>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32Zm0,48H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z"/></svg>Planning</a>
+      <div class="groupe">Équipes et RH</div>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M64.12,147.8a4,4,0,0,1-4,4.2H16a8,8,0,0,1-7.8-6.17,8.35,8.35,0,0,1,1.62-6.93A67.79,67.79,0,0,1,37,117.51a40,40,0,1,1,66.46-35.8,3.94,3.94,0,0,1-2.27,4.18A64.08,64.08,0,0,0,64,144C64,145.28,64,146.54,64.12,147.8Zm182-8.91A67.76,67.76,0,0,0,219,117.51a40,40,0,1,0-66.46-35.8,3.94,3.94,0,0,0,2.27,4.18A64.08,64.08,0,0,1,192,144c0,1.28,0,2.54-.12,3.8a4,4,0,0,0,4,4.2H240a8,8,0,0,0,7.8-6.17A8.33,8.33,0,0,0,246.17,138.89Zm-89,43.18a48,48,0,1,0-58.37,0A72.13,72.13,0,0,0,65.07,212,8,8,0,0,0,72,224H184a8,8,0,0,0,6.93-12A72.15,72.15,0,0,0,157.19,182.07Z"/></svg>Employés</a>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM157.66,170.34a8,8,0,0,1-11.32,11.32L128,163.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L116.69,152,98.34,133.66a8,8,0,0,1,11.32-11.32L128,140.69l18.34-18.35a8,8,0,0,1,11.32,11.32L139.31,152ZM208,80H48V48H72v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24Z"/></svg>Absences<em>3</em></a>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm56,112H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48a8,8,0,0,1,0,16Z"/></svg>Pointage</a>
+      <div class="groupe">Commercial</div>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M239.73,208H224V96a16,16,0,0,0-16-16H164a4,4,0,0,0-4,4V208H144V32.41a16.43,16.43,0,0,0-6.16-13,16,16,0,0,0-18.72-.69L39.12,72A16,16,0,0,0,32,85.34V208H16.27A8.18,8.18,0,0,0,8,215.47,8,8,0,0,0,16,224H240a8,8,0,0,0,8-8.53A8.18,8.18,0,0,0,239.73,208ZM76,184a8,8,0,0,1-8.53,8A8.18,8.18,0,0,1,60,183.72V168.27A8.19,8.19,0,0,1,67.47,160,8,8,0,0,1,76,168Zm0-56a8,8,0,0,1-8.53,8A8.19,8.19,0,0,1,60,127.72V112.27A8.19,8.19,0,0,1,67.47,104,8,8,0,0,1,76,112Zm40,56a8,8,0,0,1-8.53,8,8.18,8.18,0,0,1-7.47-8.26V168.27a8.19,8.19,0,0,1,7.47-8.26,8,8,0,0,1,8.53,8Zm0-56a8,8,0,0,1-8.53,8,8.19,8.19,0,0,1-7.47-8.26V112.27a8.19,8.19,0,0,1,7.47-8.26,8,8,0,0,1,8.53,8Z"/></svg>Clients</a>
+      <div class="groupe">Finance</div>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,176H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm0-32H96a8,8,0,0,1,0-16h64a8,8,0,0,1,0,16Zm-8-56V44l44,44Z"/></svg>Devis</a>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216,40H40A16,16,0,0,0,24,56V208a8,8,0,0,0,11.58,7.15L64,200.94l28.42,14.21a8,8,0,0,0,7.16,0L128,200.94l28.42,14.21a8,8,0,0,0,7.16,0L192,200.94l28.42,14.21A8,8,0,0,0,232,208V56A16,16,0,0,0,216,40ZM176,144H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Zm0-32H80a8,8,0,0,1,0-16h96a8,8,0,0,1,0,16Z"/></svg>Factures</a>
+      <div class="groupe">Administration</div>
+      <a><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M237.94,107.21a8,8,0,0,0-3.89-5.4l-29.83-17-.12-33.62a8,8,0,0,0-2.83-6.08,111.91,111.91,0,0,0-36.72-20.67,8,8,0,0,0-6.46.59L128,41.85,97.88,25a8,8,0,0,0-6.47-.6A111.92,111.92,0,0,0,54.73,45.15a8,8,0,0,0-2.83,6.07l-.15,33.65-29.83,17a8,8,0,0,0-3.89,5.4,106.47,106.47,0,0,0,0,41.56,8,8,0,0,0,3.89,5.4l29.83,17,.12,33.63a8,8,0,0,0,2.83,6.08,111.91,111.91,0,0,0,36.72,20.67,8,8,0,0,0,6.46-.59L128,214.15,158.12,231a7.91,7.91,0,0,0,3.9,1,8.09,8.09,0,0,0,2.57-.42,112.1,112.1,0,0,0,36.68-20.73,8,8,0,0,0,2.83-6.07l.15-33.65,29.83-17a8,8,0,0,0,3.89-5.4A106.47,106.47,0,0,0,237.94,107.21ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z"/></svg>Paramètres</a>
+    </aside>
+
+    <div>
+      <div class="barre">
+        <input class="saisie" placeholder="Rechercher un chantier, un client, un salarié">
+        <span class="themes" style="margin-left:auto"><span data-t="clair"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm8,24a64,64,0,1,0,64,64A64.07,64.07,0,0,0,128,64ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z"/></svg>Clair</span><span data-t="nuit"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M235.54,150.21a104.84,104.84,0,0,1-37,52.91A104,104,0,0,1,32,120,103.09,103.09,0,0,1,52.88,57.48a104.84,104.84,0,0,1,52.91-37,8,8,0,0,1,10,10,88.08,88.08,0,0,0,109.8,109.8,8,8,0,0,1,10,10Z"/></svg>Nuit</span><span data-t="terre"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M205.41,159.07a60.9,60.9,0,0,1-31.83,8.86,71.71,71.71,0,0,1-27.36-5.66A55.55,55.55,0,0,0,136,194.51V224a8,8,0,0,1-8.53,8,8.18,8.18,0,0,1-7.47-8.25V211.31L81.38,172.69A52.5,52.5,0,0,1,63.44,176a45.82,45.82,0,0,1-23.92-6.67C17.73,156.09,6,125.62,8.27,87.79a8,8,0,0,1,7.52-7.52c37.83-2.23,68.3,9.46,81.5,31.25A46,46,0,0,1,103.74,140a4,4,0,0,1-6.89,2.43l-19.2-20.1a8,8,0,0,0-11.31,11.31l53.88,55.25c.06-.78.13-1.56.21-2.33a68.56,68.56,0,0,1,18.64-39.46l50.59-53.46a8,8,0,0,0-11.31-11.32l-49,51.82a4,4,0,0,1-6.78-1.74c-4.74-17.48-2.65-34.88,6.4-49.82,17.86-29.48,59.42-45.26,111.18-42.22a8,8,0,0,1,7.52,7.52C250.67,99.65,234.89,141.21,205.41,159.07Z"/></svg>Terre</span></span>
+        <span style="color:var(--texte-2);font-weight:600">Bâti Rhône</span>
+        <span class="profil">CD</span>
+      </div>
+      <div class="contenu">
+        <div class="titre">
+          <div><h1>Tableau de bord</h1><p>Lundi 8 décembre 2026 · semaine 50</p></div>
+          <div class="rangee" style="gap:8px"><button class="btn btn-secondaire">Voir le planning</button><button class="btn btn-principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouveau chantier</button></div>
+        </div>
+
+        <div class="message danger" style="margin-bottom:16px"><div><b>Entrepôt Logis Sud : livraison de charpente en retard.</b> L'équipe Girard est sur place depuis 8 h. <a style="color:var(--primaire-texte);font-weight:600">Ouvrir le chantier</a></div></div>
+
+        <div class="carte">
+          <div class="carte-entete"><h3>Effectifs et activité</h3><span style="font-size:12px;color:var(--texte-2)">Données actives</span></div>
+          <div class="chiffres" style="border-bottom:1px solid var(--trait)">
+            <div><span>Employés</span><b>14</b><small>11 présents aujourd'hui</small></div>
+            <div><span>Équipes</span><b>4</b><small>toutes affectées</small></div>
+            <div><span>Clients</span><b>37</b><small>2 nouveaux ce mois</small></div>
+            <div><span>Chantiers actifs</span><b>12</b><small style="color:var(--danger);font-weight:600">1 en retard</small></div>
+          </div>
+          <div class="chiffres">
+            <div><span>Heures totales</span><b>320 h</b><small>semaine en cours</small></div>
+            <div><span>Rapports journaliers</span><b>9</b><small>3 à relire</small></div>
+            <div><span>Chantiers en cours</span><b>5</b><small>cette semaine</small></div>
+            <div><span>Absences en attente</span><b>3</b><small style="color:var(--alerte);font-weight:600">à valider</small></div>
+          </div>
+        </div>
+
+        <div class="colonnes">
+          <div class="carte" style="overflow:hidden">
+            <div class="carte-entete"><h3>Prochaines affectations</h3><button class="btn btn-discret btn-petit">Tout voir</button></div>
+            <table class="tableau">
+              <thead><tr><th>Date</th><th>Chantier</th><th>Équipe</th><th>Véhicule</th><th>Statut</th></tr></thead>
+              <tbody>
+                <tr><td class="num fort">Lun. 08/12</td><td>Résidence Les Tilleuls</td><td>Équipe Benali</td><td>Master FK-204-RL</td><td><span class="etiquette succes">Confirmé</span></td></tr>
+                <tr><td class="num fort">Lun. 08/12</td><td>Entrepôt Logis Sud</td><td>Équipe Girard</td><td>Camion grue GD-771-XA</td><td><span class="etiquette succes">Confirmé</span></td></tr>
+                <tr><td class="num fort">Mar. 09/12</td><td>Villa Belvédère</td><td>Équipe Morel</td><td>Kangoo FB-318-KZ</td><td><span class="etiquette alerte">En attente</span></td></tr>
+                <tr><td class="num fort">Mer. 10/12</td><td>École Jean-Moulin</td><td>Équipe Laurent</td><td>Trafic EM-090-PT</td><td><span class="etiquette danger">Refusé</span></td></tr>
+                <tr><td class="num fort">Jeu. 11/12</td><td>Bureaux Part-Dieu</td><td>Équipe Benali</td><td>Master FK-204-RL</td><td><span class="etiquette alerte">En attente</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="carte">
+            <div class="carte-entete"><h3>Chantiers par statut</h3><span style="font-size:12px;color:var(--texte-2)">Tous statuts</span></div>
+            <div class="carte-corps">
+              <div class="barres">
+                <span>En cours</span><div class="jauge"><i style="width:62%"></i></div><b class="num" style="color:var(--encre)">5</b>
+                <span>Planifié</span><div class="jauge"><i style="width:75%;background:color-mix(in srgb, var(--primaire) 55%, var(--surface))"></i></div><b class="num" style="color:var(--encre)">6</b>
+                <span>En retard</span><div class="jauge"><i style="width:12%;background:var(--danger)"></i></div><b class="num" style="color:var(--encre)">1</b>
+                <span>Terminé</span><div class="jauge"><i style="width:100%;background:var(--succes)"></i></div><b class="num" style="color:var(--encre)">8</b>
+              </div>
+              <p class="legende" style="margin-top:16px">20 chantiers sur les 12 derniers mois.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  // Le thème se choisit dans l'adresse : ?theme=clair, nuit ou terre.
+  var t = new URLSearchParams(location.search).get("theme") || "clair";
+  if (t !== "clair") document.documentElement.dataset.theme = t;
+  document.querySelector('.themes [data-t="' + t + '"]').className = "actif";
+</script>
+</body>
+</html>

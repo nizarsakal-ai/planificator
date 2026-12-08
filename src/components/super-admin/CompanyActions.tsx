@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { toggleCompanyActive, deleteCompany } from "@/lib/actions/super-admin.actions"
-import { Trash2, PowerOff, Power } from "lucide-react"
+import { Trash2, PowerOff, Power } from "@/components/icons/icones"
 
 interface Props {
   companyId:   string

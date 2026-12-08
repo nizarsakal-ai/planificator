@@ -25,7 +25,7 @@ export default async function DeliveryNotesPage({ searchParams }: { searchParams
       </div>
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Livraison</th><th className="px-3 py-2">Client</th><th className="hidden px-3 py-2 md:table-cell">Chantier</th><th className="hidden px-3 py-2 md:table-cell">Origine</th><th className="px-3 py-2">Statut</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Livraison</th><th className="px-3 py-2">Client</th><th className="hidden px-3 py-2 md:table-cell">Chantier</th><th className="hidden px-3 py-2 md:table-cell">Origine</th><th className="px-3 py-2">Statut</th></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">Aucun bon de livraison.</td></tr>}
             {rows.map((n) => (

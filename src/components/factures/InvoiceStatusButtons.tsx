@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Loader2, Send, CheckCircle2, XCircle, RotateCcw } from "lucide-react"
+import { Loader2, Send, CheckCircle2, XCircle, RotateCcw } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
 import { createCreditNote, updateInvoiceStatus } from "@/lib/actions/invoice.actions"

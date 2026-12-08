@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { UserPlus, Loader2 } from "lucide-react"
+import { UserPlus, Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { addMembre } from "@/lib/actions/equipe.actions"
 
@@ -52,7 +52,7 @@ export function AjouterMembreDialog({ teamId, available }: Props) {
         <>
           <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
           <div className="absolute right-0 mt-1 z-20 bg-white border border-slate-200 rounded-xl shadow-lg w-64 overflow-hidden">
-            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide px-3 py-2 border-b">
+            <p className="text-xs font-semibold text-slate-500 px-3 py-2 border-b">
               Ajouter un membre
             </p>
             <div className="max-h-56 overflow-y-auto divide-y divide-slate-50">

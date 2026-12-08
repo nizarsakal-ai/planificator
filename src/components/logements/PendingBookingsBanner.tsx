@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { Bell, ChevronRight } from "lucide-react"
+import { Bell, ChevronRight } from "@/components/icons/icones"
 import { PendingBookingsDialog } from "./PendingBookingsDialog"
 import { Badge } from "@/components/ui/badge"
 import {

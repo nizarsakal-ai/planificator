@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, LogIn, Clock } from "lucide-react"
+import { Users, LogIn, Clock } from "@/components/icons/icones"
 import { PointagesAdminView } from "@/components/pointage/PointagesAdminView"
 import { DateNavigation } from "@/components/pointage/DateNavigation"
 

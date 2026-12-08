@@ -74,7 +74,7 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
       {imports.length > 0 && (
         <details className="rounded-lg border bg-white text-sm">
           <summary className="cursor-pointer px-3 py-2 font-medium">Relevés importés ({imports.length}){imports.some((i) => i.collisions > 0) ? " — des doublons possibles sont à confirmer" : ""}</summary>
-          <div className="overflow-x-auto border-t"><table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Relevé</th><th className="px-3 py-2">Période</th><th className="px-3 py-2 text-right">Opérations</th><th className="px-3 py-2 text-right">Sorties</th><th className="px-3 py-2 text-right">Entrées</th></tr></thead>
+          <div className="overflow-x-auto border-t"><table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Relevé</th><th className="px-3 py-2">Période</th><th className="px-3 py-2 text-right">Opérations</th><th className="px-3 py-2 text-right">Sorties</th><th className="px-3 py-2 text-right">Entrées</th></tr></thead>
             <tbody>{imports.map((i) => (
               <tr key={i.id} className="border-t align-top">
                 <td className="px-3 py-2"><Link className="underline" href={`/comptabilite/banque?statut=${status}&releve=${i.id}`}>{i.fileName}</Link><div className="text-xs text-slate-400">importé le {dateFr.format(i.importedAt)}</div>{i.collisions > 0 && <div className="text-xs text-amber-700">{i.collisions} opération(s) déjà présentes dans un autre relevé : à confirmer comme doublons.</div>}</td>
@@ -86,7 +86,7 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
         </details>
       )}
       <Card><CardContent className="p-0">
-        <table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Libellé</th><th className="px-3 py-2 text-right">Montant</th><th className="px-3 py-2">Rapprochement</th></tr></thead>
+        <table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Libellé</th><th className="px-3 py-2 text-right">Montant</th><th className="px-3 py-2">Rapprochement</th></tr></thead>
           <tbody>
             {list.rows.length === 0 && <tr><td colSpan={4} className="px-3 py-8 text-center text-slate-400">{filtered ? "Aucune opération ne correspond à ces filtres." : "Aucune opération. Importez un relevé (PDF, CSV, Excel, OFX…)."}</td></tr>}
             {list.rows.map((r, i) => { const c = candidates[i]; return (

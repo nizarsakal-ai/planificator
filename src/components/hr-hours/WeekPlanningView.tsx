@@ -82,7 +82,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
           <Card><CardContent className="overflow-x-auto p-0">
             <table className="w-full min-w-[980px] text-sm">
               <caption className="sr-only">Créneaux de la semaine par salarié</caption>
-              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
                   <th scope="col" className="sticky left-0 z-10 bg-slate-50 px-3 py-2">Salarié</th>
                   {days.map((d) => <th key={formatDay(d)} scope="col" className={`px-2 py-2 ${formatDay(d) === today ? "text-pf-primary-ink" : ""}`}>{dayLabel(d)}</th>)}

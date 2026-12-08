@@ -2,7 +2,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { autoReconcileAction, cancelSupplierInvoiceAction, declareVatAction, matchTransactionAction, postMissingDocumentsAction, rejectSupplierInvoiceAction, resolveBankCollisionAction, resolveImportCollisionsAction, validateSupplierInvoiceAction } from "@/lib/actions/accounting-c5.actions"
 

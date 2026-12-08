@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import Link from "next/link"
-import { ArrowRight, BedDouble, CalendarCheck, FileText, Truck, Users } from "lucide-react"
+import { ArrowRight, BedDouble, CalendarCheck, FileText, Truck, Users } from "@/components/icons/icones"
 import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 import { FadeUp, InView } from "@/components/landing/LandingMotion"
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, SITE_URL } from "@/lib/seo/site"
@@ -81,7 +81,7 @@ export default async function HomePage() {
           </nav>
           <Link
             href="/login"
-            className="group inline-flex items-center gap-2 rounded-[20px_4px_20px_4px] bg-pf-primary px-5 py-3 text-[15px] font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
+            className="group inline-flex items-center gap-2 rounded-md bg-pf-primary px-5 py-3 text-[15px] font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
           >
             Se connecter <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
           </Link>
@@ -103,11 +103,11 @@ export default async function HomePage() {
             <FadeUp delay={0.25} className="mt-9 flex flex-wrap gap-3">
               <Link
                 href="/login"
-                className="group inline-flex items-center gap-2.5 rounded-[22px_5px_22px_5px] bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
+                className="group inline-flex items-center gap-2.5 rounded-md bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
               >
                 Accéder à l&apos;application <ArrowRight className="h-[18px] w-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
               </Link>
-              <a href="#modules" className="inline-flex items-center rounded-[22px_5px_22px_5px] border border-pf-line bg-pf-card px-6 py-3.5 text-base font-medium text-pf-ink transition-colors hover:bg-pf-bg2">
+              <a href="#modules" className="inline-flex items-center rounded-md border border-pf-line bg-pf-card px-6 py-3.5 text-base font-medium text-pf-ink transition-colors hover:bg-pf-bg2">
                 Découvrir les modules
               </a>
             </FadeUp>
@@ -168,13 +168,13 @@ export default async function HomePage() {
             <p className="max-w-[30em] text-[19px] leading-relaxed text-pf-muted">
               Repérez les créneaux libres, attribuez une mission à la bonne équipe et retrouvez les documents de l&apos;intervention.
             </p>
-            <Link href="/login" className="group mt-8 inline-flex items-center gap-2.5 rounded-[22px_5px_22px_5px] bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none">
+            <Link href="/login" className="group mt-8 inline-flex items-center gap-2.5 rounded-md bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none">
               Se connecter <ArrowRight className="h-[18px] w-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
             </Link>
           </InView>
           <InView delay={0.1}>
             <div>
-              <div className="rounded-[14px] border border-pf-line bg-pf-card p-6">
+              <div className="rounded-lg border border-pf-line bg-pf-card p-6">
                 <p className="flex items-center gap-2.5 text-pf-muted"><CalendarCheck className="h-5 w-5" aria-hidden="true" /> Semaine du 16 au 20 juin</p>
                 <p className="my-4 text-[22px] font-bold">Planning des équipes</p>
                 <div className="grid grid-cols-3 gap-2.5">
@@ -209,7 +209,7 @@ function AppPreview() {
     { team: "Équipe C", items: [{ left: "17%", width: "58%", label: "Intervention – Chambéry", tone: "p" }] },
   ]
   return (
-    <div className="grid grid-cols-[150px_minmax(0,1fr)] overflow-hidden rounded-[14px] border border-pf-line bg-pf-card text-[12.5px] sm:grid-cols-[170px_minmax(0,1fr)]" aria-hidden="true">
+    <div className="grid grid-cols-[150px_minmax(0,1fr)] overflow-hidden rounded-lg border border-pf-line bg-pf-card text-[12.5px] sm:grid-cols-[170px_minmax(0,1fr)]" aria-hidden="true">
       <div className="flex flex-col gap-1 border-r border-pf-line p-4">
         <p className="mb-4 flex items-center gap-2 px-1 text-[16px] font-bold tracking-[-0.02em]"><PlanificatorMark className="h-6 w-6" />Planificator</p>
         {["Vue d'ensemble", "Planning", "Équipes", "Hébergements", "Véhicules", "Documents"].map((label, index) => (
@@ -220,14 +220,14 @@ function AppPreview() {
         <p className="mb-4 text-[20px] font-bold tracking-[-0.02em]">Vue d&apos;ensemble</p>
         <div className="mb-3.5 grid grid-cols-3 gap-2.5">
           {[{ l: "Interventions", n: 8, t: "bg-pf-plan-soft text-pf-plan" }, { l: "Équipes", n: 3, t: "bg-pf-team-soft text-pf-team" }, { l: "Hébergements", n: 2, t: "bg-pf-hotel-soft text-pf-hotel" }].map((kpi) => (
-            <div key={kpi.l} className="flex items-center gap-2 rounded-[14px] border border-pf-line p-2.5">
+            <div key={kpi.l} className="flex items-center gap-2 rounded-lg border border-pf-line p-2.5">
               <span className={`h-7 w-7 shrink-0 ${LEAF} ${kpi.t}`} />
               <span className="min-w-0 flex-1 truncate font-bold">{kpi.l}</span>
               <span className="text-[18px] font-bold">{kpi.n}</span>
             </div>
           ))}
         </div>
-        <div className="rounded-[14px] border border-pf-line p-3">
+        <div className="rounded-lg border border-pf-line p-3">
           <p className="mb-2.5 font-bold">Calendrier des interventions</p>
           <div className="grid grid-cols-[64px_repeat(5,minmax(0,1fr))] text-[11px]">
             <span />

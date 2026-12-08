@@ -2,7 +2,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
-import { Download, Eye, FileText, LockKeyhole } from "lucide-react"
+import { Download, Eye, FileText, LockKeyhole } from "@/components/icons/icones"
 import { DocumentFolders } from "./DocumentFolders"
 import { documentPeriod } from "./space-client"
 import { prepareUpload } from "./upload-prepare"

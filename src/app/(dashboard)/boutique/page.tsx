@@ -69,7 +69,7 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Commandes de simulation</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2 text-right">Lignes</th><th scope="col" className="px-3 py-2">Promotion</th><th scope="col" className="px-3 py-2 text-right">Total HT</th><th scope="col" className="px-3 py-2 text-right">Total TTC</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2 text-right">Lignes</th><th scope="col" className="px-3 py-2">Promotion</th><th scope="col" className="px-3 py-2 text-right">Total HT</th><th scope="col" className="px-3 py-2 text-right">Total TTC</th></tr></thead>
           <tbody>
             {v.orders.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Aucune commande.</td></tr>}
             {v.orders.map((o) => (

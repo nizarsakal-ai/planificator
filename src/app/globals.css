@@ -23,7 +23,7 @@
     --border: 220 25% 91%; /* gris bleuté discret #e4e8ef */
     --input: 222 24% 86%;
     --ring: 232 76% 61%;
-    --radius: 0.75rem;
+    --radius: 0.5rem; /* charte : 8 px (cartes), 6 px (boutons, champs), 4 px (étiquettes) */
 
     /* Échelle slate (canaux RGB) : palette Tailwind d'origine en clair. */
     --slate-50: 248 250 252;
@@ -236,12 +236,9 @@
 /* Application en sombre : fond bleu nuit et en-tête sombres. */
 :root[data-appearance="dark"]:has([data-app-shell]) [data-app-backdrop] {
   background-color: rgb(var(--pf-bg));
-  background-image:
-    radial-gradient(45% 55% at 4% 0%, rgba(111, 128, 255, 0.16) 0, transparent 70%),
-    radial-gradient(40% 45% at 100% 100%, rgba(111, 128, 255, 0.12) 0, transparent 70%);
 }
 :root[data-appearance="dark"]:has([data-app-shell]) [data-app-header] {
-  background-color: rgb(var(--pf-card) / 0.85);
+  background-color: rgb(var(--pf-card));
   border-color: rgb(var(--pf-line));
   color: rgb(var(--pf-ink));
 }
@@ -409,40 +406,21 @@
 :root[data-appearance="dark"]:has([data-app-shell]) :is([class*="border-rose-100/"], [class*="border-rose-200/"], [class*="border-rose-300/"]) { border-color: rgb(var(--pf-line)); }
 :root[data-appearance="dark"]:has([data-app-shell]) :is([class*="bg-rose-50/"], [class*="bg-rose-100/"]) { background-color: rgb(244 63 94 / 0.1); }
 :root[data-appearance="dark"]:has([data-app-shell]) :is(.border-blue-100, .border-blue-200, .border-indigo-100, .border-sky-100) { border-color: rgb(var(--pf-line)); }
-/* Ombres bleues appuyées des cartes : discrètes sur fond sombre. */
-:root[data-appearance="dark"]:has([data-app-shell]) [data-app-shell] .rounded-2xl.border.bg-card { box-shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 14px 30px -22px rgb(0 0 0 / 0.6); }
-
 /*
- * Relief des boutons pleins écrits à la main dans les pages (lien ou bouton à fond coloré et texte blanc : « Rapport
- * de paie mensuel », « Présence 30 jours »…) : ombre bleu foncé, plus marquée au survol. Spécificité nulle : une
- * ombre déclarée par la page l'emporte ; pastilles, avatars et badges (ni lien ni bouton) ne sont pas concernés.
+ * Charte graphique : les surfaces posées dans la page sont à plat. Les boutons pleins, les cartes et les onglets écrits à
+ * la main dans les pages ne reçoivent plus d'ombre automatique ; une bordure les détache du fond. Seuls les menus et les
+ * fenêtres (au-dessus de la page) gardent une ombre, portée par leurs composants.
  */
-:where([data-app-shell]) :where(a, button):where([class*="bg-"]):where(.text-white) {
-  box-shadow: 0 2px 4px rgb(var(--pf-primary) / 0.2), 0 10px 20px -10px rgb(var(--pf-primary) / 0.6);
-}
-:where([data-app-shell]) :where(a, button):where([class*="bg-"]):where(.text-white):where(:hover) {
-  box-shadow: 0 3px 6px rgb(var(--pf-primary) / 0.24), 0 14px 26px -10px rgb(var(--pf-primary) / 0.7);
-}
 
-/*
- * Onglets segmentés écrits à la main (rail gris `bg-slate-100 p-1` + onglet actif `bg-white shadow-sm` : Vue journée /
- * Disponibilités, Semaine / Mois…) : rail teinté bleu foncé, onglet actif surélevé par une ombre bleu foncé. Sélecteurs
- * précis (pas `:where`) pour passer devant `bg-slate-100` et `shadow-sm` de la page.
- */
-[data-app-shell] .bg-slate-100.p-1:has(> .bg-white.shadow-sm) {
-  background-color: rgb(var(--pf-primary) / 0.08);
-}
+/* Onglets segmentés écrits à la main (rail gris `bg-slate-100 p-1` + onglet actif `bg-white shadow-sm`) : à plat, onglet actif bordé. */
 [data-app-shell] .bg-slate-100.p-1 > .bg-white.shadow-sm {
-  box-shadow: 0 1px 2px rgb(var(--pf-primary) / 0.15), 0 8px 16px -6px rgb(var(--pf-primary) / 0.45);
+  box-shadow: none;
+  outline: 1px solid rgb(var(--pf-line));
 }
 
-/*
- * Ombre bleue des cartes écrites à la main dans les pages (blanc + bordure + coins arrondis), limité au contenu de
- * l'application (`data-app-shell`). Spécificité nulle (`:where`) : une ombre déclarée par la page (shadow-sm,
- * shadow-none…) l'emporte toujours. Les composants partagés (Card, Button, Dialog…) portent leur propre ombre.
- */
-:where([data-app-shell]) :where(.bg-white.border.rounded-lg, .bg-white.border.rounded-xl, .bg-white.border.rounded-2xl) {
-  box-shadow: 0 1px 2px rgb(var(--pf-ink) / 0.05), 0 12px 28px -18px rgb(var(--pf-primary) / 0.32);
+/* Cartes écrites à la main dans les pages (blanc + bordure) : pas d'ombre, même si la page en demandait une légère. */
+[data-app-shell] :where(.bg-white.border, .bg-card.border):where(.shadow-sm, .shadow, .shadow-md) {
+  box-shadow: none;
 }
 
 [data-appearance="dark"] [data-appearance-scope] .bg-white,
@@ -463,28 +441,16 @@
   }
 }
 
-/* Fond de l'application (design violet bleuté) : fond clair légèrement teinté, halos discrets de la couleur principale. */
+/* Fond de l'application : aplat de la couleur de fond du thème (charte : ni dégradé ni halo). */
 .pf-backdrop {
   background-color: rgb(var(--pf-bg));
-  background-image:
-    radial-gradient(45% 55% at 4% 0%, rgb(var(--pf-primary) / 0.10) 0, transparent 70%),
-    radial-gradient(40% 45% at 100% 100%, rgb(var(--pf-primary) / 0.08) 0, transparent 70%);
 }
 
-/* Apparition en cascade des blocs du tableau de bord (CSS : visible sans attendre le JavaScript). */
-@keyframes pf-reveal { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-.pf-reveal-group > * { animation: pf-reveal 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.pf-reveal-group > :nth-child(2) { animation-delay: 70ms; }
-.pf-reveal-group > :nth-child(3) { animation-delay: 140ms; }
-.pf-reveal-group > :nth-child(4) { animation-delay: 210ms; }
-.pf-reveal-group > :nth-child(5) { animation-delay: 280ms; }
-.pf-reveal-group > :nth-child(n + 6) { animation-delay: 350ms; }
-@media (prefers-reduced-motion: reduce) { .pf-reveal-group > * { animation: none; } }
-
-/* Page d'accueil : fondus d'entrée (CSS, visibles sans JavaScript). */
-@keyframes pf-fade-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.pf-fade-up { animation: pf-fade-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-@media (prefers-reduced-motion: reduce) { .pf-fade-up { animation: none; } }
+/*
+ * Charte graphique : pas d'animation d'apparition. Les classes restent posées par les composants (`DashboardMotion`,
+ * `LandingMotion`) mais n'animent plus rien : le contenu est affiché d'emblée.
+ */
+.pf-reveal-group > *, .pf-fade-up { animation: none; }
 
 /* Documents imprimables (contrat de location…) : seule la pièce est imprimée, sans le cadre de l'application. */
 @media print {

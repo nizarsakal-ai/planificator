@@ -1,7 +1,7 @@
 // Liste des factures — facturation complète (Lot C2). Rendue par src/app/(dashboard)/factures/page.tsx quand le drapeau est actif.
 import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { FileText, Plus, Settings, Upload } from "lucide-react"
+import { FileText, Plus, Settings, Upload } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import type { BillingContext } from "@/lib/billing/access"
 import { invoiceSummary, listInvoices, todayUtc } from "@/lib/billing/invoices/invoice-queries"
@@ -62,9 +62,9 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
         importedTotals.excluded.cancelled ? `${importedTotals.excluded.cancelled} annulée(s)` : "",
       ].filter(Boolean).join(", ")}</> : null}.</p>}
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Total encaissé</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{formatEuro(totals.total.collectedCents)}</p>{split(summary.collectedCents, importedTotals?.collectedCents)}</CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Total dû</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{formatEuro(totals.total.dueCents)}</p><p className="text-xs text-slate-500">{totals.total.openCount} facture{totals.total.openCount > 1 ? "s" : ""} en attente</p>{split(summary.dueCents, importedTotals?.dueCents)}</CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">En retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{formatEuro(totals.total.overdueCents)}</p><p className="text-xs text-slate-500">{totals.total.overdueCount} facture{totals.total.overdueCount > 1 ? "s" : ""}</p>{split(summary.overdueCents, importedTotals?.overdueCents)}</CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Total encaissé</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{formatEuro(totals.total.collectedCents)}</p>{split(summary.collectedCents, importedTotals?.collectedCents)}</CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Total dû</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{formatEuro(totals.total.dueCents)}</p><p className="text-xs text-slate-500">{totals.total.openCount} facture{totals.total.openCount > 1 ? "s" : ""} en attente</p>{split(summary.dueCents, importedTotals?.dueCents)}</CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">En retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{formatEuro(totals.total.overdueCents)}</p><p className="text-xs text-slate-500">{totals.total.overdueCount} facture{totals.total.overdueCount > 1 ? "s" : ""}</p>{split(summary.overdueCents, importedTotals?.overdueCents)}</CardContent></Card>
       </div>
       <Card><CardContent className="p-4">
         {/* Barre de filtres en flex : chaque champ garde une largeur lisible et passe à la ligne au lieu d'être tronqué. */}
@@ -80,7 +80,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
       </CardContent></Card>
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="hidden px-3 py-2 text-right md:table-cell">Payé</th><th className="px-3 py-2 text-right">Reste à payer</th><th className="hidden px-3 py-2 lg:table-cell">Paiement</th><th className="px-3 py-2">Statut</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="hidden px-3 py-2 text-right md:table-cell">Payé</th><th className="px-3 py-2 text-right">Reste à payer</th><th className="hidden px-3 py-2 lg:table-cell">Paiement</th><th className="px-3 py-2">Statut</th></tr></thead>
           <tbody>
             {list.rows.length === 0 && <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-400">Aucune facture.</td></tr>}
             {list.rows.map((i) => (
@@ -107,7 +107,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
         </div>
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2">PDF</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2">PDF</th></tr></thead>
           <tbody>
             {imported.rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Aucune facture importée pour cette recherche.</td></tr>}
             {imported.rows.map((i) => (

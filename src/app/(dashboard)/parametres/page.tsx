@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Building2, SlidersHorizontal, Users, HardHat, CalendarDays } from "lucide-react"
+import { Building2, SlidersHorizontal, Users, HardHat, CalendarDays } from "@/components/icons/icones"
 import { CompanyForm } from "@/components/parametres/CompanyForm"
 import { SettingsForm } from "@/components/parametres/SettingsForm"
 import { GmailConnectionCard } from "@/components/parametres/GmailConnectionCard"
@@ -17,7 +17,7 @@ import { isBookingGmailScanEnabled } from "@/lib/booking/booking-gmail-scan-flag
 import { WorksitePhotosDriveCard } from "@/components/parametres/WorksitePhotosDriveCard"
 import { isWorksitePhotosEnabled } from "@/lib/worksite-photos/feature-flag"
 import { CompanyIdentityCard } from "@/components/parametres/CompanyIdentityCard"
-import { FileBadge } from "lucide-react"
+import { FileBadge } from "@/components/icons/icones"
 import { getBillingSettings } from "@/lib/billing/settings"
 import { assessIssuerIdentity, issuerLegalFooter } from "@/lib/billing/company-identity"
 
@@ -153,11 +153,11 @@ export default async function ParametresPage({
           </CardHeader>
           <CardContent className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-2">
-              <p className="text-xs font-medium uppercase text-slate-500">Logo de l&apos;entreprise</p>
+              <p className="text-xs font-medium text-slate-500">Logo de l&apos;entreprise</p>
               <a href="/profil" className="text-sm text-pf-primary-ink underline">Importer ou télécharger le logo depuis Mon profil</a>
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-medium uppercase text-slate-500">Identité juridique sur les devis et factures</p>
+              <p className="text-xs font-medium text-slate-500">Identité juridique sur les devis et factures</p>
               <CompanyIdentityCard assessment={identity} legalFooter={legalFooter} />
             </div>
           </CardContent>

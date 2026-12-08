@@ -3,7 +3,7 @@
 import { useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { BedDouble, Loader2, Sparkles, FileText } from "lucide-react"
+import { BedDouble, Loader2, ScanText, FileText } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -155,7 +155,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
               tab === "ai" ? "bg-white text-pf-primary-ink shadow-sm" : "text-slate-500 hover:text-slate-700"
             }`}
           >
-            <Sparkles className="h-3.5 w-3.5" />
+            <ScanText className="h-3.5 w-3.5" />
             Saisie libre IA
           </button>
         </div>
@@ -182,7 +182,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
               {aiLoading ? (
                 <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Analyse en cours…</>
               ) : (
-                <><Sparkles className="h-4 w-4 mr-2" /> Analyser avec l'IA</>
+                <><ScanText className="h-4 w-4 mr-2" /> Analyser avec l'IA</>
               )}
             </Button>
           </div>

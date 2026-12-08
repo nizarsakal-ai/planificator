@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle2, AlertCircle, Users } from "lucide-react"
+import { CheckCircle2, AlertCircle, Users } from "@/components/icons/icones"
 import { PersonnelDateNav } from "@/components/planning/PersonnelDateNav"
 import { PersonnelAssignForm } from "@/components/planning/PersonnelAssignForm"
 import { PersonnelViewTabs } from "@/components/planning/PersonnelViewTabs"
@@ -339,7 +339,7 @@ export default async function PersonnelDisponiblePage({
       {/* Équipes disponibles */}
       {available.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
             Disponibles ({available.length})
           </h2>
@@ -361,7 +361,7 @@ export default async function PersonnelDisponiblePage({
       {/* Équipes en chantier */}
       {assigned.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
             <AlertCircle className="h-4 w-4 text-blue-500" />
             En chantier ({assigned.length})
           </h2>

@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Loader2, CheckCircle2 } from "lucide-react"
+import { Loader2, CheckCircle2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 import { Input } from "@/components/ui/input"

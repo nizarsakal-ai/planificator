@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react"
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { CalendarClock, CalendarDays, HardHat, Map as MapIcon, Plus, Truck, Zap } from "lucide-react"
+import { CalendarClock, CalendarDays, HardHat, Map as MapIcon, Plus, Truck, Zap } from "@/components/icons/icones"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { EquipeForm } from "@/components/equipes/EquipeForm"
 import {

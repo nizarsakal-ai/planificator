@@ -2,7 +2,7 @@
 // Drapeau CRM_OPPORTUNITIES_ENABLED + ADMIN/SUPER_ADMIN ; identifiant d'une autre entreprise ⇒ 404.
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Target } from "lucide-react"
+import { ArrowLeft, Target } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { crmPageAccess } from "@/lib/crm/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

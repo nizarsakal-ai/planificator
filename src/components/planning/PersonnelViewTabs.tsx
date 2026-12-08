@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { CalendarDays, BarChart2 } from "lucide-react"
+import { CalendarDays, BarChart2 } from "@/components/icons/icones"
 
 export function PersonnelViewTabs({
   vue,

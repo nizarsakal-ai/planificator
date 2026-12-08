@@ -35,7 +35,7 @@ export function LoginExperience() {
 
       <section
         data-appearance-scope=""
-        className="mx-3 mb-3 flex flex-col justify-center rounded-[16px] border border-pf-line bg-pf-card px-6 py-8 text-pf-ink sm:mx-8 sm:px-10 md:m-4 md:w-[440px] md:shrink-0 md:px-12 lg:w-[480px]"
+        className="mx-3 mb-3 flex flex-col justify-center rounded-lg border border-pf-line bg-pf-card px-6 py-8 text-pf-ink sm:mx-8 sm:px-10 md:m-4 md:w-[440px] md:shrink-0 md:px-12 lg:w-[480px]"
       >
         <h1 className="text-[28px] font-bold leading-none tracking-[-0.02em]">Connexion</h1>
         <p className="mb-7 mt-2.5 text-[14.5px] text-pf-muted">Retrouvez vos chantiers et vos équipes.</p>

@@ -6,11 +6,11 @@
 // seulement si le mouvement n'est pas réduit).
 // Lot G2 : `contexte` (modèle de départ et recherche déjà validés par la page) est reconduit par les cartes qui ouvrent une vue.
 import { useId, useRef, useState } from "react"
-import { ArrowRight, Combine, Download, FilePlus2, FileSearch, FileUp, Files, PenLine, Search, ShieldCheck, Sparkles, X, type LucideIcon } from "lucide-react"
+import { ArrowRight, Combine, Download, FilePlus2, FileSearch, FileUp, Files, PenLine, Search, ShieldCheck, FileOutput, X, type LucideIcon } from "@/components/icons/icones"
 import { STUDIO_TOOLS, TOOL_FAMILIES, adresseVue, filtrerOutils, type StudioContexte, type StudioTool, type ToolFamilyId } from "@/lib/document-studio/tool-hub"
 
 const ICONES: Record<StudioTool["id"], LucideIcon> = {
-  "nouveau-modele": FilePlus2, generer: Sparkles, modeles: Files, documents: FileSearch, validation: ShieldCheck, pdf: Download, "importer-pdf": FileUp, "pdf-importes": PenLine, "combiner-pdf": Combine,
+  "nouveau-modele": FilePlus2, generer: FileOutput, modeles: Files, documents: FileSearch, validation: ShieldCheck, pdf: Download, "importer-pdf": FileUp, "pdf-importes": PenLine, "combiner-pdf": Combine,
 }
 /** Couleur par famille : bleu Planificator, sarcelle, violet, carmin (espace PDF) (pastilles claires assombries par l'apparence sombre). */
 const FAMILLE: Record<ToolFamilyId, { tuile: string; point: string }> = {
@@ -65,7 +65,7 @@ export function StudioToolHub({ contexte = SANS_CONTEXTE }: { contexte?: Partial
           if (outils.length === 0) return null
           return (
             <section key={f.id} aria-labelledby={`${id}-${f.id}`} className="space-y-2.5">
-              <h2 id={`${id}-${f.id}`} className="flex items-center gap-2 border-b border-slate-300 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+              <h2 id={`${id}-${f.id}`} className="flex items-center gap-2 border-b border-slate-300 pb-1.5 text-xs font-semibold text-slate-600">
                 <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${FAMILLE[f.id].point}`} />{f.label}
               </h2>
               <ul className="grid gap-3 sm:grid-cols-2">

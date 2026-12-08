@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
-import { CalendarOff, CheckCircle2, Clock3, XCircle } from "lucide-react"
+import { CalendarOff, CheckCircle2, Clock3, XCircle } from "@/components/icons/icones"
 import { NouvelleAbsenceDialog } from "@/components/absences/NouvelleAbsenceDialog"
 import { openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
 import { AbsenceFilters } from "@/components/absences/AbsenceFilters"
@@ -140,7 +140,7 @@ export default async function AbsencesPage() {
       {Object.keys(daysByType).length > 0 && (
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-slate-500 mb-3 ">
               Jours approuvés — {new Date().getFullYear()}
             </p>
             <div className="flex flex-wrap gap-3">

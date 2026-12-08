@@ -70,7 +70,7 @@ export function SignatureField({ name = "signature", label, resetSignal }: { nam
 
   return (
     <div className="grid gap-1">
-      <span className="text-xs uppercase text-slate-500">{label}</span>
+      <span className="text-xs text-slate-500">{label}</span>
       <canvas
         ref={canvasRef}
         role="img"
