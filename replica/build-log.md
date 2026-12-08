@@ -197,4 +197,73 @@ vérification du schéma sans rapport avec ce lot ; non corrigé ici.
 Mise en production (non faite) : appliquer `docs/runbooks/neon-20261211090000_hr_payroll_advances_export.sql` sur Neon
 (production et staging) avant la fusion, puis poser `HR_PAYROLL_ENABLED=true` sur Vercel.
 
-Suite : lot 5 (confort), 6 (plus tard).
+## Lot 5 — confort : disponibilités, remplacements, échéances, import Excel (08/12/2026)
+
+Écrans S05 (import Excel des salariés), S09 (disponibilités) et S21 (rappels d'expiration), plus le créneau à remplacer
+avec suggestion. Drapeau `HR_COMFORT_ENABLED` (éteint par défaut, exige `HR_HOURS_ENABLED`). Éteint : aucun onglet, aucun
+bouton, aucune page du lot ; le planning du lot 1 est inchangé.
+
+| Écran | État | Ce qui est fait |
+| --- | --- | --- |
+| S09 Disponibilités (`/planning-horaire/disponibilites`, `/mes-disponibilites`) | fait pour le périmètre | plages de la semaine (jour, de, à) saisies par le salarié depuis son espace ou par le responsable ; recoupements refusés ; 28 plages au plus par salarié |
+| Créneau à remplacer (`/planning-horaire/remplacements`) | partiel | bouton « À remplacer » sur un créneau du planning ; liste des créneaux à remplacer avec jusqu'à cinq salariés suggérés ; « Confier » refait les contrôles du planning (absence approuvée, chevauchement) |
+| S21 Échéances (`/planning-horaire/echeances`) | partiel | échéance d'un salarié (libellé, date, remarque) ; notification dans l'application aux administrateurs à 30 jours, 7 jours et le jour même, une seule fois par seuil ; nouvelle date = nouveaux rappels |
+| S05 Import Excel (`/planning-horaire/import`) | partiel | modèle à télécharger ; le fichier est lu, chaque ligne est contrôlée et montrée avant toute création ; la confirmation recontrôle tout côté serveur ; une ligne refusée n'annule pas les autres |
+
+Tables neuves : `employee_availabilities`, `employee_deadlines`, `employee_deadline_reminders` ; une colonne
+`toReplace` sur `work_shifts` (fausse par défaut) ; deux types de notification. Migration en ajout seul.
+Tâche planifiée `/api/cron/hr-deadline-reminders` chaque jour à 6 h 20 (UTC), protégée par le secret des tâches
+planifiées ; elle ne fait rien tant que le drapeau est éteint.
+
+Classement des remplaçants : d'abord ceux dont une disponibilité déclarée couvre le créneau, puis ceux qui n'ont rien
+déclaré, puis ceux dont la déclaration ne couvre pas ; à égalité, ceux qui restent dans la durée de leur contrat cette
+semaine-là, le plus d'heures restantes en premier. Le titulaire, les absents et ceux qui travaillent déjà sur ces heures
+ne sont pas proposés. C'est une suggestion : le responsable décide.
+
+Écart voulu par rapport au plan (`architecture.md` parlait de « rappels d'expiration des documents ») : les échéances
+sont saisies à part et ne sont pas reliées aux fichiers du coffre des documents RH. Ce coffre a ses propres règles
+d'accès (opérateurs dédiés, fichiers sur Drive) ; y brancher des dates et des rappels aurait demandé de modifier un module
+sensible. À reprendre si le besoin se confirme.
+
+Écarts connus, dits franchement :
+
+- aucun e-mail ni SMS : les rappels sont des notifications internes, pour les administrateurs seulement ; le salarié
+  concerné n'est pas prévenu ;
+- le salarié ne reçoit pas de proposition de remplacement et ne peut ni accepter ni refuser : le responsable confie ;
+- la suggestion ignore les compétences, le poste, la distance, le repos entre deux journées et les durées maximales ;
+- les disponibilités sont hebdomadaires : pas de date ponctuelle (« libre le 24 »), pas d'indisponibilité ;
+- elles n'empêchent jamais de poser un créneau (voulu) ;
+- import : salariés seulement (pas les chefs d'équipe, pas les contrats, pas les matricules) ; première feuille du
+  classeur ; 200 lignes et 1 Mo au plus ; un salarié déjà présent est ignoré, jamais mis à jour ;
+- import : aucun e-mail d'accès n'est envoyé ; le mot de passe initial est un secret aléatoire jamais affiché ; il faut
+  ensuite donner l'accès depuis « Employés », fiche par fiche ;
+- pas d'entrée dans le menu de gauche (menu figé par des tests) : le salarié arrive à « Mes disponibilités » par un lien
+  depuis « Mon planning » et « Mes absences » ;
+- la suppression d'une échéance ou d'une plage est immédiate, sans demande de confirmation ;
+- au-delà de cinq suggestions, les suivantes ne sont pas affichées.
+
+Vérifié le 08/12/2026 sur une base jetable locale :
+
+- 144 tests unitaires et de câblage (lots 1 à 5, dont 33 pour ce lot), 20 tests sur base réelle pour le lot 5
+  (recoupements et ajouts simultanés, classement des suggestions, remplacement refusé puis fait, deux remplacements
+  simultanés, rappels rejoués sans doublon, renouvellement, import avec doublons et rejeu, isolation entre sociétés,
+  bornes en base), 9, 10, 23 et 14 pour les lots 1 à 4 ; navigation (72) et documents RH (92) inchangés ; compilation de
+  production réussie ;
+- script Neon essayé sur une base jetable nommée `neondb` : appliqué, refusé au rejeu, refusé hors de `neondb` ; état
+  final identique à celui de la migration ;
+- à l'écran : plage ajoutée par le responsable et par le salarié ; créneau marqué à remplacer, suggestions classées,
+  créneau confié ; échéance créée, délais affichés ; fichier Excel de cinq lignes lu (deux prêtes, un doublon, un déjà
+  présent, une ligne en erreur), deux salariés créés ; tâche planifiée refusée sans secret (401) ; 1440 px et 375 px sans
+  débordement ;
+- corrigé pendant la vérification : adresse e-mail coupée au milieu d'un mot dans l'aperçu de l'import.
+
+Constat hors lot : trois tests hors intégration continue échouent déjà sur la branche principale, sans rapport avec ce
+lot (`tests/acquisition/acquisition-ops-002-scheduling.test.ts` attend deux tâches planifiées alors que la branche
+principale en a neuf ; `tests/automation/migration.test.ts` et `tests/marketing-shop/lot-i-static.test.ts` sur une
+vérification du schéma) ; non corrigés ici.
+
+Mise en production (non faite) : appliquer
+`docs/runbooks/neon-20261212090000_hr_comfort_availability_replacement_deadlines.sql` sur Neon (production et staging)
+avant la fusion, puis poser `HR_COMFORT_ENABLED=true` sur Vercel.
+
+Suite : lot 6 (plus tard).

@@ -45,6 +45,10 @@
     {
       "path": "/api/cron/connector-retention",
       "schedule": "15 3 * * *"
+    },
+    {
+      "path": "/api/cron/hr-deadline-reminders",
+      "schedule": "20 6 * * *"
     }
   ]
 }

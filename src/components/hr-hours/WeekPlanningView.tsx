@@ -6,6 +6,8 @@ import type { HrHoursContext } from "@/lib/hr-hours/access"
 import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, longDay, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { getWeekView } from "@/lib/hr-hours/hr-hours.service"
 import { createShiftAction, deleteShiftAction, publishWeekAction } from "@/lib/actions/hr-hours.actions"
+import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -23,6 +25,9 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   const byCell = new Map<string, typeof v.shifts>()
   for (const s of v.shifts) byCell.set(`${s.employeeId}|${s.day}`, [...(byCell.get(`${s.employeeId}|${s.day}`) ?? []), s])
   const totalMinutes = v.shifts.reduce((n, s) => n + s.workMinutes, 0)
+  // Lot 5 : bouton « À remplacer » et repère visuel, seulement si le lot est allumé.
+  const comfort = isHrComfortEnabled()
+  const toReplaceCount = comfort ? v.shifts.filter((s) => s.toReplace).length : 0
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
@@ -109,7 +114,8 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                             {cell.length === 0 && !absent && <span className="text-slate-300">—</span>}
                             <ul className="space-y-1">
                               {cell.map((s) => (
-                                <li key={s.id} className={`rounded-md border px-2 py-1 ${s.status === "PUBLISHED" ? "border-green-200 bg-green-50" : "border-dashed border-slate-300 bg-white"}`}>
+                                <li key={s.id} className={`rounded-md border px-2 py-1 ${comfort && s.toReplace ? "border-amber-300 bg-amber-50" : s.status === "PUBLISHED" ? "border-green-200 bg-green-50" : "border-dashed border-slate-300 bg-white"}`}>
+                                  {comfort && s.toReplace && <span className="block text-xs font-semibold text-amber-800">À remplacer</span>}
                                   <span className="block font-medium tabular-nums text-slate-900">{fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}</span>
                                   <span className="block text-xs text-slate-600">{fmtMinutes(s.workMinutes, "0h00")}{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.status === "DRAFT" ? " · brouillon" : ""}</span>
                                   {s.position && <span className="block truncate text-xs text-slate-600">{s.position}</span>}
@@ -118,6 +124,12 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                                     <input type="hidden" name="shiftId" value={s.id} />
                                     <button type="submit" className="mt-0.5 text-xs text-red-700 underline" aria-label={`Supprimer le créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>Supprimer</button>
                                   </FormulaireRetour>
+                                  {comfort && (
+                                    <FormulaireRetour action={markShiftToReplaceAction}>
+                                      <input type="hidden" name="shiftId" value={s.id} /><input type="hidden" name="toReplace" value={s.toReplace ? "false" : "true"} />
+                                      <button type="submit" className="mt-0.5 text-xs text-slate-700 underline" aria-label={`${s.toReplace ? "Annuler le remplacement du" : "Marquer à remplacer le"} créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>{s.toReplace ? "Annuler le remplacement" : "À remplacer"}</button>
+                                    </FormulaireRetour>
+                                  )}
                                 </li>
                               ))}
                             </ul>
@@ -136,6 +148,12 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
               </tbody>
             </table>
           </CardContent></Card>
+
+          {toReplaceCount > 0 && (
+            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              {toReplaceCount} créneau{toReplaceCount > 1 ? "x" : ""} à remplacer cette semaine. <a href="/planning-horaire/remplacements" className="font-medium underline">Voir les remplaçants suggérés</a>
+            </p>
+          )}
 
           <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
             <p className="text-sm text-slate-600">

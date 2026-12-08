@@ -152,21 +152,21 @@ export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string):
   })
 }
 
-export interface WeekShift { id: string; employeeId: string; day: string; startMinute: number; endMinute: number; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; status: "DRAFT" | "PUBLISHED" }
+export interface WeekShift { id: string; employeeId: string; day: string; startMinute: number; endMinute: number; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; status: "DRAFT" | "PUBLISHED"; toReplace: boolean }
 /** Semaine de planning : salariés actifs, créneaux rangés par jour local, contrat en vigueur et absences validées. */
 export async function getWeekView(db: Db, companyId: string, monday: Date) {
   const { timeZone, from, to } = await weekBounds(db, companyId, monday)
   const sunday = addDays(monday, 6)
   const [employees, shifts, contracts, absences] = await Promise.all([
     db.employee.findMany({ where: { companyId, active: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500, select: { id: true, firstName: true, lastName: true, jobTitle: true } }),
-    db.workShift.findMany({ where: { companyId, startAt: { gte: from, lt: to } }, orderBy: [{ startAt: "asc" }], take: 5000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true, status: true } }),
+    db.workShift.findMany({ where: { companyId, startAt: { gte: from, lt: to } }, orderBy: [{ startAt: "asc" }], take: 5000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true, status: true, toReplace: true } }),
     db.employeeContract.findMany({ where: { companyId, startDate: { lte: sunday }, OR: [{ endDate: null }, { endDate: { gte: monday } }] }, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
     db.absence.findMany({ where: { companyId, status: "APPROVED", startDate: { lte: sunday }, endDate: { gte: monday } }, select: { employeeId: true, startDate: true, endDate: true } }),
   ])
   const weekShifts: WeekShift[] = shifts.map((s) => {
     const start = localParts(s.startAt, timeZone), end = localParts(s.endAt, timeZone)
     const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
-    return { id: s.id, employeeId: s.employeeId, day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, status: s.status }
+    return { id: s.id, employeeId: s.employeeId, day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, status: s.status, toReplace: s.toReplace }
   })
   const absentDays = new Set<string>()
   for (const a of absences) for (let d = a.startDate.getTime() < monday.getTime() ? monday : a.startDate; d.getTime() <= Math.min(a.endDate.getTime(), sunday.getTime()); d = addDays(d, 1)) absentDays.add(`${a.employeeId}|${formatDay(d)}`)

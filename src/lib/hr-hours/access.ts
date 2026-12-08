@@ -9,6 +9,8 @@ import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { prisma } from "@/lib/prisma"
 import { pageDecision, resolveStockAccessCore, stockAccessMessage, type StockAccessResult, type StockContext, type StockDenial, type StockSessionLike } from "@/lib/stock/access"
 
 export type HrHoursContext = StockContext
@@ -68,4 +70,29 @@ export async function hrAttendancePageAccess(): Promise<HrHoursContext | null> {
 export async function hrPayrollPageAccess(): Promise<HrHoursContext | null> {
   if (!isHrPayrollEnabled()) notFound()
   return hrHoursPageAccess()
+}
+
+/** Lot 5 (disponibilités, remplacements, échéances, import) : même garde que le module, précédée du drapeau du lot. */
+export async function hrComfortPageAccess(): Promise<HrHoursContext | null> {
+  if (!isHrComfortEnabled()) notFound()
+  return hrHoursPageAccess()
+}
+
+/** Lot 5, espace du salarié : la fiche ACTIVE de la personne connectée dans la société de sa session, ou `null`. */
+export interface HrSelfContext { companyId: string; userId: string; employeeId: string }
+export async function resolveHrSelf(): Promise<HrSelfContext | "UNAUTHENTICATED" | null> {
+  let session: StockSessionLike | null
+  try { session = await auth() } catch { return "UNAUTHENTICATED" }
+  const userId = session?.user?.id, companyId = session?.user?.companyId
+  if (!userId) return "UNAUTHENTICATED"
+  if (!companyId) return null
+  const employee = await prisma.employee.findFirst({ where: { userId, companyId, active: true }, select: { id: true } })
+  return employee ? { companyId, userId, employeeId: employee.id } : null
+}
+/** Page « Mes disponibilités » : 404 si le lot est éteint, connexion si besoin ; `null` si la personne n'a pas de fiche. */
+export async function hrSelfPageAccess(): Promise<HrSelfContext | null> {
+  if (!isHrComfortEnabled()) notFound()
+  const r = await resolveHrSelf()
+  if (r === "UNAUTHENTICATED") redirect("/login")
+  return r
 }
