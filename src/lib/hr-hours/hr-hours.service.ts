@@ -6,6 +6,7 @@
  * Aucun calcul de salaire ni de cotisation.
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
+import { coversWholeDay } from "@/lib/hr-hours/leave.core"
 import {
   HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, longDay, mondayOf, parseDay, planContract, planShift, safeTimeZone,
   shiftsOverlap, weeksOf, type ContractLike, type ContractType, type ReportRow,
@@ -126,7 +127,7 @@ export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, i
   return inTx(db, async (tx) => {
     const employee = await activeEmployee(tx, ctx, employeeId)
     await lockEmployee(tx, employee.id)
-    const absent = await tx.absence.count({ where: { companyId: ctx.companyId, employeeId: employee.id, status: "APPROVED", startDate: { lte: s.day }, endDate: { gte: s.day } } })
+    const absent = await tx.absence.count({ where: { companyId: ctx.companyId, employeeId: employee.id, status: "APPROVED", startDate: { lte: s.day }, endDate: { gte: s.day }, NOT: [{ startDate: s.day, startsAfternoon: true }, { endDate: s.day, endsAtNoon: true }] } })
     if (absent > 0) fail(HR_HOURS_ERRORS.absent)
     const near = await tx.workShift.findMany({
       where: { companyId: ctx.companyId, employeeId: employee.id, startAt: { lt: s.endAt }, endAt: { gt: s.startAt } }, select: { startAt: true, endAt: true }, take: 5,
@@ -143,6 +144,8 @@ export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, i
 
 export async function deleteShift(db: Db, ctx: HrHoursCtx, shiftId: string): Promise<HrHoursResult> {
   return inTx(db, async (tx) => {
+    // Lot 8 : les propositions de remplacement du créneau partent avec lui.
+    await tx.shiftOffer.deleteMany({ where: { shiftId, companyId: ctx.companyId } })
     const n = await tx.workShift.deleteMany({ where: { id: shiftId, companyId: ctx.companyId } })
     if (n.count !== 1) fail(HR_HOURS_ERRORS.shift)
     await audit(tx, ctx, "DELETED", "WorkShift", shiftId, "Créneau supprimé")
@@ -173,7 +176,7 @@ export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, inpu
     const oldDay = parseDay(localParts(shift.startAt, timeZone).day) as Date
     const frozen = await tx.attendanceDay.count({ where: { companyId: ctx.companyId, employeeId: shift.employeeId, day: { in: [oldDay, s.day] } } })
     if (frozen > 0) fail(HR_HOURS_ERRORS.dayValidated)
-    const absent = await tx.absence.count({ where: { companyId: ctx.companyId, employeeId: shift.employeeId, status: "APPROVED", startDate: { lte: s.day }, endDate: { gte: s.day } } })
+    const absent = await tx.absence.count({ where: { companyId: ctx.companyId, employeeId: shift.employeeId, status: "APPROVED", startDate: { lte: s.day }, endDate: { gte: s.day }, NOT: [{ startDate: s.day, startsAfternoon: true }, { endDate: s.day, endsAtNoon: true }] } })
     if (absent > 0) fail(HR_HOURS_ERRORS.absent)
     const near = await tx.workShift.findMany({
       where: { companyId: ctx.companyId, employeeId: shift.employeeId, NOT: { id: shift.id }, startAt: { lt: s.endAt }, endAt: { gt: s.startAt } }, select: { startAt: true, endAt: true }, take: 5,
@@ -181,6 +184,8 @@ export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, inpu
     if (near.some((o) => shiftsOverlap(o, s))) fail(HR_HOURS_ERRORS.shiftOverlap)
     const n = await tx.workShift.updateMany({ where: { id: shift.id, companyId: ctx.companyId }, data: { startAt: s.startAt, endAt: s.endAt, breakMinutes: s.breakMinutes, position: s.position, note: s.note } })
     if (n.count !== 1) fail(HR_HOURS_ERRORS.shift)
+    // Lot 8 : le créneau n'est plus celui qui a été proposé ; les propositions sans réponse sont retirées.
+    await tx.shiftOffer.updateMany({ where: { shiftId: shift.id, companyId: ctx.companyId, status: "PENDING" }, data: { status: "CANCELLED", respondedAt: new Date() } })
     await audit(tx, ctx, "UPDATED", "WorkShift", shift.id, `Créneau modifié : ${formatDay(s.day)} (${input.start}–${input.end})`)
     if (shift.status === "PUBLISHED") await notifyEmployees(tx, ctx.companyId, [shift.employeeId], "Un de vos horaires a changé", () => `Nouveau créneau le ${longDay(s.day)}, de ${input.start} à ${input.end}.`)
     return { monday: formatDay(mondayOf(s.day)) }
@@ -205,7 +210,7 @@ export async function copyWeek(db: Db, ctx: HrHoursCtx, fromInput: string, toInp
     const lastDay = addDays(target, 7)
     const [active, absences, existing] = await Promise.all([
       tx.employee.findMany({ where: { companyId: ctx.companyId, id: { in: ids }, active: true }, select: { id: true } }),
-      tx.absence.findMany({ where: { companyId: ctx.companyId, employeeId: { in: ids }, status: "APPROVED", startDate: { lte: lastDay }, endDate: { gte: target } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true } }),
+      tx.absence.findMany({ where: { companyId: ctx.companyId, employeeId: { in: ids }, status: "APPROVED", startDate: { lte: lastDay }, endDate: { gte: target } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true } }),
       tx.workShift.findMany({ where: { companyId: ctx.companyId, employeeId: { in: ids }, startAt: { lt: new Date(dst.to.getTime() + 86_400_000) }, endAt: { gt: dst.from } }, take: 5000, select: { employeeId: true, startAt: true, endAt: true } }),
     ])
     const activeIds = new Set(active.map((e) => e.id))
@@ -216,7 +221,7 @@ export async function copyWeek(db: Db, ctx: HrHoursCtx, fromInput: string, toInp
       const day = addDays(parseDay(a.day) as Date, shiftDays)
       const startAt = localToUtc(day, a.minute, src.timeZone), endAt = localToUtc(addDays(parseDay(b.day) as Date, shiftDays), b.minute, src.timeZone)
       if (!activeIds.has(x.employeeId) || endAt.getTime() <= startAt.getTime()) continue
-      if (absences.some((ab) => ab.employeeId === x.employeeId && ab.startDate.getTime() <= day.getTime() && ab.endDate.getTime() >= day.getTime())) continue
+      if (absences.some((ab) => ab.employeeId === x.employeeId && coversWholeDay(ab, day))) continue
       if (taken.some((o) => o.employeeId === x.employeeId && shiftsOverlap(o, { startAt, endAt }))) continue
       taken.push({ employeeId: x.employeeId, startAt, endAt })
       data.push({ companyId: ctx.companyId, employeeId: x.employeeId, startAt, endAt, breakMinutes: x.breakMinutes, position: x.position, note: x.note, createdById: ctx.userId })
@@ -261,16 +266,16 @@ export async function getWeekView(db: Db, companyId: string, monday: Date) {
     db.employee.findMany({ where: { companyId, active: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500, select: { id: true, firstName: true, lastName: true, jobTitle: true } }),
     db.workShift.findMany({ where: { companyId, startAt: { gte: from, lt: to } }, orderBy: [{ startAt: "asc" }], take: 5000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true, status: true, toReplace: true } }),
     db.employeeContract.findMany({ where: { companyId, startDate: { lte: sunday }, OR: [{ endDate: null }, { endDate: { gte: monday } }] }, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
-    db.absence.findMany({ where: { companyId, status: "APPROVED", startDate: { lte: sunday }, endDate: { gte: monday } }, select: { employeeId: true, startDate: true, endDate: true } }),
+    db.absence.findMany({ where: { companyId, status: "APPROVED", startDate: { lte: sunday }, endDate: { gte: monday } }, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true } }),
   ])
   const weekShifts: WeekShift[] = shifts.map((s) => {
     const start = localParts(s.startAt, timeZone), end = localParts(s.endAt, timeZone)
     const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
     return { id: s.id, employeeId: s.employeeId, day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, status: s.status, toReplace: s.toReplace }
   })
-  const absentDays = new Set<string>()
-  for (const a of absences) for (let d = a.startDate.getTime() < monday.getTime() ? monday : a.startDate; d.getTime() <= Math.min(a.endDate.getTime(), sunday.getTime()); d = addDays(d, 1)) absentDays.add(`${a.employeeId}|${formatDay(d)}`)
-  return { timeZone, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
+  const absentDays = new Set<string>(), halfAbsentDays = new Set<string>()
+  for (const a of absences) for (let d = a.startDate.getTime() < monday.getTime() ? monday : a.startDate; d.getTime() <= Math.min(a.endDate.getTime(), sunday.getTime()); d = addDays(d, 1)) (coversWholeDay(a, d) ? absentDays : halfAbsentDays).add(`${a.employeeId}|${formatDay(d)}`)
+  return { timeZone, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, halfAbsentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
 }
 
 export const MY_SHIFTS_DAYS = 28

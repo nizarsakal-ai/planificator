@@ -377,3 +377,59 @@ Vérifié le 08/12/2026 sur une base jetable locale :
 Deux tests du lot 3 ont été adaptés : ils figeaient « présences réservées aux administrateurs », règle changée exprès.
 Un test étranger au chantier échoue déjà sur la branche principale (`tests/marketing-shop/lot-i-static.test.ts`,
 cascade de suppression dans le schéma) : non touché.
+
+## Lot 8 : demi-journées, report des congés, remplacement proposé au salarié, journal (08/12/2026)
+
+Trois points du relevé de parité. Une migration en ajout seul (`20261214090000_hr_half_days_carry_over_shift_offers`) :
+deux colonnes sur les absences, une sur les règles de congés, une table pour les propositions. Aucun nouveau drapeau :
+chaque ajout suit le drapeau du lot dont il dépend (congés, confort, heures RH).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Demi-journées | fait | Absences et Mes absences : deux cases « le premier jour, l'après-midi seulement » et « le dernier jour, le matin seulement » |
+| Report des jours non pris | fait | Règles de congés : champ « Report des jours non pris » ; colonne « Report » dans Congés |
+| Remplacement proposé au salarié | fait | Remplacements : bouton « Proposer » ; Mon planning : « Accepter » ou « Refuser » |
+| Journal d'activité | fait | Planning horaire, onglet « Journal » |
+
+Choix faits en construisant :
+
+- une demi-journée compte 0,5 jour dans le solde, seulement si le jour concerné est lui-même décompté (ni dimanche, ni
+  jour férié) ; une absence d'un seul jour ne peut pas être coupée aux deux bouts (refusé à la saisie et en base) ;
+- le jour d'une demi-journée, le salarié peut recevoir un créneau ou un remplacement ; le planning de la semaine
+  l'affiche « Absent une demi-journée » ; une journée entière d'absence bloque toujours ;
+- le report est éteint tant que la règle n'a pas de plafond (comportement d'avant, rien ne change pour une société qui
+  ne touche à rien) ; avec un plafond, le reliquat de la période précédente (ce qui y était utilisable moins ce qui y a
+  été pris) s'ajoute au solde, entre 0 et le plafond ; un seul niveau : un report plus ancien n'est pas reporté une
+  seconde fois ;
+- le responsable garde « Confier » (attribution immédiate) et gagne « Proposer » : le salarié reçoit un message dans la
+  cloche et répond lui-même ; accepter refait, sous verrou, les mêmes contrôles que « Confier » (pas absent, pas déjà
+  pris sur ces heures, créneau pas commencé) ; les autres propositions du créneau tombent ; le responsable est prévenu
+  de l'acceptation comme du refus ;
+- une proposition sans réponse est retirée d'office quand le créneau est confié, démarqué, modifié ou supprimé ;
+- le journal ne montre que les écritures des heures RH de la société (liste fermée d'entités), 50 lignes par page,
+  du plus récent au plus ancien ; il ne se modifie pas et n'affiche pas les valeurs avant/après.
+
+Limites connues, dites telles quelles :
+
+- la pré-paie (lot H) compte encore une demi-journée d'absence comme une journée entière ;
+- un solde insuffisant est signalé en rouge mais ne bloque pas une demande ;
+- les demandes d'absence elles-mêmes ne sont pas tracées dans le journal (elles ne l'étaient pas avant ce lot) ;
+- le classement des remplaçants ne tient compte ni des compétences ni de la distance.
+
+Vérifié le 08/12/2026 sur une base jetable locale :
+
+- 219 tests unitaires et de câblage (dont 25 pour ce lot), 13 tests sur base réelle pour le lot 8 (proposer, refuser,
+  accepter, retirer, recontrôle à l'acceptation, demi-journées, report, bornes en base, journal, isolation entre
+  sociétés) ; 10, 10, 23, 14, 20, 26 et 13 pour les lots 1 à 7 ; navigation (72 et 17) et saisie des absences (16)
+  inchangées ; compilation de production réussie ;
+- script Neon éprouvé sur une base nommée `neondb` : appliqué, rejeu refusé, autre base refusée, schéma à jour, aucun
+  écart sur les tables du lot ;
+- à l'écran, en administrateur : proposition envoyée depuis Remplacements (« Proposé, réponse attendue ») ; un salarié
+  absent le matin seulement est bien proposé pour un créneau de l'après-midi ; journal avec la ligne de la proposition
+  et ses filtres ; report de 5 jours enregistré dans la règle, puis soldes « 30 j acquis, 5 j reportés, 1,5 j pris,
+  33,5 j disponibles » ;
+- à l'écran, en salarié, à 375 px de large : proposition visible dans « Mon planning », acceptée, créneau passé dans
+  « Mes horaires » ; demande d'absence avec demi-journée, affichée « 1,5 j · jusqu'à midi le dernier jour ».
+
+Non vérifié à l'écran : le refus d'une proposition et le message reçu par le responsable (couverts par les tests sur
+base) ; les écrans de production connectés.

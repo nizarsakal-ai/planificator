@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { CalendarOff, CheckCircle2, Clock3, XCircle } from "@/components/icons/icones"
 import { NouvelleAbsenceDialog } from "@/components/absences/NouvelleAbsenceDialog"
 import { openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
+import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { AbsenceFilters } from "@/components/absences/AbsenceFilters"
 
 export const metadata: Metadata = { title: "Absences" }
@@ -81,7 +82,7 @@ export default async function AbsencesPage() {
   )
   const daysByType: Record<string, number> = {}
   for (const a of approvedThisYear) {
-    const days = Math.round((a.endDate.getTime() - a.startDate.getTime()) / 86_400_000) + 1
+    const days = Math.round((a.endDate.getTime() - a.startDate.getTime()) / 86_400_000) + 1 - (a.startsAfternoon ? 0.5 : 0) - (a.endsAtNoon ? 0.5 : 0)
     daysByType[a.type] = (daysByType[a.type] ?? 0) + days
   }
 
@@ -95,7 +96,7 @@ export default async function AbsencesPage() {
       />
       {isAdmin && (
         <div className="flex items-center justify-end">
-          <NouvelleAbsenceDialog employees={employees} extraTypes={extraTypes} />
+          <NouvelleAbsenceDialog employees={employees} extraTypes={extraTypes} halfDays={isHrLeaveEnabled()} />
         </div>
       )}
 
@@ -142,7 +143,7 @@ export default async function AbsencesPage() {
                 <div key={type} className="flex items-center gap-2 bg-slate-50 rounded-lg px-3 py-2">
                   <CalendarOff className="h-3.5 w-3.5 text-slate-400" />
                   <span className="text-xs text-slate-600 font-medium">{TYPE_LABELS[type] ?? type}</span>
-                  <span className="text-xs font-bold text-slate-800">{days}j</span>
+                  <span className="text-xs font-bold text-slate-800">{String(days).replace(".", ",")}j</span>
                 </div>
               ))}
             </div>

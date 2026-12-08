@@ -5,6 +5,7 @@
 // Aucun identifiant de société ni de salarié n'est lu d'un formulaire pour l'autorité « salarié ». Retour explicite (RetourAction).
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
+import { serverNow } from "@/lib/billing/clock"
 import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin, resolveHrSelf, type HrSelfContext } from "@/lib/hr-hours/access"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import * as svc from "@/lib/hr-hours/comfort.service"
@@ -105,6 +106,31 @@ export async function reassignShiftAction(a: RetourAction | FormData, b?: FormDa
   return run(async (ctx) => {
     const r = await svc.reassignShift(prisma, ctx, reqId(form, "shiftId"), reqId(form, "employeeId"))
     return r.ok ? { ok: true, okMessage: "Créneau confié au remplaçant." } : r
+  })
+}
+
+// Lot 8 : proposition du remplacement au salarié, qui répond lui-même.
+export async function proposeShiftAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    const r = await svc.proposeShift(prisma, ctx, reqId(form, "shiftId"), reqId(form, "employeeId"), serverNow())
+    return r.ok ? { ok: true, okMessage: "Proposition envoyée : le salarié répondra depuis « Mon planning »." } : r
+  })
+}
+export async function cancelShiftOfferAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    const r = await svc.cancelShiftOffer(prisma, ctx, reqId(form, "offerId"))
+    return r.ok ? { ok: true, okMessage: "Proposition retirée." } : r
+  })
+}
+/** Autorité « salarié » : la personne connectée répond à une proposition qui lui est adressée (vérifié dans le service). */
+export async function respondShiftOfferAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return runSelf(async (self) => {
+    const accept = champ(form, "answer", 10) === "accept"
+    const r = await svc.respondToShiftOffer(prisma, self, reqId(form, "offerId"), accept, serverNow())
+    return r.ok ? { ok: true, okMessage: accept ? "Créneau accepté : il est maintenant dans vos horaires." : "Proposition refusée." } : r
   })
 }
 

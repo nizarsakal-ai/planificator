@@ -23,7 +23,7 @@ const TYPE_LABELS: Record<string, string> = {
 /** Heures RH, lot 2 : types proposés seulement si la société les a activés (liste passée par la page). */
 const EXTRA_TYPE_LABELS: Record<string, string> = { RTT: "RTT", COMP_REST: "Repos compensateur" }
 
-export function AbsenceForm({ employees, onSuccess, extraTypes = [] }: { employees: Employee[]; onSuccess: () => void; extraTypes?: readonly string[] }) {
+export function AbsenceForm({ employees, onSuccess, extraTypes = [], halfDays = false }: { employees: Employee[]; onSuccess: () => void; extraTypes?: readonly string[]; halfDays?: boolean }) {
   const today = new Date().toISOString().split("T")[0]
 
   const {
@@ -105,6 +105,16 @@ export function AbsenceForm({ employees, onSuccess, extraTypes = [] }: { employe
           {errors.endDate && <p className="text-xs text-red-500">{errors.endDate.message}</p>}
         </div>
       </div>
+
+      {/* Heures RH, lot 8 : demi-journées */}
+      {halfDays && (
+        <fieldset className="space-y-1.5">
+          <legend className="text-sm font-medium text-slate-700">Demi-journées (optionnel)</legend>
+          <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" {...register("startsAfternoon")} /> Le premier jour : l&apos;après-midi seulement</label>
+          <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" {...register("endsAtNoon")} /> Le dernier jour : le matin seulement</label>
+          {errors.endsAtNoon && <p className="text-xs text-red-500">{errors.endsAtNoon.message}</p>}
+        </fieldset>
+      )}
 
       {/* Raison */}
       <div className="space-y-1.5">

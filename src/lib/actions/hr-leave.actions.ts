@@ -36,9 +36,9 @@ export async function saveLeavePolicyAction(a: RetourAction | FormData, b?: Form
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
     const kind = champ(form, "kind", 20), countingMethod = champ(form, "countingMethod", 20), accrualPerMonth = champ(form, "accrualPerMonth", 8)
-    const annualAllowance = champ(form, "annualAllowance", 8), annualCap = champ(form, "annualCap", 8), periodStartMonth = champ(form, "periodStartMonth", 2)
-    if (kind === null || countingMethod === null || accrualPerMonth === null || annualAllowance === null || annualCap === null || periodStartMonth === null) return { ok: false, error: TOO_LONG }
-    const r = await svc.savePolicy(prisma, ctx, { kind, countingMethod, accrualPerMonth, annualAllowance, annualCap, periodStartMonth, enabled: form.get("enabled") === "oui", allowAnticipated: form.get("allowAnticipated") === "oui" })
+    const annualAllowance = champ(form, "annualAllowance", 8), annualCap = champ(form, "annualCap", 8), periodStartMonth = champ(form, "periodStartMonth", 2), carryOverCap = champ(form, "carryOverCap", 8)
+    if (carryOverCap === null || kind === null || countingMethod === null || accrualPerMonth === null || annualAllowance === null || annualCap === null || periodStartMonth === null) return { ok: false, error: TOO_LONG }
+    const r = await svc.savePolicy(prisma, ctx, { kind, countingMethod, accrualPerMonth, annualAllowance, annualCap, periodStartMonth, carryOverCap, enabled: form.get("enabled") === "oui", allowAnticipated: form.get("allowAnticipated") === "oui" })
     return r.ok ? { ok: true, okMessage: "Règle enregistrée." } : r
   })
 }
