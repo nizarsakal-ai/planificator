@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
+import { Menu, X } from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 import { PlanificatorLogo } from "@/components/brand/PlanificatorLogo"
 import { getActiveNavHref, getNavItems, withHrDocumentNavItems, withAccountingNavItem, withBillingNavItems, withSupplierIntakeNavItem, withInvoiceDepositNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withFuelTicketNavItem, withCrmAutomationNavItems, withAssistantConnectorNavItems, withDocumentStudioNavItem, withPayrollPrepNavItem, withMarketingShopNavItems, withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem } from "@/lib/navigation/nav-config"

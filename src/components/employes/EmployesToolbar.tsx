@@ -15,7 +15,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react"
+import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, X } from "@/components/icons/icones"
 import {
   EMPLOYEE_FUNCTION_LABELS,
   EMPLOYEE_FUNCTIONS,

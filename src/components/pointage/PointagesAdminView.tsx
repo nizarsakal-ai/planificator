@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { LayoutList, Map } from "lucide-react"
+import { LayoutList, Map } from "@/components/icons/icones"
 import dynamic from "next/dynamic"
 
 const PointagesMap = dynamic(

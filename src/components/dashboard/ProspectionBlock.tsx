@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, Briefcase, CalendarDays, ChevronRight, FileText, Radar } from "lucide-react"
+import { ArrowRight, Briefcase, CalendarDays, ChevronRight, FileText, Radar } from "@/components/icons/icones"
 import { Card } from "@/components/ui/card"
 import { getDashboardProspection } from "@/lib/prospection/prospection-dashboard.repository"
 import {

@@ -4,7 +4,7 @@ import Link from "next/link"
 import dynamic from "next/dynamic"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat, MapPin, Calendar, Users, ChevronRight } from "lucide-react"
+import { HardHat, MapPin, Calendar, Users, ChevronRight } from "@/components/icons/icones"
 import {
   isUnassigned,
   mapEmptyStateMessage,

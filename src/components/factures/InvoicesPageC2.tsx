@@ -1,7 +1,7 @@
 // Liste des factures — facturation complète (Lot C2). Rendue par src/app/(dashboard)/factures/page.tsx quand le drapeau est actif.
 import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { FileText, Plus, Settings, Upload } from "lucide-react"
+import { FileText, Plus, Settings, Upload } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import type { BillingContext } from "@/lib/billing/access"
 import { invoiceSummary, listInvoices, todayUtc } from "@/lib/billing/invoices/invoice-queries"

@@ -6,7 +6,7 @@
 // seulement si le mouvement n'est pas réduit).
 // Lot G2 : `contexte` (modèle de départ et recherche déjà validés par la page) est reconduit par les cartes qui ouvrent une vue.
 import { useId, useRef, useState } from "react"
-import { ArrowRight, Combine, Download, FilePlus2, FileSearch, FileUp, Files, PenLine, Search, ShieldCheck, FileOutput, X, type LucideIcon } from "lucide-react"
+import { ArrowRight, Combine, Download, FilePlus2, FileSearch, FileUp, Files, PenLine, Search, ShieldCheck, FileOutput, X, type LucideIcon } from "@/components/icons/icones"
 import { STUDIO_TOOLS, TOOL_FAMILIES, adresseVue, filtrerOutils, type StudioContexte, type StudioTool, type ToolFamilyId } from "@/lib/document-studio/tool-hub"
 
 const ICONES: Record<StudioTool["id"], LucideIcon> = {

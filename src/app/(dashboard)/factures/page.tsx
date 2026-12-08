@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
-import { FileText } from "lucide-react"
+import { FileText } from "@/components/icons/icones"
 import {
   NouvelleFactureDialog,
   type WorksiteOption,

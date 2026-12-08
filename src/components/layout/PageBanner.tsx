@@ -7,7 +7,7 @@ import {
   Printer, Radar, Receipt, ScanLine, Settings, ShoppingCart, Lightbulb, Store, Target, TreePalm, Truck, Undo2, User,
   UserCheck, Users, UsersRound, Wallet, Workflow, Wrench,
   type LucideIcon,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 
 /**

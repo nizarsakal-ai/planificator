@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CheckCircle2, XCircle, Clock3, Users, HardHat, TrendingUp, FileText, Download } from "lucide-react"
+import { CheckCircle2, XCircle, Clock3, Users, HardHat, TrendingUp, FileText, Download } from "@/components/icons/icones"
 import { RapportFilters } from "@/components/rapports/RapportFilters"
 
 const WEATHER_EMOJI: Record<string, string> = {

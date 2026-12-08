@@ -5,7 +5,7 @@
 // version) et « Extraire » (nouveau PDF) ; un PDF combiné ou extrait affiche ses sources figées (liens vers leurs fiches). Aucun octet du fichier dans les
 // propriétés de la page : la visionneuse lit la route protégée de la révision.
 import { notFound } from "next/navigation"
-import { FileText, Search } from "lucide-react"
+import { FileText, Search } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { studioPageAccess } from "@/lib/document-studio/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

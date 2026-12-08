@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { toast } from "sonner"
-import { Send } from "lucide-react"
+import { Send } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -24,7 +24,7 @@ import {
   SlidersHorizontal,
   X,
   RotateCcw,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import {
   CHANTIER_STATE_FILTERS,
   DEFAULT_SORT,

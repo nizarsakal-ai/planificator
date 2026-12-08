@@ -4,7 +4,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { applyMarkImportedPaidAction, previewMarkImportedPaidAction, type MarkPaidPreview } from "@/lib/actions/invoice-import.actions"
 

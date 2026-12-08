@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { AlertTriangle, CheckCircle2, XCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle2, XCircle } from "@/components/icons/icones"
 import type { IssuerIdentityAssessment } from "@/lib/billing/company-identity"
 
 /** Liste de contrôle de l'identité juridique de l'émetteur (devis / factures). Composant serveur, sans état. */

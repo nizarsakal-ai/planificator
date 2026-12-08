@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { signOut } from "next-auth/react"
-import { ChevronDown, LogOut, User } from "lucide-react"
+import { ChevronDown, LogOut, User } from "@/components/icons/icones"
 import { getInitials } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {

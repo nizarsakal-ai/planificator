@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle2, AlertCircle, XCircle, Users } from "lucide-react"
+import { CheckCircle2, AlertCircle, XCircle, Users } from "@/components/icons/icones"
 import Link from "next/link"
 
 // ─── Types ────────────────────────────────────────────────────────────────────

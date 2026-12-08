@@ -5,7 +5,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Camera, Check, CheckCircle2, Loader2, Mic, MicOff, RefreshCw, Send, MessageSquareText, Sun, Trash2, Volume2, VolumeX, X, XCircle } from "lucide-react"
+import { Camera, Check, CheckCircle2, Loader2, Mic, MicOff, RefreshCw, Send, MessageSquareText, Sun, Trash2, Volume2, VolumeX, X, XCircle } from "@/components/icons/icones"
 import { preparePhoto, useDictation, useSpeech, type PreparedPhoto } from "@/components/copilot/copilot-field"
 import { COPILOT_OPEN_EVENT, publishCopilotBadge } from "@/components/copilot/copilot-events"
 import { CopilotTabBar, JournalTab, ProposalsTab } from "@/components/copilot/CopilotTabs"

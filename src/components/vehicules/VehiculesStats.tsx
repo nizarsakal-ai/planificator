@@ -1,4 +1,4 @@
-import { Archive, CheckCircle2, Layers, Truck, UserCheck } from "lucide-react"
+import { Archive, CheckCircle2, Layers, Truck, UserCheck } from "@/components/icons/icones"
 import type { VehicleStats } from "@/lib/vehicules/vehicules-view"
 
 const TILES: {

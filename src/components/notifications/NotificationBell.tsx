@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Bell, CheckCheck, ChevronRight } from "lucide-react"
+import { Bell, CheckCheck, ChevronRight } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {

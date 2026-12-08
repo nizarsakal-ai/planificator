@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2, Save, Pencil, X } from "lucide-react"
+import { Loader2, Save, Pencil, X } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete"

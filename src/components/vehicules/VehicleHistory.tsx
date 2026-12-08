@@ -1,4 +1,4 @@
-import { History } from "lucide-react"
+import { History } from "@/components/icons/icones"
 import {
   historyReasonLabel,
   VEHICLE_HISTORY_LIMIT,

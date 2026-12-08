@@ -1,7 +1,7 @@
 // Lot B Planificator V2 : contrats de location et coûts matériel imputés par chantier (réel, engagé, matériel propre).
 // Drapeau EQUIPMENT_RENTAL_ENABLED + ADMIN/SUPER_ADMIN.
 import Link from "next/link"
-import { FileText, Wrench } from "lucide-react"
+import { FileText, Wrench } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { equipmentPageAccess } from "@/lib/equipment/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

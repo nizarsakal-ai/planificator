@@ -5,7 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { inviterMembre } from "@/lib/actions/invitation.actions"
-import { UserPlus } from "lucide-react"
+import { UserPlus } from "@/components/icons/icones"
 
 interface Props {
   companyId:   string

@@ -2,7 +2,7 @@
 import { ArticleOptions } from "@/components/stock/ArticleOptions"
 import { WorksitePicker } from "@/components/equipment/WorksitePicker"
 import Link from "next/link"
-import { ArrowLeftRight, Boxes } from "lucide-react"
+import { ArrowLeftRight, Boxes } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

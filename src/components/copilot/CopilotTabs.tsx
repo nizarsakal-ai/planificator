@@ -4,7 +4,7 @@
 // la décision sur une proposition reste sur la page /assistant (formulaire d'approbation existant).
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
 import Link from "next/link"
-import { Loader2, RefreshCw } from "lucide-react"
+import { Loader2, RefreshCw } from "@/components/icons/icones"
 import { analyseAction } from "@/lib/actions/assistant.actions"
 import type { CopilotTab, JournalRow, PendingProposal } from "@/lib/copilot/copilot-tabs"
 

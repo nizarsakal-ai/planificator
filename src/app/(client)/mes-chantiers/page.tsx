@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { CLIENT_LINK_MESSAGE, resolveClientLink } from "@/lib/client-portal/client-link"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat, MapPin, Calendar, Users, Clock, ChevronRight } from "lucide-react"
+import { HardHat, MapPin, Calendar, Users, Clock, ChevronRight } from "@/components/icons/icones"
 import Link from "next/link"
 
 export const metadata: Metadata = { title: "Mes chantiers" }

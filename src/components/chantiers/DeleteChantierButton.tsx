@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Trash2 } from "lucide-react"
+import { Trash2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

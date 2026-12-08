@@ -2,7 +2,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { FileDown } from "lucide-react"
+import { FileDown } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { requireBillingPage } from "@/lib/billing/access"
 import { formatQuantityFr as qty, getDeliveryNote } from "@/lib/billing/commercial/delivery-note.service"

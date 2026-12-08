@@ -2,7 +2,7 @@
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { AlertTriangle, CheckCircle2, Loader2, Upload, XCircle } from "lucide-react"
+import { AlertTriangle, CheckCircle2, Loader2, Upload, XCircle } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { convertBankFileAction, importBankStatementAction } from "@/lib/actions/accounting-c5.actions"

@@ -2,7 +2,7 @@
 // ADMIN/SUPER_ADMIN. Lecture seule ; le détail et les révisions sont sur la page du chantier.
 import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { Download } from "lucide-react"
+import { Download } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { budgetPageAccess } from "@/lib/budget/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

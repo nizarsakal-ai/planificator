@@ -2,7 +2,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import { ArticleOptions } from "@/components/stock/ArticleOptions"
 import Link from "next/link"
-import { Boxes, FileUp, Plus } from "lucide-react"
+import { Boxes, FileUp, Plus } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

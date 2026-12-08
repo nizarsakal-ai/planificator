@@ -2,7 +2,7 @@
 // Drapeau STOCK_PURCHASING_ENABLED + ADMIN/SUPER_ADMIN de la société de session (stockPageAccess) ; sinon 404, /login ou refus rendu sur place.
 import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { ArrowLeftRight, ShoppingCart } from "lucide-react"
+import { ArrowLeftRight, ShoppingCart } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

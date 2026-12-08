@@ -19,7 +19,7 @@
  * navigateur (PDF.js, zones peintes en noir) et montre le résultat ; seul ce rendu remplace la page à l'enregistrement.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
-import { ArrowLeft, ArrowRight, Calendar, Check, Download, Eye, EyeOff, Highlighter, LayoutGrid, Minus, Move, PenLine, Plus, RotateCcw, RotateCw, Scissors, Signature, Square, StickyNote, Trash2, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react"
+import { ArrowLeft, ArrowRight, Calendar, Check, Download, Eye, EyeOff, Highlighter, LayoutGrid, Minus, Move, PenLine, Plus, RotateCcw, RotateCw, Scissors, Signature, Square, StickyNote, Trash2, Type, Undo2, ZoomIn, ZoomOut } from "@/components/icons/icones"
 import { loadPdfDocument, type PdfDocument, type PdfLoadingTask, type PdfRenderTask } from "@/components/hr-documents/PdfCanvasPreview"
 import { StudioSignatureField } from "@/components/document-studio/StudioSignatureField"
 import { FormulaireRetour } from "@/components/crm/RetourFormulaire"

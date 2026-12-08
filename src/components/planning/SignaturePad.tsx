@@ -3,7 +3,7 @@
 import { useRef, useState, useEffect, useTransition } from "react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
-import { PenLine, Loader2, CheckCircle2, RotateCcw } from "lucide-react"
+import { PenLine, Loader2, CheckCircle2, RotateCcw } from "@/components/icons/icones"
 import { saveSignature } from "@/lib/actions/signature.actions"
 
 interface SignaturePadProps {

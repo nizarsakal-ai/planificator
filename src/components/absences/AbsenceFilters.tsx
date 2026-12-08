@@ -4,7 +4,7 @@ import { useState, useMemo } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { AbsenceActions } from "./AbsenceActions"
-import { CalendarOff } from "lucide-react"
+import { CalendarOff } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 
 const TYPE_LABELS: Record<string, string> = {

@@ -5,7 +5,7 @@
  * dont les sources sont figées ; les PDF d'origine ne sont pas modifiés. Les PDF chiffrés ne sont pas proposés.
  */
 import { useId, useMemo, useState } from "react"
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react"
+import { ArrowDown, ArrowUp, Plus, X } from "@/components/icons/icones"
 import { FormulaireRetour } from "@/components/crm/RetourFormulaire"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"

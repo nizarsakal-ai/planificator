@@ -3,7 +3,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Download, Calendar, AlertCircle } from "lucide-react"
+import { Users, Download, Calendar, AlertCircle } from "@/components/icons/icones"
 import { MonthPicker } from "@/components/rapports/MonthPicker"
 
 export const metadata: Metadata = { title: "Rapport mensuel" }

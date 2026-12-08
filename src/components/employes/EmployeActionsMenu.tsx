@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Archive, ArchiveRestore, Eye, MoreHorizontal, Trash2 } from "lucide-react"
+import { Archive, ArchiveRestore, Eye, MoreHorizontal, Trash2 } from "@/components/icons/icones"
 import {
   DropdownMenu,
   DropdownMenuContent,

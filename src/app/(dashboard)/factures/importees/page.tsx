@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { FileText, Upload } from "lucide-react"
+import { FileText, Upload } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { requireInvoiceImportPage } from "@/lib/invoice-import/access"
 import { listImportedInvoices } from "@/lib/invoice-import/import.service"

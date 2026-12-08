@@ -4,7 +4,7 @@
 // seulement : le serveur borne chaque résultat à l'entreprise, au rôle et aux modules actifs.
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import { Search } from "lucide-react"
+import { Search } from "@/components/icons/icones"
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog"
 import { GROUP_LABEL } from "@/lib/search/search.core"
 

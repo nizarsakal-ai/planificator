@@ -15,7 +15,7 @@ import {
   ArrowRight,
   ChevronRight,
   Loader2,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 
 const STEPS = [

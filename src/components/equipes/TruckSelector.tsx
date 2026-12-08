@@ -1,6 +1,6 @@
 "use client"
 import { useState } from "react"
-import { Truck, Pencil, User } from "lucide-react"
+import { Truck, Pencil, User } from "@/components/icons/icones"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { VehicleForm } from "@/components/vehicules/VehicleForm"

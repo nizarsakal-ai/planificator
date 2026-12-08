@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ArrowUpDown, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react"
+import { ArrowUpDown, LayoutGrid, List, Search, SlidersHorizontal, X } from "@/components/icons/icones"
 import {
   EQUIPE_SORT_LABELS,
   EQUIPE_TAB_LABELS,

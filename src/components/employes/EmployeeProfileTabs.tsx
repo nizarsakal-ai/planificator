@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Briefcase, Calendar, ClipboardList, Receipt, FileText } from "lucide-react"
+import { Briefcase, Calendar, ClipboardList, Receipt, FileText } from "@/components/icons/icones"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmployeEditForm } from "@/components/employes/EmployeEditForm"

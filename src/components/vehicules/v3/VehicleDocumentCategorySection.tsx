@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText } from "lucide-react"
+import { FileText } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   CATEGORY_HINTS, documentStatusLabel, documentStatusTone, formatBytes, formatDateFr, formatInstantFr, remainingLabel,

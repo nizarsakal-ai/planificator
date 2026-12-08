@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat, MapPin, Clock, CalendarDays, Users, BedDouble, KeyRound, Phone } from "lucide-react"
+import { HardHat, MapPin, Clock, CalendarDays, Users, BedDouble, KeyRound, Phone } from "@/components/icons/icones"
 import Link from "next/link"
 
 export const metadata: Metadata = { title: "Mon Planning" }

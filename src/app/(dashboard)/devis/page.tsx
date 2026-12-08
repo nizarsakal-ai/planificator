@@ -1,7 +1,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { Plus, Settings } from "lucide-react"
+import { Plus, Settings } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { requireBillingPage } from "@/lib/billing/access"
 import { listQuotes, quoteFormOptions } from "@/lib/billing/quotes/quote-queries"

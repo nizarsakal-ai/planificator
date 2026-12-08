@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { resolveClientLink } from "@/lib/client-portal/client-link"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { MapPin, Calendar, Clock, Users, FileText, ArrowLeft, CheckCircle2, XCircle, Clock3 } from "lucide-react"
+import { MapPin, Calendar, Clock, Users, FileText, ArrowLeft, CheckCircle2, XCircle, Clock3 } from "@/components/icons/icones"
 import Link from "next/link"
 import Image from "next/image"
 

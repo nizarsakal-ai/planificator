@@ -4,7 +4,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { MapPin, Clock } from "lucide-react"
+import { MapPin, Clock } from "@/components/icons/icones"
 import { PointageWidget } from "@/components/pointage/PointageWidget"
 
 export const metadata: Metadata = { title: "Pointage" }

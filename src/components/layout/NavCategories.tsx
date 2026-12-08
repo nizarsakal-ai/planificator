@@ -3,7 +3,7 @@
 import type React from "react"
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight } from "@/components/icons/icones"
 import { PictoDiscussion, pictogrammeCategorie, pictogrammeEntree } from "@/components/icons/pictogrammes"
 import { COPILOT_BADGE_EVENT, currentCopilotBadge, openCopilot } from "@/components/copilot/copilot-events"
 import { cn } from "@/lib/utils"

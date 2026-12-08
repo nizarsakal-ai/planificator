@@ -2,7 +2,7 @@
 // Drapeau EQUIPMENT_RENTAL_ENABLED + ADMIN/SUPER_ADMIN de la société de session (equipmentPageAccess) ; sinon 404, /login ou refus rendu sur place.
 import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { FileText } from "lucide-react"
+import { FileText } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { equipmentPageAccess } from "@/lib/equipment/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

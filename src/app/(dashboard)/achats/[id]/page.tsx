@@ -1,7 +1,7 @@
 // Lot A Planificator V2 : détail d'une commande d'achat (passer, annuler, réceptionner, rapprocher facture fournisseur).
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { PackageCheck, ShoppingCart } from "lucide-react"
+import { PackageCheck, ShoppingCart } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

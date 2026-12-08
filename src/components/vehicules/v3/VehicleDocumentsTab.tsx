@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { isExplicitSubmit, preventImplicitEnter } from "../explicit-submit"
-import { RefreshCw } from "lucide-react"
+import { RefreshCw } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import type { VehicleDocumentCategoryCode } from "@/lib/vehicules/v3/document-domain"
 import { VehicleDocumentCategorySection } from "./VehicleDocumentCategorySection"

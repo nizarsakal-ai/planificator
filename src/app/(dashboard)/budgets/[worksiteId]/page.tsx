@@ -3,7 +3,7 @@
 // Drapeau WORKSITE_BUDGET_ENABLED + ADMIN/SUPER_ADMIN ; un chantier d'une autre entreprise donne 404.
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Download, PiggyBank } from "lucide-react"
+import { ArrowLeft, Download, PiggyBank } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { budgetPageAccess } from "@/lib/budget/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

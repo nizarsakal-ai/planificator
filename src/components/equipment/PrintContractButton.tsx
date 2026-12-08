@@ -1,5 +1,5 @@
 "use client"
-import { Printer } from "lucide-react"
+import { Printer } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 
 /** Ouvre l'impression du navigateur (impression papier ou « Enregistrer au format PDF »). */

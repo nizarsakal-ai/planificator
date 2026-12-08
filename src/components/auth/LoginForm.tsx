@@ -6,7 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, Loader2, LockKeyhole, Mail } from "lucide-react"
+import { ArrowRight, Loader2, LockKeyhole, Mail } from "@/components/icons/icones"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 

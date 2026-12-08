@@ -2,7 +2,7 @@
 // entretien). Drapeau EQUIPMENT_RENTAL_ENABLED + ADMIN/SUPER_ADMIN ; un identifiant d'une autre entreprise donne 404.
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import { ArrowLeft, Wrench } from "lucide-react"
+import { ArrowLeft, Wrench } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { equipmentPageAccess } from "@/lib/equipment/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"

@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
-import { MapPin } from "lucide-react"
+import { MapPin } from "@/components/icons/icones"
 
 interface Chantier {
   id: string
