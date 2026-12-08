@@ -84,9 +84,7 @@ export default async function ParametresPage({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Users className="h-4 w-4 text-blue-600" />
-            </div>
+            <Users className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{nbEmployes}</p>
               <p className="text-xs text-slate-500">Employés actifs</p>
@@ -95,9 +93,7 @@ export default async function ParametresPage({
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-purple-50 flex items-center justify-center">
-              <CalendarDays className="h-4 w-4 text-purple-600" />
-            </div>
+            <CalendarDays className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{nbEquipes}</p>
               <p className="text-xs text-slate-500">Équipes actives</p>
@@ -106,9 +102,7 @@ export default async function ParametresPage({
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center">
-              <HardHat className="h-4 w-4 text-orange-500" />
-            </div>
+            <HardHat className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{nbChantiers}</p>
               <p className="text-xs text-slate-500">Chantiers en cours</p>
