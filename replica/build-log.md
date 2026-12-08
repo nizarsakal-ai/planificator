@@ -73,4 +73,67 @@ Vérifié le 08/12/2026 sur une base jetable locale :
 Mise en production (non faite) : appliquer `docs/runbooks/neon-20261209090000_hr_leave_policies_adjustments.sql` sur
 Neon (production et staging), puis poser `HR_LEAVE_ENABLED=true` sur Vercel.
 
-Suite : lot 3 (pointage étendu et présences), 4 (paie préparée et export Silae), 5 (confort), 6 (plus tard).
+Fait le 08/12/2026 : script appliqué sur Neon (production et staging), PR #309 fusionnée, `HR_LEAVE_ENABLED=true`
+posé sur Vercel en production.
+
+## Lot 3 — pointage étendu, tablette et présences (08/12/2026)
+
+Drapeau : `HR_ATTENDANCE_ENABLED` (éteint par défaut ; exige `HR_HOURS_ENABLED`). Migration
+`20261210090000_hr_attendance_punches_kiosks` : quatre tables neuves, rien de modifié dans l'existant.
+
+| Écran | Adresse | État | Reste à faire |
+| --- | --- | --- | --- |
+| Pointage du salarié (existant, refait si le lot est allumé) | `/pointage` | fait | pas de zone autorisée ni de carte |
+| Tablette de pointage (publique, sans compte) | `/tablette` | fait | pas de mode hors connexion |
+| Tablettes et codes personnels | `/planning-horaire/tablettes` | fait | — |
+| Présences du jour et d'un jour passé | `/planning-horaire/presences`, `/planning-horaire/presences/AAAA-MM-JJ` | partiel | réservé aux administrateurs ; pas d'alerte automatique de retard |
+| Rapport d'heures (lot 1) | `/planning-horaire/rapport` | fait | compte les allers-retours, pauses exclues |
+
+Choix :
+
+- un badgeage est un événement daté qui ne se modifie ni ne se supprime : on l'annule avec un motif, et on saisit le bon ;
+- le sens (arrivée ou départ) est décidé par le serveur, jamais par l'écran ; deux appuis à moins d'une minute : le second
+  est refusé ; une arrivée restée sans départ est abandonnée après 16 heures ;
+- le « jour de travail » est celui de l'arrivée, dans le fuseau de la société : un départ après minuit reste sur la veille ;
+- la ligne `timeclocks` existante reste le résumé du jour (première arrivée, dernier départ), recalculée après chaque
+  écriture ; un pointage fait avant l'activation du lot est repris tel quel le jour même ;
+- tablette : l'appareil reçoit un jeton dans un cookie illisible par les scripts quand un administrateur clique
+  « Enregistrer cet appareil » sur la tablette elle-même ; seule l'empreinte du jeton est en base ; il n'est jamais affiché ;
+- code personnel : 4 à 6 chiffres, ni chiffre répété ni suite, empreinte bcrypt, 5 essais faux = 15 minutes de blocage ;
+  la tablette ne montre que le prénom et l'initiale des salariés qui ont un code ;
+- la présence est calculée à l'affichage (créneaux publiés, badgeages, absence validée) ; seule la validation est
+  stockée, avec les minutes figées à cet instant ; une journée validée bloque toute correction jusqu'à « Annuler la validation » ;
+- retard : au-delà de 5 minutes après le début du premier créneau publié. Règle par défaut, à contrôler.
+
+Écarts assumés, dits ici plutôt que cachés :
+
+- validation réservée aux administrateurs : le plan prévoyait aussi les chefs d'équipe, non fait ;
+- la pré-paie lit encore le résumé du jour (première arrivée → dernier départ, pauses comprises), pas les
+  allers-retours ; à reprendre au lot 4 ;
+- pas de zone autorisée (périmètre) ni de carte des positions ; sur tablette, aucune position n'est relevée ;
+- la tablette ne fonctionne pas sans connexion ;
+- l'ancienne liste « Pointages » de l'administration n'est pas refaite : elle montre le résumé du jour ;
+- pas de validation groupée pour la journée en cours (un salarié sans badgeage à 10 heures serait noté absent) ;
+- durée de conservation des positions et des badgeages non fixée : à décider avant la mise à jour des mentions RGPD ;
+- pointeuses ZKTeco : lot 6.
+
+Vérifié le 08/12/2026 sur une base jetable locale :
+
+- 82 tests unitaires et de câblage (lots 1 à 3), 23 tests sur base réelle pour le lot 3 (dont deux appuis simultanés,
+  travail de nuit, reprise de l'existant, isolation entre sociétés, bornes en base), 9 pour le lot 1, 10 pour le lot 2 ;
+- script Neon éprouvé sur une base jetable nommée `neondb` : s'applique une fois, refuse un rejeu, une mauvaise base,
+  ou l'absence de la migration du lot 2 ;
+- à l'écran : pointage au téléphone (refus sans localisation, arrivée, double appui refusé), enregistrement d'une tablette,
+  code trop simple refusé, tablette (code faux puis bon code), présences d'hier (retard, absence, absence justifiée,
+  départ manquant), validation groupée, badgeage oublié ajouté puis annulé, validation annulée ; 1440 px et 375 px,
+  aucun débordement, aucune erreur dans la console ;
+- corrigé pendant la vérification : la base acceptait une latitude sans longitude ; message d'erreur affiché deux fois
+  sur le pointage ; « À » en majuscule dans la date de la tablette ; validation groupée retirée pour la journée en cours.
+
+Limite de la vérification : la localisation du navigateur de test est refusée ; l'arrivée a été testée avec une position
+factice injectée dans la page. À essayer sur un vrai téléphone.
+
+Mise en production (non faite) : appliquer `docs/runbooks/neon-20261210090000_hr_attendance_punches_kiosks.sql` sur Neon
+(production et staging) avant la fusion, puis poser `HR_ATTENDANCE_ENABLED=true` sur Vercel.
+
+Suite : lot 4 (paie préparée et export Silae), 5 (confort), 6 (plus tard).

@@ -1,6 +1,8 @@
 // Heures RH, lot 1 : onglets du module (liens HTML natifs, navigation du document).
 // Lot 2 : onglets « Congés » et « Règles de congés », affichés seulement si HR_LEAVE_ENABLED est allumé.
+// Lot 3 : onglets « Présences » et « Tablettes », affichés seulement si HR_ATTENDANCE_ENABLED est allumé.
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
+import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 
 const TABS = [
   { key: "planning", label: "Planning", href: "/planning-horaire" },
@@ -8,13 +10,16 @@ const TABS = [
   { key: "rapport", label: "Rapport d'heures", href: "/planning-horaire/rapport" },
   { key: "conges", label: "Congés", href: "/planning-horaire/conges" },
   { key: "regles", label: "Règles de congés", href: "/planning-horaire/conges/regles" },
+  { key: "presences", label: "Présences", href: "/planning-horaire/presences" },
+  { key: "tablettes", label: "Tablettes", href: "/planning-horaire/tablettes" },
 ] as const
 const LEAVE_TABS: readonly string[] = ["conges", "regles"]
+const ATTENDANCE_TABS: readonly string[] = ["presences", "tablettes"]
 
 export function HrHoursTabs({ active }: { active: (typeof TABS)[number]["key"] }) {
   return (
     <nav aria-label="Sections du planning horaire" className="flex flex-wrap gap-1 border-b border-slate-200">
-      {TABS.filter((t) => !LEAVE_TABS.includes(t.key) || isHrLeaveEnabled()).map((t) => (
+      {TABS.filter((t) => (!LEAVE_TABS.includes(t.key) || isHrLeaveEnabled()) && (!ATTENDANCE_TABS.includes(t.key) || isHrAttendanceEnabled())).map((t) => (
         <a key={t.key} href={t.href} aria-current={t.key === active ? "page" : undefined}
           className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${t.key === active ? "border-pf-primary-ink text-pf-primary-ink" : "border-transparent text-slate-600 hover:text-slate-900"}`}>
           {t.label}

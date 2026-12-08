@@ -510,6 +510,7 @@ model Company {
   inboundSourceRules         InboundSourceRule[]
   pipelineBindings           PipelineBinding[]
   leavePolicies              LeavePolicy[]
+  kioskDevices               KioskDevice[]
 
   @@map("companies")
 }
@@ -1068,6 +1069,9 @@ model Employee {
   contracts              EmployeeContract[]
   workShifts             WorkShift[]
   leaveAdjustments       LeaveAdjustment[]
+  timeclockEvents        TimeclockEvent[]
+  kioskPins              EmployeeKioskPin[] // au plus un : la clé primaire est employeeId
+  attendanceDays         AttendanceDay[]
 
   @@unique([id, companyId])
   @@unique([userId, companyId])
@@ -5796,4 +5800,109 @@ model LeaveAdjustment {
   @@index([employeeId, companyId, kind, effectiveDate])
   @@index([companyId, createdAt])
   @@map("leave_adjustments")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 3 (08/12/2026) : pointage à plusieurs allers-retours, tablette partagée et validation des présences.
+// Additif : quatre tables neuves, aucune table existante modifiée. `timeclocks` reste le résumé du jour (première
+// arrivée, dernier départ), tenu à jour par le service. Un badgeage ne se modifie ni ne se supprime : il s'annule
+// (voidedAt) avec un motif. Jeton de tablette et code personnel : jamais stockés en clair (empreintes seulement).
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum PunchDirection {
+  IN
+  OUT
+}
+
+enum PunchSource {
+  PHONE
+  KIOSK
+  MANUAL
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+model TimeclockEvent {
+  id          String         @id @default(cuid())
+  companyId   String
+  employeeId  String
+  at          DateTime // instant UTC du badgeage
+  day         DateTime       @db.Date // jour de travail (fuseau de la société) ; un départ après minuit garde le jour de son arrivée
+  direction   PunchDirection
+  source      PunchSource
+  lat         Float? // téléphone seulement
+  lng         Float?
+  kioskId     String?
+  note        String? // motif d'une saisie manuelle
+  createdById String? // administrateur (saisie manuelle) ; vide pour téléphone et tablette
+  voidedAt    DateTime?
+  voidedById  String?
+  voidReason  String?
+  createdAt   DateTime       @default(now())
+
+  employee Employee     @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  kiosk    KioskDevice? @relation(fields: [kioskId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([employeeId, companyId, day])
+  @@index([companyId, day])
+  @@index([employeeId, at])
+  @@map("timeclock_events")
+}
+
+model KioskDevice {
+  id          String    @id @default(cuid())
+  companyId   String
+  name        String
+  keyHash   String    @unique // SHA-256 du jeton ; le jeton n'existe que dans le cookie de la tablette
+  createdById String
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime?
+  revokedAt   DateTime?
+  revokedById String?
+
+  company Company          @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  events  TimeclockEvent[]
+
+  @@index([companyId])
+  @@map("kiosk_devices")
+}
+
+model EmployeeKioskPin {
+  employeeId     String    @id
+  companyId      String
+  pinHash        String // bcrypt
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  updatedById    String
+  updatedAt      DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([companyId])
+  @@map("employee_kiosk_pins")
+}
+
+model AttendanceDay {
+  id             String           @id @default(cuid())
+  companyId      String
+  employeeId     String
+  day            DateTime         @db.Date
+  status         AttendanceStatus
+  plannedMinutes Int
+  workedMinutes  Int
+  lateMinutes    Int
+  note           String?
+  validatedById  String
+  validatedAt    DateTime         @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([employeeId, day])
+  @@index([companyId, day])
+  @@map("attendance_days")
 }

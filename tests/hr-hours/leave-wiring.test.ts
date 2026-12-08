@@ -17,9 +17,9 @@ const NEW_TABLES = ["leave_policies", "leave_adjustments"]
 
 describe("migration des congés", () => {
   const body = sql.split("\n").filter((l) => !l.startsWith("--")).join("\n")
-  it("dernière migration ; additive : deux valeurs d'énumération, deux tables neuves, aucune donnée lue ni écrite", () => {
+  it("migration présente ; additive : deux valeurs d'énumération, deux tables neuves, aucune donnée lue ni écrite", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs[dirs.length - 1], MIGRATION_DIR)
+    assert.ok(dirs.includes(MIGRATION_DIR))
     assert.doesNotMatch(body, /\bDROP\b|\bTRUNCATE\b|\bINSERT\b|\bRENAME\b/i)
     assert.doesNotMatch(body.replace(/ON (?:DELETE|UPDATE) (?:RESTRICT|CASCADE)/g, ""), /\bUPDATE\b|\bDELETE\b/i)
     assert.deepEqual([...body.matchAll(/ALTER TYPE "(\w+)" ADD VALUE IF NOT EXISTS '(\w+)'/g)].map((m) => `${m[1]}.${m[2]}`), ["AbsenceType.RTT", "AbsenceType.COMP_REST"])
@@ -92,7 +92,7 @@ describe("drapeaux et gardes", () => {
   })
   it("onglets des congés affichés seulement si le lot est allumé", () => {
     const tabs = code(read("src/components/hr-hours/HrHoursTabs.tsx"))
-    assert.match(tabs, /TABS\.filter\(\(t\) => !LEAVE_TABS\.includes\(t\.key\) \|\| isHrLeaveEnabled\(\)\)/)
+    assert.match(tabs, /TABS\.filter\(\(t\) => \(!LEAVE_TABS\.includes\(t\.key\) \|\| isHrLeaveEnabled\(\)\)/)
   })
 })
 
