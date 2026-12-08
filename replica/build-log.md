@@ -267,3 +267,55 @@ Mise en production (non faite) : appliquer
 avant la fusion, puis poser `HR_COMFORT_ENABLED=true` sur Vercel.
 
 Suite : lot 6 (plus tard).
+
+## Lot 6 — messagerie interne et relevés de pointeuse (08/12/2026)
+
+Dernier lot du plan (`architecture.md`, ligne 6). Deux drapeaux, éteints par défaut : `HR_MESSAGING_ENABLED` (exige
+`HR_HOURS_ENABLED`) et `HR_BADGE_READER_ENABLED` (exige `HR_HOURS_ENABLED` et `HR_ATTENDANCE_ENABLED`). Éteints : aucun
+onglet, aucun lien, aucune page du lot. L'essai gratuit et les forfaits ne sont pas construits : hors chantier.
+
+| Écran | État | Ce qui est fait |
+| --- | --- | --- |
+| Messagerie (`/messagerie`, `/messagerie/[id]`) | partiel | conversation à deux avec un collègue actif de la même société (une seule par paire) ; groupes créés par un administrateur ; messages de 1 à 2000 caractères, affichés comme du texte ; compteur de non-lus ; relève des nouveaux messages toutes les 5 secondes tant que l'onglet est visible ; notification interne au premier message non lu, sans le texte du message |
+| Pointeuses (`/planning-horaire/pointeuses`) | partiel | numéro de badge par salarié ; fichier exporté par l'appareil (.dat, .txt, .csv) lu et montré ligne par ligne avant tout enregistrement ; la confirmation recontrôle tout côté serveur ; les badgeages rejoignent « Présences » avec la source « Pointeuse » ; un fichier réimporté ne crée aucun doublon |
+
+Tables neuves : `staff_conversations`, `staff_participants`, `staff_messages`, `employee_device_badges` ; une colonne
+`deviceKey` sur `timeclock_events` ; une valeur `DEVICE` pour la source d'un badgeage et un type de notification
+`STAFF_MESSAGE`. Migration en ajout seul, aucune suppression en cascade.
+
+Choix faits :
+
+- l'identité dans la messagerie est la fiche salarié active du compte connecté ; un compte sans fiche n'y a pas accès ;
+- 20 messages par minute au plus par personne ;
+- le texte d'un message n'est écrit ni dans l'historique, ni dans une notification, ni dans les journaux techniques ;
+- le sens (arrivée, départ) est déduit de l'ordre des badgeages, comme sur la tablette ; la colonne « entrée/sortie » de
+  l'appareil est ignorée ;
+- une journée déjà validée n'est jamais modifiée par un import.
+
+Écarts connus, dits franchement :
+
+- pas de vrai temps réel : un message arrive avec jusqu'à 5 secondes de retard ; rien n'est poussé vers le téléphone ;
+- un message ne se modifie pas et ne se supprime pas ; pas de pièce jointe, pas de recherche, pas d'accusé de lecture ;
+- les membres d'un groupe sont fixés à la création ; un groupe ne se renomme pas et ne se ferme pas ;
+- un administrateur ne lit que les conversations dont il est membre : pas de modération ;
+- aucune liaison directe avec la pointeuse : il faut exporter le fichier de l'appareil puis l'importer à la main ;
+- le format lu (numéro de badge, puis date et heure) suit la forme habituelle de ces relevés, mais n'a été éprouvé sur
+  aucun appareil réel : à vérifier avec le premier fichier d'un client ;
+- l'heure du fichier est prise comme heure de Paris ; 5000 lignes et 1 Mo au plus par fichier ;
+- pas d'entrée dans le menu de gauche (menu figé par des tests) : on arrive à la messagerie par l'onglet du planning
+  horaire, ou par un lien depuis « Mon planning » et « Mes absences ».
+
+Vérifié le 08/12/2026 sur une base jetable locale :
+
+- 184 tests unitaires et de câblage (lots 1 à 6, dont 40 pour ce lot), 26 tests sur base réelle pour le lot 6
+  (conversation unique par paire, groupes, non-lus, notification du premier message, débit, isolation entre sociétés,
+  badges, aperçu sans écriture, import rejoué, journée validée, bornes en base), 9, 10, 23, 14 et 20 pour les lots 1 à 5 ;
+  navigation (72 et 17) et documents RH (92) inchangés ; compilation de production réussie ;
+- script Neon essayé sur une base jetable nommée `neondb` : appliqué, refusé au rejeu, refusé hors de `neondb` ; état
+  final identique à celui de la migration ;
+- à l'écran, en administrateur : liste des conversations et non-lus ; message envoyé ; réponse d'un collègue apparue sans
+  recharger la page ; balises affichées comme du texte ; relevé de six lignes lu (deux à enregistrer, un double, une
+  journée validée, un badge inconnu, une ligne illisible), deux badgeages enregistrés puis visibles dans « Présences »
+  avec la source « Pointeuse » ; 375 px sans débordement ;
+- non vérifié à l'écran : la vue d'un salarié non administrateur et la création d'un groupe (couvertes par les tests
+  seulement).

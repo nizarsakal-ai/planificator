@@ -1,0 +1,155 @@
+/**
+ * Heures RH, lot 6 : service de la messagerie interne. Une personne est identifiée par SA fiche salarié active dans la
+ * société de sa session (`self`) : rien n'est lu d'un formulaire pour dire qui écrit. Toute lecture et écriture vérifie
+ * que `self` participe à la conversation, dans sa société. Le contenu des messages n'est jamais recopié ailleurs : ni
+ * dans le journal d'activité, ni dans la notification (« X vous a écrit »), ni dans les journaux techniques.
+ * Pas de temps réel au sens strict : la page relit les nouveaux messages toutes les quelques secondes.
+ */
+import { Prisma, type PrismaClient } from "@prisma/client"
+import {
+  CHAT_ERRORS, MAX_CONVERSATIONS, MAX_MESSAGES_PER_MINUTE, THREAD_PAGE, conversationLabel, directKeyOf, planBody, planGroupMembers, planTitle, preview, shouldNotify,
+} from "@/lib/hr-hours/staff-chat.core"
+
+type Db = PrismaClient
+type Tx = Prisma.TransactionClient
+export interface ChatSelf { companyId: string; userId: string; employeeId: string }
+export type ChatResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string }
+
+const isUnique = (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002"
+const fullName = (e: { firstName: string; lastName: string }) => `${e.firstName} ${e.lastName}`.trim()
+/** Peut recevoir un message : fiche active, compte actif. */
+const REACHABLE = { active: true, user: { active: true } } as const
+
+export interface ChatContact { id: string; name: string; jobTitle: string | null }
+/** Les collègues à qui `self` peut écrire : fiches actives de la société, sauf la sienne. */
+export async function chatDirectory(db: Db, self: ChatSelf): Promise<ChatContact[]> {
+  const rows = await db.employee.findMany({ where: { companyId: self.companyId, ...REACHABLE, id: { not: self.employeeId } }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500, select: { id: true, firstName: true, lastName: true, jobTitle: true } })
+  return rows.map((e) => ({ id: e.id, name: fullName(e), jobTitle: e.jobTitle }))
+}
+
+/** Ouvre la conversation à deux avec un collègue : celle qui existe déjà, sinon une nouvelle. */
+export async function openDirect(db: Db, self: ChatSelf, otherEmployeeId: string): Promise<ChatResult<string>> {
+  const directKey = directKeyOf(self.employeeId, otherEmployeeId)
+  if (!directKey) return { ok: false, error: CHAT_ERRORS.self }
+  const other = await db.employee.findFirst({ where: { id: otherEmployeeId, companyId: self.companyId, ...REACHABLE }, select: { id: true } })
+  if (!other) return { ok: false, error: CHAT_ERRORS.recipient }
+  const where = { companyId_directKey: { companyId: self.companyId, directKey } }
+  const existing = await db.staffConversation.findUnique({ where, select: { id: true } })
+  if (existing) return { ok: true, value: existing.id }
+  try {
+    const created = await db.staffConversation.create({
+      data: { companyId: self.companyId, directKey, createdById: self.userId, participants: { create: [{ employeeId: self.employeeId }, { employeeId: other.id }] } },
+      select: { id: true },
+    })
+    return { ok: true, value: created.id }
+  } catch (e) {
+    if (!isUnique(e)) throw e
+    const raced = await db.staffConversation.findUnique({ where, select: { id: true } })
+    return raced ? { ok: true, value: raced.id } : { ok: false, error: CHAT_ERRORS.conversation }
+  }
+}
+
+/** Crée un groupe (réservé aux administrateurs : l'appelant le vérifie). L'auteur en fait partie. */
+export async function createGroup(db: Db, self: ChatSelf, rawTitle: string, memberIds: readonly string[]): Promise<ChatResult<string>> {
+  const title = planTitle(rawTitle)
+  if (!title.ok) return title
+  const members = planGroupMembers(self.employeeId, memberIds)
+  if (!members.ok) return members
+  return db.$transaction(async (tx) => {
+    const found = await tx.employee.findMany({ where: { id: { in: members.value }, companyId: self.companyId, ...REACHABLE }, select: { id: true } })
+    if (found.length !== members.value.length) return { ok: false as const, error: CHAT_ERRORS.recipient }
+    const created = await tx.staffConversation.create({
+      data: { companyId: self.companyId, title: title.value, createdById: self.userId, participants: { create: [self.employeeId, ...members.value].map((employeeId) => ({ employeeId })) } },
+      select: { id: true },
+    })
+    await tx.historyLog.create({ data: { companyId: self.companyId, actorId: self.userId, action: "CREATED", entityType: "StaffConversation", entityId: created.id, detail: `Groupe de discussion créé (${members.value.length + 1} participants)` } })
+    return { ok: true as const, value: created.id }
+  })
+}
+
+export interface ConversationRow { id: string; label: string; group: boolean; lastAt: Date; lastPreview: string | null; lastMine: boolean; unread: number }
+/** Les conversations de `self`, la plus récente d'abord, avec l'aperçu du dernier message et le nombre de non-lus. */
+export async function listConversations(db: Db, self: ChatSelf): Promise<ConversationRow[]> {
+  const mine = await db.staffParticipant.findMany({
+    where: { companyId: self.companyId, employeeId: self.employeeId },
+    orderBy: { conversation: { lastMessageAt: "desc" } }, take: MAX_CONVERSATIONS,
+    select: {
+      lastReadAt: true,
+      conversation: {
+        select: {
+          id: true, title: true, lastMessageAt: true,
+          participants: { where: { employeeId: { not: self.employeeId } }, take: 60, select: { employee: { select: { firstName: true, lastName: true } } } },
+          messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { body: true, authorId: true } },
+        },
+      },
+    },
+  })
+  const unread = await Promise.all(mine.map((p) => db.staffMessage.count({ where: { conversationId: p.conversation.id, companyId: self.companyId, authorId: { not: self.employeeId }, ...(p.lastReadAt ? { createdAt: { gt: p.lastReadAt } } : {}) } })))
+  return mine.map((p, i) => {
+    const c = p.conversation, last = c.messages[0]
+    return { id: c.id, label: conversationLabel(c.title, c.participants.map((x) => fullName(x.employee))), group: c.title !== null, lastAt: c.lastMessageAt, lastPreview: last ? preview(last.body) : null, lastMine: last?.authorId === self.employeeId, unread: unread[i] }
+  })
+}
+/** Nombre de conversations où `self` a au moins un message non lu (pour le lien d'accès). */
+export async function unreadConversations(db: Db, self: ChatSelf): Promise<number> {
+  return (await listConversations(db, self)).filter((c) => c.unread > 0).length
+}
+
+async function participation(db: Db | Tx, self: ChatSelf, conversationId: string) {
+  return db.staffParticipant.findFirst({ where: { conversationId, companyId: self.companyId, employeeId: self.employeeId }, select: { id: true, lastReadAt: true } })
+}
+
+export interface ThreadMessage { id: string; author: string; mine: boolean; body: string; at: string }
+export interface ThreadView { id: string; label: string; group: boolean; members: string[]; messages: ThreadMessage[] }
+const toMessage = (self: ChatSelf) => (m: { id: string; body: string; createdAt: Date; authorId: string; author: { firstName: string; lastName: string } }): ThreadMessage =>
+  ({ id: m.id, author: fullName(m.author), mine: m.authorId === self.employeeId, body: m.body, at: m.createdAt.toISOString() })
+const MESSAGE_SELECT = { id: true, body: true, createdAt: true, authorId: true, author: { select: { firstName: true, lastName: true } } } as const
+
+/** Ouvre une conversation : ses 100 derniers messages, et la marque lue. `null` si `self` n'y participe pas. */
+export async function openThread(db: Db, self: ChatSelf, conversationId: string, now: Date): Promise<ThreadView | null> {
+  const part = await participation(db, self, conversationId)
+  if (!part) return null
+  const c = await db.staffConversation.findFirst({
+    where: { id: conversationId, companyId: self.companyId },
+    select: { id: true, title: true, participants: { where: { employeeId: { not: self.employeeId } }, take: 60, select: { employee: { select: { firstName: true, lastName: true } } } }, messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: THREAD_PAGE, select: MESSAGE_SELECT } },
+  })
+  if (!c) return null
+  await db.staffParticipant.update({ where: { id: part.id }, data: { lastReadAt: now } })
+  const members = c.participants.map((x) => fullName(x.employee))
+  return { id: c.id, label: conversationLabel(c.title, members), group: c.title !== null, members, messages: c.messages.reverse().map(toMessage(self)) }
+}
+/** Relève : les messages arrivés après `after` (100 au plus, du plus ancien au plus récent), et la conversation est marquée lue. */
+export async function pollThread(db: Db, self: ChatSelf, conversationId: string, after: Date, now: Date): Promise<ThreadMessage[] | null> {
+  const part = await participation(db, self, conversationId)
+  if (!part) return null
+  const rows = await db.staffMessage.findMany({ where: { conversationId, companyId: self.companyId, createdAt: { gt: after } }, orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: THREAD_PAGE, select: MESSAGE_SELECT })
+  if (rows.some((m) => m.authorId !== self.employeeId) || !part.lastReadAt) await db.staffParticipant.update({ where: { id: part.id }, data: { lastReadAt: now } })
+  return rows.map(toMessage(self))
+}
+
+/**
+ * Envoie un message. Les autres participants encore joignables sont prévenus par une notification interne, seulement
+ * pour le premier message qu'ils n'ont pas lu (pas une notification par message).
+ */
+export async function postMessage(db: Db, self: ChatSelf, conversationId: string, rawBody: string, now: Date): Promise<ChatResult<string>> {
+  const body = planBody(rawBody)
+  if (!body.ok) return body
+  return db.$transaction(async (tx) => {
+    const part = await participation(tx, self, conversationId)
+    if (!part) return { ok: false as const, error: CHAT_ERRORS.conversation }
+    const author = await tx.employee.findFirst({ where: { id: self.employeeId, companyId: self.companyId, active: true }, select: { firstName: true, lastName: true } })
+    if (!author) return { ok: false as const, error: CHAT_ERRORS.profile }
+    const recent = await tx.staffMessage.count({ where: { companyId: self.companyId, authorId: self.employeeId, createdAt: { gt: new Date(now.getTime() - 60_000) } } })
+    if (recent >= MAX_MESSAGES_PER_MINUTE) return { ok: false as const, error: CHAT_ERRORS.tooFast }
+    const others = await tx.staffParticipant.findMany({ where: { conversationId, companyId: self.companyId, employeeId: { not: self.employeeId }, employee: REACHABLE }, take: 60, select: { employeeId: true, lastReadAt: true, employee: { select: { userId: true } } } })
+    for (const o of others) {
+      const latest = await tx.staffMessage.findFirst({ where: { conversationId, companyId: self.companyId, authorId: { not: o.employeeId } }, orderBy: [{ createdAt: "desc" }], select: { createdAt: true } })
+      if (!shouldNotify(o.lastReadAt, latest?.createdAt ?? null)) continue
+      await tx.notification.create({ data: { userId: o.employee.userId, companyId: self.companyId, type: "STAFF_MESSAGE", title: "Nouveau message", message: `${fullName(author)} vous a écrit dans la messagerie.`, link: `/messagerie/${conversationId}` } })
+    }
+    const created = await tx.staffMessage.create({ data: { companyId: self.companyId, conversationId, authorId: self.employeeId, body: body.value, createdAt: now }, select: { id: true } })
+    await tx.staffConversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } })
+    await tx.staffParticipant.update({ where: { id: part.id }, data: { lastReadAt: now } })
+    return { ok: true as const, value: created.id }
+  })
+}

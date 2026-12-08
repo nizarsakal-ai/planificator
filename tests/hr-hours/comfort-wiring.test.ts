@@ -47,7 +47,7 @@ describe("migration du confort", () => {
     const lot = schema.split("// Heures RH, lot 5 (08/12/2026)")[1]
     assert.doesNotMatch(lot, /onDelete: Cascade/)
     assert.match(schema, /toReplace\s+Boolean\s+@default\(false\)/)
-    assert.match(schema, /EMPLOYEE_DEADLINE_EXPIRING\n\s+EMPLOYEE_DEADLINE_EXPIRED\n\}/)
+    assert.match(schema, /EMPLOYEE_DEADLINE_EXPIRING\n\s+EMPLOYEE_DEADLINE_EXPIRED\n/)
   })
   it("script Neon : même corps que la migration, empreinte exacte, gardes de base, de rejeu et d'ordre", () => {
     const runbook = read(`docs/runbooks/neon-${MIGRATION_DIR}.sql`)

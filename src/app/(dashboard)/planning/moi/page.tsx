@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { HardHat, MapPin, Clock, CalendarDays, Users, BedDouble, KeyRound, Phone } from "@/components/icons/icones"
 import Link from "next/link"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 
 export const metadata: Metadata = { title: "Mon Planning" }
 
@@ -114,6 +115,12 @@ export default async function MonPlanningPage() {
       {isHrComfortEnabled() && (
         <p className="text-sm text-slate-600">
           <a href="/mes-disponibilites" className="font-medium text-pf-primary-ink underline">Mes disponibilités</a> : indiquez les plages de la semaine où vous pouvez travailler.
+        </p>
+      )}
+      {/* Heures RH, lot 6 : accès à la messagerie interne (seulement si le lot est allumé). */}
+      {isHrMessagingEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/messagerie" className="font-medium text-pf-primary-ink underline">Messagerie</a> : écrivez à un collègue ou à votre responsable.
         </p>
       )}
 

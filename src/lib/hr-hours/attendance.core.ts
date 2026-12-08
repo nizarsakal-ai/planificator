@@ -9,13 +9,13 @@ import { MINUTE_MS, addDays, localToUtc, parseDay, parseTime, shiftWorkMinutes, 
 
 export const PUNCH_DIRECTIONS = ["IN", "OUT"] as const
 export type PunchDirection = (typeof PUNCH_DIRECTIONS)[number]
-export const PUNCH_SOURCES = ["PHONE", "KIOSK", "MANUAL"] as const
+export const PUNCH_SOURCES = ["PHONE", "KIOSK", "MANUAL", "DEVICE"] as const
 export type PunchSource = (typeof PUNCH_SOURCES)[number]
 export const ATTENDANCE_STATUSES = ["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const
 export type AttendanceStatus = (typeof ATTENDANCE_STATUSES)[number]
 
 export const DIRECTION_LABEL: Record<PunchDirection, string> = { IN: "Arrivée", OUT: "Départ" }
-export const SOURCE_LABEL: Record<PunchSource, string> = { PHONE: "Téléphone", KIOSK: "Tablette", MANUAL: "Saisie manuelle" }
+export const SOURCE_LABEL: Record<PunchSource, string> = { PHONE: "Téléphone", KIOSK: "Tablette", MANUAL: "Saisie manuelle", DEVICE: "Pointeuse" }
 export const STATUS_LABEL: Record<AttendanceStatus, string> = { PRESENT: "Présent", LATE: "En retard", ABSENT: "Absent", EXCUSED: "Absence justifiée" }
 
 /** Une arrivée restée sans départ au-delà de cette durée n'attend plus son départ : le badgeage suivant est une arrivée. */
