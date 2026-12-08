@@ -15,10 +15,10 @@ Plusieurs organisations sur un même compte,structure,could,yes,no,
 Planning par créneaux,planning,must,yes,partial,"lot 1 fait : créneaux à l'heure par salarié et par semaine, brouillon puis publication, refus des chevauchements et des jours d'absence ; manque modifier un créneau et copier une semaine"
 Créneau à remplacer avec suggestion du salarié idéal,planning,should,yes,no,absent de Planificator ; lot 5
 Disponibilités déclarées par le salarié,planning,should,yes,no,absent (seulement calculées) ; lot 5
-Pointage sur téléphone avec position,pointage,must,yes,no,Planificator : présent avec un seul aller-retour par jour ; lot 3
-Pointage sur tablette partagée,pointage,must,yes,no,absent de Planificator ; lot 3
+Pointage sur téléphone avec position,pointage,must,yes,yes,lot 3 : plusieurs allers-retours par jour ; sens décidé par le serveur ; pas de zone autorisée ni de carte
+Pointage sur tablette partagée,pointage,must,yes,yes,lot 3 : page /tablette ; appareil enregistré par un responsable ; code personnel 4 à 6 chiffres ; pas de mode hors connexion
 Pointeuses ZKTeco,pointage,could,yes,no,absent ; matériel requis ; lot 6
-Présences absences et retards à valider,présences,must,yes,no,absent de Planificator ; lot 3
+Présences absences et retards à valider,présences,must,yes,partial,lot 3 : écran par jour ; validation par salarié ou groupée ; corrections tracées ; réservé aux administrateurs (pas encore aux chefs d'équipe) ; pas d'alerte automatique
 Demande de congé par le salarié,congés,must,yes,no,Planificator : déjà présent
 Approuver ou refuser une demande,congés,must,yes,no,Planificator : déjà présent
 Politique de congés paramétrable (CP RTT repos compensateur),congés,must,yes,yes,lot 2 : une règle par type et par société ; repos compensateur crédité par ajustement

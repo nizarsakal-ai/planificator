@@ -6,6 +6,11 @@ import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { MapPin, Clock } from "lucide-react"
 import { PointageWidget } from "@/components/pointage/PointageWidget"
+import { PunchWidget } from "@/components/pointage/PunchWidget"
+import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
+import { getMyDay } from "@/lib/hr-hours/attendance.service"
+import { fmtMinutes } from "@/lib/hr-hours/hr-hours.core"
+import { serverNow } from "@/lib/billing/clock"
 
 export const metadata: Metadata = { title: "Pointage" }
 
@@ -63,6 +68,9 @@ export default async function PointagePage() {
     }),
   ])
 
+  // Heures RH, lot 3 : plusieurs allers-retours par jour quand HR_ATTENDANCE_ENABLED est allumé ; sinon écran d'origine.
+  const myDay = isHrAttendanceEnabled() ? await getMyDay(prisma, session.user.companyId!, employee.id, serverNow()) : null
+
   return (
     <div className="space-y-6 max-w-xl">
       <PageBanner theme="pointage" title="Pointage" subtitle={<span className="capitalize">{fmtDate(new Date())}</span>} />
@@ -76,7 +84,9 @@ export default async function PointagePage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <PointageWidget today={todayTimeclock} worksites={worksites} />
+          {myDay
+            ? <PunchWidget next={myDay.next} punches={myDay.punches} worked={fmtMinutes(myDay.workedMinutes, "0h00")} validated={myDay.validated} worksites={worksites} />
+            : <PointageWidget today={todayTimeclock} worksites={worksites} />}
         </CardContent>
       </Card>
 

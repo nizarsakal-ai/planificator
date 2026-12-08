@@ -66,6 +66,11 @@ export function authorizedCallback({
   // selon son rôle ; sans cette règle, tout visiteur (et tout robot d'indexation) était renvoyé vers /login.
   if (pathname === "/") return true
 
+  // Heures RH, lot 3 : écran de la tablette de pointage, exactement « /tablette ». Public, connecté ou non, sans
+  // redirection : la seule autorité est le jeton de la tablette (cookie), vérifié par la page et par son action ;
+  // 404 si HR_ATTENDANCE_ENABLED est absent.
+  if (pathname === "/tablette") return true
+
   // ── Routes publiques ────────────────────────────────────────────────
   if (
     pathname.startsWith("/login") ||

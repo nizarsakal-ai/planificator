@@ -11,6 +11,9 @@ import {
   shiftsOverlap, weeksOf, type ContractLike, type ContractType, type ReportRow,
 } from "@/lib/hr-hours/hr-hours.core"
 
+import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
+import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
+
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
 export interface HrHoursCtx { companyId: string; userId: string }
@@ -180,13 +183,16 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
   const [shifts, contracts, timeclocks] = await Promise.all([
     db.workShift.findMany({ where: { companyId, startAt: { gte: wideFrom, lt: wideTo } }, take: 20000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true } }),
     db.employeeContract.findMany({ where: { companyId, startDate: { lte: to } }, take: 5000, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
-    db.timeclock.findMany({ where: { companyId, date: { gte: from, lte: to } }, take: 20000, select: { employeeId: true, checkInAt: true, checkOutAt: true } }),
+    db.timeclock.findMany({ where: { companyId, date: { gte: from, lte: to } }, take: 20000, select: { employeeId: true, date: true, checkInAt: true, checkOutAt: true } }),
   ])
+  // Lot 3 : les jours couverts par des badgeages comptent leurs allers-retours (pauses exclues), pas le résumé du jour.
+  const punched = isHrAttendanceEnabled() ? await punchPairsForReport(db, companyId, from, to) : null
+  const pointed = punched ? [...timeclocks.filter((t) => !punched.coveredDays.has(`${t.employeeId}|${formatDay(t.date)}`)), ...punched.pairs] : timeclocks
   const withShift = [...new Set(shifts.map((s) => s.employeeId))]
   const employees = await db.employee.findMany({
     where: { companyId, OR: [{ active: true }, { id: { in: withShift } }] }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500,
     select: { id: true, firstName: true, lastName: true, jobTitle: true },
   })
-  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks, from, to, timeZone })
+  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone })
   return { rows, mondays: mondays.map(formatDay), timeZone }
 }
