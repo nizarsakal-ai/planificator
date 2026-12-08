@@ -9,7 +9,7 @@
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
 import {
-  PAYROLL_DETAIL_ERRORS, PAYROLL_ELEMENTS, isPayrollElement, planAdvance, planCode,
+  MAX_PENDING_SELF_ADVANCES, PAYROLL_DETAIL_ERRORS, PAYROLL_ELEMENTS, isPayrollElement, planAdvance, planCode, selfAdvanceMonths,
   type AdvanceStatus, type PayrollElement,
 } from "@/lib/payroll-prep/payroll-detail.core"
 
@@ -61,8 +61,8 @@ export async function createAdvance(db: Db, ctx: PayrollDetailCtx, employeeId: s
 }
 
 async function lockAdvance(tx: Tx, ctx: PayrollDetailCtx, advanceId: string) {
-  const rows = await tx.$queryRaw<{ id: string; year: number; month: number; status: AdvanceStatus }[]>`
-    SELECT "id", "year", "month", "status"::text AS "status" FROM "salary_advances" WHERE "id" = ${advanceId} AND "companyId" = ${ctx.companyId} FOR UPDATE`
+  const rows = await tx.$queryRaw<{ id: string; year: number; month: number; status: AdvanceStatus; employeeId: string; createdById: string }[]>`
+    SELECT "id", "year", "month", "status"::text AS "status", "employeeId", "createdById" FROM "salary_advances" WHERE "id" = ${advanceId} AND "companyId" = ${ctx.companyId} FOR UPDATE`
   return rows[0] ?? fail(PAYROLL_DETAIL_ERRORS.notFound)
 }
 
@@ -73,8 +73,79 @@ export async function decideAdvance(db: Db, ctx: PayrollDetailCtx, advanceId: st
     await guardMonth(tx, ctx.companyId, a.year, a.month)
     await tx.salaryAdvance.update({ where: { id: a.id }, data: { status: decision, decidedById: ctx.userId, decidedAt: now } })
     await audit(tx, ctx, "STATUS_CHANGED", "SalaryAdvance", a.id, decision === "APPROVED" ? "Acompte accordé." : "Acompte refusé.")
+    // Lot 9 : le salarié est prévenu de la décision (notification interne, sans montant).
+    const employee = await tx.employee.findFirst({ where: { id: a.employeeId, companyId: ctx.companyId }, select: { userId: true } })
+    if (employee && employee.userId !== ctx.userId) {
+      await tx.notification.create({ data: {
+        userId: employee.userId, companyId: ctx.companyId, type: decision === "APPROVED" ? "EXPENSE_APPROVED" : "EXPENSE_REJECTED",
+        title: decision === "APPROVED" ? "Acompte accordé" : "Acompte refusé",
+        message: decision === "APPROVED" ? "Votre demande d'acompte a été accordée : il sera retenu sur la paie du mois choisi." : "Votre demande d'acompte a été refusée.",
+        link: "/mes-acomptes",
+      } })
+    }
     return undefined
   })
+}
+
+// ───────────────────────────── acomptes demandés par le salarié (lot 9) ─────────────────────────────
+
+export interface AdvanceSelf { companyId: string; userId: string; employeeId: string }
+/** Administrateurs actifs de la société, destinataires des demandes d'acompte (notification interne). */
+async function advanceRecipients(tx: Tx, companyId: string): Promise<string[]> {
+  const admins = await tx.user.findMany({ where: { active: true, OR: [{ companyId, role: "ADMIN" }, { employeeProfiles: { some: { companyId, active: true, role: "ADMIN" } } }] }, take: 200, select: { id: true } })
+  return admins.map((u) => u.id).sort()
+}
+/**
+ * Le salarié connecté demande un acompte pour lui-même : mois en cours ou suivant, 3 demandes en attente au plus. La fiche
+ * vient de la session, jamais du formulaire ; la demande naît « en attente » et suit ensuite le circuit du responsable.
+ */
+export async function requestMyAdvance(db: Db, self: AdvanceSelf, input: Parameters<typeof planAdvance>[0], today: Date): Promise<PayrollDetailResult<{ id: string }>> {
+  const plan = planAdvance(input)
+  if (!plan.ok) return plan
+  const d = plan.value
+  if (!selfAdvanceMonths(today).includes(input.month)) return { ok: false, error: PAYROLL_DETAIL_ERRORS.selfMonth }
+  return inTx(db, async (tx) => {
+    // Verrou de la fiche : deux demandes simultanées ne dépassent pas le plafond.
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "employees" WHERE "id" = ${self.employeeId} AND "companyId" = ${self.companyId} AND "userId" = ${self.userId} AND "active" = true FOR UPDATE`
+    if (!locked[0]) fail(PAYROLL_DETAIL_ERRORS.employee)
+    const pending = await tx.salaryAdvance.count({ where: { companyId: self.companyId, employeeId: self.employeeId, status: "PENDING" } })
+    if (pending >= MAX_PENDING_SELF_ADVANCES) fail(PAYROLL_DETAIL_ERRORS.tooMany)
+    await guardMonth(tx, self.companyId, d.year, d.month)
+    const a = await tx.salaryAdvance.create({ data: { companyId: self.companyId, employeeId: self.employeeId, year: d.year, month: d.month, amountCents: d.amountCents, note: d.note, createdById: self.userId }, select: { id: true } })
+    await audit(tx, self, "CREATED", "SalaryAdvance", a.id, "Demande d'acompte faite par le salarié.")
+    const recipients = (await advanceRecipients(tx, self.companyId)).filter((userId) => userId !== self.userId)
+    if (recipients.length > 0) await tx.notification.createMany({ data: recipients.map((userId) => ({
+      userId, companyId: self.companyId, type: "EXPENSE_SUBMITTED" as const,
+      title: "Demande d'acompte", message: "Un salarié demande un acompte sur salaire : accordez-le ou refusez-le.", link: "/planning-horaire/acomptes",
+    })) })
+    return { id: a.id }
+  })
+}
+/** Le salarié retire une demande qu'il a faite lui-même, tant qu'elle attend une décision et que la paie du mois est ouverte. */
+export async function cancelMyAdvance(db: Db, self: AdvanceSelf, advanceId: string): Promise<PayrollDetailResult> {
+  return inTx(db, async (tx) => {
+    const a = await lockAdvance(tx, self, advanceId)
+    if (a.employeeId !== self.employeeId) fail(PAYROLL_DETAIL_ERRORS.notFound)
+    if (a.status !== "PENDING" || a.createdById !== self.userId) fail(PAYROLL_DETAIL_ERRORS.notYours)
+    await guardMonth(tx, self.companyId, a.year, a.month)
+    const d = await tx.salaryAdvance.deleteMany({ where: { id: a.id, companyId: self.companyId, employeeId: self.employeeId, status: "PENDING" } })
+    if (d.count !== 1) fail(PAYROLL_DETAIL_ERRORS.notFound)
+    await audit(tx, self, "DELETED", "SalaryAdvance", a.id, "Demande d'acompte retirée par le salarié.")
+    return undefined
+  })
+}
+export interface MyAdvanceRow { id: string; year: number; month: number; amountCents: string; note: string | null; status: AdvanceStatus; createdAt: Date; cancellable: boolean }
+/** Les 50 acomptes les plus récents du salarié connecté ; `cancellable` = en attente, demandé par lui, paie du mois ouverte. */
+export async function listMyAdvances(db: Db, self: AdvanceSelf): Promise<MyAdvanceRow[]> {
+  const [advances, closed] = await Promise.all([
+    db.salaryAdvance.findMany({ where: { companyId: self.companyId, employeeId: self.employeeId }, orderBy: [{ year: "desc" }, { month: "desc" }, { createdAt: "desc" }, { id: "asc" }], take: 50, select: { id: true, year: true, month: true, amountCents: true, note: true, status: true, createdAt: true, createdById: true } }),
+    db.payrollPeriod.findMany({ where: { companyId: self.companyId, status: "CLOSED" }, select: { year: true, month: true } }),
+  ])
+  const frozen = new Set(closed.map((p) => p.year * 12 + p.month))
+  return advances.map((a) => ({
+    id: a.id, year: a.year, month: a.month, amountCents: a.amountCents.toString(), note: a.note, status: a.status, createdAt: a.createdAt,
+    cancellable: a.status === "PENDING" && a.createdById === self.userId && !frozen.has(a.year * 12 + a.month),
+  }))
 }
 
 /** Suppression (erreur de saisie, changement d'avis) : possible à tout statut tant que la pré-paie du mois n'est pas clôturée. */

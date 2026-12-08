@@ -6,7 +6,7 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { prepayPageAccess } from "@/lib/payroll-prep/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
-import { ABSENCE_KINDS, ABSENCE_LABEL, ANOMALY_LABEL, VARIABLE_LABEL, eurosPlain, hoursDecimal, periodLabel, type VariableKind } from "@/lib/payroll-prep/prepay.core"
+import { ABSENCE_KINDS, ABSENCE_LABEL, ANOMALY_LABEL, VARIABLE_LABEL, daysPlain, eurosPlain, hoursDecimal, periodLabel, type VariableKind } from "@/lib/payroll-prep/prepay.core"
 import { getPeriodView } from "@/lib/payroll-prep/queries"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { ELEMENT_LABEL, buildPayrollExport } from "@/lib/payroll-prep/payroll-detail.core"
@@ -63,7 +63,7 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
             {v.lines.map((l) => (
               <tr key={l.employeeId} className="border-t tabular-nums">
                 <td className="px-3 py-2">{l.name}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.workedMinutes)}</td><td className="px-3 py-2 text-right">{l.workedDays}</td>
-                {ABSENCE_KINDS.map((k) => <td key={k} className="px-3 py-2 text-right">{l.absenceDays[k]}</td>)}
+                {ABSENCE_KINDS.map((k) => <td key={k} className="px-3 py-2 text-right">{daysPlain(l.absenceDays[k])}</td>)}
                 <td className="px-3 py-2 text-right">{eurosPlain(l.bonusCents)}</td><td className="px-3 py-2 text-right">{eurosPlain(l.expenseCents)}</td>
               </tr>
             ))}

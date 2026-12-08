@@ -88,7 +88,10 @@ describe("drapeau et gardes", () => {
     assert.doesNotMatch(src, /form\.get\("companyId"\)|champ\(form, "companyId"/)
     const expected = { createAdvanceAction: "heures", decideAdvanceAction: "heures", deleteAdvanceAction: "heures", saveExportCodesAction: "pre-paie", savePayrollNumbersAction: "pre-paie" }
     for (const [name, authority] of Object.entries(expected)) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return run\\("${authority}", `), name)
-    assert.deepEqual([...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]), Object.keys(expected))
+    // Lot 9 : deux actions du salarié pour lui-même (runSelf), sans droit d'administrateur ; rien d'autre n'est exporté.
+    const self = ["requestMyAdvanceAction", "cancelMyAdvanceAction"]
+    for (const name of self) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return runSelf\\(`), name)
+    assert.deepEqual([...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]).sort(), [...Object.keys(expected), ...self].sort())
   })
   it("service : lectures bornées par la société ; acompte figé dès que la pré-paie du mois est clôturée", () => {
     const src = code(read("src/lib/payroll-prep/payroll-detail.service.ts"))

@@ -1,19 +1,19 @@
-# Parité avec l'application d'origine (08/12/2026, après le lot 8)
+# Parité avec l'application d'origine (08/12/2026, après le lot 9)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 8 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 9 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 79,7 sur 100** (76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 81,8 sur 100** (79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé au lot 9 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
 
 **Verdict : pas encore au niveau de l'original** selon la règle du barème (toutes les fonctions indispensables
-complètes et 80 points). Aucune anomalie bloquante ouverte. Ce verdict mesure l'équivalence avec l'original ; il ne dit
+complètes et 80 points) : les 80 points sont passés au lot 9, il reste les 3 fonctions indispensables partielles. Aucune anomalie bloquante ouverte. Ce verdict mesure l'équivalence avec l'original ; il ne dit
 pas que les fonctions livrées sont inutilisables : elles sont en production et testées.
 
 Correction faite pendant ce relevé : la matrice notait « non » des fonctions que Planificator avait déjà. Chacune a été
@@ -30,8 +30,6 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | démarrage | 56.2 | 3 |
 | documents | 57.1 | 3 |
 | rapports | 66.7 | 3 |
-| tableau de bord | 75.0 | 2 |
-| rémunération | 75.0 | 2 |
 | communication | 80.0 | 2 |
 | salariés | 90.9 | 4 |
 | pointage | 92.9 | 3 |
@@ -41,6 +39,8 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | congés | 100.0 | 4 |
 | salarié | 100.0 | 1 |
 | paie | 100.0 | 1 |
+| tableau de bord | 100.0 | 2 |
+| rémunération | 100.0 | 2 |
 
 ## Ce qui manque, dans l'ordre où le construire
 
@@ -56,13 +56,16 @@ visible et modifiable), présences (chefs d'équipe, pour leur équipe), tableau
 Faites au lot 8 : soldes de congés (demi-journées, report plafonné des jours non pris), remplacement proposé au salarié
 qui accepte ou refuse, écran du journal d'activité.
 
+Faites au lot 9 : acompte demandé par le salarié depuis son espace, courbe des effectifs, demi-journées comptées 0,5
+jour dans la pré-paie.
+
 Utiles : signature électronique des contrats et avenants (absente) ; connexion Google (absente) ; forfaits payants
 (absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe ; rappels d'échéance non reliés aux fichiers
-du coffre et sans e-mail ; acompte non demandable par le salarié ; import
+du coffre et sans e-mail ; import
 Excel sans contrats ni chefs d'équipe ; pas de « services » dans la
 structure.
 
-Accessoires : courbe des effectifs, plusieurs sociétés sur un compte, tarifs et demande de démo sur la page d'accueil,
+Accessoires : plusieurs sociétés sur un compte, tarifs et demande de démo sur la page d'accueil,
 liaison directe avec une pointeuse.
 
 ## Comparaison des écrans

@@ -6,7 +6,7 @@
  * - jours travaillés : jours ayant un pointage complet et valide (un seul pointage par salarié et par jour : unicité
  *   `(employeeId, date)` du modèle Timeclock existant) ;
  * - jours d'absence VALIDÉE par type, en jours ouvrés du lundi au vendredi compris dans le mois (jours fériés NON
- *   déduits : limite documentée, à qualifier) ;
+ *   déduits : limite documentée, à qualifier) ; une demi-journée (heures RH, lot 9) compte 0,5 ;
  * - primes et frais saisis à la main (centimes).
  * Contrôles bloquants pour la clôture : pointage incomplet, pointage incohérent, absence en attente de décision.
  * Contrôle signalé (non bloquant) : pointage un jour d'absence validée.
@@ -84,7 +84,8 @@ export function businessDaysInMonth(from: Date, to: Date, year: number, month: n
 
 export interface EmployeeFact { id: string; firstName: string; lastName: string; active: boolean }
 export interface TimeclockFact { employeeId: string; date: Date; checkInAt: Date | null; checkOutAt: Date | null }
-export interface AbsenceFact { id: string; employeeId: string; type: AbsenceKind; status: "PENDING" | "APPROVED" | "REJECTED"; startDate: Date; endDate: Date }
+/** Heures RH, lot 9 : `startsAfternoon` (premier jour, après-midi seulement) et `endsAtNoon` (dernier jour, matin seulement) valent une demi-journée. */
+export interface AbsenceFact { id: string; employeeId: string; type: AbsenceKind; status: "PENDING" | "APPROVED" | "REJECTED"; startDate: Date; endDate: Date; startsAfternoon?: boolean; endsAtNoon?: boolean }
 export interface VariableFact { employeeId: string; kind: VariableKind; amountCents: bigint }
 // Heures RH, lot 4 : « PENDING_ADVANCE » (acompte en attente de décision) n'est produit que si HR_PAYROLL_ENABLED est allumé.
 export type AnomalyCode = "INCOMPLETE_TIMECLOCK" | "INVALID_TIMECLOCK" | "PENDING_ABSENCE" | "WORK_ON_ABSENCE" | "PENDING_ADVANCE"
@@ -113,12 +114,13 @@ export function computePrepay(year: number, month: number, f: { employees: reado
   const inMonth = (d: Date) => d.getTime() >= start.getTime() && d.getTime() < end.getTime()
   const anomalies: Anomaly[] = []
   const lines = new Map<string, PrepayLine>()
-  const absenceDaysByEmp = new Map<string, Set<string>>()
+  // Part de chaque jour déjà couverte par une absence validée : 0,5 (demi-journée) ou 1 (journée entière).
+  const absenceDaysByEmp = new Map<string, Map<string, number>>()
   // Lot 4 : plusieurs allers-retours possibles le même jour ; le jour travaillé n'est compté qu'une fois.
   const workedDaysByEmp = new Map<string, Set<string>>()
   for (const e of f.employees) lines.set(e.id, { employeeId: e.id, name: `${e.lastName} ${e.firstName}`.trim(), workedMinutes: 0, workedDays: 0, absenceDays: { VACATION: 0, SICK: 0, UNPAID: 0, TRAINING: 0, OTHER: 0 }, bonusCents: "0", expenseCents: "0" })
   // Ordre déterministe ; un jour couvert par deux absences validées n'est compté qu'une fois (la première, par date
-  // de début puis identifiant).
+  // de début puis identifiant). Lot 9 : une demi-journée compte 0,5 ; deux demi-journées du même jour font 1 au plus.
   const absences = [...f.absences].sort((x, y) => x.startDate.getTime() - y.startDate.getTime() || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0))
   for (const a of absences) {
     const l = lines.get(a.employeeId)
@@ -126,9 +128,17 @@ export function computePrepay(year: number, month: number, f: { employees: reado
     const days = businessDaysInMonth(a.startDate, a.endDate, year, month)
     if (days.length === 0) continue
     if (a.status === "PENDING") { anomalies.push({ code: "PENDING_ABSENCE", employeeId: a.employeeId, day: days[0], blocking: true }); continue }
-    const set = absenceDaysByEmp.get(a.employeeId) ?? new Set<string>()
-    for (const d of days) if (!set.has(d)) { set.add(d); l.absenceDays[a.type] += 1 }
-    absenceDaysByEmp.set(a.employeeId, set)
+    const covered = absenceDaysByEmp.get(a.employeeId) ?? new Map<string, number>()
+    const firstDay = formatDay(a.startDate), lastDay = formatDay(a.endDate)
+    for (const d of days) {
+      const weight = (a.startsAfternoon && d === firstDay) || (a.endsAtNoon && d === lastDay) ? 0.5 : 1
+      const already = covered.get(d) ?? 0
+      const added = Math.min(weight, 1 - already)
+      if (added <= 0) continue
+      covered.set(d, already + added)
+      l.absenceDays[a.type] += added
+    }
+    absenceDaysByEmp.set(a.employeeId, covered)
   }
   for (const t of f.timeclocks) {
     const l = lines.get(t.employeeId)
@@ -143,7 +153,8 @@ export function computePrepay(year: number, month: number, f: { employees: reado
     if (worked.has(day)) continue
     worked.add(day)
     l.workedDays += 1
-    if (absenceDaysByEmp.get(t.employeeId)?.has(day)) anomalies.push({ code: "WORK_ON_ABSENCE", employeeId: t.employeeId, day, blocking: false })
+    // Lot 9 : un pointage le jour d'une demi-journée d'absence est normal ; seul un jour entièrement absent est signalé.
+    if ((absenceDaysByEmp.get(t.employeeId)?.get(day) ?? 0) >= 1) anomalies.push({ code: "WORK_ON_ABSENCE", employeeId: t.employeeId, day, blocking: false })
   }
   for (const v of f.variables) {
     const l = lines.get(v.employeeId)
@@ -166,6 +177,8 @@ export function hoursDecimal(minutes: number): string {
   const h = Math.floor((minutes * 100 + 30) / 60)
   return `${Math.floor(h / 100)},${String(h % 100).padStart(2, "0")}`
 }
+/** Jours d'absence → « 2 » ou « 2,5 » (virgule française ; les demi-journées du lot 9 donnent des demis). */
+export const daysPlain = (days: number): string => String(days).replace(".", ",")
 /** Centimes → « 1234,50 » (export : sans séparateur de milliers ni symbole). */
 export function eurosPlain(cents: string): string {
   const c = BigInt(cents)
@@ -194,7 +207,7 @@ export function csvCell(v: string): string {
 export const CSV_HEADER = ["Salarié", "Identifiant", "Heures travaillées", "Jours travaillés", ...ABSENCE_KINDS.map((k) => `${ABSENCE_LABEL[k]} (j)`), "Primes (€)", "Frais (€)"]
 /** Export des variables (séparateur « ; », fin de ligne CRLF, BOM UTF-8 pour les tableurs). */
 export function toCsv(lines: readonly PrepayLine[]): string {
-  const rows = [CSV_HEADER, ...lines.map((l) => [l.name, l.employeeId, hoursDecimal(l.workedMinutes), String(l.workedDays), ...ABSENCE_KINDS.map((k) => String(l.absenceDays[k])), eurosPlain(l.bonusCents), eurosPlain(l.expenseCents)])]
+  const rows = [CSV_HEADER, ...lines.map((l) => [l.name, l.employeeId, hoursDecimal(l.workedMinutes), String(l.workedDays), ...ABSENCE_KINDS.map((k) => daysPlain(l.absenceDays[k])), eurosPlain(l.bonusCents), eurosPlain(l.expenseCents)])]
   return `﻿${rows.map((r) => r.map(csvCell).join(";")).join("\r\n")}\r\n`
 }
 
