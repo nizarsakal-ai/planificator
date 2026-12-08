@@ -17,6 +17,8 @@ import { ModuleAccessCard } from "@/components/employes/ModuleAccessCard"
 import { grantableKeysForRole } from "@/lib/access/module-catalog"
 import { moduleOptionsFor } from "@/lib/access/module-availability"
 import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { EmployeeContractCard } from "@/components/hr-hours/EmployeeContractCard"
 
 export const metadata: Metadata = { title: "Profil employé" }
 
@@ -33,9 +35,10 @@ function fmt(d: Date) {
 }
 
 export default async function EmployeDetailPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
@@ -202,6 +205,11 @@ export default async function EmployeDetailPage({
       {accessCard && (
         <ModuleAccessCard employeeId={employee.id} employeeName={fullName} employeeRole={employee.role}
           modules={accessCard.modules} togglable={accessCard.togglable} initial={accessCard.initial} />
+      )}
+
+      {/* Heures RH, lot 7 : contrat du salarié, réservé aux administrateurs et au drapeau du module. */}
+      {isAdmin && isHrHoursEnabled() && (
+        <EmployeeContractCard companyId={employee.companyId} employeeId={employee.id} active={employee.active} params={await searchParams} />
       )}
 
       <EmployeeProfileTabs

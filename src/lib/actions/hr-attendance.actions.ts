@@ -11,7 +11,7 @@ import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { serverNow } from "@/lib/billing/clock"
-import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin, type HrHoursContext } from "@/lib/hr-hours/access"
+import { HrHoursAccessError, hrHoursAccessMessage, requireHrAttendanceScope, requireHrHoursAdmin, type HrHoursContext } from "@/lib/hr-hours/access"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { ATTENDANCE_ERRORS, DIRECTION_LABEL, validPosition, type PunchDirection } from "@/lib/hr-hours/attendance.core"
 import * as svc from "@/lib/hr-hours/attendance.service"
@@ -28,11 +28,19 @@ function champ(f: FormData, k: string, max: number): string | null {
 const id = (v: string) => (ID.test(v) ? v : "")
 type Outcome = { ok: true; okMessage: string } | { ok: false; error: string }
 
-async function run(fn: (ctx: HrHoursContext) => Promise<Outcome>): Promise<RetourAction> {
+type Guard = "ADMIN" | "ATTENDANCE"
+/** `ATTENDANCE` (lot 7) : administrateur, ou chef d'équipe limité à son équipe (`scope` transmis au service, qui refuse le reste). */
+async function guarded(guard: Guard): Promise<svc.AttendanceCtx> {
+  if (guard === "ADMIN") { const c: HrHoursContext = await requireHrHoursAdmin(); return { companyId: c.companyId, userId: c.userId } }
+  const s = await requireHrAttendanceScope()
+  return { companyId: s.companyId, userId: s.userId, scope: s.team }
+}
+const runAttendance = (fn: (ctx: svc.AttendanceCtx) => Promise<Outcome>) => run(fn, "ATTENDANCE")
+async function run(fn: (ctx: svc.AttendanceCtx) => Promise<Outcome>, guard: Guard = "ADMIN"): Promise<RetourAction> {
   let result: Outcome
   try {
     if (!isHrAttendanceEnabled()) throw new HrHoursAccessError("MODULE_DISABLED")
-    result = await fn(await requireHrHoursAdmin())
+    result = await fn(await guarded(guard))
   } catch (e) {
     if (e instanceof HrHoursAccessError && e.reason === "UNAUTHENTICATED") redirect("/login")
     if (e instanceof HrHoursAccessError) return retour(false, hrHoursAccessMessage(e.reason))
@@ -85,7 +93,7 @@ export async function clearKioskPinAction(a: RetourAction | FormData, b?: FormDa
 
 export async function addManualPunchAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
-  return run(async (ctx) => {
+  return runAttendance(async (ctx) => {
     const employeeId = champ(form, "employeeId", 64), day = champ(form, "day", 10), time = champ(form, "time", 5), direction = champ(form, "direction", 3), reason = champ(form, "reason", 300)
     if (employeeId === null || day === null || time === null || direction === null || reason === null) return { ok: false, error: TOO_LONG }
     const r = await svc.addManualPunch(prisma, ctx, id(employeeId), { day, time, direction, reason, nextDay: form.get("nextDay") === "oui" }, serverNow())
@@ -94,7 +102,7 @@ export async function addManualPunchAction(a: RetourAction | FormData, b?: FormD
 }
 export async function voidPunchAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
-  return run(async (ctx) => {
+  return runAttendance(async (ctx) => {
     const punchId = champ(form, "punchId", 64), reason = champ(form, "reason", 300)
     if (punchId === null || reason === null) return { ok: false, error: TOO_LONG }
     const r = await svc.voidPunch(prisma, ctx, id(punchId), reason, serverNow())
@@ -103,7 +111,7 @@ export async function voidPunchAction(a: RetourAction | FormData, b?: FormData) 
 }
 export async function validateAttendanceAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
-  return run(async (ctx) => {
+  return runAttendance(async (ctx) => {
     const employeeId = champ(form, "employeeId", 64), day = champ(form, "day", 10), status = champ(form, "status", 10), note = champ(form, "note", 300)
     if (employeeId === null || day === null || status === null || note === null) return { ok: false, error: TOO_LONG }
     const r = await svc.validateAttendance(prisma, ctx, id(employeeId), { day, status, note }, serverNow())
@@ -112,7 +120,7 @@ export async function validateAttendanceAction(a: RetourAction | FormData, b?: F
 }
 export async function validateAllAttendanceAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
-  return run(async (ctx) => {
+  return runAttendance(async (ctx) => {
     const r = await svc.validateAllReady(prisma, ctx, champ(form, "day", 10) ?? "", serverNow())
     if (!r.ok) return r
     const { validated, left } = r.value
@@ -121,7 +129,7 @@ export async function validateAllAttendanceAction(a: RetourAction | FormData, b?
 }
 export async function unvalidateAttendanceAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
-  return run(async (ctx) => {
+  return runAttendance(async (ctx) => {
     const r = await svc.unvalidateAttendance(prisma, ctx, id(champ(form, "employeeId", 64) ?? ""), champ(form, "day", 10) ?? "")
     return r.ok ? { ok: true, okMessage: "Validation annulée : la journée peut être corrigée." } : r
   })

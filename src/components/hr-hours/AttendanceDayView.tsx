@@ -3,7 +3,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { serverNow } from "@/lib/billing/clock"
-import type { HrHoursContext } from "@/lib/hr-hours/access"
+import type { HrAttendanceScope } from "@/lib/hr-hours/access"
 import { addDays, fmtMinutes, formatDay, longDay } from "@/lib/hr-hours/hr-hours.core"
 import { ATTENDANCE_STATUSES, DIRECTION_LABEL, FLAG_LABEL, SOURCE_LABEL, STATUS_LABEL, validationBlocker, type AttendanceStatus } from "@/lib/hr-hours/attendance.core"
 import { getAttendanceView, type AttendanceRow } from "@/lib/hr-hours/attendance.service"
@@ -25,9 +25,11 @@ function hasActivity(r: AttendanceRow) {
   return r.shifts.length > 0 || r.punches.length > 0 || r.excused || !!r.validated
 }
 
-export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrHoursContext; day: Date; today: string; params: Record<string, string | string[] | undefined> }) {
+export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrAttendanceScope; day: Date; today: string; params: Record<string, string | string[] | undefined> }) {
   const dayKey = formatDay(day)
-  const v = await getAttendanceView(prisma, ctx.companyId, day, serverNow())
+  const v = await getAttendanceView(prisma, ctx.companyId, day, serverNow(), ctx.team)
+  // Lot 7 : un chef d'équipe ne voit que son équipe ; les autres sections du module restent réservées aux administrateurs.
+  const teamOnly = ctx.team !== null
   const shown = v.rows.filter(hasActivity)
   const idle = v.rows.length - shown.length
   const future = dayKey > today
@@ -35,8 +37,9 @@ export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrHo
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
       <div className="space-y-3">
-        <PageBanner theme="planning" title="Planning horaire" subtitle="Les créneaux de chaque salarié, heure par heure" />
-        <HrHoursTabs active="presences" />
+        {teamOnly
+          ? <PageBanner theme="planning" title="Présences de mon équipe" subtitle="Les arrivées et départs des membres de votre équipe, à valider jour par jour" />
+          : <><PageBanner theme="planning" title="Planning horaire" subtitle="Les créneaux de chaque salarié, heure par heure" /><HrHoursTabs active="presences" /></>}
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
 
@@ -55,13 +58,13 @@ export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrHo
       {v.counts.toValidate > 0 && dayKey < today && (
         <FormulaireRetour action={validateAllAttendanceAction}>
           <input type="hidden" name="day" value={dayKey} />
-          <Button type="submit">Valider les {v.counts.toValidate} journée{v.counts.toValidate > 1 ? "s" : ""} prête{v.counts.toValidate > 1 ? "s" : ""}</Button>
+          <Button type="submit">{v.counts.toValidate > 1 ? `Valider les ${v.counts.toValidate} journées prêtes` : "Valider la journée prête"}</Button>
         </FormulaireRetour>
       )}
 
       {shown.length === 0 ? (
         <Card><CardContent className="p-6 text-center text-sm text-slate-500">
-          Aucun créneau publié ni badgeage ce jour-là. Publiez les créneaux dans <a href="/planning-horaire" className="text-pf-primary-ink underline">Planning</a>.
+          {teamOnly ? "Aucun créneau publié ni badgeage ce jour-là pour votre équipe." : <>Aucun créneau publié ni badgeage ce jour-là. Publiez les créneaux dans <a href="/planning-horaire" className="text-pf-primary-ink underline">Planning</a>.</>}
         </CardContent></Card>
       ) : shown.map((r) => {
         const a = r.assessment
@@ -141,7 +144,7 @@ export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrHo
       })}
       {idle > 0 && <p className="text-xs text-slate-500">{idle} salarié{idle > 1 ? "s" : ""} sans créneau publié ni badgeage ce jour-là.</p>}
 
-      {!future && (
+      {!future && v.rows.length > 0 && (
         <Card><CardContent className="p-4">
           <h2 className="mb-1 text-sm font-semibold text-slate-900">Ajouter un badgeage oublié</h2>
           <p className="mb-3 text-xs text-slate-500">La saisie est tracée à votre nom avec son motif. Un badgeage ne se modifie pas : on l&apos;annule et on saisit le bon.</p>

@@ -7,7 +7,7 @@
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
 import {
-  HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, mondayOf, parseDay, planContract, planShift, safeTimeZone,
+  HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, longDay, mondayOf, parseDay, planContract, planShift, safeTimeZone,
   shiftsOverlap, weeksOf, type ContractLike, type ContractType, type ReportRow,
 } from "@/lib/hr-hours/hr-hours.core"
 
@@ -61,6 +61,23 @@ export async function createContract(db: Db, ctx: HrHoursCtx, employeeId: string
     const created = await tx.employeeContract.create({ data: { ...plan.value, companyId: ctx.companyId, employeeId: employee.id, createdById: ctx.userId }, select: { id: true } })
     await audit(tx, ctx, "CREATED", "EmployeeContract", created.id, `Contrat ${plan.value.type} de ${employee.firstName} ${employee.lastName} à partir du ${formatDay(plan.value.startDate)}`)
     return created
+  })
+}
+
+/** Lot 7 : corrige un contrat existant (type, dates, durée, taux). Mêmes contrôles qu'à la création, le contrat lui-même exclu du chevauchement. */
+export async function updateContract(db: Db, ctx: HrHoursCtx, contractId: string, input: Parameters<typeof planContract>[0]): Promise<HrHoursResult<{ employeeId: string }>> {
+  const plan = planContract(input)
+  if (!plan.ok) return plan
+  return inTx(db, async (tx) => {
+    const found = await tx.employeeContract.findFirst({ where: { id: contractId, companyId: ctx.companyId }, select: { id: true, employeeId: true } })
+    const c = found ?? fail(HR_HOURS_ERRORS.contract)
+    await lockEmployee(tx, c.employeeId)
+    const others = await tx.employeeContract.findMany({ where: { companyId: ctx.companyId, employeeId: c.employeeId, NOT: { id: c.id } }, select: { startDate: true, endDate: true } })
+    if (others.some((o) => contractsOverlap(o, plan.value))) fail(HR_HOURS_ERRORS.contractOverlap)
+    const n = await tx.employeeContract.updateMany({ where: { id: c.id, companyId: ctx.companyId }, data: plan.value })
+    if (n.count !== 1) fail(HR_HOURS_ERRORS.contract)
+    await audit(tx, ctx, "UPDATED", "EmployeeContract", c.id, `Contrat modifié : ${plan.value.type} à partir du ${formatDay(plan.value.startDate)}`)
+    return { employeeId: c.employeeId }
   })
 }
 
@@ -133,6 +150,84 @@ export async function deleteShift(db: Db, ctx: HrHoursCtx, shiftId: string): Pro
   })
 }
 
+/** Message au salarié (cloche de l'application). Type existant réutilisé : aucune valeur d'énumération ajoutée. */
+async function notifyEmployees(tx: Tx, companyId: string, employeeIds: readonly string[], title: string, message: (employeeId: string) => string) {
+  if (employeeIds.length === 0) return 0
+  const people = await tx.employee.findMany({ where: { companyId, id: { in: [...employeeIds] }, active: true }, select: { id: true, userId: true }, take: 500 })
+  const data = people.filter((p) => !!p.userId).map((p) => ({ userId: p.userId as string, companyId, type: "ASSIGNMENT_CREATED" as const, title, message: message(p.id), link: "/planning/moi" }))
+  if (data.length > 0) await tx.notification.createMany({ data })
+  return data.length
+}
+
+/** Lot 7 : modifie un créneau (jour, heures, pause, poste, remarque). Le statut est conservé ; un créneau déjà publié
+ * prévient le salarié. Refusé si la présence du jour (ancien ou nouveau) est déjà validée. */
+export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ monday: string }>> {
+  const timeZone = await companyTimeZone(db, ctx.companyId)
+  const plan = planShift(input, timeZone)
+  if (!plan.ok) return plan
+  const s = plan.value
+  return inTx(db, async (tx) => {
+    const found = await tx.workShift.findFirst({ where: { id: shiftId, companyId: ctx.companyId }, select: { id: true, employeeId: true, startAt: true, status: true } })
+    const shift = found ?? fail(HR_HOURS_ERRORS.shift)
+    await lockEmployee(tx, shift.employeeId)
+    const oldDay = parseDay(localParts(shift.startAt, timeZone).day) as Date
+    const frozen = await tx.attendanceDay.count({ where: { companyId: ctx.companyId, employeeId: shift.employeeId, day: { in: [oldDay, s.day] } } })
+    if (frozen > 0) fail(HR_HOURS_ERRORS.dayValidated)
+    const absent = await tx.absence.count({ where: { companyId: ctx.companyId, employeeId: shift.employeeId, status: "APPROVED", startDate: { lte: s.day }, endDate: { gte: s.day } } })
+    if (absent > 0) fail(HR_HOURS_ERRORS.absent)
+    const near = await tx.workShift.findMany({
+      where: { companyId: ctx.companyId, employeeId: shift.employeeId, NOT: { id: shift.id }, startAt: { lt: s.endAt }, endAt: { gt: s.startAt } }, select: { startAt: true, endAt: true }, take: 5,
+    })
+    if (near.some((o) => shiftsOverlap(o, s))) fail(HR_HOURS_ERRORS.shiftOverlap)
+    const n = await tx.workShift.updateMany({ where: { id: shift.id, companyId: ctx.companyId }, data: { startAt: s.startAt, endAt: s.endAt, breakMinutes: s.breakMinutes, position: s.position, note: s.note } })
+    if (n.count !== 1) fail(HR_HOURS_ERRORS.shift)
+    await audit(tx, ctx, "UPDATED", "WorkShift", shift.id, `Créneau modifié : ${formatDay(s.day)} (${input.start}–${input.end})`)
+    if (shift.status === "PUBLISHED") await notifyEmployees(tx, ctx.companyId, [shift.employeeId], "Un de vos horaires a changé", () => `Nouveau créneau le ${longDay(s.day)}, de ${input.start} à ${input.end}.`)
+    return { monday: formatDay(mondayOf(s.day)) }
+  })
+}
+
+/** Lot 7 : recopie les créneaux d'une semaine sur une autre, en brouillon, aux mêmes jours et heures locales.
+ * Sont laissés de côté : salarié inactif, absence validée ce jour-là, créneau qui en chevauche un autre à l'arrivée. */
+export async function copyWeek(db: Db, ctx: HrHoursCtx, fromInput: string, toInput: string): Promise<HrHoursResult<{ created: number; skipped: number; monday: string }>> {
+  const fromDay = parseDay(fromInput), toDay = parseDay(toInput)
+  if (!fromDay || !toDay || mondayOf(fromDay).getTime() !== fromDay.getTime()) return { ok: false, error: HR_HOURS_ERRORS.week }
+  const target = mondayOf(toDay)
+  if (target.getTime() === fromDay.getTime()) return { ok: false, error: HR_HOURS_ERRORS.sameWeek }
+  const shiftDays = Math.round((target.getTime() - fromDay.getTime()) / 86_400_000)
+  return inTx(db, async (tx) => {
+    const src = await weekBounds(tx, ctx.companyId, fromDay)
+    const source = await tx.workShift.findMany({ where: { companyId: ctx.companyId, startAt: { gte: src.from, lt: src.to } }, orderBy: [{ startAt: "asc" }, { id: "asc" }], take: 2000, select: { employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true } })
+    if (source.length === 0) fail(HR_HOURS_ERRORS.nothingToCopy)
+    const ids = [...new Set(source.map((x) => x.employeeId))].sort()
+    for (const id of ids) await lockEmployee(tx, id)
+    const dst = await weekBounds(tx, ctx.companyId, target)
+    const lastDay = addDays(target, 7)
+    const [active, absences, existing] = await Promise.all([
+      tx.employee.findMany({ where: { companyId: ctx.companyId, id: { in: ids }, active: true }, select: { id: true } }),
+      tx.absence.findMany({ where: { companyId: ctx.companyId, employeeId: { in: ids }, status: "APPROVED", startDate: { lte: lastDay }, endDate: { gte: target } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true } }),
+      tx.workShift.findMany({ where: { companyId: ctx.companyId, employeeId: { in: ids }, startAt: { lt: new Date(dst.to.getTime() + 86_400_000) }, endAt: { gt: dst.from } }, take: 5000, select: { employeeId: true, startAt: true, endAt: true } }),
+    ])
+    const activeIds = new Set(active.map((e) => e.id))
+    const taken = existing.map((x) => ({ ...x }))
+    const data: { companyId: string; employeeId: string; startAt: Date; endAt: Date; breakMinutes: number; position: string | null; note: string | null; createdById: string }[] = []
+    for (const x of source) {
+      const a = localParts(x.startAt, src.timeZone), b = localParts(x.endAt, src.timeZone)
+      const day = addDays(parseDay(a.day) as Date, shiftDays)
+      const startAt = localToUtc(day, a.minute, src.timeZone), endAt = localToUtc(addDays(parseDay(b.day) as Date, shiftDays), b.minute, src.timeZone)
+      if (!activeIds.has(x.employeeId) || endAt.getTime() <= startAt.getTime()) continue
+      if (absences.some((ab) => ab.employeeId === x.employeeId && ab.startDate.getTime() <= day.getTime() && ab.endDate.getTime() >= day.getTime())) continue
+      if (taken.some((o) => o.employeeId === x.employeeId && shiftsOverlap(o, { startAt, endAt }))) continue
+      taken.push({ employeeId: x.employeeId, startAt, endAt })
+      data.push({ companyId: ctx.companyId, employeeId: x.employeeId, startAt, endAt, breakMinutes: x.breakMinutes, position: x.position, note: x.note, createdById: ctx.userId })
+    }
+    if (data.length === 0) fail(HR_HOURS_ERRORS.nothingCopied)
+    await tx.workShift.createMany({ data })
+    await audit(tx, ctx, "CREATED", "WorkShift", `copie-${formatDay(fromDay)}-${formatDay(target)}`, `${data.length} créneau(x) copié(s) de la semaine du ${formatDay(fromDay)} vers celle du ${formatDay(target)}`)
+    return { created: data.length, skipped: source.length - data.length, monday: formatDay(target) }
+  })
+}
+
 /** Bornes UTC de la semaine locale qui commence le lundi civil `monday`. */
 async function weekBounds(db: Db | Tx, companyId: string, monday: Date) {
   const timeZone = await companyTimeZone(db, companyId)
@@ -140,15 +235,20 @@ async function weekBounds(db: Db | Tx, companyId: string, monday: Date) {
 }
 
 /** Publie tous les créneaux en brouillon de la semaine : ils deviennent visibles comme définitifs. */
-export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string): Promise<HrHoursResult<{ count: number }>> {
+export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string): Promise<HrHoursResult<{ count: number; notified: number }>> {
   const monday = parseDay(mondayInput)
   if (!monday || mondayOf(monday).getTime() !== monday.getTime()) return { ok: false, error: HR_HOURS_ERRORS.week }
   return inTx(db, async (tx) => {
     const { from, to } = await weekBounds(tx, ctx.companyId, monday)
+    const drafts = await tx.workShift.findMany({ where: { companyId: ctx.companyId, status: "DRAFT", startAt: { gte: from, lt: to } }, select: { employeeId: true }, take: 5000 })
     const n = await tx.workShift.updateMany({ where: { companyId: ctx.companyId, status: "DRAFT", startAt: { gte: from, lt: to } }, data: { status: "PUBLISHED" } })
     if (n.count === 0) fail(HR_HOURS_ERRORS.nothingToPublish)
     await audit(tx, ctx, "UPDATED", "WorkShift", `semaine-${formatDay(monday)}`, `${n.count} créneau(x) publié(s) pour la semaine du ${formatDay(monday)}`)
-    return { count: n.count }
+    // Lot 7 : chaque salarié concerné est prévenu (un message par personne, pas par créneau).
+    const per = new Map<string, number>()
+    for (const d of drafts) per.set(d.employeeId, (per.get(d.employeeId) ?? 0) + 1)
+    const notified = await notifyEmployees(tx, ctx.companyId, [...per.keys()], "Vos horaires sont publiés", (id) => { const k = per.get(id) ?? 0; return `Semaine du ${longDay(monday)} : ${k} créneau${k > 1 ? "x" : ""} à consulter dans « Mon planning ».` })
+    return { count: n.count, notified }
   })
 }
 

@@ -42,6 +42,17 @@ export async function createContractAction(a: RetourAction | FormData, b?: FormD
     return r.ok ? { ok: true, okMessage: "Contrat enregistré." } : r
   })
 }
+/** Lot 7 : correction d'un contrat existant, depuis la page Contrats ou la fiche de l'employé. */
+export async function updateContractAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    const type = champ(form, "type", 20), startDate = champ(form, "startDate", 10), endDate = champ(form, "endDate", 10)
+    const weeklyHours = champ(form, "weeklyHours", 10), hourlyRate = champ(form, "hourlyRate", 12), monthlyBase = champ(form, "monthlyBase", 14)
+    if (type === null || startDate === null || endDate === null || weeklyHours === null || hourlyRate === null || monthlyBase === null) return { ok: false, error: TOO_LONG }
+    const r = await svc.updateContract(prisma, ctx, reqId(form, "contractId"), { type, startDate, endDate, weeklyHours, hourlyRate, monthlyBase })
+    return r.ok ? { ok: true, okMessage: "Contrat modifié." } : r
+  })
+}
 export async function setContractEndAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
@@ -69,6 +80,27 @@ export async function createShiftAction(a: RetourAction | FormData, b?: FormData
     return r.ok ? { ok: true, okMessage: "Créneau ajouté.", cible: `/planning-horaire/semaine/${r.value.monday}` } : r
   })
 }
+/** Lot 7 : modification d'un créneau existant ; la page rouvre la semaine où il se trouve désormais. */
+export async function updateShiftAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    const day = champ(form, "day", 10), start = champ(form, "start", 5), end = champ(form, "end", 5)
+    const breakMinutes = champ(form, "breakMinutes", 3), position = champ(form, "position", 200), note = champ(form, "note", 600)
+    if (day === null || start === null || end === null || breakMinutes === null || position === null || note === null) return { ok: false, error: TOO_LONG }
+    const r = await svc.updateShift(prisma, ctx, reqId(form, "shiftId"), { day, start, end, breakMinutes, position, note })
+    return r.ok ? { ok: true, okMessage: "Créneau modifié.", cible: `/planning-horaire/semaine/${r.value.monday}` } : r
+  })
+}
+/** Lot 7 : copie des créneaux d'une semaine vers une autre (en brouillon) ; la page rouvre la semaine d'arrivée. */
+export async function copyWeekAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    const r = await svc.copyWeek(prisma, ctx, champ(form, "from", 10) ?? "", champ(form, "to", 10) ?? "")
+    if (!r.ok) return r
+    const { created, skipped } = r.value
+    return { ok: true, okMessage: `${created} créneau${created > 1 ? "x" : ""} copié${created > 1 ? "s" : ""} en brouillon${skipped > 0 ? `, ${skipped} laissé${skipped > 1 ? "s" : ""} de côté (absence, salarié inactif ou créneau déjà présent)` : ""}.`, cible: `/planning-horaire/semaine/${r.value.monday}` }
+  })
+}
 export async function deleteShiftAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
@@ -80,6 +112,8 @@ export async function publishWeekAction(a: RetourAction | FormData, b?: FormData
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
     const r = await svc.publishWeek(prisma, ctx, champ(form, "monday", 10) ?? "")
-    return r.ok ? { ok: true, okMessage: `${r.value.count} créneau${r.value.count > 1 ? "x" : ""} publié${r.value.count > 1 ? "s" : ""}.` } : r
+    if (!r.ok) return r
+    const { count, notified } = r.value
+    return { ok: true, okMessage: `${count} créneau${count > 1 ? "x" : ""} publié${count > 1 ? "s" : ""}. ${notified === 0 ? "Aucun salarié prévenu (pas de compte)." : `${notified} salarié${notified > 1 ? "s" : ""} prévenu${notified > 1 ? "s" : ""}.`}` }
   })
 }

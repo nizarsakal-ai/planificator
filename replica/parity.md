@@ -1,13 +1,14 @@
-# Parité avec l'application d'origine (08/12/2026)
+# Parité avec l'application d'origine (08/12/2026, après le lot 7)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 6 et recette, branche principale `e6ed421`) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 7 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 69,8 sur 100** (40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 76,0 sur 100** (69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 14 faites sur 22.** Les 8 autres existent mais sont partielles ; aucune n'est absente.
+- **Fonctions indispensables : 18 faites sur 22** (14 avant le lot 7). Les 4 autres existent mais sont partielles ;
+  aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
 
@@ -26,18 +27,18 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | facturation | 0.0 | 1 |
 | vente | 25.0 | 2 |
 | structure | 33.3 | 2 |
-| tableau de bord | 37.5 | 2 |
-| présences | 50.0 | 1 |
 | démarrage | 56.2 | 3 |
 | documents | 57.1 | 3 |
-| planning | 64.3 | 3 |
 | rapports | 66.7 | 3 |
+| tableau de bord | 75.0 | 2 |
 | rémunération | 75.0 | 2 |
-| salariés | 77.3 | 4 |
 | communication | 80.0 | 2 |
+| planning | 85.7 | 3 |
 | sécurité | 87.5 | 3 |
 | congés | 87.5 | 4 |
+| salariés | 90.9 | 4 |
 | pointage | 92.9 | 3 |
+| présences | 100.0 | 1 |
 | salarié | 100.0 | 1 |
 | paie | 100.0 | 1 |
 
@@ -45,15 +46,13 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 
 Indispensables, aujourd'hui partielles :
 
-1. **Planning par créneaux** — modifier un créneau (aujourd'hui : supprimer puis recréer), copier une semaine, prévenir
-   le salarié quand sa semaine est publiée.
-2. **Fiche salarié** — le contrat n'apparaît pas sur la fiche de l'employé et ne se modifie pas.
-3. **Présences à valider** — réservé aux administrateurs : ouvrir aux chefs d'équipe pour leur équipe ; aucune alerte.
-4. **Tableau de bord** — ne reprend pas les présences à valider, les échéances, les créneaux à remplacer.
-5. **Soldes de congés** — pas de demi-journée, pas de report automatique en fin de période.
-6. **Rapport d'activité** — temps partiel et conventions collectives non traités ; règle par défaut à faire contrôler.
-7. **Export Silae** — format générique ; le modèle réel du cabinet n'a pas été reçu, donc non validé dans Silae.
-8. **Inscription avec essai gratuit** — inscription sans essai ni forfait (hors chantier).
+1. **Soldes de congés** — pas de demi-journée, pas de report automatique en fin de période.
+2. **Rapport d'activité** — temps partiel et conventions collectives non traités ; règle par défaut à faire contrôler.
+3. **Export Silae** — format générique ; le modèle réel du cabinet n'a pas été reçu, donc non validé dans Silae.
+4. **Inscription avec essai gratuit** — inscription sans essai ni forfait (hors chantier).
+
+Faites au lot 7 : planning par créneaux (modifier, copier une semaine, prévenir le salarié), fiche salarié (contrat
+visible et modifiable), présences (chefs d'équipe, pour leur équipe), tableau de bord (ce qui attend une décision).
 
 Utiles : signature électronique des contrats et avenants (absente) ; connexion Google (absente) ; forfaits payants
 (absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe ; rappels d'échéance non reliés aux fichiers
@@ -74,7 +73,7 @@ Planificator suit de toute façon sa propre charte graphique, pas celle de l'ori
 
 | Parcours | L'original (d'après ses pages publiques) | Planificator | Décision |
 | --- | --- | --- | --- |
-| Planifier | créneau modifiable, salarié prévenu | créneau à supprimer puis recréer ; le salarié voit ses horaires mais n'est pas prévenu | à corriger |
+| Planifier | créneau modifiable, salarié prévenu | créneau modifiable ; semaine copiable ; le salarié reçoit un message à la publication et quand un créneau publié change | corrigé au lot 7 |
 | Remplacer | propose le créneau au salarié idéal | classe les salariés libres ; le responsable confie | à garder pour l'instant |
 | Pointer | zone autorisée autour du lieu de travail | position enregistrée, aucune zone contrôlée | à décider |
 | Congé | — | une demande n'est pas bloquée si le solde est insuffisant : le solde passe en rouge, le responsable décide | à garder (voulu) |
@@ -83,12 +82,14 @@ Planificator suit de toute façon sa propre charte graphique, pas celle de l'ori
 
 Le nombre de clics de l'original n'a pas pu être mesuré sans compte ; il n'est donc pas comparé.
 
-## Les cinq prochaines choses à construire
+## Les prochaines choses à construire
 
-1. Modifier un créneau et copier une semaine.
-2. Notification au salarié à la publication de sa semaine.
-3. Contrat visible et modifiable sur la fiche de l'employé.
-4. Présences ouvertes aux chefs d'équipe, pour leur équipe seulement.
-5. Tableau de bord : présences à valider, échéances proches, créneaux à remplacer.
+Les cinq points de la version précédente de ce relevé sont faits (lot 7). Restent, par ordre d'utilité :
 
-Ces cinq points portent sur trois fonctions indispensables aujourd'hui partielles et une quatrième en partie.
+1. Demi-journées et report de fin de période pour les soldes de congés.
+2. Format Silae réel, dès réception du modèle du cabinet.
+3. Rapport d'activité : temps partiel, et règle des heures supplémentaires validée par le cabinet.
+4. Proposition du remplacement au salarié (aujourd'hui le responsable confie lui-même le créneau).
+5. Écran de consultation du journal d'activité.
+
+L'essai gratuit et les forfaits payants restent hors chantier.

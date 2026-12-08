@@ -26,4 +26,5 @@ Cause : le lot 1 n'avait construit que les écrans du responsable.
   « en cours » et proposait « Pointer mon départ ». Un vrai badgeage ne peut pas être dans le futur ; non retenu comme
   anomalie.
 - Pré-paie : l'onglet du navigateur affiche « Planificator » sans le nom de la page (module antérieur à ce chantier).
-- Le salarié n'est pas prévenu quand sa semaine est publiée (aucune notification) : manque fonctionnel, pas une anomalie.
+- Le salarié n'était pas prévenu quand sa semaine était publiée : fait au lot 7 (message dans la cloche, lien vers
+  « Mon planning »).

@@ -173,3 +173,11 @@ export function validationBlocker(a: DayAssessment, chosen: AttendanceStatus | n
   if (a.open || a.flags.includes("MISSING_OUT")) return ATTENDANCE_ERRORS.missingOut
   return null
 }
+
+// ───────────────────────────── lot 7 : périmètre d'un chef d'équipe ─────────────────────────────
+
+/** Fiches dont le chef d'équipe `leaderEmployeeId` voit et valide les présences : membres de ses équipes, sans doublon,
+ * lui-même exclu (personne ne valide sa propre journée). L'appelant ne passe que des équipes actives et des membres actuels. */
+export function teamScopeOf(leaderEmployeeId: string, teams: readonly { members: readonly { employeeId: string }[] }[]): string[] {
+  return [...new Set(teams.flatMap((t) => t.members.map((m) => m.employeeId)))].filter((id) => id !== leaderEmployeeId).sort()
+}
