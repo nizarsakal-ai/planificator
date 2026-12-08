@@ -99,9 +99,7 @@ export default async function PointagesPage({ searchParams }: PageProps) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center">
-              <LogIn className="h-5 w-5 text-green-600" />
-            </div>
+            <LogIn className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{presents}</p>
               <p className="text-xs text-slate-500">Présences</p>
@@ -110,9 +108,7 @@ export default async function PointagesPage({ searchParams }: PageProps) {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-              <Clock className="h-5 w-5 text-amber-500" />
-            </div>
+            <Clock className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{enCours}</p>
               <p className="text-xs text-slate-500">En cours</p>
@@ -121,9 +117,7 @@ export default async function PointagesPage({ searchParams }: PageProps) {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center">
-              <Users className="h-5 w-5 text-blue-500" />
-            </div>
+            <Users className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{partis}</p>
               <p className="text-xs text-slate-500">Partis</p>
