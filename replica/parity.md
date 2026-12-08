@@ -1,13 +1,13 @@
-# Parité avec l'application d'origine (08/12/2026, après le lot 9)
+# Parité avec l'application d'origine (08/12/2026, après le lot 10)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 9 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 10 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 81,8 sur 100** (79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 83,9 sur 100** (81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé au lot 9 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 et 10 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
@@ -26,10 +26,10 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | --- | --- | --- |
 | facturation | 0.0 | 1 |
 | vente | 25.0 | 2 |
-| structure | 33.3 | 2 |
 | démarrage | 56.2 | 3 |
-| documents | 57.1 | 3 |
+| structure | 66.7 | 2 |
 | rapports | 66.7 | 3 |
+| documents | 71.4 | 3 |
 | communication | 80.0 | 2 |
 | salariés | 90.9 | 4 |
 | pointage | 92.9 | 3 |
@@ -59,11 +59,13 @@ qui accepte ou refuse, écran du journal d'activité.
 Faites au lot 9 : acompte demandé par le salarié depuis son espace, courbe des effectifs, demi-journées comptées 0,5
 jour dans la pré-paie.
 
-Utiles : signature électronique des contrats et avenants (absente) ; connexion Google (absente) ; forfaits payants
+Faites au lot 10 : signature du contrat ou d'un avenant par le salarié (signature électronique simple, sur les termes
+et le texte saisis), services de l'entreprise.
+
+Utiles : signature des contrats sans fichier PDF joint ni certificat qualifié ; connexion Google (absente) ; forfaits payants
 (absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe ; rappels d'échéance non reliés aux fichiers
 du coffre et sans e-mail ; import
-Excel sans contrats ni chefs d'équipe ; pas de « services » dans la
-structure.
+Excel sans contrats ni chefs d'équipe.
 
 Accessoires : plusieurs sociétés sur un compte, tarifs et demande de démo sur la page d'accueil,
 liaison directe avec une pointeuse.
@@ -89,12 +91,12 @@ Le nombre de clics de l'original n'a pas pu être mesuré sans compte ; il n'est
 
 ## Les prochaines choses à construire
 
-Trois des cinq points de la version précédente sont faits (lot 8). Restent, par ordre d'utilité :
+Les points 3 et 4 de la version précédente sont faits (lot 9). Restent, par ordre d'utilité :
 
 1. Format Silae réel, dès réception du modèle du cabinet.
 2. Rapport d'activité : temps partiel, et règle des heures supplémentaires validée par le cabinet.
-3. Demi-journées d'absence dans la pré-paie (comptées aujourd'hui comme des journées entières).
-4. Demande d'acompte par le salarié depuis son espace.
-5. Rappels d'échéance reliés aux fichiers du coffre des documents RH.
+3. Rappels d'échéance reliés aux fichiers du coffre des documents RH, avec un e-mail.
+4. Signature des contrats : joindre le fichier PDF du contrat à la demande.
+5. Import Excel : contrats et chefs d'équipe.
 
 L'essai gratuit et les forfaits payants restent hors chantier.

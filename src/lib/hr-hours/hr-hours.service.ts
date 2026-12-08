@@ -14,6 +14,7 @@ import {
 
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
+import { releaseContractSignatures } from "@/lib/hr-hours/staff.service"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
@@ -102,6 +103,9 @@ export async function setContractEnd(db: Db, ctx: HrHoursCtx, contractId: string
 
 export async function deleteContract(db: Db, ctx: HrHoursCtx, contractId: string): Promise<HrHoursResult> {
   return inTx(db, async (tx) => {
+    // Lot 10 : un contrat signé par le salarié ne se supprime pas ; ses demandes non signées partent avec lui.
+    const refusal = await releaseContractSignatures(tx, ctx.companyId, contractId)
+    if (refusal) fail(refusal)
     const n = await tx.employeeContract.deleteMany({ where: { id: contractId, companyId: ctx.companyId } })
     if (n.count !== 1) fail(HR_HOURS_ERRORS.contract)
     await audit(tx, ctx, "DELETED", "EmployeeContract", contractId, "Contrat supprimé")

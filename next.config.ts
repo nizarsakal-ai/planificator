@@ -100,6 +100,10 @@ const nextConfig: NextConfig = {
     // Compilation un peu plus lente, sortie identique.
     cpus: 2,
     memoryBasedWorkersCount: true,
+    // 08/12/2026 : arrêts par manque de mémoire sur la préproduction (PR #326, deux essais). La configuration PWA ajoute
+    // un réglage webpack, ce qui désactive par défaut la compilation en processus séparés : serveur, edge et navigateur
+    // se compilaient dans un seul processus. Réactivée : pic mesuré sur un poste de 8,2 Go à 5,0 Go, sortie identique.
+    webpackBuildWorker: true,
   },
   images: {
     remotePatterns: [],

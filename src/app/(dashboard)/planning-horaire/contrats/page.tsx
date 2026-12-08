@@ -8,6 +8,8 @@ import { CONTRACT_TYPES, CONTRACT_TYPE_LABEL, contractAt, fmtCents, fmtWeekly, f
 import { companyTimeZone, listContractsView } from "@/lib/hr-hours/hr-hours.service"
 import { createContractAction, deleteContractAction, setContractEndAction } from "@/lib/actions/hr-hours.actions"
 import { serverNow } from "@/lib/billing/clock"
+import { SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, signatureState } from "@/lib/hr-hours/staff.core"
+import { latestSignatureByContract } from "@/lib/hr-hours/staff.service"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -22,7 +24,7 @@ export default async function HrHoursContractsPage({ searchParams }: { searchPar
   const ctx = await hrHoursPageAccess()
   if (!ctx) return <AdminOnlyNotice />
   const params = await searchParams
-  const [{ employees, contracts }, timeZone] = await Promise.all([listContractsView(prisma, ctx.companyId), companyTimeZone(prisma, ctx.companyId)])
+  const [{ employees, contracts }, timeZone, signed] = await Promise.all([listContractsView(prisma, ctx.companyId), companyTimeZone(prisma, ctx.companyId), latestSignatureByContract(prisma, ctx.companyId)])
   const todayKey = localParts(serverNow(), timeZone).day
   const today = parseDay(todayKey) as Date
   const names = new Map(employees.map((e) => [e.id, `${e.lastName} ${e.firstName}`]))
@@ -35,7 +37,7 @@ export default async function HrHoursContractsPage({ searchParams }: { searchPar
         <HrHoursTabs active="contrats" />
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
-      <p className="text-sm text-slate-500">Le contrat donne la durée de travail prévue par semaine. Elle sert à repérer les dépassements dans le planning et à compter les heures supplémentaires dans le rapport.</p>
+      <p className="text-sm text-slate-500">Le contrat donne la durée de travail prévue par semaine. Elle sert à repérer les dépassements dans le planning et à compter les heures supplémentaires dans le rapport. La signature du contrat par le salarié se demande depuis sa fiche.</p>
 
       {employees.length === 0 ? (
         <Card><CardContent className="p-6 text-center text-sm text-slate-500">Aucun salarié actif. Créez d&apos;abord vos salariés dans <a href="/employes" className="text-pf-primary-ink underline">Employés</a>.</CardContent></Card>
@@ -81,19 +83,21 @@ export default async function HrHoursContractsPage({ searchParams }: { searchPar
       )}
 
       <Card><CardContent className="overflow-x-auto p-0">
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="w-full min-w-[980px] text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Contrats enregistrés</caption>
           <thead className="bg-slate-50 text-left text-xs text-slate-500">
             <tr>
               <th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2">Type</th><th scope="col" className="px-3 py-2">Période</th>
               <th scope="col" className="px-3 py-2 text-right">Par semaine</th><th scope="col" className="px-3 py-2 text-right">Taux horaire</th><th scope="col" className="px-3 py-2 text-right">Base mensuelle</th>
-              <th scope="col" className="px-3 py-2">Actions</th>
+              <th scope="col" className="px-3 py-2">Signature</th><th scope="col" className="px-3 py-2">Actions</th>
             </tr>
           </thead>
           <tbody>
-            {contracts.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucun contrat pour le moment.</td></tr>}
+            {contracts.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-400">Aucun contrat pour le moment.</td></tr>}
             {contracts.map((c) => {
               const current = c.startDate.getTime() <= today.getTime() && (!c.endDate || c.endDate.getTime() >= today.getTime())
+              const last = signed.get(c.id)
+              const sig = last ? signatureState(last, contractTerms(c)) : null
               return (
                 <tr key={c.id} className="border-t align-top">
                   <td className="max-w-56 truncate px-3 py-2 font-medium text-slate-900">{names.get(c.employeeId) ?? "Salarié inactif"}</td>
@@ -105,6 +109,10 @@ export default async function HrHoursContractsPage({ searchParams }: { searchPar
                   <td className="px-3 py-2 text-right tabular-nums">{fmtWeekly(c.weeklyMinutes)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{c.hourlyRateCents === null ? "—" : `${fmtCents(c.hourlyRateCents)} €`}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{c.monthlyBaseCents === null ? "—" : `${fmtCents(c.monthlyBaseCents)} €`}</td>
+                  <td className="px-3 py-2">
+                    {sig ? <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${SIGNATURE_STATE_BADGE[sig]}`}>{SIGNATURE_STATE_LABEL[sig]}</span> : <span className="text-xs text-slate-400">Non demandée</span>}
+                    {names.has(c.employeeId) && <a href={`/employes/${c.employeeId}`} className="mt-1 block text-xs text-pf-primary-ink underline">Fiche du salarié</a>}
+                  </td>
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap items-end gap-2">
                       <FormulaireRetour action={setContractEndAction} className="flex items-end gap-1">

@@ -1,0 +1,89 @@
+// Heures RH, lot 10 : signature du contrat par le salarié et services de l'entreprise — logique pure (aucune base, aucune
+// session). Signature électronique SIMPLE : le compte connecté, le nom retapé et la case d'accord. Ce qui est signé est figé
+// à la demande (termes du contrat et texte saisi) ; un contrat modifié ensuite rend la signature « à refaire ».
+import { CONTRACT_TYPE_LABEL, fmtCents, fmtWeekly, longDay, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
+
+export const STAFF_ERRORS = {
+  contract: "Contrat introuvable.",
+  employee: "Ce salarié n'a pas de fiche active : la signature ne peut pas lui être demandée.",
+  kind: "Choisissez « contrat » ou « avenant ».",
+  title: "Le titre ne doit pas dépasser 120 caractères.",
+  body: "Le texte ne doit pas dépasser 20 000 caractères.",
+  pending: "Une demande de signature attend déjà une réponse pour ce contrat. Retirez-la avant d'en faire une autre.",
+  request: "Demande de signature introuvable.",
+  notPending: "Cette demande n'attend plus de réponse.",
+  changed: "Le contrat a été modifié depuis la demande. Demandez à votre responsable de vous renvoyer la signature.",
+  accept: "Cochez la case pour confirmer que vous avez lu et que vous acceptez.",
+  name: "Le nom saisi ne correspond pas à votre fiche. Écrivez votre prénom et votre nom.",
+  reason: "Le motif ne doit pas dépasser 300 caractères.",
+  signedContract: "Ce contrat a été signé par le salarié : il ne peut pas être supprimé. Mettez-lui plutôt une date de fin.",
+  departmentName: "Donnez un nom au service (60 caractères au plus).",
+  departmentTaken: "Un service porte déjà ce nom.",
+  department: "Service introuvable.",
+  departmentEmployee: "Salarié introuvable.",
+  tooManyDepartments: "Vous avez atteint le nombre maximal de services (100).",
+} as const
+
+export const SIGNATURE_KINDS = ["CONTRACT", "AMENDMENT"] as const
+export type SignatureKind = (typeof SIGNATURE_KINDS)[number]
+export const SIGNATURE_KIND_LABEL: Record<SignatureKind, string> = { CONTRACT: "Contrat de travail", AMENDMENT: "Avenant au contrat" }
+export type SignatureStatus = "PENDING" | "SIGNED" | "DECLINED" | "WITHDRAWN"
+export const MAX_SIGNATURE_BODY = 20000
+export const MAX_DEPARTMENTS = 100
+
+type Plan<T> = { ok: true; value: T } | { ok: false; error: string }
+
+/** Les termes du contrat, en une phrase : c'est elle qui est figée à la demande et comparée ensuite. */
+export function contractTerms(c: Pick<ContractLike, "type" | "startDate" | "endDate" | "weeklyMinutes" | "hourlyRateCents" | "monthlyBaseCents">): string {
+  const parts = [`${CONTRACT_TYPE_LABEL[c.type]} à partir du ${longDay(c.startDate)}${c.endDate ? ` jusqu'au ${longDay(c.endDate)}` : ", sans date de fin"}`, `${fmtWeekly(c.weeklyMinutes)} par semaine`]
+  if (c.hourlyRateCents !== null) parts.push(`${fmtCents(c.hourlyRateCents)} € brut de l'heure`)
+  if (c.monthlyBaseCents !== null) parts.push(`${fmtCents(c.monthlyBaseCents)} € brut par mois`)
+  return parts.join(" · ")
+}
+
+export interface SignatureDraft { kind: SignatureKind; title: string; body: string }
+/** Demande du responsable : titre par défaut selon la nature ; le texte est facultatif (les termes sont toujours joints). */
+export function planSignatureRequest(input: { kind: string; title: string; body: string }): Plan<SignatureDraft> {
+  if (!(SIGNATURE_KINDS as readonly string[]).includes(input.kind)) return { ok: false, error: STAFF_ERRORS.kind }
+  const kind = input.kind as SignatureKind
+  const title = input.title.replace(/\s+/g, " ").trim()
+  if (title.length > 120) return { ok: false, error: STAFF_ERRORS.title }
+  const body = input.body.replace(/\r\n?/g, "\n").trim()
+  if (body.length > MAX_SIGNATURE_BODY) return { ok: false, error: STAFF_ERRORS.body }
+  return { ok: true, value: { kind, title: title || SIGNATURE_KIND_LABEL[kind], body } }
+}
+/** Ce qui est soumis à signature, sous une forme stable : sert à calculer l'empreinte. */
+export const signatureContent = (d: { kind: string; title: string; terms: string; body: string }) => JSON.stringify([d.kind, d.title, d.terms, d.body])
+
+const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()
+/** Le nom retapé vaut signature : prénom puis nom, ou nom puis prénom, sans tenir compte des accents ni de la casse. */
+export function nameMatches(typed: string, firstName: string, lastName: string): boolean {
+  const t = fold(typed), f = fold(firstName), l = fold(lastName)
+  return t.length > 0 && (t === `${f} ${l}`.trim() || t === `${l} ${f}`.trim())
+}
+export function planDecline(reason: string): Plan<string> {
+  const r = reason.replace(/\s+/g, " ").trim()
+  return r.length > 300 ? { ok: false, error: STAFF_ERRORS.reason } : { ok: true, value: r }
+}
+
+export type SignatureState = "PENDING" | "SIGNED" | "OUTDATED" | "DECLINED" | "WITHDRAWN"
+/** État montré à l'écran : une signature dont les termes ne sont plus ceux du contrat est « à refaire ». */
+export function signatureState(s: { status: SignatureStatus; terms: string }, currentTerms: string): SignatureState {
+  return s.status === "SIGNED" && s.terms !== currentTerms ? "OUTDATED" : s.status
+}
+export const SIGNATURE_STATE_LABEL: Record<SignatureState, string> = {
+  PENDING: "En attente de signature", SIGNED: "Signé", OUTDATED: "Signé avant modification : à refaire signer", DECLINED: "Refusé par le salarié", WITHDRAWN: "Demande retirée",
+}
+export const SIGNATURE_STATE_BADGE: Record<SignatureState, string> = {
+  PENDING: "bg-amber-100 text-amber-800", SIGNED: "bg-emerald-100 text-emerald-800", OUTDATED: "bg-amber-100 text-amber-800", DECLINED: "bg-rose-100 text-rose-800", WITHDRAWN: "bg-slate-100 text-slate-600",
+}
+/** Empreinte abrégée affichée aux deux parties (les 12 premiers caractères suffisent à comparer). */
+export const shortHash = (hash: string) => hash.slice(0, 12)
+
+/** Nom d'un service : espaces resserrés, 1 à 60 caractères. */
+export function planDepartmentName(raw: string): Plan<string> {
+  const name = raw.replace(/\s+/g, " ").trim()
+  return name.length < 1 || name.length > 60 ? { ok: false, error: STAFF_ERRORS.departmentName } : { ok: true, value: name }
+}
+/** Deux noms de service sont les mêmes sans tenir compte des accents ni de la casse. */
+export const sameDepartmentName = (a: string, b: string) => fold(a) === fold(b)

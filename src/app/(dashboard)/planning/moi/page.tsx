@@ -134,6 +134,12 @@ export default async function MonPlanningPage({ searchParams }: { searchParams: 
           <a href="/mes-disponibilites" className="font-medium text-pf-primary-ink underline">Mes disponibilités</a> : indiquez les plages de la semaine où vous pouvez travailler.
         </p>
       )}
+      {/* Heures RH, lot 10 : accès à « Mon contrat » (termes et documents à signer). */}
+      {isHrHoursEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/mon-contrat" className="font-medium text-pf-primary-ink underline">Mon contrat</a> : relisez vos termes et signez les documents envoyés par votre responsable.
+        </p>
+      )}
       {isHrHoursEnabled() && isHrPayrollEnabled() && (
         <p className="text-sm text-slate-600">
           <a href="/mes-acomptes" className="font-medium text-pf-primary-ink underline">Mes acomptes</a> : demandez une avance sur votre salaire et suivez la réponse.

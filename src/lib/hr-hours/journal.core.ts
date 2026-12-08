@@ -3,11 +3,11 @@
 import { formatDay, parseDay } from "@/lib/hr-hours/hr-hours.core"
 
 export const JOURNAL_GROUPS = {
-  planning: { label: "Planning et contrats", types: ["WorkShift", "ShiftOffer", "EmployeeContract"] },
+  planning: { label: "Planning et contrats", types: ["WorkShift", "ShiftOffer", "EmployeeContract", "EmployeeContractSignature"] },
   conges: { label: "Congés", types: ["LeavePolicy", "LeaveAdjustment"] },
   presences: { label: "Présences et pointage", types: ["AttendanceDay", "TimeclockEvent", "KioskDevice", "EmployeeKioskPin", "EmployeeDeviceBadge"] },
   paie: { label: "Paie et acomptes", types: ["PayrollPeriod", "SalaryAdvance"] },
-  salaries: { label: "Salariés, disponibilités, échéances", types: ["Employee", "EmployeeAvailability", "EmployeeDeadline"] },
+  salaries: { label: "Salariés, disponibilités, échéances", types: ["Employee", "EmployeeAvailability", "EmployeeDeadline", "HrDepartment"] },
   messagerie: { label: "Messagerie", types: ["StaffConversation"] },
 } as const
 export type JournalGroup = keyof typeof JOURNAL_GROUPS
@@ -15,11 +15,11 @@ export const JOURNAL_GROUP_KEYS = Object.keys(JOURNAL_GROUPS) as JournalGroup[]
 export const ALL_JOURNAL_TYPES: readonly string[] = JOURNAL_GROUP_KEYS.flatMap((k) => [...JOURNAL_GROUPS[k].types])
 
 export const ENTITY_LABEL: Record<string, string> = {
-  WorkShift: "Créneau", ShiftOffer: "Proposition de remplacement", EmployeeContract: "Contrat",
+  WorkShift: "Créneau", ShiftOffer: "Proposition de remplacement", EmployeeContract: "Contrat", EmployeeContractSignature: "Signature de contrat",
   LeavePolicy: "Règle de congés", LeaveAdjustment: "Ajustement de solde",
   AttendanceDay: "Journée de présence", TimeclockEvent: "Pointage", KioskDevice: "Tablette", EmployeeKioskPin: "Code de pointage", EmployeeDeviceBadge: "Badge",
   PayrollPeriod: "Période de paie", SalaryAdvance: "Acompte",
-  Employee: "Salarié", EmployeeAvailability: "Disponibilité", EmployeeDeadline: "Échéance",
+  Employee: "Salarié", EmployeeAvailability: "Disponibilité", EmployeeDeadline: "Échéance", HrDepartment: "Service",
   StaffConversation: "Conversation",
 }
 export const ACTION_LABEL: Record<string, string> = { CREATED: "Création", UPDATED: "Modification", DELETED: "Suppression" }
