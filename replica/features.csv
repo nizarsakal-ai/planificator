@@ -21,8 +21,8 @@ Pointeuses ZKTeco,pointage,could,yes,no,absent ; matériel requis ; lot 6
 Présences absences et retards à valider,présences,must,yes,no,absent de Planificator ; lot 3
 Demande de congé par le salarié,congés,must,yes,no,Planificator : déjà présent
 Approuver ou refuser une demande,congés,must,yes,no,Planificator : déjà présent
-Politique de congés paramétrable (CP RTT repos compensateur),congés,must,yes,no,absent (5 types figés) ; lot 2
-Soldes de congés calculés automatiquement,congés,must,yes,no,absent de Planificator ; lot 2
+Politique de congés paramétrable (CP RTT repos compensateur),congés,must,yes,yes,lot 2 : une règle par type et par société ; repos compensateur crédité par ajustement
+Soldes de congés calculés automatiquement,congés,must,yes,partial,lot 2 : calcul à l'affichage ; pas de demi-journée ni de report automatique ni de blocage si solde insuffisant
 Rapport d'activité par période (heures normales nuit supplémentaires),rapports,must,yes,partial,lot 1 fait : rapport mensuel prévu / normales / supp. / nuit / pointé / écart ; règles légales par défaut à contrôler ; majorations et paie au lot 4
 Export Excel des rapports,rapports,must,yes,yes,lot 1 fait : export .xlsx du rapport d'heures mensuel
 Export au format d'import Silae,rapports,must,yes,no,absent ; modèle Silae du comptable requis ; lot 4

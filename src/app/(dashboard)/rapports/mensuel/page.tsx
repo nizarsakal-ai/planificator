@@ -19,6 +19,8 @@ const ABSENCE_LABELS: Record<string, string> = {
   UNPAID:   "Congé sans solde",
   TRAINING: "Formation",
   OTHER:    "Autre absence",
+  RTT:      "RTT",
+  COMP_REST: "Repos compensateur",
 }
 
 function daysInMonth(start: Date, end: Date, monthStart: Date, monthEnd: Date): number {

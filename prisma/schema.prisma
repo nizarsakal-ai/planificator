@@ -57,6 +57,8 @@ enum AbsenceType {
   UNPAID // Congé sans solde
   TRAINING // Formation
   OTHER // Autre motif
+  RTT // Heures RH, lot 2 : réduction du temps de travail
+  COMP_REST // Heures RH, lot 2 : repos compensateur
 }
 
 enum AbsenceStatus {
@@ -507,6 +509,7 @@ model Company {
   inboundSources             InboundSource[]
   inboundSourceRules         InboundSourceRule[]
   pipelineBindings           PipelineBinding[]
+  leavePolicies              LeavePolicy[]
 
   @@map("companies")
 }
@@ -1064,6 +1067,7 @@ model Employee {
   /// Heures RH (lot 1) : relations inverses seulement, aucune colonne ajoutée à employees.
   contracts              EmployeeContract[]
   workShifts             WorkShift[]
+  leaveAdjustments       LeaveAdjustment[]
 
   @@unique([id, companyId])
   @@unique([userId, companyId])
@@ -5736,4 +5740,60 @@ model WorkShift {
   @@index([companyId, startAt])
   @@index([employeeId, companyId, startAt])
   @@map("work_shifts")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 2 (08/12/2026) : règles de congés par société et ajustements manuels de solde.
+// Additif : deux tables neuves ; `AbsenceType` gagne RTT et COMP_REST. Les soldes ne sont PAS stockés : ils sont
+// recalculés depuis la règle, les contrats, les absences et les ajustements. Jours en centièmes entiers (2,5 j = 250).
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum LeaveKind {
+  VACATION
+  RTT
+  COMP_REST
+}
+
+enum LeaveCountingMethod {
+  WORKING_DAYS_6 // jours ouvrables, du lundi au samedi
+  WORKING_DAYS_5 // jours ouvrés, du lundi au vendredi
+}
+
+model LeavePolicy {
+  id                  String              @id @default(cuid())
+  companyId           String
+  kind                LeaveKind
+  enabled             Boolean             @default(true)
+  countingMethod      LeaveCountingMethod
+  accrualPerMonthX100 Int                 @default(0) // acquis chaque mois (2,5 j = 250)
+  annualAllowanceX100 Int                 @default(0) // dotation fixe de la période (RTT)
+  annualCapX100       Int? // plafond de l'acquis sur une période
+  periodStartMonth    Int // 6 : la période commence le 1er juin
+  allowAnticipated    Boolean             @default(false) // prise des jours en cours d'acquisition
+  updatedById         String
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, kind])
+  @@map("leave_policies")
+}
+
+model LeaveAdjustment {
+  id            String    @id @default(cuid())
+  companyId     String
+  employeeId    String
+  kind          LeaveKind
+  daysX100      Int // positif (crédit) ou négatif (retrait)
+  effectiveDate DateTime  @db.Date // jour d'effet : compte dans la période qui le contient
+  reason        String
+  createdById   String
+  createdAt     DateTime  @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([employeeId, companyId, kind, effectiveDate])
+  @@index([companyId, createdAt])
+  @@map("leave_adjustments")
 }

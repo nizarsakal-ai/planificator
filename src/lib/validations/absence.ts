@@ -35,7 +35,7 @@ const optionalReasonSchema = z.preprocess(
 export const createAbsenceSchema = z
   .object({
     employeeId: z.string().min(1, "L'employé est requis"),
-    type: z.enum(["VACATION", "SICK", "UNPAID", "TRAINING", "OTHER"], {
+    type: z.enum(["VACATION", "SICK", "UNPAID", "TRAINING", "OTHER", "RTT", "COMP_REST"], {
       errorMap: () => ({ message: "Type d'absence invalide" }),
     }),
     startDate: z.string().min(1, "La date de début est requise"),

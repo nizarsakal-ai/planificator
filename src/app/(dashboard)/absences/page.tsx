@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
 import { CalendarOff, CheckCircle2, Clock3, XCircle } from "lucide-react"
 import { NouvelleAbsenceDialog } from "@/components/absences/NouvelleAbsenceDialog"
+import { openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
 import { AbsenceFilters } from "@/components/absences/AbsenceFilters"
 
 export const metadata: Metadata = { title: "Absences" }
@@ -16,6 +17,8 @@ const TYPE_LABELS: Record<string, string> = {
   UNPAID:   "Congé sans solde",
   TRAINING: "Formation",
   OTHER:    "Autre",
+  RTT:      "RTT",
+  COMP_REST: "Repos compensateur",
 }
 
 export default async function AbsencesPage() {
@@ -44,6 +47,9 @@ export default async function AbsencesPage() {
     memberIds = leaderEmployee?.ledTeams[0]?.members.map((m) => m.employeeId) ?? []
     if (memberIds.length === 0) redirect("/dashboard")
   }
+
+  // Heures RH, lot 2 : RTT et repos compensateur proposés seulement si la société les a activés.
+  const extraTypes = await openExtraAbsenceTypes(prisma, companyId)
 
   const absenceWhere = isTeamLeader
     ? { companyId, employeeId: { in: memberIds } }
@@ -89,7 +95,7 @@ export default async function AbsencesPage() {
       />
       {isAdmin && (
         <div className="flex items-center justify-end">
-          <NouvelleAbsenceDialog employees={employees} />
+          <NouvelleAbsenceDialog employees={employees} extraTypes={extraTypes} />
         </div>
       )}
 
