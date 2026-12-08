@@ -15,6 +15,7 @@ import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtrac
 import { createSireneLookup, describeSireneDecision, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
 import { postSupplierInvoiceEntry, reverseSupplierInvoiceEntry } from "./postings"
 import { serverNow } from "@/lib/billing/clock"
+import { supplierAmountsCoherent } from "./supplier-amounts"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
@@ -29,7 +30,7 @@ export const SUPPLIER_ERRORS = {
   duplicateSubmission: "Ce fichier a déjà été soumis.",
   notFound: "Facture fournisseur introuvable.",
   notPending: "Seule une facture en attente peut être modifiée ou validée.",
-  amounts: "Montants incohérents : HT + TVA doit être égal au TTC.",
+  amounts: "Montants incohérents : HT + TVA doit être égal au TTC (écart d'arrondi toléré : 2 centimes).",
   number: "Numéro de facture obligatoire.",
   supplier: "Nom du fournisseur obligatoire.",
   duplicateNumber: "Une facture validée porte déjà ce numéro pour ce fournisseur.",
@@ -93,8 +94,8 @@ export interface SupplierInvoiceInput {
 function validateInput(i: SupplierInvoiceInput): string | null {
   if (!i.supplierName.trim()) return SUPPLIER_ERRORS.supplier
   if (!i.number.trim()) return SUPPLIER_ERRORS.number
-  if (i.totalHTCents < BigInt(0) || i.vatCents < BigInt(0) || i.totalTTCCents <= BigInt(0)) return SUPPLIER_ERRORS.amounts
-  if (i.totalHTCents + i.vatCents !== i.totalTTCCents) return SUPPLIER_ERRORS.amounts
+  // Écart d'arrondi (≤ 2 c) accepté : la pièce est enregistrée telle qu'imprimée, le TTC sert au rapprochement bancaire.
+  if (!supplierAmountsCoherent(i.totalHTCents, i.vatCents, i.totalTTCCents)) return SUPPLIER_ERRORS.amounts
   if (i.siret && !/^\d{14}$/.test(i.siret)) return "SIRET invalide (14 chiffres)."
   if (i.category && !(SUPPLIER_CATEGORIES as readonly string[]).includes(i.category)) return "Catégorie inconnue."
   return null
