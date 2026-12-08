@@ -14,6 +14,7 @@ import { isAssistantEnabledForCompany } from "@/lib/assistant/assistant-feature-
 import { isConnectorCenterEnabledForCompany } from "@/lib/connectors/connector-feature-flag"
 import { isDocumentStudioEnabled } from "@/lib/document-studio/studio-feature-flag"
 import { isPayrollPrepEnabledForCompany } from "@/lib/payroll-prep/prepay-feature-flag"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { isMarketingShopEnabledForCompany } from "@/lib/marketing-shop/marketing-shop-feature-flag"
 import { isWorksiteReservesEnabled } from "@/lib/reserves/reserves-feature-flag"
 import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-flag"
@@ -32,6 +33,7 @@ function flaggedModules(companyId: string): Record<string, boolean> {
     "reserves": isWorksiteReservesEnabled(),
     "imprimerie": imprimerieProductionMenuVisible({ role: "ADMIN", companyId }),
     "pre-paie": isPayrollPrepEnabledForCompany(companyId),
+    "planning-horaire": isHrHoursEnabled(),
     "documents-rh": process.env.HR_DOCUMENTS_ENABLED === "true",
     "pipeline-commercial": isCrmEnabled(),
     "indicateurs-commerciaux": isSalesDashboardEnabled(),

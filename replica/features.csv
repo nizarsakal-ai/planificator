@@ -1,0 +1,45 @@
+feature,area,priority,original,clone,notes
+Inscription par e-mail avec essai gratuit 14 jours,démarrage,must,yes,no,Planificator : inscription sans essai ni forfait ; hors chantier (lot 6)
+Inscription et connexion Google,démarrage,should,yes,no,
+Connexion par organisation + e-mail + mot de passe,démarrage,must,yes,no,Planificator : déjà présent
+Données séparées par organisation,sécurité,must,yes,no,Planificator : déjà présent
+Rôles RH / responsable / salarié,sécurité,must,yes,no,Planificator : déjà présent
+Tableau de bord avec chiffres clés et actions à effectuer,tableau de bord,must,yes,no,Planificator : tableau de bord existant
+Courbe d'évolution des effectifs,tableau de bord,could,yes,no,
+Liste des salariés avec recherche,salariés,must,yes,no,Planificator : déjà présent
+Fiche salarié (poste contrat contact embauche),salariés,must,yes,partial,"lot 1 fait : contrat (type, dates, heures/semaine, taux) dans Planning horaire > Contrats ; pas encore affiché sur la fiche employé, pas de modification (supprimer puis recréer)"
+Import des salariés par Excel,salariés,should,yes,no,absent de Planificator ; lot 5
+Chefs d'équipe,salariés,must,yes,no,Planificator : équipes existantes
+Structure : sites services équipes,structure,should,yes,no,Planificator : équipes et chantiers
+Plusieurs organisations sur un même compte,structure,could,yes,no,
+Planning par créneaux,planning,must,yes,partial,"lot 1 fait : créneaux à l'heure par salarié et par semaine, brouillon puis publication, refus des chevauchements et des jours d'absence ; manque modifier un créneau et copier une semaine"
+Créneau à remplacer avec suggestion du salarié idéal,planning,should,yes,no,absent de Planificator ; lot 5
+Disponibilités déclarées par le salarié,planning,should,yes,no,absent (seulement calculées) ; lot 5
+Pointage sur téléphone avec position,pointage,must,yes,no,Planificator : présent avec un seul aller-retour par jour ; lot 3
+Pointage sur tablette partagée,pointage,must,yes,no,absent de Planificator ; lot 3
+Pointeuses ZKTeco,pointage,could,yes,no,absent ; matériel requis ; lot 6
+Présences absences et retards à valider,présences,must,yes,no,absent de Planificator ; lot 3
+Demande de congé par le salarié,congés,must,yes,no,Planificator : déjà présent
+Approuver ou refuser une demande,congés,must,yes,no,Planificator : déjà présent
+Politique de congés paramétrable (CP RTT repos compensateur),congés,must,yes,no,absent (5 types figés) ; lot 2
+Soldes de congés calculés automatiquement,congés,must,yes,no,absent de Planificator ; lot 2
+Rapport d'activité par période (heures normales nuit supplémentaires),rapports,must,yes,partial,lot 1 fait : rapport mensuel prévu / normales / supp. / nuit / pointé / écart ; règles légales par défaut à contrôler ; majorations et paie au lot 4
+Export Excel des rapports,rapports,must,yes,yes,lot 1 fait : export .xlsx du rapport d'heures mensuel
+Export au format d'import Silae,rapports,must,yes,no,absent ; modèle Silae du comptable requis ; lot 4
+Acomptes sur salaire,rémunération,should,yes,no,absent de Planificator ; lot 4
+Notes de frais,rémunération,should,yes,no,Planificator : déjà présent
+Documents salariés centralisés,documents,must,yes,no,Planificator : déjà présent
+Rappel avant expiration d'un document,documents,should,yes,no,absent (existe pour les véhicules) ; lot 5
+Signature électronique des contrats et avenants,documents,should,yes,no,Planificator : signature existante
+Messagerie interne en temps réel,communication,should,yes,no,Planificator : fil privé RH par salarié sans temps réel ; lot 6
+Notifications internes,communication,must,yes,no,Planificator : déjà présent
+Journal d'activité,sécurité,should,yes,no,Planificator : déjà présent
+Espace salarié,salarié,must,yes,no,Planificator : déjà présent
+Abonnement payant Starter / Business avec limites,facturation,should,yes,no,absent ; hors chantier (lot 6)
+Page d'accueil publique avec tarifs et demande de démo,vente,could,yes,no,
+Mesure d'audience et cookies publicitaires,vente,could,yes,no,
+Calcul complet des bulletins de paie,paie,could,yes,skip,réglementé ; l'original le réserve au sur-devis
+Verrouillage de la période de paie,paie,could,yes,no,Planificator : pré-paie avec clôture figée (société pilote)
+Déclarations d'embauche automatisées,paie,could,yes,skip,dépend d'un accès URSSAF
+Support 24h/24 et référent dédié,service,could,yes,skip,service humain
+Marque logo textes et visuels de l'original,marque,could,yes,skip,propriété de SBA SUPPORT

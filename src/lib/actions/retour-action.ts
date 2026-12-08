@@ -57,6 +57,13 @@ const FICHES_LOT_I = /^\/boutique\/commandes\/[A-Za-z0-9_-]{1,64}$/
 /** Pages I rouvertes après une action sans cible : Marketing, Boutique, fiche d'une commande. */
 const PAGES_LOT_I = /^\/(?:marketing|boutique(?:\/commandes\/[A-Za-z0-9_-]{1,64})?)$/
 
+// Heures RH, lot 1 : liste DISTINCTE (les listes des lots E à I restent inchangées).
+/** Pages rouvertes après une action sans cible : planning de la semaine courante, d'une semaine donnée, ou contrats.
+ * Le rapport et son export n'en font jamais partie (aucune action n'y est envoyée). */
+const PAGES_HEURES_RH = /^\/planning-horaire(?:\/contrats|\/semaine\/\d{4}-\d{2}-\d{2})?$/
+/** Cible calculée côté serveur après l'ajout d'un créneau : la semaine de ce créneau. */
+const FICHES_HEURES_RH = /^\/planning-horaire\/semaine\/\d{4}-\d{2}-\d{2}$/
+
 /** Adresse relative à ouvrir après le résultat `r` d'une action envoyée depuis `cheminCourant` (pathname), ou null : pas de
  * navigation (erreur, état initial, adresse hors lots E à I). Le message n'est jamais interprété : il est encodé dans « ok ».
  * Intégration FGHI : réunion EXACTE des listes de chaque lot, chacune inchangée. Cibles admises : fiche CRM (E), fiches G,
@@ -67,8 +74,8 @@ export function adresseApresSucces(r: RetourAction, cheminCourant: string): stri
   if (r.etat !== "ok") return null
   const chemin = r.cible ?? cheminCourant
   const admis = r.cible
-    ? FICHE.test(chemin) || FICHES_LOT_G.test(chemin) || PAGES_LOT_H.test(chemin) || FICHES_LOT_I.test(chemin)
-    : PAGES_LOT_E.test(chemin) || PAGES_LOT_F.test(chemin) || PAGES_LOT_F_ASSISTANT.test(chemin) || PAGES_LOT_G.test(chemin) || PAGES_LOT_H.test(chemin) || PAGES_LOT_I.test(chemin)
+    ? FICHE.test(chemin) || FICHES_LOT_G.test(chemin) || PAGES_LOT_H.test(chemin) || FICHES_LOT_I.test(chemin) || FICHES_HEURES_RH.test(chemin)
+    : PAGES_LOT_E.test(chemin) || PAGES_LOT_F.test(chemin) || PAGES_LOT_F_ASSISTANT.test(chemin) || PAGES_LOT_G.test(chemin) || PAGES_LOT_H.test(chemin) || PAGES_LOT_I.test(chemin) || PAGES_HEURES_RH.test(chemin)
   if (!admis) return null
   return `${chemin}?${new URLSearchParams({ ok: r.message }).toString()}`
 }

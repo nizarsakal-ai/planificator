@@ -12,6 +12,7 @@ import type { ElementType } from "react"
 import type { Role } from "@prisma/client"
 import {
   LayoutDashboard,
+  Clock,
   Building2,
   Users,
   Layers,
@@ -414,6 +415,21 @@ export function withPayrollPrepNavItem(items: readonly NavItem[], visible: boole
   if (visible !== true || result.some((i) => i.href === PAYROLL_PREP_NAV_ITEM.href)) return result
   const profile = result.findIndex((i) => i.href === "/profil")
   result.splice(profile < 0 ? result.length : profile, 0, PAYROLL_PREP_NAV_ITEM)
+  return result
+}
+
+/**
+ * Heures RH, lot 1 : entrée « Planning horaire » (HR_HOURS_ENABLED, catégorie Planning, route `/planning-horaire`), ADMIN
+ * et SUPER_ADMIN avec société ; insérée avant « Profil ». Navigation native du document, comme la pré-paie.
+ * Affichage seulement : chaque page, action et export du module refuse côté serveur.
+ */
+export const HR_HOURS_NAV_ITEM: NavItem = { label: "Planning horaire", href: "/planning-horaire", icon: Clock, documentNavigation: true }
+
+export function withHrHoursNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some((i) => i.href === HR_HOURS_NAV_ITEM.href)) return result
+  const profile = result.findIndex((i) => i.href === "/profil")
+  result.splice(profile < 0 ? result.length : profile, 0, HR_HOURS_NAV_ITEM)
   return result
 }
 

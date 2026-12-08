@@ -7,7 +7,7 @@ import { Receipt } from "lucide-react"
 import {
   getNavItems, withAccountingNavItem, withAssistantConnectorNavItems, withBillingNavItems, withBudgetNavItem,
   withCrmAutomationNavItems, withDocumentStudioNavItem, withEquipmentNavItem, withHrDocumentNavItems, withImprimerieNavItem,
-  withMarketingShopNavItems, withPayrollPrepNavItem, withReservesNavItem, withSalesDashboardNavItem,
+  withMarketingShopNavItems, withPayrollPrepNavItem, withHrHoursNavItem, withReservesNavItem, withSalesDashboardNavItem,
   withStockPurchasingNavItems, withWorksitePhotosNavItem, type NavItem,
 } from "@/lib/navigation/nav-config"
 import { getActiveNavHref } from "@/lib/navigation/nav-config"
@@ -31,6 +31,7 @@ function adminNavPool(): NavItem[] {
   items = withAssistantConnectorNavItems(items, true, true)
   items = withDocumentStudioNavItem(items, true)
   items = withPayrollPrepNavItem(items, true)
+  items = withHrHoursNavItem(items, true)
   items = withMarketingShopNavItems(items, true)
   items = withBudgetNavItem(items, true)
   items = withReservesNavItem(items, true)

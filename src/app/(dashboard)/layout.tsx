@@ -30,6 +30,7 @@ import { isAssistantMenuReplaced } from "@/lib/navigation/assistant-entry"
 import { isConnectorCenterEnabledForCompany } from "@/lib/connectors/connector-feature-flag"
 import { isDocumentStudioEnabled } from "@/lib/document-studio/studio-feature-flag"
 import { isPayrollPrepEnabledForCompany } from "@/lib/payroll-prep/prepay-feature-flag"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { isMarketingShopEnabledForCompany } from "@/lib/marketing-shop/marketing-shop-feature-flag"
 import { isWorksiteReservesEnabled } from "@/lib/reserves/reserves-feature-flag"
 import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-flag"
@@ -90,6 +91,8 @@ export default async function DashboardLayout({
   // Lot H V2 : pré-paie ; drapeau strict ET société active exactement égale à la société pilote (configuration serveur
   // partagée avec la garde H) ; rôle ADMIN/SUPER_ADMIN. Affichage seulement : pages, actions et export refusent côté serveur.
   const payrollPrepNavVisible = isPayrollPrepEnabledForCompany(companyId) && (role === "ADMIN" || role === "SUPER_ADMIN")
+  // Heures RH, lot 1 : planning horaire ; même règle d'affichage, drapeau distinct. Affichage seulement (voir moduleAccessKeys).
+  const hrHoursNavVisible = isHrHoursEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   // Lot I V2 : marketing et boutique ; société active exactement égale à la société pilote d'un module activé (même cible
   // que la garde I, lue côté serveur seulement) ; rôle ADMIN/SUPER_ADMIN. Affichage seulement : pages et actions refusent.
   const marketingShopNavVisible = isMarketingShopEnabledForCompany(companyId) && (role === "ADMIN" || role === "SUPER_ADMIN")
@@ -132,7 +135,10 @@ export default async function DashboardLayout({
   // Accès délégués : modules cochés pour la fiche ET disponibles pour la société ; affichage seulement.
   const availableModules = new Set(availableModuleKeys(companyId))
   const moduleAccessKeys = (role === "EMPLOYEE" || role === "TEAM_LEADER")
-    ? (session.user.moduleGrants ?? []).filter((key) => availableModules.has(key)) : []
+    ? (session.user.moduleGrants ?? []).filter((key) => availableModules.has(key))
+    // Heures RH, lot 1 : l'entrée « Planning horaire » des administrateurs passe par le même mécanisme d'affichage que les
+    // modules cochés (la chaîne de composition du menu, figée par ses tests, reste inchangée).
+    : hrHoursNavVisible ? ["planning-horaire"] : []
   const user = { ...hrNavigation, ...session.user, role, companyId, moduleAccessKeys, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
 
   return (
