@@ -51,11 +51,11 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
           la cellule Statut reste visible à toutes les largeurs : côte à côte dès `sm` (flex-nowrap), repli autorisé sur mobile. */}
       <Card><CardContent className="p-0">
         <div className="overflow-x-auto">
-        <table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Fournisseur</th><th className="hidden px-3 py-2 sm:table-cell">N°</th><th className="hidden px-3 py-2 sm:table-cell">Date</th><th className="hidden px-3 py-2 text-right lg:table-cell">HT</th><th className="hidden px-3 py-2 text-right lg:table-cell">TVA</th><th className="px-3 py-2 text-right">TTC</th><th className="hidden px-3 py-2 md:table-cell">Compte de charge</th><th className="px-3 py-2">Statut</th></tr></thead>
+        <table className="w-full text-sm"><thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Fournisseur</th><th className="hidden px-3 py-2 sm:table-cell">N°</th><th className="hidden px-3 py-2 sm:table-cell">Date</th><th className="hidden px-3 py-2 text-right lg:table-cell">HT</th><th className="hidden px-3 py-2 text-right lg:table-cell">TVA</th><th className="px-3 py-2 text-right">TTC</th><th className="hidden px-3 py-2 md:table-cell">Compte de charge</th><th className="px-3 py-2">Statut</th></tr></thead>
           <tbody>
             {list.rows.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-400">Aucune facture fournisseur.</td></tr>}
             {list.rows.map((s, i) => <Fragment key={s.id}>
-              {(i === 0 || monthKey(list.rows[i - 1]!.date) !== monthKey(s.date)) && <tr className="border-t bg-slate-50/60"><td colSpan={8} className="px-3 py-1.5 text-xs font-semibold text-slate-700 first-letter:uppercase">{monthFr.format(s.date)}</td></tr>}
+              {(i === 0 || monthKey(list.rows[i - 1]!.date) !== monthKey(s.date)) && <tr className="border-t bg-slate-50/60"><td colSpan={8} className="px-3 py-1.5 text-xs font-semibold text-slate-700 first-letter:">{monthFr.format(s.date)}</td></tr>}
               <tr className="border-t hover:bg-slate-50">
               <td className="px-3 py-2"><Link className="font-medium text-pf-primary-ink hover:underline" href={`/comptabilite/fournisseurs/${s.id}`}>{s.supplier?.name ?? s.supplierName}</Link>{s.siret && <div className="text-xs text-slate-400">SIRET {s.siret}</div>}<div className="text-xs text-slate-500 sm:hidden">{s.number} · {dateFr.format(s.date)}</div></td>
               <td className="hidden px-3 py-2 sm:table-cell">{s.number}</td><td className="hidden px-3 py-2 sm:table-cell">{dateFr.format(s.date)}</td>

@@ -28,7 +28,7 @@ export type Tint = keyof typeof TINTS
 export const LEAF = "rounded-[58%_16%_58%_16%]"
 
 /** Surface de carte du tableau de bord (remplace la carte partagée : vrai thème sombre via les jetons). */
-export const PANEL = "rounded-[20px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_1px_2px_rgb(var(--pf-ink)/0.04),0_18px_36px_-26px_rgb(var(--pf-primary)/0.35)]"
+export const PANEL = "rounded-lg border border-pf-line bg-pf-card text-pf-ink"
 
 export interface HeroProps {
   greeting: string
@@ -64,7 +64,7 @@ export function DashboardHero({
 export function SectionHeading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3 px-1">
-      <h2 className="text-[11.5px] font-bold uppercase tracking-[0.09em] text-pf-muted">{title}</h2>
+      <h2 className="text-[11.5px] font-bold tracking-[0.09em] text-pf-muted">{title}</h2>
       {children}
     </div>
   )
@@ -84,7 +84,7 @@ export function StatCard({
   color?: Tint
 }) {
   return (
-    <div className={cn(PANEL, "group flex items-center gap-3 p-3.5 transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transition-none")}>
+    <div className={cn(PANEL, "group flex items-center gap-3 p-3.5 transition-transform duration-300 motion-reduce:transition-none")}>
       <div className={cn("grid h-11 w-11 shrink-0 place-items-center transition-[border-radius,transform] duration-500 group-hover:rounded-[16%_58%_16%_58%] motion-reduce:transition-none", LEAF, TINTS[color])}>
         <Icon className="h-5 w-5" aria-hidden="true" />
       </div>
@@ -133,11 +133,11 @@ export function MonthCell({
 
 export function DateTile({ date }: { date: Date }) {
   return (
-    <div className={cn("flex h-[50px] w-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-pf-primary-soft")}>
+    <div className={cn("flex h-[50px] w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-pf-primary-soft")}>
       <span className="font-display text-lg font-extrabold leading-none text-pf-primary-ink">
         {new Intl.DateTimeFormat("fr-FR", { day: "2-digit" }).format(date)}
       </span>
-      <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-pf-muted">
+      <span className="mt-1 text-[10px] font-bold text-pf-muted">
         {new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(date)}
       </span>
     </div>

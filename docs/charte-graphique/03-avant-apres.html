@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Charte graphique Planificator — Avant / après</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="charte.css">
+<style>
+  .comparatif { display: grid; grid-template-columns: 200px 1fr 1fr; border: 1px solid var(--trait); border-radius: var(--rayon-3); background: var(--surface); overflow: hidden; margin-top: 28px; }
+  .comparatif > div { padding: 22px 24px; border-bottom: 1px solid var(--trait); display: flex; align-items: center; gap: 14px; min-height: 108px; }
+  .comparatif > div:nth-child(3n+2) { background: #fbfbfd; border-left: 1px solid var(--trait); }
+  .comparatif > div:nth-child(3n) { border-left: 1px solid var(--trait); }
+  .comparatif > div:nth-last-child(-n+3) { border-bottom: 0; }
+  .comparatif .tete { min-height: 0; padding: 12px 24px; font-size: 12px; font-weight: 700; color: var(--texte-2); background: var(--surface-2) !important; }
+  .comparatif .nom { flex-direction: column; align-items: flex-start; gap: 4px; }
+  .comparatif .nom b { color: var(--encre); font-size: 15px; }
+  .comparatif .nom span { font-size: 12px; color: var(--texte-2); }
+
+  /* Reproduction du style actuel, pour comparaison uniquement */
+  .av-btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border: 0; border-radius: 20px 4px 20px 4px; background: #5062e6; color: #fff; font: inherit; font-weight: 500; box-shadow: 0 2px 4px rgba(15,40,120,.2), 0 10px 20px -10px rgba(29,78,216,.7); }
+  .av-btn2 { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1px solid rgba(80,98,230,.15); border-radius: 20px 4px 20px 4px; background: #fff; color: #1a1f47; font: inherit; font-weight: 500; box-shadow: 0 2px 4px rgba(29,78,216,.12), 0 10px 20px -10px rgba(29,78,216,.5); }
+  .av-carte { width: 240px; padding: 18px; border: 1px solid rgba(80,98,230,.1); border-radius: 16px; background: #fff; box-shadow: 0 2px 6px -2px rgba(29,78,216,.14), 0 18px 36px -20px rgba(29,78,216,.45); }
+  .av-bulle { width: 40px; height: 40px; border-radius: 14px; background: #e5f1ea; color: #2f6b4f; display: flex; align-items: center; justify-content: center; }
+  .av-badge { display: inline-flex; align-items: center; border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+  .av-menu { width: 230px; padding: 10px; border: 1px solid #e4e8ef; border-radius: 24px; background: #fff; box-shadow: 0 24px 48px -30px rgba(80,98,230,.4); }
+  .av-menu div { padding: 9px 12px; border-radius: 12px; color: #606784; font-weight: 500; }
+  .av-menu .actif { background: #e9edfd; color: #1a1f47; box-shadow: 0 6px 14px -8px rgba(80,98,230,.45); }
+  .av-fond { width: 300px; height: 76px; border-radius: 12px; background-color: #181d34; background-image: radial-gradient(45% 55% at 4% 0%, rgba(111,128,255,.35) 0, transparent 70%), radial-gradient(40% 45% at 100% 100%, rgba(111,128,255,.28) 0, transparent 70%); }
+  .av-surtitre { font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #5062e6; }
+
+  .ap-carte { width: 240px; padding: 16px; }
+  .ap-menu { width: 230px; padding: 6px; }
+  .ap-menu div { padding: 7px 10px; border-radius: 6px; color: var(--texte-2); font-weight: 600; }
+  .ap-menu .actif { background: var(--primaire-fond); color: var(--encre); }
+  .liste { columns: 2; column-gap: 48px; margin: 0; padding-left: 18px; }
+  .liste li { margin-bottom: 8px; break-inside: avoid; }
+  .liste b { color: var(--encre); }
+</style>
+</head>
+<body>
+<div class="planche">
+  <div class="planche-entete">
+    <div class="logo">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30C6 14 16 5 34 5c0 16-9 25-25 25z"/><path d="M14 35c0-9 6-15 20-15 0 9-6 15-20 15z" fill-opacity=".95"/></svg>
+      <b>Planificator</b>
+    </div>
+    <span class="ref">Charte graphique · planche 3 sur 5 · Avant / après</span>
+  </div>
+
+  <h1>Ce qui est retiré</h1>
+  <p class="chapo">Les effets décoratifs donnent à l'application un air « généré ». Ils sont retirés un par un. Les couleurs, le logo et l'organisation des écrans ne bougent pas.</p>
+
+  <div class="comparatif">
+    <div class="tete">Élément</div><div class="tete">Aujourd'hui</div><div class="tete">Avec la charte</div>
+
+    <div class="nom"><b>Boutons</b><span>Angles en forme de feuille, halo bleu sous le bouton</span></div>
+    <div><button class="av-btn">+ Nouveau chantier</button><button class="av-btn2">Exporter</button></div>
+    <div><button class="btn btn-principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouveau chantier</button><button class="btn btn-secondaire">Exporter</button></div>
+
+    <div class="nom"><b>Cartes de chiffres</b><span>Ombre bleue diffuse, icône dans une pastille pastel</span></div>
+    <div><div class="av-carte"><div style="display:flex;justify-content:space-between;align-items:center"><span style="color:#606784">Chantiers actifs</span><span class="av-bulle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 18h20M4 18v-3a8 8 0 0 1 16 0v3M10 7V4h4v3"/></svg></span></div><p style="font-size:30px;font-weight:800;color:#1a1f47">12</p></div></div>
+    <div><div class="carte ap-carte"><span style="font-size:13px;color:var(--texte-2);font-weight:600">Chantiers actifs</span><p class="num" style="font-size:28px;font-weight:700;color:var(--encre);line-height:1.3">12</p><span style="font-size:12px;color:var(--texte-2)">dont 1 en retard</span></div></div>
+
+    <div class="nom"><b>Statuts</b><span>Pastilles toutes rondes, sans repère autre que la couleur</span></div>
+    <div><span class="av-badge" style="background:#e9edfd;color:#3a4ac4">En cours</span><span class="av-badge" style="background:#e5f1ea;color:#2f6b4f">Terminé</span><span class="av-badge" style="background:#fee2e2;color:#b91c1c">En retard</span></div>
+    <div><span class="etiquette info">En cours</span><span class="etiquette succes">Terminé</span><span class="etiquette danger">En retard</span></div>
+
+    <div class="nom"><b>Menu latéral</b><span>Panneau flottant très arrondi, curseur qui glisse avec halo</span></div>
+    <div><div class="av-menu"><div class="actif">Tableau de bord</div><div>Chantiers</div><div>Planning</div></div></div>
+    <div><div class="carte ap-menu"><div class="actif">Tableau de bord</div><div>Chantiers</div><div>Planning</div></div></div>
+
+    <div class="nom"><b>Fonds et surtitres</b><span>Dégradés lumineux, petites capitales espacées</span></div>
+    <div style="flex-direction:column;align-items:flex-start"><div class="av-fond"></div><span class="av-surtitre">Effectifs &amp; activité</span></div>
+    <div style="flex-direction:column;align-items:flex-start"><div style="width:300px;height:76px;border-radius:8px;background:#1a1f47"></div><span style="font-size:15px;font-weight:700;color:var(--encre)">Effectifs et activité</span></div>
+  </div>
+
+  <h2>Règles à tenir sur tous les écrans</h2>
+  <ul class="liste">
+    <li><b>Aucun dégradé, aucun flou, aucun halo coloré.</b> Les fonds sont unis, les ombres réservées aux menus et aux fenêtres.</li>
+    <li><b>Aucune forme fantaisie.</b> Trois rayons seulement : 4, 6 et 8 px. Les ronds sont réservés aux photos de profil.</li>
+    <li><b>Aucune animation d'apparition.</b> Les blocs s'affichent directement. Seules les transitions de survol restent, en 120 ms.</li>
+    <li><b>Aucune icône « étincelle » ni émoji.</b> L'assistant s'appelle « Assistant » et porte une icône de bulle de discussion.</li>
+    <li><b>Des listes en tableau.</b> Chantiers, factures et salariés se lisent en lignes et colonnes, pas en mosaïque de cartes.</li>
+    <li><b>Des textes précis.</b> Un bouton dit ce qu'il fait, un message d'erreur dit quoi corriger.</li>
+    <li><b>Une densité de travail.</b> Texte à 14 px, lignes de 40 px, boutons de 36 px : plus d'informations visibles sans défiler.</li>
+    <li><b>La couleur a un sens.</b> Violet pour agir, vert, ambre et rouge pour l'état. Le reste est neutre.</li>
+  </ul>
+</div>
+</body>
+</html>

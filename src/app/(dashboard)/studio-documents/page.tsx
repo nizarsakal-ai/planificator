@@ -83,7 +83,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           <StudioToolHub contexte={horsVue} />
         </section>
         <nav aria-labelledby="acces-rapides-titre" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-4">
-          <h2 id="acces-rapides-titre" className="border-b border-slate-300 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">Accès rapides</h2>
+          <h2 id="acces-rapides-titre" className="border-b border-slate-300 pb-1.5 text-xs font-semibold text-slate-600">Accès rapides</h2>
           <ul className="mt-2 space-y-1.5 text-sm">
             {ACCES_RAPIDES.map((l) => <li key={l.href}><a href={adresseVue(l.href, horsVue)} className={LIEN}>{l.label}</a></li>)}
           </ul>
@@ -183,7 +183,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">PDF importés</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">Pages</th><th scope="col" className="px-3 py-2">Dernière version</th><th scope="col" className="px-3 py-2">Mis à jour</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">Pages</th><th scope="col" className="px-3 py-2">Dernière version</th><th scope="col" className="px-3 py-2">Mis à jour</th></tr></thead>
           <tbody>
             {fichiers.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucun PDF importé.</td></tr>}
             {fichiers.map((f) => (
@@ -210,7 +210,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Modèles</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Modèle</th><th scope="col" className="px-3 py-2">Catégorie</th><th scope="col" className="px-3 py-2">Versions</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Modèle</th><th scope="col" className="px-3 py-2">Catégorie</th><th scope="col" className="px-3 py-2">Versions</th></tr></thead>
           <tbody>
             {templates.length === 0 && <tr><td colSpan={3} className="px-3 py-8 text-center text-slate-400">Aucun modèle.</td></tr>}
             {templates.map((t) => (
@@ -256,7 +256,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         <StudioDocumentSearch q={recherche.q} etat={recherche.etat} vue={vue} depart={depart?.id ?? null} />
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Documents générés{filtre ? ` — ${docs.length} résultat${docs.length > 1 ? "s" : ""}${docs.length === 50 ? " (50 premiers)" : ""}` : ""}</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Numéro</th><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Date</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Numéro</th><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Date</th></tr></thead>
           <tbody>
             {docs.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">{filtre ? "Aucun document ne correspond à cette recherche." : "Aucun document."}</td></tr>}
             {docs.map((d) => (

@@ -38,7 +38,7 @@ export function AccountMenu({ user }: { user: AccountMenuUser }) {
     <DropdownMenu>
       <DropdownMenuTrigger
         aria-label={`Compte : ${label}`}
-        className="flex items-center gap-2 rounded-[14px_5px_14px_5px] px-1.5 py-1 text-left outline-none transition-colors hover:bg-pf-primary/[0.08] focus-visible:ring-2 focus-visible:ring-pf-primary/60 data-[state=open]:bg-pf-primary/[0.08] motion-reduce:transition-none"
+        className="flex items-center gap-2 rounded-md px-1.5 py-1 text-left outline-none transition-colors hover:bg-pf-primary/[0.08] focus-visible:ring-2 focus-visible:ring-pf-primary/60 data-[state=open]:bg-pf-primary/[0.08] motion-reduce:transition-none"
       >
         <Avatar data-company-logo-avatar={user.companyLogo ? "" : undefined} className={user.companyLogo ? "h-8 w-8 rounded-md border border-slate-200 bg-white p-0.5" : "h-8 w-8"}>
           <AvatarImage src={user.companyLogo ?? user.image ?? undefined} alt={user.companyLogo ? `Logo ${user.companyName ?? "de la société"}` : "Photo de profil"} className={user.companyLogo ? "object-contain bg-white" : undefined} />
@@ -50,7 +50,7 @@ export function AccountMenu({ user }: { user: AccountMenuUser }) {
         </span>
         <ChevronDown className="hidden h-3.5 w-3.5 text-pf-muted sm:block" aria-hidden="true" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60 rounded-[16px_6px_16px_6px] border-pf-line bg-pf-card p-1.5 text-pf-ink">
+      <DropdownMenuContent align="end" className="w-60 rounded-md border-pf-line bg-pf-card p-1.5 text-pf-ink">
         <DropdownMenuLabel className="px-2.5 py-2">
           <span className="block truncate text-sm font-semibold text-pf-ink">{label}</span>
           <span className="block text-xs font-normal text-pf-muted">{ROLE_LABELS[user.role]}{user.companyName ? ` · ${user.companyName}` : ""}</span>

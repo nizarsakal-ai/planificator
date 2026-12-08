@@ -128,11 +128,11 @@ export function PhotoReviewDetail({ photo, busy, locked = false, confirming, onA
         <dt className="text-slate-500">Prise</dt><dd className="text-slate-800">{fmt(photo.uploadedAt)} · {photo.uploadedByName}</dd>
       </dl>
       <section className="rounded-lg border border-slate-100 p-3" aria-label="Validation interne">
-        <p className="text-xs font-semibold uppercase text-slate-500">Validation interne</p>
+        <p className="text-xs font-semibold text-slate-500">Validation interne</p>
         <p className="text-sm text-slate-800">{approvalText(photo)}</p>
       </section>
       <section className="rounded-lg border border-slate-100 p-3" aria-label="Envoi au client">
-        <p className="text-xs font-semibold uppercase text-slate-500">Envoi au client</p>
+        <p className="text-xs font-semibold text-slate-500">Envoi au client</p>
         <p className="text-sm text-slate-800">{deliveryText(photo)}</p>
       </section>
       {deletion && <p className={`text-sm rounded-md px-3 py-2 border ${canResume ? "text-red-800 bg-red-50 border-red-100" : "text-slate-600 bg-slate-50 border-slate-200"}`} role={canResume ? "alert" : undefined}>{deletion}</p>}

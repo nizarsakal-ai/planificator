@@ -50,7 +50,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
           const sources = readSources(p.sources)
           return (
             <Card key={p.id} id={`proposition-${p.id}`} className="scroll-mt-24"><CardContent className="space-y-2 p-4">
-              <p className="text-xs uppercase text-slate-500">{ruleLabel(p.rule)} · {fmtInstant(p.createdAt)}</p>
+              <p className="text-xs text-slate-500">{ruleLabel(p.rule)} · {fmtInstant(p.createdAt)}</p>
               <p className="font-medium text-slate-900">{p.title}</p>
               <p className="text-sm text-slate-600">{p.rationale}</p>
               <div className="text-xs text-slate-600">Sources :
@@ -81,7 +81,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Décisions récentes</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Proposition</th><th scope="col" className="px-3 py-2">Décision</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Proposition</th><th scope="col" className="px-3 py-2">Décision</th></tr></thead>
           <tbody>
             {decided.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Aucune décision.</td></tr>}
             {decided.map((d) => <tr key={d.id} className="border-t"><td className="px-3 py-2 tabular-nums">{d.decidedAt ? fmtInstant(d.decidedAt) : "—"}</td><td className="px-3 py-2">{d.title} <span className="text-xs text-slate-500">({ruleLabel(d.rule)})</span></td><td className="px-3 py-2">{STATUS_LABEL[d.status] ?? d.status}{d.decisionNote ? ` · ${d.decisionNote}` : ""}</td></tr>)}
@@ -92,7 +92,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Journal des actions</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Événement</th><th scope="col" className="px-3 py-2">Détail</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Événement</th><th scope="col" className="px-3 py-2">Détail</th></tr></thead>
           <tbody>
             {logs.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Journal vide.</td></tr>}
             {logs.map((l) => <tr key={l.id} className="border-t"><td className="px-3 py-2 tabular-nums">{fmtInstant(l.createdAt)}</td><td className="px-3 py-2">{EVENT_LABEL[l.event] ?? l.event}</td><td className="px-3 py-2">{l.detail}</td></tr>)}

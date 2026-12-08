@@ -111,7 +111,7 @@ export function TruckSelector({ teamId, currentTruck, allTrucks, members }: Prop
     <div className="mt-3 pt-3 border-t border-slate-100">
       <div className="flex items-center gap-2 mb-2">
         <Truck className="h-3.5 w-3.5 text-slate-400" />
-        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Camion</p>
+        <p className="text-xs font-medium text-slate-500 ">Camion</p>
       </div>
       <div className="flex items-center gap-2">
         <select

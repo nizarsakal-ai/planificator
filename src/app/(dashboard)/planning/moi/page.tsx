@@ -138,7 +138,7 @@ export default async function MonPlanningPage() {
       {/* Logements */}
       {accommodations.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
             <BedDouble className="h-4 w-4 text-pf-primary-ink" />
             Mon logement
           </h2>
@@ -191,7 +191,7 @@ export default async function MonPlanningPage() {
 
       {/* À venir */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide">À venir</h2>
+        <h2 className="text-sm font-semibold text-slate-700 ">À venir</h2>
         {upcoming.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center">
@@ -234,7 +234,7 @@ export default async function MonPlanningPage() {
       {/* Passé */}
       {past.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Passé</h2>
+          <h2 className="text-sm font-semibold text-slate-400 ">Passé</h2>
           {past.reverse().map((ea) => {
             const a  = ea.assignment
             const st = STATUS_STYLE[a.status] ?? { label: a.status, variant: "secondary" as const }

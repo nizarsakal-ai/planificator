@@ -612,7 +612,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
             )}
 
             <div className="space-y-2">
-              <label className="grid gap-1 text-xs uppercase text-slate-500">Nom du signataire
+              <label className="grid gap-1 text-xs text-slate-500">Nom du signataire
                 <Input value={signerName} onChange={(e) => setSignerName(e.target.value)} maxLength={120} autoComplete="name" />
               </label>
               <StudioSignatureField name="signatureTrace" label="Signature" onChange={(v) => { void trimSignature(v).then(setSignature) }} />

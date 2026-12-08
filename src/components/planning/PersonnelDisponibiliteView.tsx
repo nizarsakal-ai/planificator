@@ -179,7 +179,7 @@ function EmployeeSection({
 }) {
   return (
     <section>
-      <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+      <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
         {icon}
         {title}
       </h2>

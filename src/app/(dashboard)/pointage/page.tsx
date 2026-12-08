@@ -97,7 +97,7 @@ export default async function PointagePage() {
                     <p className="text-xs font-bold text-slate-700">
                       {new Intl.DateTimeFormat("fr-FR", { day: "2-digit" }).format(new Date(t.date))}
                     </p>
-                    <p className="text-[10px] text-slate-400 uppercase">
+                    <p className="text-[10px] text-slate-400">
                       {new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(new Date(t.date))}
                     </p>
                   </div>

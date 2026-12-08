@@ -13,7 +13,7 @@ import {
 describe("apparence — préférence", () => {
   it("préférences dans l'ordre, libellés français, défaut = suivre l'appareil ; la bascule propose trois choix", () => {
     assert.deepEqual(APPEARANCE_PREFERENCES, ["light", "dark", "terre", "system"])
-    assert.deepEqual(APPEARANCE_LABELS, { light: "Clair", dark: "Sombre", terre: "Terre", system: "Système" })
+    assert.deepEqual(APPEARANCE_LABELS, { light: "Clair", dark: "Nuit", terre: "Terre", system: "Système" })
     assert.deepEqual(APPEARANCE_CHOICES, ["light", "dark", "terre"])
     assert.equal(DEFAULT_APPEARANCE, "system")
   })

@@ -161,7 +161,7 @@ export default async function ConnectorCenterPage({ searchParams }: { searchPara
         <Card><CardContent className="overflow-x-auto p-0">
           <table className="w-full text-sm">
             <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Données reçues — {connectors.find((c) => c.def.key === preview)?.def.label}</caption>
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Type</th><th scope="col" className="px-3 py-2">Élément</th><th scope="col" className="px-3 py-2">Détails</th><th scope="col" className="px-3 py-2">Reçu le</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Type</th><th scope="col" className="px-3 py-2">Élément</th><th scope="col" className="px-3 py-2">Détails</th><th scope="col" className="px-3 py-2">Reçu le</th></tr></thead>
             <tbody>
               {records.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucune donnée reçue.</td></tr>}
               {preview && records.map((r) => {
@@ -187,7 +187,7 @@ export default async function ConnectorCenterPage({ searchParams }: { searchPara
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Plateforme d&apos;intégration existante (lecture seule)</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Connexion</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Identifiants</th><th scope="col" className="px-3 py-2">Santé</th><th scope="col" className="px-3 py-2">Dernier succès</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Connexion</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Identifiants</th><th scope="col" className="px-3 py-2">Santé</th><th scope="col" className="px-3 py-2">Dernier succès</th></tr></thead>
           <tbody>
             {platform.length === 0 && <tr><td colSpan={5} className="px-3 py-6 text-center text-slate-400">Aucune connexion de plateforme.</td></tr>}
             {platform.map((p) => <tr key={p.id} className="border-t"><td className="px-3 py-2">{p.displayName} <span className="text-xs text-slate-500">({p.connectorType})</span></td><td className="px-3 py-2">{p.status}</td><td className="px-3 py-2">{p.credentialStatus}</td><td className="px-3 py-2">{p.runtimeHealth}</td><td className="px-3 py-2">{p.lastSuccessfulRunAt ? fmtInstant(p.lastSuccessfulRunAt) : "—"}</td></tr>)}

@@ -43,7 +43,7 @@ import {
   Fuel,
   Target,
   Workflow,
-  Sparkles,
+  Lightbulb,
   PlugZap,
   FilePenLine,
   CalendarCheck,
@@ -375,7 +375,7 @@ export function withCrmAutomationNavItems(items: readonly NavItem[], crmVisible:
  * Affichage seulement : chaque page et action du module refuse côté serveur. Drapeau strictement `true`, idempotent.
  */
 // 24/11/2026 : libellé « Propositions » (le mot « Assistant » désigne désormais le copilote IA) ; route /assistant inchangée.
-export const ASSISTANT_NAV_ITEM: NavItem = { label: "Propositions", href: "/assistant", icon: Sparkles }
+export const ASSISTANT_NAV_ITEM: NavItem = { label: "Propositions", href: "/assistant", icon: Lightbulb }
 export const CONNECTORS_NAV_ITEM: NavItem = { label: "Connecteurs", href: "/connecteurs", icon: PlugZap }
 
 export function withAssistantConnectorNavItems(items: readonly NavItem[], assistantVisible: boolean, connectorsVisible: boolean): NavItem[] {

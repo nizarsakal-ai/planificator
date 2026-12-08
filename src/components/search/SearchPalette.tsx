@@ -101,7 +101,7 @@ export function SearchPalette() {
             {state === "idle" && q.trim().length >= 2 && flat.length === 0 && <p className="px-2 py-3 text-sm text-slate-400" aria-live="polite">Aucun résultat.</p>}
             {groups.map((g) => (
               <div key={g.group} role="group" aria-label={LABEL[g.group] ?? g.group} className="mb-2">
-                <p className="px-2 py-1 text-xs font-semibold uppercase text-slate-500">{LABEL[g.group] ?? g.group}</p>
+                <p className="px-2 py-1 text-xs font-semibold text-slate-500">{LABEL[g.group] ?? g.group}</p>
                 {g.hits.map((h) => {
                   index++
                   const i = index

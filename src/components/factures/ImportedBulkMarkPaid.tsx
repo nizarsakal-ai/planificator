@@ -62,7 +62,7 @@ export function ImportedBulkMarkPaid({ batchId, label, count }: Props) {
           <p className="text-xs text-amber-900">Un avoir « Payé » est considéré remboursé ou imputé : il vient en déduction de l’encaissé. Montants, numéros, PDF et statut d’origine ne changent pas. Chaque changement est journalisé.</p>
           <div className="max-h-64 overflow-auto rounded border bg-white">
             <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-left uppercase text-slate-500"><tr><th className="px-2 py-1">N°</th><th className="px-2 py-1">Client</th><th className="px-2 py-1">Date</th><th className="px-2 py-1 text-right">TTC</th></tr></thead>
+              <thead className="bg-slate-50 text-left text-slate-500"><tr><th className="px-2 py-1">N°</th><th className="px-2 py-1">Client</th><th className="px-2 py-1">Date</th><th className="px-2 py-1 text-right">TTC</th></tr></thead>
               <tbody>{preview.items.map((i) => (
                 <tr key={i.id} className="border-t"><td className="px-2 py-1">{i.number}{i.kind === "CREDIT_NOTE" && <span className="ml-1 text-indigo-700">(avoir)</span>}</td><td className="px-2 py-1">{i.clientName}</td><td className="px-2 py-1">{dateFr.format(new Date(`${i.issueDate}T00:00:00Z`))}</td><td className="px-2 py-1 text-right tabular-nums">{euros(i.signedTTCCents)}</td></tr>
               ))}</tbody>

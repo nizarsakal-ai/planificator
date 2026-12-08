@@ -24,7 +24,7 @@ interface VehicleHistoryProps {
 export function VehicleHistory({ entries, truncated }: VehicleHistoryProps) {
   return (
     <div className="mt-3 pt-3 border-t border-slate-100">
-      <p className="text-xs font-medium text-slate-500 uppercase tracking-wide mb-2 flex items-center gap-1.5">
+      <p className="text-xs font-medium text-slate-500 mb-2 flex items-center gap-1.5">
         <History className="h-3.5 w-3.5" aria-hidden="true" />
         Historique des affectations
       </p>

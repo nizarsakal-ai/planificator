@@ -38,10 +38,10 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
       </div>
       <StockFlash params={params} />
       <div className="grid gap-3 sm:grid-cols-4">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Disponibles</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{count("AVAILABLE")}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Sortis</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{count("OUT")}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">En entretien</p><p className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums">{count("MAINTENANCE")}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Entretiens en retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{overdue}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Disponibles</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{count("AVAILABLE")}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Sortis</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{count("OUT")}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">En entretien</p><p className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums">{count("MAINTENANCE")}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Entretiens en retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{overdue}</p></CardContent></Card>
       </div>
 
       <Card><CardContent className="p-4">
@@ -53,7 +53,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Équipement</th><th className="hidden px-3 py-2 md:table-cell">Catégorie</th><th className="hidden px-3 py-2 lg:table-cell">Dépôt</th><th className="hidden px-3 py-2 lg:table-cell">Prochaine réservation</th><th className="px-3 py-2">État</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Équipement</th><th className="hidden px-3 py-2 md:table-cell">Catégorie</th><th className="hidden px-3 py-2 lg:table-cell">Dépôt</th><th className="hidden px-3 py-2 lg:table-cell">Prochaine réservation</th><th className="px-3 py-2">État</th></tr></thead>
           <tbody>
             {items.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">Aucun équipement.</td></tr>}
             {items.map((e) => (

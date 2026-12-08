@@ -254,7 +254,7 @@ export function ConsultationDetail({
                   <li key={`${w.code}-${i}`} className="rounded border p-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs">{w.code}</span>
-                      <span className="text-xs uppercase text-muted-foreground">{w.severity}</span>
+                      <span className="text-xs text-muted-foreground">{w.severity}</span>
                       {w.blocking ? (
                         <span className="rounded bg-red-100 px-1.5 text-xs text-red-800">
                           bloquant

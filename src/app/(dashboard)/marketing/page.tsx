@@ -44,7 +44,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Campagne</th><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Campagne</th><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
             <tbody>
               {v.indicators.campaigns.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucune campagne.</td></tr>}
               {v.indicators.campaigns.map((k) => (
@@ -59,7 +59,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         <h3 className="pt-2 text-sm font-semibold text-slate-900">Totaux par source</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2">Canal</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2">Canal</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
             <tbody>
               {v.indicators.sources.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucune source.</td></tr>}
               {v.indicators.sources.map((s) => (
@@ -103,7 +103,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Consentement d&apos;attribution marketing par client</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Action</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Action</th></tr></thead>
           <tbody>
             {v.clients.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Aucun client actif.</td></tr>}
             {v.clients.map((c) => {

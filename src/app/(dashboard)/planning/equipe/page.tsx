@@ -132,7 +132,7 @@ export default async function PlanningEquipePage() {
 
       {/* À venir */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+        <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
           Affectations à venir
           {pendingCount > 0 && (
             <span className="inline-flex items-center justify-center h-5 px-1.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold">
@@ -252,7 +252,7 @@ export default async function PlanningEquipePage() {
       {/* Historique */}
       {past.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Historique</h2>
+          <h2 className="text-sm font-semibold text-slate-400 ">Historique</h2>
           {[...past].reverse().map((a) => {
             const st = STATUS_STYLE[a.status] ?? { label: a.status, variant: "secondary" as const }
             return (

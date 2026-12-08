@@ -45,7 +45,7 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="sr-only">Règles d&apos;automatisation</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {rules.length === 0 && <tr><td colSpan={3} className="px-3 py-8 text-center text-slate-400">Aucune règle.</td></tr>}
             {rules.map((r) => (
@@ -96,7 +96,7 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="sr-only">Journal des exécutions</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">Résultat</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">Résultat</th></tr></thead>
           <tbody>
             {runs.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Aucune exécution.</td></tr>}
             {runs.map((r) => <tr key={r.id} className="border-t"><td className="px-3 py-2 tabular-nums">{fmtInstant(r.createdAt)}</td><td className="px-3 py-2">{r.rule.name}</td><td className="px-3 py-2">{r.status === "DONE" ? "Fait" : "Ignoré"} · {r.detail}</td></tr>)}

@@ -37,7 +37,7 @@ export async function HoursReportView({ ctx, from, to }: { ctx: HrHoursContext; 
         <Card><CardContent className="overflow-x-auto p-0">
           <table className="w-full min-w-[1100px] text-sm">
             <caption className="sr-only">Heures par salarié pour {monthLabel(from)}</caption>
-            <thead className="text-left text-xs uppercase text-slate-500">
+            <thead className="text-left text-xs text-slate-500">
               <tr className="bg-slate-50">
                 <th scope="col" rowSpan={2} className="sticky left-0 z-10 bg-slate-50 px-3 py-2 align-bottom">Salarié</th>
                 <th scope="colgroup" colSpan={3} className="border-l px-3 py-1 text-center">Contrat</th>

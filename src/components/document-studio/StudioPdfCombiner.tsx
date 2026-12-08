@@ -35,7 +35,7 @@ export function StudioPdfCombiner({ pdfs }: { pdfs: CombinablePdf[] }) {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div className="min-w-0">
-        <h3 id={`${uid}-dispo`} className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">PDF disponibles</h3>
+        <h3 id={`${uid}-dispo`} className="mb-1.5 text-xs font-semibold text-slate-600">PDF disponibles</h3>
         <ul aria-labelledby={`${uid}-dispo`} className="max-h-72 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
           {available.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">Tous les PDF sont choisis.</li>}
           {available.map((p) => (
@@ -47,7 +47,7 @@ export function StudioPdfCombiner({ pdfs }: { pdfs: CombinablePdf[] }) {
         </ul>
       </div>
       <FormulaireRetour action={combinePdfsAction} className="min-w-0 space-y-2">
-        <h3 id={`${uid}-ordre`} className="text-xs font-semibold uppercase tracking-wide text-slate-600">Ordre du PDF combiné</h3>
+        <h3 id={`${uid}-ordre`} className="text-xs font-semibold text-slate-600">Ordre du PDF combiné</h3>
         <ol aria-labelledby={`${uid}-ordre`} className="divide-y divide-slate-100 rounded-lg border border-slate-200">
           {chosen.length === 0 && <li className="px-3 py-2 text-sm text-slate-500">Ajoutez au moins deux PDF.</li>}
           {chosen.map((id, i) => {

@@ -259,7 +259,7 @@ export function OpportunitiesBoard({
         const empty = inGroup.length === 0
         return (
           <section key={group.rank} aria-label={group.label} className="pb-2">
-            <h2 className={cn("mb-2 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-wide text-muted-foreground", empty && closed.length === 0 && "opacity-45")}>
+            <h2 className={cn("mb-2 flex items-center gap-2.5 text-[13px] font-semibold  text-muted-foreground", empty && closed.length === 0 && "opacity-45")}>
               <span className={cn("grid h-[22px] w-[22px] place-items-center rounded-full text-xs normal-case text-background", empty && closed.length === 0 ? "bg-muted-foreground" : "bg-primary")}>
                 {index + 1}
               </span>

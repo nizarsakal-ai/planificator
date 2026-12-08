@@ -140,7 +140,7 @@ export default async function AbsencesPage() {
       {Object.keys(daysByType).length > 0 && (
         <Card>
           <CardContent className="p-4">
-            <p className="text-xs font-semibold text-slate-500 mb-3 uppercase tracking-wide">
+            <p className="text-xs font-semibold text-slate-500 mb-3 ">
               Jours approuvés — {new Date().getFullYear()}
             </p>
             <div className="flex flex-wrap gap-3">

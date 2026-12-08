@@ -146,7 +146,7 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-2rem))]">
-              <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <DropdownMenuLabel className="text-xs font-semibold text-slate-500">
                 Filtrer
               </DropdownMenuLabel>
 

@@ -339,7 +339,7 @@ export default async function PersonnelDisponiblePage({
       {/* Équipes disponibles */}
       {available.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
             Disponibles ({available.length})
           </h2>
@@ -361,7 +361,7 @@ export default async function PersonnelDisponiblePage({
       {/* Équipes en chantier */}
       {assigned.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
             <AlertCircle className="h-4 w-4 text-blue-500" />
             En chantier ({assigned.length})
           </h2>

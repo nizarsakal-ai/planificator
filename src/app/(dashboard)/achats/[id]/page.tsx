@@ -50,17 +50,17 @@ export default async function PurchaseOrderPage({ params, searchParams }: { para
       <StockFlash params={sp} />
 
       {match && <div className="grid gap-3 sm:grid-cols-4">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Commandé HT</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{formatEuro(match.orderedCents)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Reçu HT</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{formatEuro(match.receivedCents)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Facturé HT</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{formatEuro(match.invoicedCents)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Rapprochement</p><p className="mt-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${MATCH_LABEL[match.status].className}`}>{MATCH_LABEL[match.status].label}</span></p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Commandé HT</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{formatEuro(match.orderedCents)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Reçu HT</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{formatEuro(match.receivedCents)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Facturé HT</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{formatEuro(match.invoicedCents)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Rapprochement</p><p className="mt-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${MATCH_LABEL[match.status].className}`}>{MATCH_LABEL[match.status].label}</span></p></CardContent></Card>
       </div>}
 
       <Card><CardContent className="p-0">
         <form action={receiveGoodsAction}>
           <input type="hidden" name="orderId" value={order.id} />
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Reçu</th><th className="hidden px-3 py-2 text-right md:table-cell">Prix unitaire HT</th><th className="hidden px-3 py-2 text-right md:table-cell">Total HT</th>{receivable && <th className="px-3 py-2 text-right">À réceptionner</th>}</tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2 text-right">Commandé</th><th className="px-3 py-2 text-right">Reçu</th><th className="hidden px-3 py-2 text-right md:table-cell">Prix unitaire HT</th><th className="hidden px-3 py-2 text-right md:table-cell">Total HT</th>{receivable && <th className="px-3 py-2 text-right">À réceptionner</th>}</tr></thead>
             <tbody>{order.lines.map((l) => {
               const unit = l.article?.unit ?? ""
               const remaining = l.quantityMilli - l.receivedMilli
@@ -88,7 +88,7 @@ export default async function PurchaseOrderPage({ params, searchParams }: { para
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Réception</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Dépôt</th><th className="hidden px-3 py-2 lg:table-cell">Lignes</th><th className="px-3 py-2">Facture fournisseur</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Réception</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Dépôt</th><th className="hidden px-3 py-2 lg:table-cell">Lignes</th><th className="px-3 py-2">Facture fournisseur</th></tr></thead>
           <tbody>
             {order.receipts.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-slate-400">Aucune réception.</td></tr>}
             {order.receipts.map((r) => (

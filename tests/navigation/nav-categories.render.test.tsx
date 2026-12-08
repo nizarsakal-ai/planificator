@@ -105,7 +105,7 @@ describe("MobileNav", () => {
 })
 
 describe("Barre du haut : bascule Apparence compacte et compte cliquable", () => {
-  /** Groupes « Apparence » : boutons radio natifs Clair / Sombre / Terre. */
+  /** Groupes « Apparence » : boutons radio natifs Clair / Nuit / Terre. */
   const radioGroups = (html: string) => [...html.matchAll(/<div role="radiogroup" aria-labelledby="([^"]+)"[^>]*>(.*?)<\/div><\/div>/g)].map((m) => ({ labelId: m[1], inner: m[2] }))
   it("bascule compacte : un groupe « Apparence » (nom accessible), trois boutons radio à icônes, « Clair » coché au rendu serveur", async () => {
     const { AppearanceSwitcher } = await import("@/components/appearance/AppearanceSwitcher")
@@ -116,7 +116,7 @@ describe("Barre du haut : bascule Apparence compacte et compte cliquable", () =>
     const radios = [...groups[0].inner.matchAll(/<input type="radio"[^>]*>/g)].map((m) => m[0])
     assert.deepEqual(radios.map((r) => /value="(\w+)"/.exec(r)![1]), ["light", "dark", "terre"])
     assert.deepEqual(radios.map((r) => / checked=""/.test(r)), [true, false, false])
-    for (const label of ["Clair", "Sombre", "Terre"]) assert.match(groups[0].inner, new RegExp(`class="sr-only">${label}</span>`))
+    for (const label of ["Clair", "Nuit", "Terre"]) assert.match(groups[0].inner, new RegExp(`class="sr-only">${label}</span>`))
   })
   it("compte : nom de la fiche employé plutôt que l'e-mail, rôle, bouton qui ouvre le menu", async () => {
     const { AccountMenu, accountDisplayName } = await import("@/components/layout/AccountMenu")

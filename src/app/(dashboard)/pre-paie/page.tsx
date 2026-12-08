@@ -56,7 +56,7 @@ export default async function PrepayPage({ searchParams }: { searchParams: Promi
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Périodes</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Mois</th><th scope="col" className="px-3 py-2">État</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Mois</th><th scope="col" className="px-3 py-2">État</th></tr></thead>
           <tbody>
             {periods.length === 0 && <tr><td colSpan={2} className="px-3 py-8 text-center text-slate-400">Aucune période.</td></tr>}
             {periods.map((p) => (

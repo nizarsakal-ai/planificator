@@ -122,7 +122,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Overlay */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-[rgb(14_17_33/0.45)] backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-40 bg-[rgb(14_17_33/0.45)]-[2px] md:hidden"
           onClick={closeAndRestoreFocus}
         />
       )}
@@ -131,7 +131,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Fermé : hors de l'ordre de tabulation et des technologies d'assistance (inert + aria-hidden). */}
       <div
         className={cn(
-          "fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto rounded-[24px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_28px_60px_-20px_rgb(var(--pf-primary)/0.4)] transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
+          "fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto rounded-lg border border-pf-line bg-pf-card text-pf-ink transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
           open ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]"
         )}
         data-appearance-scope=""

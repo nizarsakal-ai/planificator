@@ -5,7 +5,7 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Camera, Check, CheckCircle2, Loader2, Mic, MicOff, RefreshCw, Send, Sparkles, Sun, Trash2, Volume2, VolumeX, X, XCircle } from "lucide-react"
+import { Camera, Check, CheckCircle2, Loader2, Mic, MicOff, RefreshCw, Send, MessageSquareText, Sun, Trash2, Volume2, VolumeX, X, XCircle } from "lucide-react"
 import { preparePhoto, useDictation, useSpeech, type PreparedPhoto } from "@/components/copilot/copilot-field"
 import { COPILOT_OPEN_EVENT, publishCopilotBadge } from "@/components/copilot/copilot-events"
 import { CopilotTabBar, JournalTab, ProposalsTab } from "@/components/copilot/CopilotTabs"
@@ -58,7 +58,7 @@ export function BriefingView({ data, onAnalyze, onNavigate }: { data: BriefingDa
         </ul>
       )}
       <button type="button" onClick={onAnalyze} className="flex items-center gap-1.5 rounded-lg bg-pf-primary px-3 py-1.5 font-semibold text-white hover:bg-pf-primary/90">
-        <Sparkles className="h-4 w-4" aria-hidden /> Analyser et proposer des actions
+        <MessageSquareText className="h-4 w-4" aria-hidden /> Analyser et proposer des actions
       </button>
     </section>
   )
@@ -259,7 +259,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
           title="Assistant IA (Ctrl+J)"
           className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-pf-primary px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-pf-primary/30 transition hover:bg-pf-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary/60"
         >
-          <Sparkles className="h-4 w-4" aria-hidden /> Assistant
+          <MessageSquareText className="h-4 w-4" aria-hidden /> Assistant
         </button>
       )}
       {open && (
@@ -269,7 +269,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
           className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl sm:w-[420px] dark:border-slate-700 dark:bg-slate-900"
         >
           <header className="flex items-center gap-2 bg-pf-primary px-4 py-3 text-white">
-            <Sparkles className="h-5 w-5" aria-hidden />
+            <MessageSquareText className="h-5 w-5" aria-hidden />
             <div className="flex-1">
               <p className="text-sm font-semibold">Assistant IA</p>
               <p className="text-xs text-white/80">{isAdmin ? "Rien n'est fait sans votre confirmation" : "Consultation seule · ne modifie rien"}</p>

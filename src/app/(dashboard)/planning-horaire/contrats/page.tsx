@@ -83,7 +83,7 @@ export default async function HrHoursContractsPage({ searchParams }: { searchPar
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full min-w-[860px] text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Contrats enregistrés</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+          <thead className="bg-slate-50 text-left text-xs text-slate-500">
             <tr>
               <th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2">Type</th><th scope="col" className="px-3 py-2">Période</th>
               <th scope="col" className="px-3 py-2 text-right">Par semaine</th><th scope="col" className="px-3 py-2 text-right">Taux horaire</th><th scope="col" className="px-3 py-2 text-right">Base mensuelle</th>

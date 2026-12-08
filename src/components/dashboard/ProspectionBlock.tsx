@@ -60,7 +60,7 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
   const sources = [...new Set(top.map((o) => o.source as ProspectSource))]
 
   return (
-    <Card className="overflow-hidden rounded-[22px] border-pf-line bg-pf-card text-pf-ink">
+    <Card className="overflow-hidden rounded-lg border-pf-line bg-pf-card text-pf-ink">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-pf-line px-4 pb-3.5 pt-4 md:px-5 md:pt-[18px]">
         <div>
           <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-pf-ink">
@@ -71,10 +71,9 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
           </h2>
           <p className="mt-1 text-xs text-pf-muted">Veille sur sources publiques · les meilleures pistes à qualifier</p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full bg-pf-accent-soft px-2.5 py-1 text-[11.5px] font-semibold text-pf-accent-ink">
+        <span className="inline-flex items-center gap-2 rounded bg-pf-accent-soft px-2 py-1 text-[11.5px] font-semibold text-pf-accent-ink">
           <span className="relative flex h-[7px] w-[7px]">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-500 opacity-60 motion-reduce:animate-none" />
-            <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-green-600" />
+                        <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-green-600" />
           </span>
           Veille active · {collectedAtLabel(lastCollectedAt, now)}
         </span>
@@ -86,7 +85,7 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
             <Link
               key={kind}
               href={`/opportunites?onglet=${KIND_TAB_SLUGS[kind]}`}
-              className="flex flex-col items-start gap-1 rounded-[14px] border border-pf-line bg-pf-card px-2.5 py-2.5 outline-none transition-colors hover:border-pf-primary/40 focus-visible:ring-2 focus-visible:ring-pf-primary/60 lg:flex-row lg:items-center lg:gap-2.5 lg:px-3"
+              className="flex flex-col items-start gap-1 rounded-lg border border-pf-line bg-pf-card px-2.5 py-2.5 outline-none transition-colors hover:border-pf-primary/40 focus-visible:ring-2 focus-visible:ring-pf-primary/60 lg:flex-row lg:items-center lg:gap-2.5 lg:px-3"
             >
               <span className={`hidden h-7 w-7 shrink-0 place-items-center rounded-[9px] lg:grid ${tint}`}>
                 <Icon className="h-3.5 w-3.5" />
@@ -98,7 +97,7 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
               <span className="text-xl font-bold tracking-tight text-pf-ink tabular-nums lg:ml-auto">{counts[kind]}</span>
             </Link>
           ))}
-          <div className="col-span-3 flex items-center gap-2 rounded-[14px] bg-pf-primary px-3 py-2.5 text-[12.5px] text-white lg:col-span-1 lg:mt-1">
+          <div className="col-span-3 flex items-center gap-2 rounded-lg bg-pf-primary px-3 py-2.5 text-[12.5px] text-white lg:col-span-1 lg:mt-1">
             <span className="text-xl font-bold tabular-nums">{newSince24h}</span>
             nouvelle{newSince24h > 1 ? "s" : ""} piste{newSince24h > 1 ? "s" : ""} depuis hier
           </div>
@@ -129,7 +128,7 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
                   <div className="min-w-0 flex-1">
                     <p className="text-[13.5px] font-semibold text-pf-ink md:truncate">{sentenceCase(o.title)}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-pf-muted">
-                      <span className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wide ${KIND_CHIP[kind]}`}>
+                      <span className={`rounded-md px-1.5 py-0.5 text-[10.5px] font-bold  ${KIND_CHIP[kind]}`}>
                         {KIND_SHORT_LABELS[kind]}
                       </span>
                       {who && <span>{who}</span>}

@@ -139,7 +139,7 @@ export function LoginForm({ passwordAside }: { passwordAside?: ReactNode } = {})
       <button
         type="submit"
         disabled={isSubmitting}
-        className="group mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[22px_5px_22px_5px] bg-pf-primary text-[15px] font-semibold text-white outline-none transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-pf-primary/60 focus-visible:ring-offset-2 disabled:cursor-progress disabled:opacity-80 motion-reduce:transition-none"
+        className="group mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-pf-primary text-[15px] font-semibold text-white outline-none transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-pf-primary/60 focus-visible:ring-offset-2 disabled:cursor-progress disabled:opacity-80 motion-reduce:transition-none"
       >
         {isSubmitting ? (
           <>

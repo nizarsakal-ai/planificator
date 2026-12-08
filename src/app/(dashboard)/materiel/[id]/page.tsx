@@ -83,7 +83,7 @@ export default async function EquipmentDetailPage({ params, searchParams }: { pa
         <h2 className="text-sm font-semibold text-slate-900">Réservations</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Période</th><th className="px-3 py-2">Chantier</th><th className="hidden px-3 py-2 md:table-cell">Responsable</th><th className="hidden px-3 py-2 lg:table-cell">Sortie / retour</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Période</th><th className="px-3 py-2">Chantier</th><th className="hidden px-3 py-2 md:table-cell">Responsable</th><th className="hidden px-3 py-2 lg:table-cell">Sortie / retour</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
             <tbody>
               {e.bookings.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Aucune réservation.</td></tr>}
               {e.bookings.map((b) => (
@@ -129,7 +129,7 @@ export default async function EquipmentDetailPage({ params, searchParams }: { pa
         <h2 className="text-sm font-semibold text-slate-900">Contrats de location</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Loueur</th><th className="px-3 py-2">Période</th><th className="hidden px-3 py-2 md:table-cell">Chantier imputé</th><th className="px-3 py-2 text-right">Coût</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Loueur</th><th className="px-3 py-2">Période</th><th className="hidden px-3 py-2 md:table-cell">Chantier imputé</th><th className="px-3 py-2 text-right">Coût</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
             <tbody>
               {e.rentals.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Aucun contrat.</td></tr>}
               {e.rentals.map((r) => (
@@ -174,7 +174,7 @@ export default async function EquipmentDetailPage({ params, searchParams }: { pa
         <h2 className="text-sm font-semibold text-slate-900">Entretien</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Intervention</th><th className="px-3 py-2">Prévu</th><th className="px-3 py-2">Réalisé</th><th className="hidden px-3 py-2 md:table-cell">Prestataire</th><th className="px-3 py-2 text-right">Coût</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Intervention</th><th className="px-3 py-2">Prévu</th><th className="px-3 py-2">Réalisé</th><th className="hidden px-3 py-2 md:table-cell">Prestataire</th><th className="px-3 py-2 text-right">Coût</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
             <tbody>
               {e.maintenances.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Aucun entretien.</td></tr>}
               {e.maintenances.map((m) => {
