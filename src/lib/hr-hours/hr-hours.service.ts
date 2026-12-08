@@ -173,6 +173,26 @@ export async function getWeekView(db: Db, companyId: string, monday: Date) {
   return { timeZone, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
 }
 
+export const MY_SHIFTS_DAYS = 28
+export interface MyShift { id: string; day: string; startMinute: number; endMinute: number; endsNextDay: boolean; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; toReplace: boolean }
+/**
+ * Créneaux du salarié connecté : publiés seulement (jamais un brouillon), pas encore terminés, sur 28 jours. Lecture
+ * bornée par la société et par la fiche du salarié, toutes deux tirées de la session par l'appelant.
+ */
+export async function listMyUpcomingShifts(db: Db, companyId: string, employeeId: string, now: Date): Promise<MyShift[]> {
+  const timeZone = await companyTimeZone(db, companyId)
+  const shifts = await db.workShift.findMany({
+    where: { companyId, employeeId, status: "PUBLISHED", endAt: { gt: now }, startAt: { lt: new Date(now.getTime() + MY_SHIFTS_DAYS * 86_400_000) } },
+    orderBy: [{ startAt: "asc" }], take: 200,
+    select: { id: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true, toReplace: true },
+  })
+  return shifts.map((s) => {
+    const start = localParts(s.startAt, timeZone), end = localParts(s.endAt, timeZone)
+    const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
+    return { id: s.id, day: start.day, startMinute: start.minute, endMinute: end.minute, endsNextDay: end.day !== start.day, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, toReplace: s.toReplace }
+  })
+}
+
 // ───────────────────────────── rapport ─────────────────────────────
 
 /** Rapport d'heures de [from, to] (jours civils inclus). Salariés actifs, plus ceux qui ont un créneau dans la période. */

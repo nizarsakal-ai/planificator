@@ -319,3 +319,15 @@ Vérifié le 08/12/2026 sur une base jetable locale :
   avec la source « Pointeuse » ; 375 px sans débordement ;
 - non vérifié à l'écran : la vue d'un salarié non administrateur et la création d'un groupe (couvertes par les tests
   seulement).
+
+## Recette d'ensemble (08/12/2026)
+
+Plan de test par parcours dans `test-plan.md`, anomalies dans `bugs.md`. Parcours complet refait à l'écran avec deux
+comptes (administrateur et salarié) : contrat, créneau publié, demande de congé approuvée, créneau refusé sur le jour
+d'absence, pointage, présence validée avec retard et départ anticipé, rapport d'heures, ouverture de la période de paie.
+
+Une anomalie trouvée et corrigée : le salarié ne voyait nulle part ses créneaux publiés (BUG-001). « Mon planning »
+affiche maintenant « Mes horaires » (créneaux publiés des 4 semaines à venir), derrière `HR_HOURS_ENABLED`.
+
+Pas de tests Playwright : le dépôt n'en a pas et la dépendance n'a pas été ajoutée. Non testés : clavier seul, lecteur
+d'écran, réseau lent.

@@ -98,6 +98,16 @@ describe("créneaux", () => {
     assert.equal(await db.workShift.count({ where: { companyId: "coA", status: "DRAFT" } }), 1, "le créneau de la semaine suivante reste en brouillon")
     assert.equal((await svc.getWeekView(db, "coB", day(monday))).shifts.length, 0)
   })
+  it("le salarié voit ses créneaux publiés à venir, jamais un brouillon ni ceux d'un autre", async () => {
+    const mine = await svc.listMyUpcomingShifts(db, "coA", "eA", new Date("2026-09-07T10:00:00Z"))
+    assert.deepEqual(mine.map((s) => [s.day, s.startMinute, s.endMinute, s.workMinutes]).slice(0, 2), [["2026-09-07", 480, 1020, 480], ["2026-09-07", 1020, 1140, 120]], "le créneau en cours reste affiché")
+    assert.equal(mine.length, 3)
+    assert.ok(mine.every((s) => s.day <= "2026-09-08"))
+    assert.equal((await svc.listMyUpcomingShifts(db, "coA", "eA", new Date("2026-09-08T12:00:00Z"))).length, 0, "un créneau terminé n'est plus proposé")
+    assert.equal((await svc.listMyUpcomingShifts(db, "coA", "eA2", new Date("2026-09-07T10:00:00Z"))).length, 0, "le brouillon de la semaine suivante reste invisible")
+    assert.equal((await svc.listMyUpcomingShifts(db, "coB", "eA", new Date("2026-09-07T10:00:00Z"))).length, 0, "borné par la société")
+    assert.equal((await svc.listMyUpcomingShifts(db, "coA", "eA", new Date("2026-08-01T10:00:00Z"))).length, 0, "pas au-delà de 28 jours")
+  })
   it("suppression bornée par la société", async () => {
     const s = await db.workShift.findFirstOrThrow({ where: { companyId: "coA", employeeId: "eA2" } })
     assert.deepEqual(await svc.deleteShift(db, B, s.id), { ok: false, error: HR_HOURS_ERRORS.shift })
