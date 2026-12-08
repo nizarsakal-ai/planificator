@@ -13,7 +13,15 @@ import type {
   LeaseReleaseOutcome,
 } from "@/lib/acquisition/orchestrator/acquisition-orchestrator.types"
 
-type Db = PrismaClient
+type Db = Pick<PrismaClient, "$transaction" | "$executeRaw" | "$queryRaw">
+
+/**
+ * Délais de la transaction de prise du verrou. Le défaut Prisma (maxWait 2 s) est trop court
+ * quand la base Neon se réveille ou que la connexion est froide : le cron échouait en P2028
+ * exactement 2 s après son démarrage, sans rien avoir fait. La transaction reste courte
+ * (deux requêtes) ; seule l'attente d'une connexion est allongée.
+ */
+export const LEASE_ACQUIRE_TX_OPTIONS = { maxWait: 10_000, timeout: 15_000 } as const
 
 export class PrismaAcquisitionOrchestratorLeaseRepository
   implements AcquisitionOrchestratorLeaseRepositoryPort
@@ -69,7 +77,7 @@ export class PrismaAcquisitionOrchestratorLeaseRepository
         return { outcome: "ALREADY_RUNNING" as const }
       }
       return { outcome: "ACQUIRED" as const }
-    })
+    }, LEASE_ACQUIRE_TX_OPTIONS)
   }
 
   async release(input: {
