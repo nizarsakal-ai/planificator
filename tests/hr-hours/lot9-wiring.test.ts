@@ -12,9 +12,11 @@ const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").f
 const body = (src: string, name: string) => { const i = src.indexOf(`export async function ${name}(`); assert.ok(i >= 0, name); const j = src.indexOf("\nexport ", i + 1); return src.slice(i, j < 0 ? undefined : j) }
 
 describe("base de données", () => {
-  it("le lot 9 n'ajoute aucune migration : la dernière reste celle du lot 8", () => {
+  it("le lot 9 n'ajoute aucune migration : celle du lot 10 suit directement celle du lot 8", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), "20261214090000_hr_half_days_carry_over_shift_offers")
+    const i = dirs.indexOf("20261214090000_hr_half_days_carry_over_shift_offers")
+    assert.ok(i >= 0)
+    assert.equal(dirs[i + 1], "20261215090000_hr_contract_signatures_departments")
   })
 })
 

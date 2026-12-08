@@ -1077,6 +1077,8 @@ model Employee {
   contracts              EmployeeContract[]
   workShifts             WorkShift[]
   shiftOffers            ShiftOffer[]            @relation("ShiftOfferEmployee")
+  contractSignatures     EmployeeContractSignature[]
+  departmentLink         EmployeeDepartment?
   leaveAdjustments       LeaveAdjustment[]
   timeclockEvents        TimeclockEvent[]
   kioskPins              EmployeeKioskPin[] // au plus un : la clé primaire est employeeId
@@ -5733,10 +5735,86 @@ model EmployeeContract {
   updatedAt        DateTime               @updatedAt
 
   employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  signatures EmployeeContractSignature[]
 
   @@index([employeeId, companyId, startDate])
   @@index([companyId])
   @@map("employee_contracts")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 10 (08/12/2026) : signature du contrat ou d'un avenant par le salarié, et services de l'entreprise.
+// Additif : deux types et trois tables neufs. Une demande de signature fige ce qui est signé (`terms` : les termes du
+// contrat au moment de la demande ; `body` : le texte saisi par le responsable ; `contentHash` : leur empreinte).
+// Signature électronique SIMPLE : l'identité est celle du compte connecté, le salarié retape son nom et coche son accord.
+// Un service regroupe des salariés ; un salarié appartient à un service au plus (`employee_departments`).
+// ═══════════════════════════════════════════════════════════════════════════
+enum ContractSignatureKind {
+  CONTRACT
+  AMENDMENT
+}
+
+enum ContractSignatureStatus {
+  PENDING
+  SIGNED
+  DECLINED
+  WITHDRAWN
+}
+
+model EmployeeContractSignature {
+  id            String                  @id @default(cuid())
+  companyId     String
+  contractId    String
+  employeeId    String
+  kind          ContractSignatureKind
+  title         String
+  body          String                  @default("")
+  terms         String // termes du contrat figés à la demande
+  contentHash   String // SHA-256 de ce qui est soumis à signature
+  status        ContractSignatureStatus @default(PENDING)
+  requestedById String
+  requestedAt   DateTime                @default(now())
+  respondedAt   DateTime?
+  signerUserId  String?
+  signerName    String? // nom retapé par le salarié au moment de signer
+  declineReason String?
+
+  contract EmployeeContract @relation(fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  employee Employee         @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([contractId, status])
+  @@index([employeeId, companyId, status])
+  @@map("employee_contract_signatures")
+}
+
+model HrDepartment {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members EmployeeDepartment[]
+
+  @@unique([id, companyId])
+  @@unique([companyId, name])
+  @@map("hr_departments")
+}
+
+model EmployeeDepartment {
+  employeeId   String   @id
+  companyId    String
+  departmentId String
+  assignedById String
+  createdAt    DateTime @default(now())
+
+  employee   Employee     @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  department HrDepartment @relation(fields: [departmentId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([employeeId, companyId])
+  @@index([departmentId, companyId])
+  @@map("employee_departments")
 }
 
 enum WorkShiftStatus {

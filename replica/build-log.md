@@ -460,3 +460,32 @@ Vérifié : 241 tests unitaires et de câblage ; 10 tests sur base jetable pour 
 de la pré-paie d'origine ; `tsc` et `npm run build`. À l'écran en local : demande d'acompte par le salarié à 375 px,
 accord par le responsable, reprise dans la pré-paie de décembre (250,00 €), demi-journées de Max comptées 2 jours
 (0,5 + 1 + 0,5) sans alerte sur son pointage du matin, courbe sur grand écran et sur téléphone.
+
+## Lot 10 : signature du contrat par le salarié, services de l'entreprise (08/12/2026)
+
+Deux lignes du relevé de parité. Une migration additive (deux types, trois tables neuves, aucune table existante
+modifiée). Aucun nouveau drapeau : le lot suit celui des heures RH.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Signature du contrat ou d'un avenant | partiel | Fiche de l'employé, carte « Contrat de travail » : « Demander la signature » ; le salarié répond dans « Mon contrat » (lien depuis Mes absences et Mon planning) ; état visible dans l'onglet « Contrats » |
+| Services de l'entreprise | fait | Planning horaire, onglet « Services » ; service rappelé sur la fiche de l'employé |
+
+Comment marche la signature : la demande fige les termes du contrat (type, dates, heures, salaire) et le texte saisi
+par le responsable, avec une empreinte montrée aux deux parties. Le salarié coche son accord et retape son prénom et
+son nom, qui doivent être ceux de sa fiche. Si le contrat est modifié après la demande, la signature est refusée ; s'il
+est modifié après la signature, elle est marquée « à refaire signer ». Un contrat signé ne se supprime plus : on lui
+met une date de fin.
+
+Limites dites :
+- signature électronique simple (compte connecté, nom retapé, date) : pas de certificat qualifié ;
+- le contrat est un texte saisi ou collé, pas un fichier PDF ; pas de page d'attestation à imprimer ;
+- services : un seul niveau, un service au plus par salarié ; pas encore de filtre par service dans le planning ni
+  dans le rapport d'heures ;
+- ni le journal ni les notifications ne portent le nom du salarié, son salaire ou le texte du contrat.
+
+Vérifié : 263 tests unitaires et de câblage ; 15 tests sur base jetable pour ce lot (dont trois demandes simultanées :
+une seule passe) ; suites sur base des lots 1, 7, 8 et 9 ; `tsc` et `npm run build`. À l'écran en local : création d'un
+service et rangement d'un salarié, demande de signature depuis la fiche, refus d'un mauvais nom, signature à 375 px,
+état « Signé » dans l'onglet Contrats, quatre lignes au journal.
+

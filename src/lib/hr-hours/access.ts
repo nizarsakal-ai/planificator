@@ -147,6 +147,14 @@ export async function hrSelfPayrollPageAccess(): Promise<HrSelfContext | null> {
   return r
 }
 
+/** Lot 10, « Mon contrat » : 404 si le module est éteint, connexion si besoin ; `null` sans fiche active. */
+export async function hrSelfContractPageAccess(): Promise<HrSelfContext | null> {
+  if (!isHrHoursEnabled()) notFound()
+  const r = await resolveHrSelf()
+  if (r === "UNAUTHENTICATED") redirect("/login")
+  return r
+}
+
 /** Lot 6, messagerie interne : 404 si le lot est éteint, connexion si besoin ; `null` si la personne n'a pas de fiche active. */
 export async function hrMessagingPageAccess(): Promise<HrSelfContext | null> {
   if (!isHrMessagingEnabled()) notFound()

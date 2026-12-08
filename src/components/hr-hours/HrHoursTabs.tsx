@@ -4,6 +4,7 @@
 // Lot 4 : onglet « Acomptes », affiché seulement si HR_PAYROLL_ENABLED est allumé.
 // Lot 6 : onglet « Pointeuses » si HR_BADGE_READER_ENABLED est allumé ; lien « Messagerie » (page hors module) si HR_MESSAGING_ENABLED l'est.
 // Lot 8 : onglet « Journal » (journal d'activité du module), toujours affiché.
+// Lot 10 : onglet « Services » (services de l'entreprise), toujours affiché.
 // Lot 5 : onglets « Disponibilités », « Remplacements », « Échéances » et « Import », affichés seulement si HR_COMFORT_ENABLED est allumé.
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
@@ -15,6 +16,7 @@ import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 const TABS = [
   { key: "planning", label: "Planning", href: "/planning-horaire" },
   { key: "contrats", label: "Contrats", href: "/planning-horaire/contrats" },
+  { key: "services", label: "Services", href: "/planning-horaire/services" },
   { key: "rapport", label: "Rapport d'heures", href: "/planning-horaire/rapport" },
   { key: "conges", label: "Congés", href: "/planning-horaire/conges" },
   { key: "regles", label: "Règles de congés", href: "/planning-horaire/conges/regles" },
