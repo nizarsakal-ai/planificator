@@ -3,7 +3,7 @@ import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { requireAccountingPage, dateFr } from "@/lib/accounting/ui/page-context"
 import { searchParam } from "@/lib/accounting/ui/labels"
-import { listBankImports, listBankTransactions, matchCandidates } from "@/lib/accounting/c5/bank.service"
+import { listBankImports, listBankTransactions, loadOpenItems, matchCandidates } from "@/lib/accounting/c5/bank.service"
 import { formatEuro } from "@/lib/billing/money"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -44,7 +44,9 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
   // Liens (onglets, pagination) : les filtres en cours sont conservés.
   const href = (o: { statut?: string; page?: number }) => { const u = new URLSearchParams({ statut: o.statut ?? status }); if (q) u.set("q", q); if (direction) u.set("sens", direction); if (kind) u.set("nature", kind); if (importId) u.set("releve", importId); if (o.page && o.page > 1) u.set("page", String(o.page)); return `/comptabilite/banque?${u.toString()}` }
   const selectClass = "h-9 rounded-md border border-input bg-background px-2 text-sm"
-  const candidates = status === "PENDING" ? await Promise.all(list.rows.slice(0, 50).map((r) => matchCandidates(prisma, ctx, r.id))) : []
+  // Propositions de rapprochement pour TOUTES les lignes de la page (100) : les pièces ouvertes sont chargées une seule fois.
+  const openItems = status === "PENDING" && list.rows.length > 0 ? await loadOpenItems(prisma, ctx) : null
+  const candidates = openItems ? await Promise.all(list.rows.map((r) => matchCandidates(prisma, ctx, r.id, openItems))) : []
   // SPEC-BANK-VERIF-001 : drapeau OFF ⇒ page strictement identique à avant.
   let bankCard: BankAccountCardProps | null = null
   if (isBankAccountVerificationEnabled()) {
