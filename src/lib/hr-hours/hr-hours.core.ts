@@ -40,6 +40,10 @@ export const HR_HOURS_ERRORS = {
   shift: "Créneau introuvable.",
   week: "Semaine invalide.",
   nothingToPublish: "Aucun créneau en brouillon sur cette semaine.",
+  dayValidated: "La présence de ce jour est déjà validée : annulez d'abord la validation pour modifier le créneau.",
+  sameWeek: "Choisissez une autre semaine que celle que vous copiez.",
+  nothingToCopy: "Aucun créneau à copier sur cette semaine.",
+  nothingCopied: "Aucun créneau copié : la semaine d'arrivée contient déjà ces créneaux, ou les salariés y sont absents.",
 } as const
 
 export type Plan<T> = { ok: true; value: T } | { ok: false; error: string }

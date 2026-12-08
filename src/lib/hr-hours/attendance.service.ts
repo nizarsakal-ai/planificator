@@ -19,7 +19,10 @@ import { placeDevicePunch, type TimelinePunch } from "@/lib/hr-hours/badge-reade
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
-export interface AttendanceCtx { companyId: string; userId: string }
+/** `scope` (lot 7) : salariés sur lesquels le responsable peut agir. Absent ou `null` : toute la société (administrateur).
+ * Liste : un chef d'équipe, limité aux membres de ses équipes ; tout autre salarié est traité comme introuvable. */
+export interface AttendanceCtx { companyId: string; userId: string; scope?: readonly string[] | null }
+const outOfScope = (ctx: AttendanceCtx, employeeId: string) => !!ctx.scope && !ctx.scope.includes(employeeId)
 export type AttendanceResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string }
 
 class AttendanceFailure extends Error {
@@ -201,6 +204,7 @@ export async function addManualPunch(db: Db, ctx: AttendanceCtx, employeeId: str
   const plan = planManualPunch(input, timeZone, now)
   if (!plan.ok) return plan
   const { day, at, direction, note } = plan.value
+  if (outOfScope(ctx, employeeId)) return { ok: false, error: ATTENDANCE_ERRORS.employee }
   return inTx(db, async (tx) => {
     const employee = await activeEmployee(tx, ctx.companyId, employeeId)
     await lockEmployee(tx, employee.id)
@@ -218,7 +222,7 @@ export function voidPunch(db: Db, ctx: AttendanceCtx, punchId: string, reason: s
   if (reason.length < 1 || reason.length > 300) return Promise.resolve({ ok: false, error: ATTENDANCE_ERRORS.reason })
   return inTx(db, async (tx) => {
     const found = await tx.timeclockEvent.findFirst({ where: { id: punchId, companyId: ctx.companyId, ...LIVE }, select: { id: true, employeeId: true, day: true, direction: true } })
-    if (!found) fail(ATTENDANCE_ERRORS.punch)
+    if (!found || outOfScope(ctx, found.employeeId)) fail(ATTENDANCE_ERRORS.punch)
     const p = found!
     await lockEmployee(tx, p.employeeId)
     await refuseIfValidated(tx, p.employeeId, p.day)
@@ -275,8 +279,9 @@ async function readDay(db: Reader, companyId: string, day: Date, now: Date, only
 }
 export interface AttendanceView { timeZone: string; rows: AttendanceRow[]; counts: { toValidate: number; validated: number; blocked: number } }
 /** Présences d'un jour : tous les salariés actifs, plus ceux qui ont un créneau, un badgeage ou une validation ce jour-là. */
-export async function getAttendanceView(db: Db, companyId: string, day: Date, now: Date): Promise<AttendanceView> {
-  const { timeZone, rows } = await readDay(db, companyId, day, now)
+export async function getAttendanceView(db: Db, companyId: string, day: Date, now: Date, scope?: readonly string[] | null): Promise<AttendanceView> {
+  const read = await readDay(db, companyId, day, now)
+  const timeZone = read.timeZone, rows = scope ? read.rows.filter((r) => scope.includes(r.employee.id)) : read.rows
   const pending = rows.filter((r) => !r.validated && r.assessment.suggestion)
   return { timeZone, rows, counts: { validated: rows.filter((r) => r.validated).length, toValidate: pending.filter((r) => !validationBlocker(r.assessment, null)).length, blocked: pending.filter((r) => !!validationBlocker(r.assessment, null)).length } }
 }
@@ -307,6 +312,7 @@ export async function validateAttendance(db: Db, ctx: AttendanceCtx, employeeId:
   if (!d.ok) return d
   if (input.status !== "" && !(ATTENDANCE_STATUSES as readonly string[]).includes(input.status)) return { ok: false, error: ATTENDANCE_ERRORS.status }
   if (input.note.length > 300) return { ok: false, error: ATTENDANCE_ERRORS.note }
+  if (outOfScope(ctx, employeeId)) return { ok: false, error: ATTENDANCE_ERRORS.employee }
   return inTx(db, async (tx) => {
     const error = await validateInTx(tx, ctx, employeeId, d.value, input.status === "" ? null : (input.status as AttendanceStatus), input.note || null, now)
     if (error) fail(error)
@@ -321,7 +327,7 @@ export async function validateAllReady(db: Db, ctx: AttendanceCtx, dayInput: str
   if (!d.ok) return d
   if (formatDay(d.value) === localParts(now, timeZone).day) return { ok: false, error: ATTENDANCE_ERRORS.bulkToday }
   const { rows } = await readDay(db, ctx.companyId, d.value, now)
-  const pending = rows.filter((r) => !r.validated && r.assessment.suggestion)
+  const pending = rows.filter((r) => !r.validated && r.assessment.suggestion && !outOfScope(ctx, r.employee.id))
   let validated = 0
   for (const r of pending) {
     if (validationBlocker(r.assessment, null)) continue
@@ -337,6 +343,7 @@ export async function validateAllReady(db: Db, ctx: AttendanceCtx, dayInput: str
 export function unvalidateAttendance(db: Db, ctx: AttendanceCtx, employeeId: string, dayInput: string): Promise<AttendanceResult> {
   const day = parseDay(dayInput)
   if (!day) return Promise.resolve({ ok: false, error: ATTENDANCE_ERRORS.day })
+  if (outOfScope(ctx, employeeId)) return Promise.resolve({ ok: false, error: ATTENDANCE_ERRORS.notValidated })
   return inTx(db, async (tx) => {
     await lockEmployee(tx, employeeId)
     const row = await tx.attendanceDay.findFirst({ where: { employeeId, companyId: ctx.companyId, day }, select: { id: true } })

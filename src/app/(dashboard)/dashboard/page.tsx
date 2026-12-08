@@ -26,6 +26,12 @@ import { ProspectionBlock } from "@/components/dashboard/ProspectionBlock"
 import { isProspectionNavVisible, isProspectionWatchEnabled } from "@/lib/prospection/prospection-feature-flag"
 import { CountUp, Reveal, RevealGroup } from "@/components/dashboard/DashboardMotion"
 import { NextInterventionCard } from "@/components/dashboard/NextInterventionCard"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { getHrTodo, hrTodoIsEmpty } from "@/lib/hr-hours/hr-todo.service"
+import { teamScopeOf } from "@/lib/hr-hours/attendance.core"
+import { HrTodoStrip } from "@/components/hr-hours/HrTodoStrip"
 import { loadInterventionExtras } from "@/lib/dashboard/next-intervention-extras"
 import {
   AgendaRow, DashboardHero, LEAF, MonthCell, PANEL, Pill, SectionHeading, StatCard,
@@ -144,6 +150,8 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
       },
     }),
   ])
+  // Heures RH, lot 7 : ce qui attend une décision (lecture seule, bornée par la société ; chaque compteur suit son drapeau).
+  const hrTodo = isHrHoursEnabled() ? await getHrTodo(prisma, companyId, now, { attendance: isHrAttendanceEnabled(), comfort: isHrComfortEnabled() }) : null
 
   const nextExtras = nextAssignment ? await loadInterventionExtras(prisma, companyId, nextAssignment.worksite) : null
   const totalHours = hoursResult._sum.hoursWorked ?? 0
@@ -197,6 +205,9 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
           <div className="flex items-center justify-end">{newTask}</div>
         )}
       </Reveal>
+
+      {/* Heures RH, lot 7 : présences à valider, échéances proches, créneaux à remplacer (rien si tout est à zéro). */}
+      {hrTodo && !hrTodoIsEmpty(hrTodo) && <Reveal><HrTodoStrip todo={hrTodo} /></Reveal>}
 
       {/* Alerte absences en attente */}
       {pendingAbsences > 0 && (
@@ -349,12 +360,17 @@ async function TeamLeaderDashboard({
   })
 
   const team = employee?.ledTeams[0]
+  // Heures RH, lot 7 : présences de l'équipe à valider (mêmes règles que la page : équipes actives, membres actuels, soi exclu).
+  const hrTodo = employee?.active && employee.ledTeams.length > 0 && isHrHoursEnabled() && isHrAttendanceEnabled()
+    ? await getHrTodo(prisma, companyId, new Date(), { attendance: true, comfort: false }, teamScopeOf(employee.id, employee.ledTeams))
+    : null
 
   const next = team?.assignments[0]
   const nextExtras = next ? await loadInterventionExtras(prisma, companyId, next.worksite) : null
   return (
     <RevealGroup className="space-y-6">
       <Reveal><DashboardHero {...hero} lead="Votre équipe et ses prochaines affectations." /></Reveal>
+      {hrTodo && <Reveal><HrTodoStrip todo={hrTodo} teamOnly /></Reveal>}
       <Reveal className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
         <StatCard
           title="Membres dans mon équipe"

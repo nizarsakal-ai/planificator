@@ -73,7 +73,8 @@ describe("drapeaux et gardes", () => {
   it("pages du responsable : garde du lot avant toute lecture ; société jamais lue de l'adresse", () => {
     for (const f of [`${PAGES}/presences/page.tsx`, `${PAGES}/presences/[jour]/page.tsx`, `${PAGES}/tablettes/page.tsx`]) {
       const src = code(read(f))
-      const guard = src.indexOf("await hrAttendancePageAccess()")
+      // Lot 7 : les présences acceptent aussi un chef d'équipe (son équipe seulement) ; les tablettes restent aux administrateurs.
+      const guard = src.indexOf(f.includes("/presences/") ? "await hrAttendanceScopePageAccess()" : "await hrAttendancePageAccess()")
       assert.ok(guard > 0, f)
       for (const call of ["await searchParams", "await params", "prisma"]) { const at = src.indexOf(call, src.indexOf("export default")); if (at >= 0) assert.ok(at > guard, `${f} : ${call}`) }
       assert.doesNotMatch(src, /params\.companyId|searchParams\.companyId|"use client"/, f)
@@ -84,10 +85,13 @@ describe("drapeaux et gardes", () => {
   it("actions du responsable : drapeau du lot puis administrateur de la session ; aucune société lue du formulaire", () => {
     const src = code(read("src/lib/actions/hr-attendance.actions.ts"))
     assert.match(src, /^"use server"/)
-    assert.match(src, /if \(!isHrAttendanceEnabled\(\)\) throw new HrHoursAccessError\("MODULE_DISABLED"\)\s+result = await fn\(await requireHrHoursAdmin\(\)\)/)
+    // Lot 7 : la garde est choisie par action ; par défaut l'administrateur de la session, sauf les cinq actions de présence.
+    assert.match(src, /if \(!isHrAttendanceEnabled\(\)\) throw new HrHoursAccessError\("MODULE_DISABLED"\)\s+result = await fn\(await guarded\(guard\)\)/)
+    assert.match(src, /async function run\(fn: \(ctx: svc\.AttendanceCtx\) => Promise<Outcome>, guard: Guard = "ADMIN"\)/)
+    assert.match(src, /if \(guard === "ADMIN"\) \{ const c: HrHoursContext = await requireHrHoursAdmin\(\)/)
     assert.doesNotMatch(src, /form\.get\("companyId"\)|champ\(form, "companyId"/)
     const admin = ["registerKioskAction", "revokeKioskAction", "setKioskPinAction", "clearKioskPinAction", "addManualPunchAction", "voidPunchAction", "validateAttendanceAction", "validateAllAttendanceAction", "unvalidateAttendanceAction"]
-    for (const name of admin) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return run\\(`), name)
+    for (const name of admin) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return ${admin.indexOf(name) < 4 ? "run" : "runAttendance"}\\(`), name)
     assert.deepEqual([...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]), [...admin, "punchFromPhoneAction", "kioskPunchAction"])
   })
   it("badgeage : drapeau d'abord ; téléphone = fiche de la session ; tablette = jeton du cookie, aucune session ; sens jamais reçu de l'appelant", () => {

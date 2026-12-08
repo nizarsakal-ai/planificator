@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
 import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, longDay, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { getWeekView } from "@/lib/hr-hours/hr-hours.service"
-import { createShiftAction, deleteShiftAction, publishWeekAction } from "@/lib/actions/hr-hours.actions"
+import { copyWeekAction, createShiftAction, deleteShiftAction, publishWeekAction, updateShiftAction } from "@/lib/actions/hr-hours.actions"
 import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { Button } from "@/components/ui/button"
@@ -15,6 +15,7 @@ import { SELECT_CLASS, StockFlash } from "@/components/stock/StockFlash"
 import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"
 import { HrHoursTabs } from "@/components/hr-hours/HrHoursTabs"
 
+const EDIT_LABEL = "grid min-w-0 grid-cols-1 gap-0.5 text-xs font-medium text-slate-600"
 const LINK = "rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
 
 export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: HrHoursContext; monday: Date; today: string; params: Record<string, string | string[] | undefined> }) {
@@ -120,6 +121,19 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                                   <span className="block text-xs text-slate-600">{fmtMinutes(s.workMinutes, "0h00")}{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.status === "DRAFT" ? " · brouillon" : ""}</span>
                                   {s.position && <span className="block truncate text-xs text-slate-600">{s.position}</span>}
                                   {s.note && <span className="block truncate text-xs italic text-slate-500">{s.note}</span>}
+                                  <details className="mt-0.5">
+                                    <summary className="cursor-pointer text-xs text-pf-primary-ink underline" aria-label={`Modifier le créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>Modifier</summary>
+                                    <FormulaireRetour action={updateShiftAction} className="mt-1 grid w-44 grid-cols-2 gap-1">
+                                      <input type="hidden" name="shiftId" value={s.id} />
+                                      <label className={`${EDIT_LABEL} col-span-2`}>Jour<Input name="day" type="date" required defaultValue={s.day} className="h-8" /></label>
+                                      <label className={EDIT_LABEL}>Début<Input name="start" type="time" required defaultValue={fmtClock(s.startMinute)} className="h-8" /></label>
+                                      <label className={EDIT_LABEL}>Fin<Input name="end" type="time" required defaultValue={fmtClock(s.endMinute)} className="h-8" /></label>
+                                      <label className={`${EDIT_LABEL} col-span-2`}>Pause (min)<Input name="breakMinutes" inputMode="numeric" pattern="[0-9]{0,3}" maxLength={3} defaultValue={String(s.breakMinutes)} className="h-8" /></label>
+                                      <label className={`${EDIT_LABEL} col-span-2`}>Poste<Input name="position" maxLength={80} defaultValue={s.position ?? ""} className="h-8" /></label>
+                                      <label className={`${EDIT_LABEL} col-span-2`}>Remarque<Input name="note" maxLength={300} defaultValue={s.note ?? ""} className="h-8" /></label>
+                                      <Button type="submit" size="sm" className="col-span-2">Enregistrer</Button>
+                                    </FormulaireRetour>
+                                  </details>
                                   <FormulaireRetour action={deleteShiftAction}>
                                     <input type="hidden" name="shiftId" value={s.id} />
                                     <button type="submit" className="mt-0.5 text-xs text-red-700 underline" aria-label={`Supprimer le créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>Supprimer</button>
@@ -164,6 +178,21 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
               <Button type="submit" disabled={v.draftCount === 0}>Publier la semaine</Button>
             </FormulaireRetour>
           </CardContent></Card>
+
+          {v.shifts.length > 0 && (
+            <Card><CardContent className="p-4">
+              <h2 className="mb-1 text-sm font-semibold text-slate-900">Copier cette semaine</h2>
+              <p className="mb-3 text-xs text-slate-500">Les créneaux sont recopiés aux mêmes jours et heures, en brouillon. Les jours d&apos;absence validée et les créneaux déjà présents à l&apos;arrivée sont laissés de côté.</p>
+              <FormulaireRetour action={copyWeekAction} className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="from" value={mondayKey} />
+                <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Vers la semaine du
+                  <Input name="to" type="date" required defaultValue={formatDay(addDays(monday, 7))} />
+                </label>
+                <Button type="submit" variant="outline">Copier la semaine</Button>
+              </FormulaireRetour>
+              <p className="mt-2 text-xs text-slate-500">N&apos;importe quel jour de la semaine d&apos;arrivée convient : la copie se cale sur son lundi.</p>
+            </CardContent></Card>
+          )}
         </>
       )}
     </div>

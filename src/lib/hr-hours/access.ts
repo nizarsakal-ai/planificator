@@ -13,6 +13,7 @@ import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 import { isHrBadgeReaderEnabled } from "@/lib/hr-hours/hr-badge-reader-feature-flag"
 import { prisma } from "@/lib/prisma"
+import { teamScopeOf } from "@/lib/hr-hours/attendance.core"
 import { pageDecision, resolveStockAccessCore, stockAccessMessage, type StockAccessResult, type StockContext, type StockDenial, type StockSessionLike } from "@/lib/stock/access"
 
 export type HrHoursContext = StockContext
@@ -62,10 +63,49 @@ export async function hrLeavePageAccess(): Promise<HrHoursContext | null> {
   return hrHoursPageAccess()
 }
 
-/** Lot 3 (pointage étendu, présences, tablettes) : même garde que le module, précédée du drapeau du lot. */
+/** Lot 3 (pointage étendu, tablettes) : même garde que le module, précédée du drapeau du lot. */
 export async function hrAttendancePageAccess(): Promise<HrHoursContext | null> {
   if (!isHrAttendanceEnabled()) notFound()
   return hrHoursPageAccess()
+}
+
+/**
+ * Lot 7, présences : en plus des administrateurs (toute la société, `team: null`), un chef d'équipe voit et valide les
+ * journées des membres ACTUELS des équipes ACTIVES qu'il dirige, et d'eux seuls (`team` = leurs fiches, la sienne exclue :
+ * personne ne valide sa propre journée). Tout autre rôle est refusé. La liste est relue à chaque requête.
+ */
+export interface HrAttendanceScope { userId: string; companyId: string; team: string[] | null }
+export type HrAttendanceScopeResult = { ok: true; scope: HrAttendanceScope } | { ok: false; reason: HrHoursDenial }
+export async function resolveHrAttendanceScope(): Promise<HrAttendanceScopeResult> {
+  if (!isHrHoursEnabled() || !isHrAttendanceEnabled()) return { ok: false, reason: "MODULE_DISABLED" }
+  let session: StockSessionLike | null
+  try { session = await auth() } catch { return { ok: false, reason: "UNAUTHENTICATED" } }
+  const admin = resolveStockAccessCore(true, session)
+  if (admin.ok) return { ok: true, scope: { userId: admin.context.userId, companyId: admin.context.companyId, team: null } }
+  if (admin.reason !== "FORBIDDEN" || session?.user?.role !== "TEAM_LEADER") return admin
+  const userId = (session.user.id ?? "").trim(), companyId = (session.user.companyId ?? "").trim()
+  if (!companyId) return { ok: false, reason: "NO_COMPANY" }
+  const leader = await prisma.employee.findFirst({
+    where: { userId, companyId, active: true },
+    select: { id: true, ledTeams: { where: { active: true, companyId }, select: { members: { where: { leftAt: null, employee: { companyId } }, select: { employeeId: true } } } } },
+  })
+  if (!leader || leader.ledTeams.length === 0) return { ok: false, reason: "FORBIDDEN" }
+  return { ok: true, scope: { userId, companyId, team: teamScopeOf(leader.id, leader.ledTeams) } }
+}
+/** Actions serveur des présences : lève HrHoursAccessError si refus. */
+export async function requireHrAttendanceScope(): Promise<HrAttendanceScope> {
+  const r = await resolveHrAttendanceScope()
+  if (!r.ok) throw new HrHoursAccessError(r.reason)
+  return r.scope
+}
+/** Pages des présences : périmètre si habilité ; `null` si le refus est à rendre sur place. */
+export async function hrAttendanceScopePageAccess(): Promise<HrAttendanceScope | null> {
+  const r = await resolveHrAttendanceScope()
+  if (r.ok) return r.scope
+  const decision = pageDecision(r.reason)
+  if (decision === "NOT_FOUND") notFound()
+  if (decision === "LOGIN") redirect("/login")
+  return null
 }
 
 /** Lot 4 (acomptes, paie préparée) : même garde que le module, précédée du drapeau du lot. */

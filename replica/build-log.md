@@ -331,3 +331,49 @@ affiche maintenant « Mes horaires » (créneaux publiés des 4 semaines à veni
 
 Pas de tests Playwright : le dépôt n'en a pas et la dépendance n'a pas été ajoutée. Non testés : clavier seul, lecteur
 d'écran, réseau lent.
+
+## Lot 7 : finitions tirées du relevé de parité (08/12/2026)
+
+Cinq points, sans migration (aucun changement de base, donc aucun script Neon) et sans nouveau drapeau : chaque ajout
+suit le drapeau du lot dont il dépend.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Modifier un créneau | fait | Planning horaire, lien « Modifier » sous chaque créneau |
+| Copier une semaine | fait | Planning horaire, carte « Copier cette semaine » |
+| Prévenir le salarié | fait | message dans la cloche à la publication, et quand un créneau publié change |
+| Contrat sur la fiche | fait | Employés > fiche, carte « Contrat de travail » (ajout, modification, suppression) |
+| Présences par équipe | fait | le chef d'équipe ouvre « Présences » depuis son tableau de bord |
+| Tableau de bord | fait | bloc « À traiter côté RH » (administrateur) ou « Mon équipe » (chef d'équipe) |
+
+Choix faits en construisant :
+
+- un créneau modifié garde son statut : un créneau publié reste publié et le salarié est prévenu du nouvel horaire ;
+- un créneau ne se modifie plus si la présence du jour est déjà validée (ancien ou nouveau jour) : il faut d'abord
+  annuler la validation ;
+- la copie de semaine garde les mêmes jours et heures locales (changement d'heure compris), crée des brouillons, et
+  laisse de côté les salariés inactifs, les jours d'absence validée et les créneaux qui en chevaucheraient un autre ;
+- le message au salarié réutilise un type de notification existant (pas de nouvelle valeur en base) et mène à
+  « Mon planning » ; un salarié reçoit un message par publication, pas un par créneau ;
+- le chef d'équipe voit et valide les journées des membres actuels des équipes actives qu'il dirige, jamais la sienne ;
+  tout salarié hors équipe est traité comme introuvable, à l'affichage comme à l'écriture ; les tablettes, les codes et
+  les autres onglets du planning horaire restent réservés aux administrateurs ;
+- pas d'entrée de menu pour le chef d'équipe (menu figé par des tests) : il arrive aux présences par son tableau de bord ;
+- « présences à valider » compte les journées des 7 derniers jours (aujourd'hui exclu) qui ont un créneau publié et pas
+  de validation ; « échéances proches » compte les échéances dépassées ou à moins de 30 jours.
+
+Vérifié le 08/12/2026 sur une base jetable locale :
+
+- 194 tests unitaires et de câblage (dont 9 pour ce lot), 13 tests sur base réelle pour le lot 7 (modification,
+  copie, messages, contrat, périmètre du chef d'équipe, compteurs, isolation entre sociétés), 10, 10, 23, 14, 20 et 26
+  pour les lots 1 à 6 ; navigation (72 et 17) et documents RH (92) inchangés ; compilation de production réussie ;
+- à l'écran, en administrateur : créneau publié modifié ; semaine copiée (3 créneaux copiés, 1 laissé de côté) puis
+  publiée (« 2 salariés prévenus ») ; contrat ajouté et modifié depuis la fiche ; bloc « À traiter côté RH » avec ses
+  trois lignes à 400 px de large ;
+- à l'écran, en chef d'équipe : bloc « Mon équipe », page « Présences de mon équipe » limitée à son seul équipier,
+  journée validée ; « Planning horaire » et « Tablettes » refusés ; pas de carte Contrat sur la fiche ;
+- non vérifié à l'écran : l'affichage du message dans la cloche du salarié (couvert par les tests seulement).
+
+Deux tests du lot 3 ont été adaptés : ils figeaient « présences réservées aux administrateurs », règle changée exprès.
+Un test étranger au chantier échoue déjà sur la branche principale (`tests/marketing-shop/lot-i-static.test.ts`,
+cascade de suppression dans le schéma) : non touché.
