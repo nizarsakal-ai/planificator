@@ -1061,6 +1061,9 @@ model Employee {
   payrollManualVariables PayrollManualVariable[] // Lot H V2 : variables de pré-paie saisies
   /// Accès délégués par module : relation inverse seulement, aucune colonne ajoutée à employees.
   moduleGrants           EmployeeModuleGrant[]
+  /// Heures RH (lot 1) : relations inverses seulement, aucune colonne ajoutée à employees.
+  contracts              EmployeeContract[]
+  workShifts             WorkShift[]
 
   @@unique([id, companyId])
   @@unique([userId, companyId])
@@ -5671,4 +5674,66 @@ model ReceptionReportReserve {
   @@unique([reportId, reserveId])
   @@index([companyId, reserveId])
   @@map("reception_report_reserves")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 1 (08/12/2026) : contrat du salarié et planning à l'heure.
+// Additif : deux tables neuves, aucune table existante modifiée. Le planning à la journée (assignments) est inchangé.
+// Durées en minutes entières, montants en centimes entiers. Aucun calcul de paie.
+// Non-chevauchement (contrats d'un salarié, créneaux d'un salarié) : contrôlé par le service sous verrou consultatif.
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum EmploymentContractType {
+  CDI
+  CDD
+  APPRENTICESHIP
+  INTERIM
+  OTHER
+}
+
+model EmployeeContract {
+  id               String                 @id @default(cuid())
+  companyId        String
+  employeeId       String
+  type             EmploymentContractType
+  startDate        DateTime               @db.Date
+  endDate          DateTime?              @db.Date // vide : contrat en cours
+  weeklyMinutes    Int // 35 h = 2100
+  hourlyRateCents  Int?
+  monthlyBaseCents Int?
+  createdById      String
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([employeeId, companyId, startDate])
+  @@index([companyId])
+  @@map("employee_contracts")
+}
+
+enum WorkShiftStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model WorkShift {
+  id           String          @id @default(cuid())
+  companyId    String
+  employeeId   String
+  startAt      DateTime // instant UTC
+  endAt        DateTime // instant UTC
+  breakMinutes Int             @default(0)
+  position     String? // poste tenu
+  note         String?
+  status       WorkShiftStatus @default(DRAFT)
+  createdById  String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([companyId, startAt])
+  @@index([employeeId, companyId, startAt])
+  @@map("work_shifts")
 }

@@ -1,0 +1,154 @@
+// Heures RH, lot 1 : planning à l'heure d'une semaine (lundi → dimanche). Composant serveur : lectures bornées par la
+// société du contexte, déjà vérifié par la page. Formulaires à retour explicite (ZoneRetour), comme la pré-paie.
+import { PageBanner } from "@/components/layout/PageBanner"
+import { prisma } from "@/lib/prisma"
+import type { HrHoursContext } from "@/lib/hr-hours/access"
+import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, longDay, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { getWeekView } from "@/lib/hr-hours/hr-hours.service"
+import { createShiftAction, deleteShiftAction, publishWeekAction } from "@/lib/actions/hr-hours.actions"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { SELECT_CLASS, StockFlash } from "@/components/stock/StockFlash"
+import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"
+import { HrHoursTabs } from "@/components/hr-hours/HrHoursTabs"
+
+const LINK = "rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+
+export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: HrHoursContext; monday: Date; today: string; params: Record<string, string | string[] | undefined> }) {
+  const v = await getWeekView(prisma, ctx.companyId, monday)
+  const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
+  const mondayKey = formatDay(monday)
+  const defaultDay = days.some((d) => formatDay(d) === today) ? today : mondayKey
+  const byCell = new Map<string, typeof v.shifts>()
+  for (const s of v.shifts) byCell.set(`${s.employeeId}|${s.day}`, [...(byCell.get(`${s.employeeId}|${s.day}`) ?? []), s])
+  const totalMinutes = v.shifts.reduce((n, s) => n + s.workMinutes, 0)
+  return (
+    <ZoneRetour rendu={Date.now()}>
+    <div className="space-y-4">
+      <div className="space-y-3">
+        <PageBanner theme="planning" title="Planning horaire" subtitle="Les créneaux de chaque salarié, heure par heure" />
+        <HrHoursTabs active="planning" />
+      </div>
+      <MessageRetour><StockFlash params={params} /></MessageRetour>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <a href={`/planning-horaire/semaine/${formatDay(addDays(monday, -7))}`} className={LINK} aria-label="Semaine précédente">← Précédente</a>
+          <a href="/planning-horaire" className={LINK}>Cette semaine</a>
+          <a href={`/planning-horaire/semaine/${formatDay(addDays(monday, 7))}`} className={LINK} aria-label="Semaine suivante">Suivante →</a>
+        </div>
+        <h2 className="text-sm font-semibold text-slate-900">Du {longDay(monday)} au {longDay(days[6])} · {fmtMinutes(totalMinutes, "0h00")} prévues</h2>
+      </div>
+
+      {v.employees.length === 0 ? (
+        <Card><CardContent className="p-6 text-center text-sm text-slate-500">Aucun salarié actif. Créez d&apos;abord vos salariés dans <a href="/employes" className="text-pf-primary-ink underline">Employés</a>.</CardContent></Card>
+      ) : (
+        <>
+          <Card><CardContent className="p-4">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">Ajouter un créneau</h2>
+            <FormulaireRetour action={createShiftAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700 lg:col-span-2">Salarié
+                <select name="employeeId" required defaultValue="" className={SELECT_CLASS}>
+                  <option value="" disabled>Choisir…</option>
+                  {v.employees.map((e) => <option key={e.id} value={e.id}>{e.lastName} {e.firstName}</option>)}
+                </select>
+              </label>
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Jour
+                <select name="day" required defaultValue={defaultDay} className={`${SELECT_CLASS} capitalize`}>
+                  {days.map((d) => <option key={formatDay(d)} value={formatDay(d)}>{dayLabel(d)}</option>)}
+                </select>
+              </label>
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Début
+                <Input name="start" type="time" required defaultValue="08:00" />
+              </label>
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Fin
+                <Input name="end" type="time" required defaultValue="17:00" />
+              </label>
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Pause (min)
+                <Input name="breakMinutes" inputMode="numeric" pattern="[0-9]{0,3}" maxLength={3} defaultValue="60" />
+              </label>
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700 lg:col-span-2">Poste (facultatif)
+                <Input name="position" maxLength={80} placeholder="Accueil, cuisine, atelier…" />
+              </label>
+              <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700 lg:col-span-3">Remarque (facultatif)
+                <Input name="note" maxLength={300} />
+              </label>
+              <div className="flex items-end"><Button type="submit" className="w-full">Ajouter</Button></div>
+            </FormulaireRetour>
+            <p className="mt-2 text-xs text-slate-500">Une heure de fin avant l&apos;heure de début place la fin le lendemain (travail de nuit).</p>
+          </CardContent></Card>
+
+          <Card><CardContent className="overflow-x-auto p-0">
+            <table className="w-full min-w-[980px] text-sm">
+              <caption className="sr-only">Créneaux de la semaine par salarié</caption>
+              <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+                <tr>
+                  <th scope="col" className="sticky left-0 z-10 bg-slate-50 px-3 py-2">Salarié</th>
+                  {days.map((d) => <th key={formatDay(d)} scope="col" className={`px-2 py-2 ${formatDay(d) === today ? "text-pf-primary-ink" : ""}`}>{dayLabel(d)}</th>)}
+                  <th scope="col" className="px-3 py-2 text-right">Semaine</th>
+                </tr>
+              </thead>
+              <tbody>
+                {v.employees.map((e) => {
+                  const mine = v.shifts.filter((s) => s.employeeId === e.id)
+                  const planned = mine.reduce((n, s) => n + s.workMinutes, 0)
+                  const contract = contractAt(v.contracts.filter((c) => c.employeeId === e.id), days[6]) ?? contractAt(v.contracts.filter((c) => c.employeeId === e.id), monday)
+                  const over = contract ? planned - contract.weeklyMinutes : 0
+                  return (
+                    <tr key={e.id} className="border-t align-top">
+                      <th scope="row" className="sticky left-0 z-10 max-w-48 bg-white px-3 py-2 text-left font-medium text-slate-900">
+                        <span className="block truncate">{e.lastName} {e.firstName}</span>
+                        <span className="block truncate text-xs font-normal text-slate-500">{e.jobTitle ?? "—"}</span>
+                      </th>
+                      {days.map((d) => {
+                        const key = formatDay(d), cell = byCell.get(`${e.id}|${key}`) ?? [], absent = v.absentDays.has(`${e.id}|${key}`)
+                        return (
+                          <td key={key} className={`px-2 py-2 ${absent ? "bg-amber-50" : ""}`}>
+                            {absent && <span className="mb-1 block text-xs font-medium text-amber-800">Absent</span>}
+                            {cell.length === 0 && !absent && <span className="text-slate-300">—</span>}
+                            <ul className="space-y-1">
+                              {cell.map((s) => (
+                                <li key={s.id} className={`rounded-md border px-2 py-1 ${s.status === "PUBLISHED" ? "border-green-200 bg-green-50" : "border-dashed border-slate-300 bg-white"}`}>
+                                  <span className="block font-medium tabular-nums text-slate-900">{fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}</span>
+                                  <span className="block text-xs text-slate-600">{fmtMinutes(s.workMinutes, "0h00")}{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.status === "DRAFT" ? " · brouillon" : ""}</span>
+                                  {s.position && <span className="block truncate text-xs text-slate-600">{s.position}</span>}
+                                  {s.note && <span className="block truncate text-xs italic text-slate-500">{s.note}</span>}
+                                  <FormulaireRetour action={deleteShiftAction}>
+                                    <input type="hidden" name="shiftId" value={s.id} />
+                                    <button type="submit" className="mt-0.5 text-xs text-red-700 underline" aria-label={`Supprimer le créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>Supprimer</button>
+                                  </FormulaireRetour>
+                                </li>
+                              ))}
+                            </ul>
+                          </td>
+                        )
+                      })}
+                      <td className="px-3 py-2 text-right tabular-nums">
+                        <span className="block font-medium text-slate-900">{fmtMinutes(planned, "0h00")}</span>
+                        {contract
+                          ? <span className={`block text-xs ${over > 0 ? "font-medium text-amber-700" : "text-slate-500"}`}>sur {fmtWeekly(contract.weeklyMinutes)}{over > 0 ? ` (+${fmtMinutes(over)})` : ""}</span>
+                          : <a href="/planning-horaire/contrats" className="block text-xs text-pf-primary-ink underline">Contrat à saisir</a>}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </CardContent></Card>
+
+          <Card><CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+            <p className="text-sm text-slate-600">
+              {v.shifts.length === 0 ? "Aucun créneau sur cette semaine." : v.draftCount === 0 ? "Tous les créneaux de la semaine sont publiés." : `${v.draftCount} créneau${v.draftCount > 1 ? "x" : ""} en brouillon (bordure en pointillés).`}
+            </p>
+            <FormulaireRetour action={publishWeekAction}>
+              <input type="hidden" name="monday" value={mondayKey} />
+              <Button type="submit" disabled={v.draftCount === 0}>Publier la semaine</Button>
+            </FormulaireRetour>
+          </CardContent></Card>
+        </>
+      )}
+    </div>
+    </ZoneRetour>
+  )
+}

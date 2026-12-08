@@ -1,0 +1,36 @@
+// Heures RH, lot 1 : classeur Excel du rapport d'heures. Heures en nombres décimaux (7 h 30 = 7,5) pour pouvoir les
+// additionner ; textes écrits comme des chaînes (jamais comme des formules).
+import ExcelJS from "exceljs"
+import { CONTRACT_TYPE_LABEL, formatDay, type ReportRow } from "@/lib/hr-hours/hr-hours.core"
+
+const hours = (minutes: number) => Math.round((minutes / 60) * 100) / 100
+/** Texte sûr pour une cellule : une valeur qui commence comme une formule est préfixée d'une apostrophe. */
+export const safeCell = (v: string) => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v)
+
+export async function hoursReportWorkbook(input: { rows: readonly ReportRow[]; mondays: readonly string[]; from: Date; to: Date; companyName: string }): Promise<Buffer> {
+  const wb = new ExcelJS.Workbook()
+  wb.creator = "Planificator"
+  const ws = wb.addWorksheet("Heures", { views: [{ state: "frozen", xSplit: 2, ySplit: 3 }] })
+  ws.addRow([safeCell(input.companyName), `Rapport d'heures du ${formatDay(input.from)} au ${formatDay(input.to)}`])
+  ws.addRow(["Heures en décimal (7 h 30 = 7,5). Heures supplémentaires : au-delà de la durée hebdomadaire du contrat, semaines entières terminées dans la période. Nuit : 21 h – 6 h. À contrôler avant la paie."])
+  const header = [
+    "Nom", "Prénom", "Poste", "Contrat", "Heures / semaine", "Taux horaire (€)", "Base mensuelle (€)",
+    ...input.mondays.map((m) => `Sem. du ${m}`),
+    "Heures prévues", "Heures normales", "Heures supplémentaires", "Heures de nuit", "Jours prévus", "Heures pointées", "Écart pointé − prévu",
+  ]
+  ws.addRow(header).font = { bold: true }
+  for (const r of input.rows) {
+    ws.addRow([
+      safeCell(r.employee.lastName), safeCell(r.employee.firstName), safeCell(r.employee.jobTitle ?? ""),
+      r.contract ? CONTRACT_TYPE_LABEL[r.contract.type] : "", r.contract ? hours(r.contract.weeklyMinutes) : null,
+      r.contract?.hourlyRateCents != null ? r.contract.hourlyRateCents / 100 : null, r.contract?.monthlyBaseCents != null ? r.contract.monthlyBaseCents / 100 : null,
+      ...r.weeks.map((w) => hours(w.plannedMinutes)),
+      hours(r.plannedMinutes), hours(r.normalMinutes), hours(r.overtimeMinutes), hours(r.nightMinutes), r.plannedDays, hours(r.workedMinutes),
+      r.gapMinutes === null ? null : hours(r.gapMinutes),
+    ])
+  }
+  ws.columns.forEach((c, i) => { c.width = i < 3 ? 22 : 16; if (i >= 4) c.numFmt = "0.00" })
+  ws.getColumn(header.indexOf("Jours prévus") + 1).numFmt = "0"
+  ws.getRow(1).font = { bold: true }
+  return Buffer.from(await wb.xlsx.writeBuffer())
+}

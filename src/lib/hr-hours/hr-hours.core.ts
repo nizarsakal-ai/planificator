@@ -1,0 +1,305 @@
+// Heures RH, lot 1 : logique pure (aucune base, aucune session) du contrat, du planning à l'heure et du rapport d'heures.
+// Durées en minutes entières ; montants en centimes entiers ; instants en UTC, jours civils dans le fuseau de la société.
+// Aucun calcul de paie : le rapport compte des heures, il ne produit ni salaire ni cotisation.
+
+export const MINUTE_MS = 60_000
+export const DAY_MS = 86_400_000
+export const MAX_SHIFT_MINUTES = 16 * 60
+export const MAX_BREAK_MINUTES = 8 * 60
+export const MAX_WEEKLY_MINUTES = 60 * 60
+/** Plage de nuit par défaut (21 h – 6 h, heure locale) ; la convention collective peut prévoir autre chose. */
+export const NIGHT_START_MINUTE = 21 * 60
+export const NIGHT_END_MINUTE = 6 * 60
+
+export const CONTRACT_TYPES = ["CDI", "CDD", "APPRENTICESHIP", "INTERIM", "OTHER"] as const
+export type ContractType = (typeof CONTRACT_TYPES)[number]
+export const CONTRACT_TYPE_LABEL: Record<ContractType, string> = {
+  CDI: "CDI", CDD: "CDD", APPRENTICESHIP: "Apprentissage", INTERIM: "Intérim", OTHER: "Autre",
+}
+
+export const HR_HOURS_ERRORS = {
+  employee: "Salarié introuvable.",
+  type: "Type de contrat inconnu.",
+  startDate: "Date de début invalide.",
+  endDate: "Date de fin invalide : elle doit être le jour du début ou après.",
+  cddEnd: "Un CDD ou une mission d'intérim doit avoir une date de fin.",
+  weekly: "Durée hebdomadaire invalide (entre 1 h et 60 h, par exemple 35 ou 17,5).",
+  hourly: "Taux horaire invalide (entre 0 et 1 000 €).",
+  monthly: "Base mensuelle invalide (entre 0 et 1 000 000 €).",
+  contractOverlap: "Ce salarié a déjà un contrat sur cette période. Mettez d'abord une date de fin au contrat en cours.",
+  contract: "Contrat introuvable.",
+  day: "Jour invalide.",
+  time: "Heure invalide (format 07:30).",
+  sameTime: "L'heure de fin doit être différente de l'heure de début.",
+  tooLong: "Un créneau ne peut pas dépasser 16 heures.",
+  breakTime: "Pause invalide : elle doit être plus courte que le créneau (8 h au plus).",
+  position: "Poste trop long (80 caractères au plus).",
+  note: "Remarque trop longue (300 caractères au plus).",
+  shiftOverlap: "Ce salarié a déjà un créneau qui chevauche celui-ci.",
+  absent: "Ce salarié a une absence validée ce jour-là.",
+  shift: "Créneau introuvable.",
+  week: "Semaine invalide.",
+  nothingToPublish: "Aucun créneau en brouillon sur cette semaine.",
+} as const
+
+export type Plan<T> = { ok: true; value: T } | { ok: false; error: string }
+const fail = (error: string): { ok: false; error: string } => ({ ok: false, error })
+
+// ───────────────────────────── jours et fuseaux ─────────────────────────────
+
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/
+/** « AAAA-MM-JJ » → minuit UTC de ce jour civil ; `null` si le jour n'existe pas. */
+export function parseDay(input: string): Date | null {
+  const m = DAY.exec(input)
+  if (!m) return null
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+  return d.getUTCFullYear() === Number(m[1]) && d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]) && d.getUTCFullYear() >= 2000 && d.getUTCFullYear() <= 2100 ? d : null
+}
+export const formatDay = (d: Date) => d.toISOString().slice(0, 10)
+export const addDays = (d: Date, n: number) => new Date(d.getTime() + n * DAY_MS)
+
+/** Lundi (minuit UTC) de la semaine du jour civil `d`. */
+export function mondayOf(d: Date): Date {
+  const weekday = (d.getUTCDay() + 6) % 7
+  return addDays(d, -weekday)
+}
+
+const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/
+/** « HH:MM » → minutes depuis minuit ; `null` si invalide. */
+export function parseTime(input: string): number | null {
+  const m = TIME.exec(input)
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null
+}
+
+function partsIn(timeZone: string, instant: Date): { day: string; minute: number } {
+  const f = new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+  const p = Object.fromEntries(f.formatToParts(instant).map((x) => [x.type, x.value]))
+  return { day: `${p.year}-${p.month}-${p.day}`, minute: Number(p.hour) * 60 + Number(p.minute) }
+}
+/** Fuseau utilisable par Intl ; sinon Europe/Paris. */
+export function safeTimeZone(timeZone: string | null | undefined): string {
+  try {
+    if (timeZone) { new Intl.DateTimeFormat("fr-FR", { timeZone }); return timeZone }
+  } catch { /* fuseau inconnu */ }
+  return "Europe/Paris"
+}
+/** Jour civil et minute locale d'un instant dans le fuseau. */
+export const localParts = (instant: Date, timeZone: string) => partsIn(timeZone, instant)
+/** Instant UTC d'une heure locale d'un jour civil. Heure sautée au changement d'heure : l'instant suivant est retenu. */
+export function localToUtc(day: Date, minute: number, timeZone: string): Date {
+  const wanted = day.getTime() + minute * MINUTE_MS
+  let guess = wanted
+  for (let i = 0; i < 3; i++) {
+    const p = partsIn(timeZone, new Date(guess))
+    const seen = (parseDay(p.day) as Date).getTime() + p.minute * MINUTE_MS
+    if (seen === wanted) break
+    guess += wanted - seen
+  }
+  return new Date(guess)
+}
+
+// ───────────────────────────── saisies ─────────────────────────────
+
+/** « 35 », « 17,5 », « 35h30 » ou « 35:30 » → minutes ; `null` si invalide. */
+export function parseHours(input: string): number | null {
+  const s = input.trim().toLowerCase().replace(/\s+/g, "")
+  let m = /^(\d{1,3})(?:[h:]([0-5]\d)?)?$/.exec(s)
+  if (m) return Number(m[1]) * 60 + Number(m[2] ?? 0)
+  m = /^(\d{1,3})[.,](\d{1,2})$/.exec(s)
+  if (!m) return null
+  const minutes = Number(`${m[1]}.${m[2]}`) * 60
+  return Number.isInteger(Math.round(minutes * 100) / 100) ? Math.round(minutes) : null
+}
+/** « 12 », « 12,5 » ou « 12.50 » → centimes ; `null` si invalide ou négatif. */
+export function parseEuros(input: string): number | null {
+  const m = /^(\d{1,7})(?:[.,](\d{1,2}))?$/.exec(input.trim().replace(/\s+/g, "").replace(/€$/, ""))
+  return m ? Number(m[1]) * 100 + Number((m[2] ?? "").padEnd(2, "0")) : null
+}
+
+export interface ContractDraft { type: ContractType; startDate: Date; endDate: Date | null; weeklyMinutes: number; hourlyRateCents: number | null; monthlyBaseCents: number | null }
+export function planContract(input: { type: string; startDate: string; endDate: string; weeklyHours: string; hourlyRate: string; monthlyBase: string }): Plan<ContractDraft> {
+  if (!(CONTRACT_TYPES as readonly string[]).includes(input.type)) return fail(HR_HOURS_ERRORS.type)
+  const type = input.type as ContractType
+  const startDate = parseDay(input.startDate)
+  if (!startDate) return fail(HR_HOURS_ERRORS.startDate)
+  const endDate = input.endDate === "" ? null : parseDay(input.endDate)
+  if (input.endDate !== "" && (!endDate || endDate.getTime() < startDate.getTime())) return fail(HR_HOURS_ERRORS.endDate)
+  if ((type === "CDD" || type === "INTERIM") && !endDate) return fail(HR_HOURS_ERRORS.cddEnd)
+  const weeklyMinutes = parseHours(input.weeklyHours)
+  if (weeklyMinutes === null || weeklyMinutes < 60 || weeklyMinutes > MAX_WEEKLY_MINUTES) return fail(HR_HOURS_ERRORS.weekly)
+  const hourlyRateCents = input.hourlyRate === "" ? null : parseEuros(input.hourlyRate)
+  if (input.hourlyRate !== "" && (hourlyRateCents === null || hourlyRateCents > 100_000)) return fail(HR_HOURS_ERRORS.hourly)
+  const monthlyBaseCents = input.monthlyBase === "" ? null : parseEuros(input.monthlyBase)
+  if (input.monthlyBase !== "" && (monthlyBaseCents === null || monthlyBaseCents > 100_000_000)) return fail(HR_HOURS_ERRORS.monthly)
+  return { ok: true, value: { type, startDate, endDate, weeklyMinutes, hourlyRateCents, monthlyBaseCents } }
+}
+
+export interface ContractLike { id: string; employeeId: string; type: ContractType; startDate: Date; endDate: Date | null; weeklyMinutes: number; hourlyRateCents: number | null; monthlyBaseCents: number | null }
+/** Deux périodes de contrat (jours inclus, fin vide = sans fin) se recouvrent-elles ? */
+export function contractsOverlap(a: Pick<ContractLike, "startDate" | "endDate">, b: Pick<ContractLike, "startDate" | "endDate">): boolean {
+  const aEnd = a.endDate ? a.endDate.getTime() : Infinity, bEnd = b.endDate ? b.endDate.getTime() : Infinity
+  return a.startDate.getTime() <= bEnd && b.startDate.getTime() <= aEnd
+}
+/** Contrat couvrant le jour civil `day` (le plus récent si plusieurs, ce que le service interdit). */
+export function contractAt<C extends Pick<ContractLike, "startDate" | "endDate">>(contracts: readonly C[], day: Date): C | null {
+  let found: C | null = null
+  for (const c of contracts) {
+    if (c.startDate.getTime() > day.getTime()) continue
+    if (c.endDate && c.endDate.getTime() < day.getTime()) continue
+    if (!found || c.startDate.getTime() > found.startDate.getTime()) found = c
+  }
+  return found
+}
+
+export interface ShiftDraft { startAt: Date; endAt: Date; breakMinutes: number; position: string | null; note: string | null; day: Date }
+/** Créneau saisi en heure locale. Une fin avant le début signifie « le lendemain » (travail de nuit). */
+export function planShift(input: { day: string; start: string; end: string; breakMinutes: string; position: string; note: string }, timeZone: string): Plan<ShiftDraft> {
+  const day = parseDay(input.day)
+  if (!day) return fail(HR_HOURS_ERRORS.day)
+  const start = parseTime(input.start), end = parseTime(input.end)
+  if (start === null || end === null) return fail(HR_HOURS_ERRORS.time)
+  if (start === end) return fail(HR_HOURS_ERRORS.sameTime)
+  const startAt = localToUtc(day, start, timeZone)
+  const endAt = end > start ? localToUtc(day, end, timeZone) : localToUtc(addDays(day, 1), end, timeZone)
+  const length = Math.round((endAt.getTime() - startAt.getTime()) / MINUTE_MS)
+  if (length <= 0) return fail(HR_HOURS_ERRORS.sameTime)
+  if (length > MAX_SHIFT_MINUTES) return fail(HR_HOURS_ERRORS.tooLong)
+  const breakMinutes = input.breakMinutes === "" ? 0 : /^\d{1,3}$/.test(input.breakMinutes) ? Number(input.breakMinutes) : -1
+  if (breakMinutes < 0 || breakMinutes > MAX_BREAK_MINUTES || breakMinutes >= length) return fail(HR_HOURS_ERRORS.breakTime)
+  if (input.position.length > 80) return fail(HR_HOURS_ERRORS.position)
+  if (input.note.length > 300) return fail(HR_HOURS_ERRORS.note)
+  return { ok: true, value: { startAt, endAt, breakMinutes, position: input.position || null, note: input.note || null, day } }
+}
+
+export interface ShiftLike { id: string; employeeId: string; startAt: Date; endAt: Date; breakMinutes: number }
+export const shiftsOverlap = (a: Pick<ShiftLike, "startAt" | "endAt">, b: Pick<ShiftLike, "startAt" | "endAt">) =>
+  a.startAt.getTime() < b.endAt.getTime() && b.startAt.getTime() < a.endAt.getTime()
+/** Minutes de travail d'un créneau, pause déduite. */
+export const shiftWorkMinutes = (s: Pick<ShiftLike, "startAt" | "endAt" | "breakMinutes">) =>
+  Math.max(0, Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS) - s.breakMinutes)
+
+/** Minutes d'un créneau dans la plage de nuit locale (21 h – 6 h), pause non déduite. Le changement d'heure est ignoré. */
+export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: string): number {
+  const start = localParts(s.startAt, timeZone).minute
+  const end = start + Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS)
+  let total = 0
+  // Axe continu en minutes depuis minuit du jour de début : nuits [−3 h, 6 h), [21 h, 30 h), [45 h, 54 h).
+  for (const offset of [-1440, 0, 1440]) {
+    const from = NIGHT_START_MINUTE + offset, to = NIGHT_END_MINUTE + 1440 + offset
+    total += Math.max(0, Math.min(end, to) - Math.max(start, from))
+  }
+  return total
+}
+
+// ───────────────────────────── rapport d'heures ─────────────────────────────
+
+export interface ReportEmployee { id: string; firstName: string; lastName: string; jobTitle: string | null }
+export interface TimeclockLike { employeeId: string; checkInAt: Date | null; checkOutAt: Date | null }
+export interface ReportWeek { monday: string; plannedMinutes: number }
+export interface ReportRow {
+  employee: ReportEmployee
+  contract: ContractLike | null
+  /** Minutes prévues par semaine (créneaux dont le jour de début est dans la période). */
+  weeks: ReportWeek[]
+  plannedMinutes: number
+  plannedDays: number
+  nightMinutes: number
+  /** Heures au-delà de la durée hebdomadaire du contrat, pour les semaines entières qui se TERMINENT dans la période. */
+  overtimeMinutes: number
+  normalMinutes: number
+  /** Minutes pointées (départ − arrivée, pointages complets de 16 h au plus). */
+  workedMinutes: number
+  /** Écart pointé − prévu ; `null` sans pointage complet. */
+  gapMinutes: number | null
+}
+
+/** Premier et dernier jour civils d'un mois « AAAA-MM » ; `null` si invalide. */
+export function monthPeriod(month: string): { from: Date; to: Date } | null {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(month)
+  if (!m) return null
+  const from = parseDay(`${m[1]}-${m[2]}-01`)
+  if (!from) return null
+  return { from, to: addDays(new Date(Date.UTC(Number(m[1]), Number(m[2]), 1)), -1) }
+}
+/** Lundis des semaines qui touchent la période [from, to]. */
+export function weeksOf(from: Date, to: Date): Date[] {
+  const out: Date[] = []
+  for (let d = mondayOf(from); d.getTime() <= to.getTime(); d = addDays(d, 7)) out.push(d)
+  return out
+}
+
+/**
+ * Rapport d'heures de la période [from, to] (jours civils inclus). `shifts` doit couvrir les semaines entières qui touchent
+ * la période (du lundi de la première au dimanche de la dernière), pour que les heures supplémentaires soient exactes.
+ */
+export function buildHoursReport(input: {
+  employees: readonly ReportEmployee[]; contracts: readonly ContractLike[]; shifts: readonly ShiftLike[]; timeclocks: readonly TimeclockLike[]
+  from: Date; to: Date; timeZone: string
+}): ReportRow[] {
+  const { from, to, timeZone } = input
+  const mondays = weeksOf(from, to)
+  const inPeriod = (day: Date) => day.getTime() >= from.getTime() && day.getTime() <= to.getTime()
+  return input.employees.map((employee) => {
+    const contracts = input.contracts.filter((c) => c.employeeId === employee.id)
+    const contract = contractAt(contracts, to) ?? contractAt(contracts, from) ?? contracts.filter((c) => c.startDate.getTime() <= to.getTime()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0] ?? null
+    const wholeWeek = new Map<string, number>(), periodWeek = new Map<string, number>()
+    const days = new Set<string>()
+    let plannedMinutes = 0, night = 0
+    for (const s of input.shifts) {
+      if (s.employeeId !== employee.id) continue
+      const day = parseDay(localParts(s.startAt, timeZone).day) as Date
+      const monday = formatDay(mondayOf(day)), minutes = shiftWorkMinutes(s)
+      wholeWeek.set(monday, (wholeWeek.get(monday) ?? 0) + minutes)
+      if (!inPeriod(day)) continue
+      periodWeek.set(monday, (periodWeek.get(monday) ?? 0) + minutes)
+      days.add(formatDay(day))
+      plannedMinutes += minutes
+      night += nightMinutes(s, timeZone)
+    }
+    let overtimeMinutes = 0
+    for (const monday of mondays) {
+      const sunday = addDays(monday, 6)
+      if (!inPeriod(sunday)) continue
+      const weekly = contractAt(contracts, sunday)?.weeklyMinutes ?? contractAt(contracts, monday)?.weeklyMinutes
+      if (weekly === undefined) continue
+      overtimeMinutes += Math.max(0, (wholeWeek.get(formatDay(monday)) ?? 0) - weekly)
+    }
+    let workedMinutes = 0, complete = 0
+    for (const t of input.timeclocks) {
+      if (t.employeeId !== employee.id || !t.checkInAt || !t.checkOutAt) continue
+      const minutes = Math.round((t.checkOutAt.getTime() - t.checkInAt.getTime()) / MINUTE_MS)
+      if (minutes <= 0 || minutes > MAX_SHIFT_MINUTES) continue
+      workedMinutes += minutes
+      complete++
+    }
+    return {
+      employee, contract,
+      weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
+      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes,
+      normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes), workedMinutes,
+      gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
+    }
+  })
+}
+
+// ───────────────────────────── affichage ─────────────────────────────
+
+/** 125 → « 2h05 » ; 0 → « – ». */
+export function fmtMinutes(minutes: number, zero = "–"): string {
+  if (minutes === 0) return zero
+  const sign = minutes < 0 ? "−" : "", abs = Math.abs(minutes)
+  return `${sign}${Math.floor(abs / 60)}h${String(abs % 60).padStart(2, "0")}`
+}
+/** 450 → « 07:30 ». */
+export const fmtClock = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
+/** 1250 → « 12,50 ». */
+export const fmtCents = (cents: number) => `${Math.floor(cents / 100)},${String(cents % 100).padStart(2, "0")}`
+/** Durée hebdomadaire : 2100 → « 35 h », 1050 → « 17 h 30 ». */
+export const fmtWeekly = (minutes: number) => (minutes % 60 === 0 ? `${minutes / 60} h` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")}`)
+const DAY_LABEL = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "short", day: "numeric", month: "short" })
+const LONG_DAY = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })
+const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", month: "long", year: "numeric" })
+export const dayLabel = (d: Date) => DAY_LABEL.format(d)
+export const longDay = (d: Date) => LONG_DAY.format(d)
+export const monthLabel = (d: Date) => MONTH_LABEL.format(d)
+export const formatMonth = (d: Date) => d.toISOString().slice(0, 7)

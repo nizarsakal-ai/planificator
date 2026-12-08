@@ -1,0 +1,247 @@
+// BROUILLON — ajouts prévus à prisma/schema.prisma. Ce fichier n'est pas lu par Prisma.
+// Tout est en ajout seul. Les relations inverses (Employee, Company) seront ajoutées
+// dans le vrai schéma au moment de chaque lot.
+
+// ───────────── Lot 1 : contrat + planning à l'heure ─────────────
+
+enum ContractType {
+  CDI
+  CDD
+  APPRENTICESHIP
+  INTERIM
+  OTHER
+}
+
+model EmployeeContract {
+  id               String       @id @default(cuid())
+  companyId        String
+  employeeId       String
+  type             ContractType
+  startDate        DateTime     @db.Date
+  endDate          DateTime?    @db.Date // vide = en cours
+  weeklyMinutes    Int // 35 h = 2100
+  hourlyRateCents  Int?
+  monthlyBaseCents Int?
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  @@unique([companyId, id])
+  @@index([employeeId, companyId, startDate])
+  @@map("employee_contracts")
+  // SQL de migration : un seul contrat actif par salarié à une date (exclusion sur la plage de dates).
+}
+
+enum ShiftStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+model Shift {
+  id             String      @id @default(cuid())
+  companyId      String
+  employeeId     String? // vide = créneau à pourvoir
+  teamId         String?
+  worksiteId     String?
+  startAt        DateTime // UTC
+  endAt          DateTime // UTC
+  breakMinutes   Int         @default(0)
+  position       String? // poste tenu
+  status         ShiftStatus @default(DRAFT)
+  needsReplacing Boolean     @default(false)
+  note           String?
+  createdById    String
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@unique([companyId, id])
+  @@index([companyId, startAt])
+  @@index([employeeId, companyId, startAt])
+  @@map("shifts")
+  // SQL de migration : endAt > startAt ; pas de chevauchement pour un même salarié
+  // (contrainte d'exclusion sur tstzrange, hors créneaux annulés).
+}
+
+// ───────────── Lot 2 : congés ─────────────
+
+// enum AbsenceType : ajouter RTT et COMP_REST (repos compensateur).
+
+enum LeaveCountingMethod {
+  WORKING_DAYS_6 // ouvrables, lundi-samedi
+  WORKING_DAYS_5 // ouvrés, lundi-vendredi
+}
+
+model LeavePolicy {
+  id                    String              @id @default(cuid())
+  companyId             String
+  type                  AbsenceType // VACATION, RTT ou COMP_REST
+  enabled               Boolean             @default(true)
+  countingMethod        LeaveCountingMethod
+  accrualPerMonthX100   Int? // 2,5 j = 250
+  annualAllowanceX100   Int? // dotation annuelle fixe (RTT)
+  annualCapX100         Int?
+  periodStartMonth      Int // 6 pour le 1er juin
+  periodStartDay        Int                 @default(1)
+  allowAnticipatedLeave Boolean             @default(false)
+  updatedAt             DateTime            @updatedAt
+
+  @@unique([companyId, type])
+  @@map("leave_policies")
+}
+
+model LeaveAdjustment {
+  id          String      @id @default(cuid())
+  companyId   String
+  employeeId  String
+  type        AbsenceType
+  daysX100    Int // positif ou négatif
+  reason      String
+  createdById String
+  createdAt   DateTime    @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  @@index([employeeId, companyId, type])
+  @@map("leave_adjustments")
+}
+
+// Les soldes ne sont pas stockés : calculés depuis LeavePolicy, EmployeeContract,
+// les absences approuvées et LeaveAdjustment.
+
+// ───────────── Lot 3 : pointage étendu + présences ─────────────
+
+enum ClockSource {
+  PHONE
+  KIOSK
+  DEVICE // pointeuse matérielle
+  MANUAL // correction par un responsable
+}
+
+enum ClockDirection {
+  IN
+  OUT
+}
+
+// model Timeclock : ajouter `source ClockSource @default(PHONE)`.
+// Timeclock reste le résumé du jour (première arrivée, dernier départ).
+
+model TimeclockEvent {
+  id          String         @id @default(cuid())
+  companyId   String
+  employeeId  String
+  at          DateTime // UTC
+  direction   ClockDirection
+  source      ClockSource
+  kioskId     String?
+  lat         Float?
+  lng         Float?
+  correctedBy String? // rempli si MANUAL
+  createdAt   DateTime       @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  @@index([employeeId, companyId, at])
+  @@index([companyId, at])
+  @@map("timeclock_events")
+  // SQL de migration : unicité (employeeId, direction, minute de `at`) contre le double appui.
+}
+
+model KioskDevice {
+  id         String    @id @default(cuid())
+  companyId  String
+  name       String
+  worksiteId String?
+  tokenHash  String    @unique // le jeton en clair n'est montré qu'une fois
+  revokedAt  DateTime?
+  lastSeenAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([companyId])
+  @@map("kiosk_devices")
+}
+
+// model Employee : ajouter `kioskPinHash String?` et `kioskPinFailedCount Int @default(0)`.
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  ON_LEAVE
+  UNPLANNED // pointé sans créneau prévu
+}
+
+model AttendanceDay {
+  id             String           @id @default(cuid())
+  companyId      String
+  employeeId     String
+  date           DateTime         @db.Date
+  status         AttendanceStatus
+  plannedMinutes Int              @default(0)
+  workedMinutes  Int              @default(0)
+  lateMinutes    Int              @default(0)
+  nightMinutes   Int              @default(0)
+  validatedById  String?
+  validatedAt    DateTime?
+  note           String?
+  updatedAt      DateTime         @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  @@unique([employeeId, date])
+  @@index([companyId, date])
+  @@map("attendance_days")
+}
+
+// ───────────── Lot 4 : paie préparée ─────────────
+
+// enum PayrollVariableKind : ajouter ADVANCE.
+
+enum AdvanceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  PAID
+}
+
+model SalaryAdvance {
+  id            String        @id @default(cuid())
+  companyId     String
+  employeeId    String
+  amountCents   Int
+  requestedAt   DateTime      @default(now())
+  status        AdvanceStatus @default(PENDING)
+  decidedById   String?
+  decidedAt     DateTime?
+  refusalNote   String?
+  payrollYear   Int? // mois de paie où l'acompte est repris
+  payrollMonth  Int?
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  @@index([employeeId, companyId])
+  @@index([companyId, status])
+  @@map("salary_advances")
+}
+
+// ───────────── Lot 5 : confort ─────────────
+
+model EmployeeAvailability {
+  id          String   @id @default(cuid())
+  companyId   String
+  employeeId  String
+  weekday     Int // 1 = lundi … 7 = dimanche
+  startMinute Int // minutes depuis minuit, heure locale de la société
+  endMinute   Int
+  validFrom   DateTime @db.Date
+  validTo     DateTime? @db.Date
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Cascade)
+
+  @@index([employeeId, companyId, weekday])
+  @@map("employee_availabilities")
+}
+
+// model HrDocument : ajouter `expiresAt DateTime? @db.Date`.
+// Rappels : copier le modèle des véhicules (VehicleDocumentReminder) plutôt qu'inventer.

@@ -66,6 +66,8 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
   // ── Planning ──
   { key: "planning", label: "Planning général", hint: "Planning, Gantt, calendrier et personnel de toute l'entreprise.", category: "planning", navHrefs: ["/planning", "/planning/gantt", "/planning/calendrier", "/planning/personnel"], routes: ["/planning", "/api/export/affectations"] },
 
+  { key: "planning-horaire", label: "Planning horaire", hint: "Contrats, créneaux à l'heure et rapport d'heures.", category: "planning", navHrefs: ["/planning-horaire"], routes: ["/planning-horaire"] },
+
   // ── Équipes & RH ──
   { key: MODULE_EMPLOYES, label: "Employés", hint: "Fiches des employés : création, modification, accès.", category: "rh", navHrefs: ["/employes"], routes: ["/employes"] },
   { key: "equipes", label: "Équipes", hint: "Composition des équipes et chefs d'équipe.", category: "rh", navHrefs: ["/equipes"], routes: ["/equipes"] },
