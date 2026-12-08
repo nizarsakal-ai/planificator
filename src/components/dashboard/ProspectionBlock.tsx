@@ -13,10 +13,10 @@ import {
 import { BAND_LABELS, SOURCE_ATTRIBUTION, deadlineLabel, departmentsLabel, sentenceCase } from "@/lib/prospection/prospection-ui"
 import type { ProspectBand, ProspectKind, ProspectSource } from "@/lib/prospection/prospection.types"
 
-const KIND_ROWS: ReadonlyArray<{ kind: ProspectKind; icon: React.ElementType; tint: string; label: string; hint: string }> = [
-  { kind: "TENDER", icon: FileText, tint: "bg-pf-plan-soft text-pf-plan", label: "Appels d'offres", hint: "Marchés ouverts" },
-  { kind: "AWARD", icon: Briefcase, tint: "bg-pf-doc-soft text-pf-doc", label: "Sous-traitance", hint: "Titulaires à démarcher" },
-  { kind: "EVENT", icon: CalendarDays, tint: "bg-pf-hotel-soft text-pf-hotel", label: "Calendrier", hint: "Festivals récurrents" },
+const KIND_ROWS: ReadonlyArray<{ kind: ProspectKind; icon: React.ElementType; label: string; hint: string }> = [
+  { kind: "TENDER", icon: FileText, label: "Appels d'offres", hint: "Marchés ouverts" },
+  { kind: "AWARD", icon: Briefcase, label: "Sous-traitance", hint: "Titulaires à démarcher" },
+  { kind: "EVENT", icon: CalendarDays, label: "Calendrier", hint: "Festivals récurrents" },
 ]
 
 const KIND_CHIP: Readonly<Record<ProspectKind, string>> = {
@@ -64,9 +64,7 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-pf-line px-4 pb-3.5 pt-4 md:px-5 md:pt-[18px]">
         <div>
           <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-pf-ink">
-            <span className="grid h-[30px] w-[30px] place-items-center rounded-[10px] bg-pf-primary-soft text-pf-primary-ink">
-              <Radar className="h-4 w-4" />
-            </span>
+            <Radar className="h-5 w-5 shrink-0 text-pf-muted" aria-hidden="true" />
             Opportunités prospection
           </h2>
           <p className="mt-1 text-xs text-pf-muted">Veille sur sources publiques · les meilleures pistes à qualifier</p>
@@ -81,15 +79,13 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] [&>*]:min-w-0">
         <div className="grid grid-cols-3 content-start gap-1.5 border-b border-pf-line bg-pf-bg2/40 p-3 lg:grid-cols-1 lg:gap-2 lg:border-b-0 lg:border-r lg:p-4">
-          {KIND_ROWS.map(({ kind, icon: Icon, tint, label, hint }) => (
+          {KIND_ROWS.map(({ kind, icon: Icon, label, hint }) => (
             <Link
               key={kind}
               href={`/opportunites?onglet=${KIND_TAB_SLUGS[kind]}`}
               className="flex flex-col items-start gap-1 rounded-lg border border-pf-line bg-pf-card px-2.5 py-2.5 outline-none transition-colors hover:border-pf-primary/40 focus-visible:ring-2 focus-visible:ring-pf-primary/60 lg:flex-row lg:items-center lg:gap-2.5 lg:px-3"
             >
-              <span className={`hidden h-7 w-7 shrink-0 place-items-center rounded-[9px] lg:grid ${tint}`}>
-                <Icon className="h-3.5 w-3.5" />
-              </span>
+              <Icon className="hidden h-5 w-5 shrink-0 text-pf-muted lg:block" aria-hidden="true" />
               <span className="text-[12.5px] font-semibold leading-tight text-pf-ink">
                 {label}
                 <span className="hidden text-[11px] font-medium text-pf-muted lg:block">{hint}</span>
