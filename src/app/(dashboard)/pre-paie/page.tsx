@@ -3,6 +3,7 @@
 // ADMIN/SUPER_ADMIN.
 // Portage sur 90ae644 : refus rendu sur place avant toute lecture (AdminOnlyNotice), retour explicite E4 (ZoneRetour,
 // MessageRetour, FormulaireRetour), liens HTML natifs vers les fiches (navigation du document).
+import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { prepayPageAccess } from "@/lib/payroll-prep/access"
@@ -37,6 +38,11 @@ export default async function PrepayPage({ searchParams }: { searchParams: Promi
       <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
         Préparation des variables seulement : ce module ne calcule ni salaire ni cotisation, ne produit aucun bulletin et ne dépose aucune DSN.
       </p>
+      {isHrPayrollEnabled() && (
+        <p className="text-sm text-slate-600">
+          Détail des heures (normales, supplémentaires, nuit) et acomptes inclus. <a href="/planning-horaire/acomptes" className="text-pf-primary-ink underline">Gérer les acomptes</a> · <a href="/pre-paie/reglages" className="text-pf-primary-ink underline">Réglages de l&apos;export de paie</a>
+        </p>
+      )}
       <Card><CardContent className="p-4">
         <FormulaireRetour action={openPeriodAction} className="flex flex-wrap items-end gap-2">
           {months.length === 0 ? (

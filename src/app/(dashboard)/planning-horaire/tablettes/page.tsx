@@ -52,7 +52,7 @@ export default async function HrKiosksPage({ searchParams }: { searchParams: Pro
         </FormulaireRetour>
       </CardContent></Card>
 
-      <Card><CardContent className="overflow-x-auto p-0">
+      <Card><CardContent className="relative overflow-x-auto p-0">
         <table className="w-full min-w-[640px] text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Tablettes</caption>
           <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">

@@ -23,10 +23,10 @@ Demande de congé par le salarié,congés,must,yes,no,Planificator : déjà pré
 Approuver ou refuser une demande,congés,must,yes,no,Planificator : déjà présent
 Politique de congés paramétrable (CP RTT repos compensateur),congés,must,yes,yes,lot 2 : une règle par type et par société ; repos compensateur crédité par ajustement
 Soldes de congés calculés automatiquement,congés,must,yes,partial,lot 2 : calcul à l'affichage ; pas de demi-journée ni de report automatique ni de blocage si solde insuffisant
-Rapport d'activité par période (heures normales nuit supplémentaires),rapports,must,yes,partial,lot 1 fait : rapport mensuel prévu / normales / supp. / nuit / pointé / écart ; règles légales par défaut à contrôler ; majorations et paie au lot 4
+Rapport d'activité par période (heures normales nuit supplémentaires),rapports,must,yes,partial,lot 1 : rapport mensuel prévu / normales / supp. / nuit / pointé / écart ; lot 4 : dans la pré-paie les heures pointées sont réparties en normales / supp. 25 % / supp. 50 % / nuit ; règle par défaut à contrôler par le cabinet ; temps partiel et conventions non traités
 Export Excel des rapports,rapports,must,yes,yes,lot 1 fait : export .xlsx du rapport d'heures mensuel
-Export au format d'import Silae,rapports,must,yes,no,absent ; modèle Silae du comptable requis ; lot 4
-Acomptes sur salaire,rémunération,should,yes,no,absent de Planificator ; lot 4
+Export au format d'import Silae,rapports,must,yes,partial,lot 4 : export générique matricule ; code ; valeur ; début ; fin avec codes et matricules réglables ; modèle réel du cabinet non reçu donc format non validé dans Silae
+Acomptes sur salaire,rémunération,should,yes,partial,lot 4 : demande saisie par le responsable puis accordée ou refusée ; reprise dans la pré-paie ; figée à la clôture ; pas de demande par le salarié depuis son espace ni de justificatif
 Notes de frais,rémunération,should,yes,no,Planificator : déjà présent
 Documents salariés centralisés,documents,must,yes,no,Planificator : déjà présent
 Rappel avant expiration d'un document,documents,should,yes,no,absent (existe pour les véhicules) ; lot 5
@@ -39,7 +39,7 @@ Abonnement payant Starter / Business avec limites,facturation,should,yes,no,abse
 Page d'accueil publique avec tarifs et demande de démo,vente,could,yes,no,
 Mesure d'audience et cookies publicitaires,vente,could,yes,no,
 Calcul complet des bulletins de paie,paie,could,yes,skip,réglementé ; l'original le réserve au sur-devis
-Verrouillage de la période de paie,paie,could,yes,no,Planificator : pré-paie avec clôture figée (société pilote)
+Verrouillage de la période de paie,paie,could,yes,yes,pré-paie avec clôture figée et empreinte (société pilote) ; lot 4 : le détail des heures et les acomptes du mois sont figés avec elle
 Déclarations d'embauche automatisées,paie,could,yes,skip,dépend d'un accès URSSAF
 Support 24h/24 et référent dédié,service,could,yes,skip,service humain
 Marque logo textes et visuels de l'original,marque,could,yes,skip,propriété de SBA SUPPORT

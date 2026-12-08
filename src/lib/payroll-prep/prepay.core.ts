@@ -86,18 +86,24 @@ export interface EmployeeFact { id: string; firstName: string; lastName: string;
 export interface TimeclockFact { employeeId: string; date: Date; checkInAt: Date | null; checkOutAt: Date | null }
 export interface AbsenceFact { id: string; employeeId: string; type: AbsenceKind; status: "PENDING" | "APPROVED" | "REJECTED"; startDate: Date; endDate: Date }
 export interface VariableFact { employeeId: string; kind: VariableKind; amountCents: bigint }
-export type AnomalyCode = "INCOMPLETE_TIMECLOCK" | "INVALID_TIMECLOCK" | "PENDING_ABSENCE" | "WORK_ON_ABSENCE"
-export const BLOCKING: readonly AnomalyCode[] = ["INCOMPLETE_TIMECLOCK", "INVALID_TIMECLOCK", "PENDING_ABSENCE"]
+// Heures RH, lot 4 : « PENDING_ADVANCE » (acompte en attente de décision) n'est produit que si HR_PAYROLL_ENABLED est allumé.
+export type AnomalyCode = "INCOMPLETE_TIMECLOCK" | "INVALID_TIMECLOCK" | "PENDING_ABSENCE" | "WORK_ON_ABSENCE" | "PENDING_ADVANCE"
+export const BLOCKING: readonly AnomalyCode[] = ["INCOMPLETE_TIMECLOCK", "INVALID_TIMECLOCK", "PENDING_ABSENCE", "PENDING_ADVANCE"]
 export const ANOMALY_LABEL: Record<AnomalyCode, string> = {
   INCOMPLETE_TIMECLOCK: "Pointage incomplet (entrée ou sortie manquante)",
   INVALID_TIMECLOCK: "Pointage incohérent (sortie avant l'entrée ou plus de 16 h)",
   PENDING_ABSENCE: "Absence en attente de décision",
   WORK_ON_ABSENCE: "Pointage un jour d'absence validée",
+  PENDING_ADVANCE: "Acompte en attente de décision",
 }
 export interface Anomaly { code: AnomalyCode; employeeId: string; day: string; blocking: boolean }
+/** Heures RH, lot 4 : répartition des heures pointées du mois (règles par défaut, à contrôler avec le cabinet comptable). */
+export interface HoursDetail { normalMinutes: number; overtime25Minutes: number; overtime50Minutes: number; nightMinutes: number }
 export interface PrepayLine {
   employeeId: string; name: string; workedMinutes: number; workedDays: number
   absenceDays: Record<AbsenceKind, number>; bonusCents: string; expenseCents: string
+  /** Lot 4 (HR_PAYROLL_ENABLED) ; absents des périodes calculées ou clôturées sans ce lot. */
+  hours?: HoursDetail; advanceCents?: string
 }
 export interface PrepayResult { lines: PrepayLine[]; anomalies: Anomaly[] }
 
@@ -108,6 +114,8 @@ export function computePrepay(year: number, month: number, f: { employees: reado
   const anomalies: Anomaly[] = []
   const lines = new Map<string, PrepayLine>()
   const absenceDaysByEmp = new Map<string, Set<string>>()
+  // Lot 4 : plusieurs allers-retours possibles le même jour ; le jour travaillé n'est compté qu'une fois.
+  const workedDaysByEmp = new Map<string, Set<string>>()
   for (const e of f.employees) lines.set(e.id, { employeeId: e.id, name: `${e.lastName} ${e.firstName}`.trim(), workedMinutes: 0, workedDays: 0, absenceDays: { VACATION: 0, SICK: 0, UNPAID: 0, TRAINING: 0, OTHER: 0 }, bonusCents: "0", expenseCents: "0" })
   // Ordre déterministe ; un jour couvert par deux absences validées n'est compté qu'une fois (la première, par date
   // de début puis identifiant).
@@ -130,6 +138,10 @@ export function computePrepay(year: number, month: number, f: { employees: reado
     const minutes = Math.round((t.checkOutAt.getTime() - t.checkInAt.getTime()) / 60_000)
     if (minutes <= 0 || minutes > MAX_WORK_MINUTES_PER_DAY) { anomalies.push({ code: "INVALID_TIMECLOCK", employeeId: t.employeeId, day, blocking: true }); continue }
     l.workedMinutes += minutes
+    const worked = workedDaysByEmp.get(t.employeeId) ?? new Set<string>()
+    workedDaysByEmp.set(t.employeeId, worked)
+    if (worked.has(day)) continue
+    worked.add(day)
     l.workedDays += 1
     if (absenceDaysByEmp.get(t.employeeId)?.has(day)) anomalies.push({ code: "WORK_ON_ABSENCE", employeeId: t.employeeId, day, blocking: false })
   }
@@ -140,8 +152,12 @@ export function computePrepay(year: number, month: number, f: { employees: reado
     else l.expenseCents = (BigInt(l.expenseCents) + v.amountCents).toString()
   }
   const sorted = [...lines.values()].sort((a, b) => (a.name === b.name ? (a.employeeId < b.employeeId ? -1 : 1) : a.name.localeCompare(b.name, "fr")))
-  anomalies.sort((a, b) => (a.day === b.day ? (a.employeeId === b.employeeId ? (a.code < b.code ? -1 : 1) : a.employeeId < b.employeeId ? -1 : 1) : a.day < b.day ? -1 : 1))
+  sortAnomalies(anomalies)
   return { lines: sorted, anomalies }
+}
+/** Ordre déterministe des contrôles : jour, salarié, code. */
+export function sortAnomalies(anomalies: Anomaly[]): Anomaly[] {
+  return anomalies.sort((a, b) => (a.day === b.day ? (a.employeeId === b.employeeId ? (a.code < b.code ? -1 : a.code > b.code ? 1 : 0) : a.employeeId < b.employeeId ? -1 : 1) : a.day < b.day ? -1 : 1))
 }
 export const blockingCount = (r: PrepayResult) => r.anomalies.filter((a) => a.blocking).length
 

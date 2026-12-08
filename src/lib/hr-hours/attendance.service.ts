@@ -370,11 +370,11 @@ export async function getMyDay(db: Db, companyId: string, employeeId: string, no
 
 /** Pour le rapport d'heures : un aller-retour fermé = une ligne « arrivée, départ », et la liste des jours couverts par des
  * badgeages (pour ces jours-là, le résumé `timeclocks` n'est pas compté une seconde fois). */
-export async function punchPairsForReport(db: Reader, companyId: string, from: Date, to: Date): Promise<{ pairs: { employeeId: string; checkInAt: Date; checkOutAt: Date | null }[]; coveredDays: Set<string> }> {
+export async function punchPairsForReport(db: Reader, companyId: string, from: Date, to: Date): Promise<{ pairs: { employeeId: string; day: string; checkInAt: Date; checkOutAt: Date | null }[]; coveredDays: Set<string> }> {
   const events = await db.timeclockEvent.findMany({ where: { companyId, ...LIVE, day: { gte: from, lte: to } }, orderBy: [{ at: "asc" }, { id: "asc" }], take: 50000, select: { employeeId: true, day: true, at: true, direction: true } })
   const groups = new Map<string, typeof events>()
   for (const e of events) { const k = `${e.employeeId}|${formatDay(e.day)}`; groups.set(k, [...(groups.get(k) ?? []), e]) }
-  const pairs: { employeeId: string; checkInAt: Date; checkOutAt: Date | null }[] = []
-  for (const [k, list] of groups) for (const p of pairPunches(list).pairs) pairs.push({ employeeId: k.split("|")[0], checkInAt: p.in.at, checkOutAt: p.out?.at ?? null })
+  const pairs: { employeeId: string; day: string; checkInAt: Date; checkOutAt: Date | null }[] = []
+  for (const [k, list] of groups) for (const p of pairPunches(list).pairs) pairs.push({ employeeId: k.split("|")[0], day: k.split("|")[1], checkInAt: p.in.at, checkOutAt: p.out?.at ?? null })
   return { pairs, coveredDays: new Set(groups.keys()) }
 }

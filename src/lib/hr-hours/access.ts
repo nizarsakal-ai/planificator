@@ -8,6 +8,7 @@ import { auth } from "@/auth"
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
+import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { pageDecision, resolveStockAccessCore, stockAccessMessage, type StockAccessResult, type StockContext, type StockDenial, type StockSessionLike } from "@/lib/stock/access"
 
 export type HrHoursContext = StockContext
@@ -60,5 +61,11 @@ export async function hrLeavePageAccess(): Promise<HrHoursContext | null> {
 /** Lot 3 (pointage étendu, présences, tablettes) : même garde que le module, précédée du drapeau du lot. */
 export async function hrAttendancePageAccess(): Promise<HrHoursContext | null> {
   if (!isHrAttendanceEnabled()) notFound()
+  return hrHoursPageAccess()
+}
+
+/** Lot 4 (acomptes, paie préparée) : même garde que le module, précédée du drapeau du lot. */
+export async function hrPayrollPageAccess(): Promise<HrHoursContext | null> {
+  if (!isHrPayrollEnabled()) notFound()
   return hrHoursPageAccess()
 }
