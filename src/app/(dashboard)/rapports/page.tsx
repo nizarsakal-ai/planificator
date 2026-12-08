@@ -128,9 +128,7 @@ export default async function RapportsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-              <TrendingUp className="h-5 w-5 text-slate-500" />
-            </div>
+            <TrendingUp className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalAssignments}</p>
               <p className="text-xs text-slate-500">Affectations</p>
@@ -139,9 +137,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
-            </div>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{confirmed}</p>
               <p className="text-xs text-slate-500">Confirmées</p>
@@ -150,9 +146,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
-              <XCircle className="h-5 w-5 text-red-400" />
-            </div>
+            <XCircle className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{refused}</p>
               <p className="text-xs text-slate-500">Refusées</p>
@@ -161,9 +155,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
-              <Clock3 className="h-5 w-5 text-amber-500" />
-            </div>
+            <Clock3 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{pending}</p>
               <p className="text-xs text-slate-500">En attente</p>
