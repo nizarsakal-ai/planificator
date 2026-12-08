@@ -1,0 +1,298 @@
+/**
+ * Heures RH, lot 5 : service du confort — disponibilités déclarées, créneaux à remplacer, échéances et rappels, import des
+ * salariés. Toute lecture et écriture est bornée par la société du contexte (session) ; chaque écriture est auditée
+ * (HistoryLog) dans sa transaction, sans nom ni donnée personnelle dans le journal.
+ * Les rappels sont internes (notification aux administrateurs de la société) : aucun e-mail, aucun envoi externe.
+ */
+import { Prisma, type PrismaClient } from "@prisma/client"
+import { attachEmployee } from "@/lib/actions/employee-membership.core"
+import { addDays, contractAt, formatDay, localParts, localToUtc, mondayOf, parseDay, shiftWorkMinutes, shiftsOverlap, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
+import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
+import {
+  COMFORT_ERRORS, MAX_SLOTS_PER_EMPLOYEE, dueThreshold, planAvailability, planDeadline, rankReplacements, remainingDays, reminderTexts, slotsOverlap, weekdayOf,
+  type ImportRow, type ReplacementCandidate, type Slot, type Suggestion,
+} from "@/lib/hr-hours/comfort.core"
+
+type Db = PrismaClient
+type Tx = Prisma.TransactionClient
+export interface ComfortCtx { companyId: string; userId: string }
+export type ComfortResult<T = undefined> = { ok: true; value: T } | { ok: false; error: string }
+
+class ComfortFailure extends Error {
+  constructor(readonly userMessage: string) { super(userMessage); this.name = "ComfortFailure" }
+}
+const fail = (m: string): never => { throw new ComfortFailure(m) }
+async function inTx<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<ComfortResult<T>> {
+  try {
+    return { ok: true, value: await db.$transaction(fn) }
+  } catch (e) {
+    if (e instanceof ComfortFailure) return { ok: false, error: e.userMessage }
+    throw e
+  }
+}
+/** Même verrou que les contrats et les créneaux du lot 1 : les écritures concernant un salarié passent une à une. */
+async function lockEmployee(tx: Tx, employeeId: string) {
+  await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`hr-hours:${employeeId}`}))`
+}
+type Entity = "EmployeeAvailability" | "WorkShift" | "EmployeeDeadline" | "Employee"
+async function audit(tx: Tx, ctx: ComfortCtx, action: "CREATED" | "UPDATED" | "DELETED", entityType: Entity, entityId: string, detail: string) {
+  await tx.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action, entityType, entityId, detail } })
+}
+async function activeEmployee(tx: Tx, companyId: string, employeeId: string) {
+  const e = await tx.employee.findFirst({ where: { id: employeeId, companyId, active: true }, select: { id: true } })
+  return e ?? fail(COMFORT_ERRORS.employee)
+}
+const activeEmployees = (db: Db | Tx, companyId: string) =>
+  db.employee.findMany({ where: { companyId, active: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500, select: { id: true, firstName: true, lastName: true, jobTitle: true } })
+
+// ───────────────────────────── disponibilités ─────────────────────────────
+
+/** Ajoute une plage hebdomadaire au salarié (par un responsable, ou par le salarié pour lui-même : l'appelant fixe `employeeId`). */
+export async function addAvailability(db: Db, ctx: ComfortCtx, employeeId: string, input: Parameters<typeof planAvailability>[0]): Promise<ComfortResult<{ id: string }>> {
+  const plan = planAvailability(input)
+  if (!plan.ok) return plan
+  return inTx(db, async (tx) => {
+    const employee = await activeEmployee(tx, ctx.companyId, employeeId)
+    await lockEmployee(tx, employee.id)
+    const existing = await tx.employeeAvailability.findMany({ where: { companyId: ctx.companyId, employeeId: employee.id }, select: { weekday: true, startMinute: true, endMinute: true }, take: MAX_SLOTS_PER_EMPLOYEE + 1 })
+    if (existing.length >= MAX_SLOTS_PER_EMPLOYEE) fail(COMFORT_ERRORS.tooMany)
+    if (existing.some((s) => slotsOverlap(s, plan.value))) fail(COMFORT_ERRORS.overlap)
+    const created = await tx.employeeAvailability.create({ data: { ...plan.value, companyId: ctx.companyId, employeeId: employee.id, updatedById: ctx.userId }, select: { id: true } })
+    await audit(tx, ctx, "CREATED", "EmployeeAvailability", created.id, "Disponibilité déclarée")
+    return created
+  })
+}
+/** Retire une plage. `onlyEmployeeId` renseigné : la plage doit appartenir à ce salarié (espace du salarié). */
+export async function deleteAvailability(db: Db, ctx: ComfortCtx, availabilityId: string, onlyEmployeeId?: string): Promise<ComfortResult> {
+  return inTx(db, async (tx) => {
+    const n = await tx.employeeAvailability.deleteMany({ where: { id: availabilityId, companyId: ctx.companyId, ...(onlyEmployeeId ? { employeeId: onlyEmployeeId } : {}) } })
+    if (n.count !== 1) fail(COMFORT_ERRORS.availability)
+    await audit(tx, ctx, "DELETED", "EmployeeAvailability", availabilityId, "Disponibilité retirée")
+    return undefined
+  })
+}
+export interface SlotRow extends Slot { id: string; employeeId: string }
+export async function listAvailabilityView(db: Db, companyId: string) {
+  const [employees, slots] = await Promise.all([
+    activeEmployees(db, companyId),
+    db.employeeAvailability.findMany({ where: { companyId }, orderBy: [{ weekday: "asc" }, { startMinute: "asc" }], take: 20000, select: { id: true, employeeId: true, weekday: true, startMinute: true, endMinute: true } }),
+  ])
+  return { employees, slots: slots as SlotRow[] }
+}
+export async function listMyAvailability(db: Db, companyId: string, employeeId: string): Promise<SlotRow[]> {
+  return db.employeeAvailability.findMany({ where: { companyId, employeeId }, orderBy: [{ weekday: "asc" }, { startMinute: "asc" }], take: MAX_SLOTS_PER_EMPLOYEE + 1, select: { id: true, employeeId: true, weekday: true, startMinute: true, endMinute: true } })
+}
+
+// ───────────────────────────── créneau à remplacer ─────────────────────────────
+
+/** Marque (ou démarque) un créneau « à remplacer » : le salarié prévu ne peut pas venir. */
+export async function setShiftToReplace(db: Db, ctx: ComfortCtx, shiftId: string, toReplace: boolean): Promise<ComfortResult> {
+  return inTx(db, async (tx) => {
+    const n = await tx.workShift.updateMany({ where: { id: shiftId, companyId: ctx.companyId }, data: { toReplace } })
+    if (n.count !== 1) fail(COMFORT_ERRORS.shift)
+    await audit(tx, ctx, "UPDATED", "WorkShift", shiftId, toReplace ? "Créneau marqué à remplacer" : "Créneau : remplacement annulé")
+    return undefined
+  })
+}
+
+/** Confie un créneau « à remplacer » à un autre salarié, après les mêmes contrôles qu'à la création d'un créneau. */
+export async function reassignShift(db: Db, ctx: ComfortCtx, shiftId: string, toEmployeeId: string): Promise<ComfortResult<{ monday: string }>> {
+  const timeZone = await companyTimeZone(db, ctx.companyId)
+  return inTx(db, async (tx) => {
+    const found = await tx.workShift.findFirst({ where: { id: shiftId, companyId: ctx.companyId }, select: { id: true, employeeId: true } })
+    const before = found ?? fail(COMFORT_ERRORS.shift)
+    const target = await activeEmployee(tx, ctx.companyId, toEmployeeId)
+    if (target.id === before.employeeId) fail(COMFORT_ERRORS.sameEmployee)
+    for (const id of [before.employeeId, target.id].sort()) await lockEmployee(tx, id)
+    // Relecture sous verrou : le créneau a pu être confié ou démarqué entre-temps.
+    const fresh = await tx.workShift.findFirst({ where: { id: shiftId, companyId: ctx.companyId, employeeId: before.employeeId }, select: { id: true, startAt: true, endAt: true, toReplace: true } })
+    const shift = fresh ?? fail(COMFORT_ERRORS.shift)
+    if (!shift.toReplace) fail(COMFORT_ERRORS.notToReplace)
+    const day = parseDay(localParts(shift.startAt, timeZone).day) as Date
+    const absent = await tx.absence.count({ where: { companyId: ctx.companyId, employeeId: target.id, status: "APPROVED", startDate: { lte: day }, endDate: { gte: day } } })
+    if (absent > 0) fail(COMFORT_ERRORS.absent)
+    const near = await tx.workShift.findMany({ where: { companyId: ctx.companyId, employeeId: target.id, startAt: { lt: shift.endAt }, endAt: { gt: shift.startAt } }, select: { startAt: true, endAt: true }, take: 5 })
+    if (near.some((o) => shiftsOverlap(o, shift))) fail(COMFORT_ERRORS.busy)
+    await tx.workShift.updateMany({ where: { id: shift.id, companyId: ctx.companyId }, data: { employeeId: target.id, toReplace: false } })
+    await audit(tx, ctx, "UPDATED", "WorkShift", shift.id, "Créneau confié à un remplaçant")
+    return { monday: formatDay(mondayOf(day)) }
+  })
+}
+
+export interface ReplacementRow { id: string; employee: string; day: string; startMinute: number; endMinute: number; workMinutes: number; position: string | null; suggestions: Suggestion[] }
+/** Créneaux « à remplacer » à venir (et ceux commencés depuis moins de 12 h), avec les remplaçants suggérés. */
+export async function listReplacementsView(db: Db, companyId: string, now: Date): Promise<{ rows: ReplacementRow[]; timeZone: string }> {
+  const timeZone = await companyTimeZone(db, companyId)
+  const open = await db.workShift.findMany({
+    where: { companyId, toReplace: true, startAt: { gte: new Date(now.getTime() - 12 * 3_600_000) } }, orderBy: [{ startAt: "asc" }], take: 100,
+    select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true },
+  })
+  if (open.length === 0) return { rows: [], timeZone }
+  const days = open.map((s) => parseDay(localParts(s.startAt, timeZone).day) as Date)
+  const firstMonday = mondayOf(days.reduce((a, b) => (a < b ? a : b))), lastSunday = addDays(mondayOf(days.reduce((a, b) => (a > b ? a : b))), 6)
+  const from = localToUtc(firstMonday, 0, timeZone), to = localToUtc(addDays(lastSunday, 1), 0, timeZone)
+  const [employees, slots, contracts, absences, shifts] = await Promise.all([
+    activeEmployees(db, companyId),
+    db.employeeAvailability.findMany({ where: { companyId }, take: 20000, select: { employeeId: true, weekday: true, startMinute: true, endMinute: true } }),
+    db.employeeContract.findMany({ where: { companyId, startDate: { lte: lastSunday }, OR: [{ endDate: null }, { endDate: { gte: firstMonday } }] }, take: 5000, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
+    db.absence.findMany({ where: { companyId, status: "APPROVED", startDate: { lte: lastSunday }, endDate: { gte: firstMonday } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true } }),
+    db.workShift.findMany({ where: { companyId, startAt: { gte: from, lt: to } }, take: 20000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true } }),
+  ])
+  const nameOf = new Map(employees.map((e) => [e.id, `${e.lastName} ${e.firstName}`]))
+  const holders = await db.employee.findMany({ where: { companyId, id: { in: [...new Set(open.map((s) => s.employeeId))] } }, select: { id: true, firstName: true, lastName: true } })
+  for (const h of holders) nameOf.set(h.id, `${h.lastName} ${h.firstName}`)
+  const rows = open.map((s, i): ReplacementRow => {
+    const day = days[i], monday = mondayOf(day)
+    const weekFrom = localToUtc(monday, 0, timeZone).getTime(), weekTo = localToUtc(addDays(monday, 7), 0, timeZone).getTime()
+    const start = localParts(s.startAt, timeZone), end = localParts(s.endAt, timeZone)
+    const lengthMinutes = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
+    const candidates = employees.map((e): ReplacementCandidate => {
+      const mine = shifts.filter((x) => x.employeeId === e.id)
+      return {
+        id: e.id, name: nameOf.get(e.id) ?? "",
+        absent: absences.some((a) => a.employeeId === e.id && a.startDate.getTime() <= day.getTime() && a.endDate.getTime() >= day.getTime()),
+        busy: mine.some((x) => x.id !== s.id && shiftsOverlap(x, s)),
+        slots: slots.filter((x) => x.employeeId === e.id),
+        weeklyMinutes: contractAt((contracts as ContractLike[]).filter((c) => c.employeeId === e.id), day)?.weeklyMinutes ?? null,
+        plannedMinutes: mine.filter((x) => x.id !== s.id && x.startAt.getTime() >= weekFrom && x.startAt.getTime() < weekTo).reduce((n, x) => n + shiftWorkMinutes(x), 0),
+      }
+    })
+    const workMinutes = shiftWorkMinutes(s)
+    return {
+      id: s.id, employee: nameOf.get(s.employeeId) ?? "—", day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes, position: s.position,
+      suggestions: rankReplacements({ employeeId: s.employeeId, weekday: weekdayOf(day), startMinute: start.minute, lengthMinutes, workMinutes }, candidates).slice(0, 5),
+    }
+  })
+  return { rows, timeZone }
+}
+
+// ───────────────────────────── échéances ─────────────────────────────
+
+export async function createDeadline(db: Db, ctx: ComfortCtx, employeeId: string, input: Parameters<typeof planDeadline>[0]): Promise<ComfortResult<{ id: string }>> {
+  const plan = planDeadline(input)
+  if (!plan.ok) return plan
+  return inTx(db, async (tx) => {
+    const employee = await activeEmployee(tx, ctx.companyId, employeeId)
+    const created = await tx.employeeDeadline.create({ data: { ...plan.value, companyId: ctx.companyId, employeeId: employee.id, createdById: ctx.userId }, select: { id: true } })
+    await audit(tx, ctx, "CREATED", "EmployeeDeadline", created.id, "Échéance enregistrée")
+    return created
+  })
+}
+/** Nouvelle date (renouvellement) : les rappels repartent pour cette date, les reçus de l'ancienne restent comme trace. */
+export async function setDeadlineDate(db: Db, ctx: ComfortCtx, deadlineId: string, dueDateInput: string): Promise<ComfortResult> {
+  const dueDate = parseDay(dueDateInput)
+  if (!dueDate) return { ok: false, error: COMFORT_ERRORS.dueDate }
+  return inTx(db, async (tx) => {
+    const n = await tx.employeeDeadline.updateMany({ where: { id: deadlineId, companyId: ctx.companyId }, data: { dueDate } })
+    if (n.count !== 1) fail(COMFORT_ERRORS.deadline)
+    await audit(tx, ctx, "UPDATED", "EmployeeDeadline", deadlineId, "Date d'échéance modifiée")
+    return undefined
+  })
+}
+export async function deleteDeadline(db: Db, ctx: ComfortCtx, deadlineId: string): Promise<ComfortResult> {
+  return inTx(db, async (tx) => {
+    await tx.employeeDeadlineReminder.deleteMany({ where: { deadlineId, companyId: ctx.companyId } })
+    const n = await tx.employeeDeadline.deleteMany({ where: { id: deadlineId, companyId: ctx.companyId } })
+    if (n.count !== 1) fail(COMFORT_ERRORS.deadline)
+    await audit(tx, ctx, "DELETED", "EmployeeDeadline", deadlineId, "Échéance supprimée")
+    return undefined
+  })
+}
+export interface DeadlineRow { id: string; employee: string; active: boolean; label: string; dueDate: string; note: string | null; remaining: number }
+export async function listDeadlinesView(db: Db, companyId: string, now: Date) {
+  const timeZone = await companyTimeZone(db, companyId)
+  const today = parseDay(localParts(now, timeZone).day) as Date
+  const [employees, deadlines] = await Promise.all([
+    activeEmployees(db, companyId),
+    db.employeeDeadline.findMany({ where: { companyId }, orderBy: [{ dueDate: "asc" }], take: 2000, select: { id: true, label: true, dueDate: true, note: true, employee: { select: { firstName: true, lastName: true, active: true } } } }),
+  ])
+  const rows = deadlines.map((d): DeadlineRow => ({ id: d.id, employee: `${d.employee.lastName} ${d.employee.firstName}`, active: d.employee.active, label: d.label, dueDate: formatDay(d.dueDate), note: d.note, remaining: remainingDays(today, d.dueDate) }))
+  return { employees, rows, today: formatDay(today) }
+}
+
+/** Administrateurs actifs de la société : compte ADMIN rattaché à elle, ou fiche ADMIN active chez elle. */
+async function deadlineRecipients(db: Db | Tx, companyId: string): Promise<string[]> {
+  const users = await db.user.findMany({
+    where: { active: true, OR: [{ companyId, role: "ADMIN" }, { employeeProfiles: { some: { companyId, active: true, role: "ADMIN" } } }] }, select: { id: true }, take: 200,
+  })
+  return users.map((u) => u.id).sort()
+}
+
+export interface ReminderSummary { companies: number; candidates: number; created: number; alreadySent: number }
+/**
+ * Tâche quotidienne : pour chaque échéance d'un salarié actif à 30 jours ou moins (ou dépassée), prévient une fois chaque
+ * administrateur au seuil atteint (30 jours, 7 jours, jour J). Le reçu unique rend un rejeu sans effet. Le jour est celui
+ * du fuseau de la société.
+ */
+export async function runDeadlineReminders(db: Db, now: Date): Promise<ReminderSummary> {
+  const summary: ReminderSummary = { companies: 0, candidates: 0, created: 0, alreadySent: 0 }
+  const horizon = addDays(now, 32)
+  const companies = await db.employeeDeadline.findMany({ where: { dueDate: { lte: horizon }, employee: { active: true, company: { active: true } } }, select: { companyId: true }, distinct: ["companyId"], take: 5000 })
+  for (const { companyId } of companies) {
+    summary.companies++
+    const timeZone = await companyTimeZone(db, companyId)
+    const todayKey = localParts(now, timeZone).day, today = parseDay(todayKey) as Date
+    const recipients = await deadlineRecipients(db, companyId)
+    if (recipients.length === 0) continue
+    const deadlines = await db.employeeDeadline.findMany({
+      where: { companyId, dueDate: { lte: addDays(today, 30) }, employee: { active: true } }, take: 2000,
+      select: { id: true, label: true, dueDate: true, employee: { select: { firstName: true, lastName: true } } },
+    })
+    for (const d of deadlines) {
+      const remaining = remainingDays(today, d.dueDate), threshold = dueThreshold(remaining)
+      if (threshold === null) continue
+      summary.candidates++
+      const texts = reminderTexts(threshold, remaining, `${d.employee.firstName} ${d.employee.lastName}`, d.label, formatDay(d.dueDate))
+      for (const recipientUserId of recipients) {
+        try {
+          await db.$transaction(async (tx) => {
+            await tx.employeeDeadlineReminder.create({ data: { companyId, deadlineId: d.id, dueDate: d.dueDate, thresholdDays: threshold, recipientUserId } })
+            await tx.notification.create({ data: { userId: recipientUserId, companyId, type: threshold === 0 ? "EMPLOYEE_DEADLINE_EXPIRED" : "EMPLOYEE_DEADLINE_EXPIRING", title: texts.title, message: texts.message, link: "/planning-horaire/echeances" } })
+          })
+          summary.created++
+        } catch (e) {
+          if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") { summary.alreadySent++; continue }
+          throw e
+        }
+      }
+    }
+  }
+  return summary
+}
+
+// ───────────────────────────── import des salariés ─────────────────────────────
+
+/** E-mails (en minuscules) déjà rattachés à une fiche ACTIVE de la société, parmi ceux du fichier. */
+export async function existingMemberEmails(db: Db, companyId: string, emails: readonly string[]): Promise<Set<string>> {
+  if (emails.length === 0) return new Set()
+  const found = await db.employee.findMany({ where: { companyId, active: true, user: { email: { in: [...emails], mode: "insensitive" } } }, take: 500, select: { user: { select: { email: true } } } })
+  return new Set(found.map((e) => e.user.email.toLowerCase()))
+}
+
+export type ImportOutcome = { line: number; email: string; status: "CREATED" | "SKIPPED" | "FAILED"; message: string }
+/**
+ * Crée les fiches des lignes valides, une transaction par ligne (une ligne refusée n'annule pas les autres). Même règle de
+ * rattachement que la création manuelle d'un salarié. Le mot de passe initial est un secret aléatoire jamais transmis :
+ * l'accès se donne ensuite depuis « Employés » (renvoi de l'e-mail d'accès). Aucun e-mail n'est envoyé ici.
+ */
+export async function importEmployees(db: Db, ctx: ComfortCtx, rows: readonly ImportRow[], deps: { hashPassword: (password: string) => Promise<string>; randomPassword: () => string }): Promise<ImportOutcome[]> {
+  const out: ImportOutcome[] = []
+  for (const row of rows) {
+    if (row.errors.length > 0) { out.push({ line: row.line, email: row.email, status: "SKIPPED", message: row.errors.join(" ; ") }); continue }
+    try {
+      await db.$transaction(async (tx) => {
+        await attachEmployee(tx, { companyId: ctx.companyId, firstName: row.firstName, lastName: row.lastName, email: row.email, jobTitle: row.jobTitle, phone: row.phone, password: deps.randomPassword() }, deps.hashPassword)
+        const profile = await tx.employee.findFirst({ where: { companyId: ctx.companyId, user: { email: { equals: row.email, mode: "insensitive" } } }, select: { id: true } })
+        if (!profile) throw new Error("Fiche introuvable après création.")
+        const hiredAt = row.hiredAt ? parseDay(row.hiredAt) : null
+        if (hiredAt) await tx.employee.updateMany({ where: { id: profile.id, companyId: ctx.companyId }, data: { hiredAt } })
+        await audit(tx, ctx, "CREATED", "Employee", profile.id, "Salarié créé par import Excel")
+      })
+      out.push({ line: row.line, email: row.email, status: "CREATED", message: "Créé" })
+    } catch (e) {
+      const known = e instanceof Error && !("code" in e)
+      out.push({ line: row.line, email: row.email, status: known && /appartient déjà/.test((e as Error).message) ? "SKIPPED" : "FAILED", message: known ? (e as Error).message : "Création impossible pour cette ligne." })
+    }
+  }
+  return out
+}

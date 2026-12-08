@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge"
 import { CalendarOff } from "@/components/icons/icones"
 import { DemanderAbsenceDialog } from "@/components/absences/DemanderAbsenceDialog"
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { getEmployeeBalances, openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
 import { localParts, parseDay } from "@/lib/hr-hours/hr-hours.core"
@@ -69,6 +70,13 @@ export default async function MesAbsencesPage() {
   return (
     <div className="space-y-6">
       <PageBanner theme="mesAbsences" title="Mes absences" subtitle={<>{pending} en attente · {approved} approuvée{approved > 1 ? "s" : ""}</>} />
+
+      {/* Heures RH, lot 5 : accès à la déclaration des disponibilités (seulement si le lot est allumé). */}
+      {isHrComfortEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/mes-disponibilites" className="font-medium text-pf-primary-ink underline">Mes disponibilités</a> : indiquez les plages de la semaine où vous pouvez travailler.
+        </p>
+      )}
       <div className="flex items-center justify-end">
         <DemanderAbsenceDialog extraTypes={extraTypes} />
       </div>

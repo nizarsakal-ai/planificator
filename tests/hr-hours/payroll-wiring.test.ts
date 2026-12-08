@@ -18,9 +18,9 @@ const NEW_TABLES = ["salary_advances", "payroll_export_codes", "employee_payroll
 
 describe("migration de la paie préparée", () => {
   const body = sql.split("\n").filter((l) => !l.startsWith("--")).join("\n")
-  it("dernière migration ; additive : une énumération et trois tables neuves, aucune table existante touchée", () => {
+  it("migration présente ; additive : une énumération et trois tables neuves, aucune table existante touchée", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs[dirs.length - 1], MIGRATION_DIR)
+    assert.ok(dirs.includes(MIGRATION_DIR))
     assert.doesNotMatch(body, /\bDROP\b|\bTRUNCATE\b|\bINSERT\b|\bRENAME\b|ALTER TYPE/i)
     assert.doesNotMatch(body.replace(/ON (?:DELETE|UPDATE) (?:RESTRICT|CASCADE)/g, ""), /\bUPDATE\b|\bDELETE\b/i)
     assert.deepEqual([...body.matchAll(/CREATE TYPE "(\w+)"/g)].map((m) => m[1]), ["SalaryAdvanceStatus"])

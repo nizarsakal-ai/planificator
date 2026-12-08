@@ -127,6 +127,10 @@ enum NotificationType {
 
   // Lot E Planificator V2 — automatisations internes (notification des administrateurs, jamais d'envoi externe).
   AUTOMATION
+
+  // Heures RH, lot 5 — échéances des salariés (rappel interne aux administrateurs).
+  EMPLOYEE_DEADLINE_EXPIRING
+  EMPLOYEE_DEADLINE_EXPIRED
 }
 
 enum AccommodationStatus {
@@ -1075,6 +1079,8 @@ model Employee {
   attendanceDays         AttendanceDay[]
   salaryAdvances         SalaryAdvance[]
   payrollNumbers         EmployeePayrollNumber[] // au plus un : la clé primaire est employeeId
+  availabilities         EmployeeAvailability[]
+  deadlines              EmployeeDeadline[]
 
   @@unique([id, companyId])
   @@unique([userId, companyId])
@@ -5738,6 +5744,7 @@ model WorkShift {
   position     String? // poste tenu
   note         String?
   status       WorkShiftStatus @default(DRAFT)
+  toReplace    Boolean         @default(false) // lot 5 : le salarié prévu ne peut pas venir, créneau à confier
   createdById  String
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
@@ -5965,4 +5972,65 @@ model EmployeePayrollNumber {
 
   @@unique([companyId, payrollNumber])
   @@map("employee_payroll_numbers")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 5 (08/12/2026) : confort — disponibilités déclarées, créneau à remplacer, échéances des salariés.
+// Additif : trois tables neuves, une colonne sur `work_shifts` (faux par défaut), deux types de notification.
+// Une disponibilité est une plage hebdomadaire (jour de semaine, minutes locales) pendant laquelle le salarié accepte
+// de travailler. Une échéance est une date à surveiller pour un salarié (titre de séjour, visite médicale, habilitation…),
+// saisie à part : elle n'est pas liée aux fichiers du coffre des documents RH. Un reçu par rappel émis évite les doublons.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmployeeAvailability {
+  id          String   @id @default(cuid())
+  companyId   String
+  employeeId  String
+  weekday     Int // 1 = lundi … 7 = dimanche
+  startMinute Int // minutes depuis minuit, heure locale de la société
+  endMinute   Int
+  updatedById String
+  createdAt   DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([employeeId, companyId, weekday])
+  @@index([companyId])
+  @@map("employee_availabilities")
+}
+
+model EmployeeDeadline {
+  id          String   @id @default(cuid())
+  companyId   String
+  employeeId  String
+  label       String // ce qui arrive à échéance
+  dueDate     DateTime @db.Date
+  note        String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  employee  Employee                   @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  reminders EmployeeDeadlineReminder[]
+
+  @@unique([id, companyId])
+  @@index([companyId, dueDate])
+  @@index([employeeId, companyId])
+  @@map("employee_deadlines")
+}
+
+model EmployeeDeadlineReminder {
+  id              String   @id @default(cuid())
+  companyId       String
+  deadlineId      String
+  dueDate         DateTime @db.Date // date de l'échéance au moment du rappel : une date modifiée relance les rappels
+  thresholdDays   Int // 30, 7, ou 0 (échéance atteinte)
+  recipientUserId String
+  createdAt       DateTime @default(now())
+
+  deadline EmployeeDeadline @relation(fields: [deadlineId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([deadlineId, dueDate, thresholdDays, recipientUserId])
+  @@index([companyId])
+  @@map("employee_deadline_reminders")
 }

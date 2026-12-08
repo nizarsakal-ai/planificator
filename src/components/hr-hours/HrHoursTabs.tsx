@@ -2,9 +2,11 @@
 // Lot 2 : onglets « Congés » et « Règles de congés », affichés seulement si HR_LEAVE_ENABLED est allumé.
 // Lot 3 : onglets « Présences » et « Tablettes », affichés seulement si HR_ATTENDANCE_ENABLED est allumé.
 // Lot 4 : onglet « Acomptes », affiché seulement si HR_PAYROLL_ENABLED est allumé.
+// Lot 5 : onglets « Disponibilités », « Remplacements », « Échéances » et « Import », affichés seulement si HR_COMFORT_ENABLED est allumé.
 import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 
 const TABS = [
   { key: "planning", label: "Planning", href: "/planning-horaire" },
@@ -15,15 +17,20 @@ const TABS = [
   { key: "presences", label: "Présences", href: "/planning-horaire/presences" },
   { key: "tablettes", label: "Tablettes", href: "/planning-horaire/tablettes" },
   { key: "acomptes", label: "Acomptes", href: "/planning-horaire/acomptes" },
+  { key: "disponibilites", label: "Disponibilités", href: "/planning-horaire/disponibilites" },
+  { key: "remplacements", label: "Remplacements", href: "/planning-horaire/remplacements" },
+  { key: "echeances", label: "Échéances", href: "/planning-horaire/echeances" },
+  { key: "import", label: "Import", href: "/planning-horaire/import" },
 ] as const
 const LEAVE_TABS: readonly string[] = ["conges", "regles"]
 const ATTENDANCE_TABS: readonly string[] = ["presences", "tablettes"]
 const PAYROLL_TABS: readonly string[] = ["acomptes"]
+const COMFORT_TABS: readonly string[] = ["disponibilites", "remplacements", "echeances", "import"]
 
 export function HrHoursTabs({ active }: { active: (typeof TABS)[number]["key"] }) {
   return (
     <nav aria-label="Sections du planning horaire" className="flex flex-wrap gap-1 border-b border-slate-200">
-      {TABS.filter((t) => (!LEAVE_TABS.includes(t.key) || isHrLeaveEnabled()) && (!ATTENDANCE_TABS.includes(t.key) || isHrAttendanceEnabled()) && (!PAYROLL_TABS.includes(t.key) || isHrPayrollEnabled())).map((t) => (
+      {TABS.filter((t) => (!LEAVE_TABS.includes(t.key) || isHrLeaveEnabled()) && (!ATTENDANCE_TABS.includes(t.key) || isHrAttendanceEnabled()) && (!PAYROLL_TABS.includes(t.key) || isHrPayrollEnabled()) && (!COMFORT_TABS.includes(t.key) || isHrComfortEnabled())).map((t) => (
         <a key={t.key} href={t.href} aria-current={t.key === active ? "page" : undefined}
           className={`-mb-px border-b-2 px-3 py-2 text-sm font-medium ${t.key === active ? "border-pf-primary-ink text-pf-primary-ink" : "border-transparent text-slate-600 hover:text-slate-900"}`}>
           {t.label}

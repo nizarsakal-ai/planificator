@@ -8,13 +8,13 @@ Tableau de bord avec chiffres clés et actions à effectuer,tableau de bord,must
 Courbe d'évolution des effectifs,tableau de bord,could,yes,no,
 Liste des salariés avec recherche,salariés,must,yes,no,Planificator : déjà présent
 Fiche salarié (poste contrat contact embauche),salariés,must,yes,partial,"lot 1 fait : contrat (type, dates, heures/semaine, taux) dans Planning horaire > Contrats ; pas encore affiché sur la fiche employé, pas de modification (supprimer puis recréer)"
-Import des salariés par Excel,salariés,should,yes,no,absent de Planificator ; lot 5
+Import des salariés par Excel,salariés,should,yes,partial,lot 5 : classeur .xlsx lu puis aperçu ligne à ligne avant création ; doublons ignorés ; aucun e-mail envoyé (accès donné ensuite depuis Employés) ; chefs d'équipe et contrats non importés
 Chefs d'équipe,salariés,must,yes,no,Planificator : équipes existantes
 Structure : sites services équipes,structure,should,yes,no,Planificator : équipes et chantiers
 Plusieurs organisations sur un même compte,structure,could,yes,no,
 Planning par créneaux,planning,must,yes,partial,"lot 1 fait : créneaux à l'heure par salarié et par semaine, brouillon puis publication, refus des chevauchements et des jours d'absence ; manque modifier un créneau et copier une semaine"
-Créneau à remplacer avec suggestion du salarié idéal,planning,should,yes,no,absent de Planificator ; lot 5
-Disponibilités déclarées par le salarié,planning,should,yes,no,absent (seulement calculées) ; lot 5
+Créneau à remplacer avec suggestion du salarié idéal,planning,should,yes,partial,lot 5 : créneau marqué « à remplacer » puis salariés libres classés (disponibilité déclarée ; heures restantes au contrat) ; le responsable confie ; pas de proposition envoyée au salarié ni de compétences ou de distance
+Disponibilités déclarées par le salarié,planning,should,yes,yes,lot 5 : plages hebdomadaires saisies par le salarié (Mes disponibilités) ou par le responsable ; servent aux suggestions ; pas de dates ponctuelles
 Pointage sur téléphone avec position,pointage,must,yes,yes,lot 3 : plusieurs allers-retours par jour ; sens décidé par le serveur ; pas de zone autorisée ni de carte
 Pointage sur tablette partagée,pointage,must,yes,yes,lot 3 : page /tablette ; appareil enregistré par un responsable ; code personnel 4 à 6 chiffres ; pas de mode hors connexion
 Pointeuses ZKTeco,pointage,could,yes,no,absent ; matériel requis ; lot 6
@@ -29,7 +29,7 @@ Export au format d'import Silae,rapports,must,yes,partial,lot 4 : export génér
 Acomptes sur salaire,rémunération,should,yes,partial,lot 4 : demande saisie par le responsable puis accordée ou refusée ; reprise dans la pré-paie ; figée à la clôture ; pas de demande par le salarié depuis son espace ni de justificatif
 Notes de frais,rémunération,should,yes,no,Planificator : déjà présent
 Documents salariés centralisés,documents,must,yes,no,Planificator : déjà présent
-Rappel avant expiration d'un document,documents,should,yes,no,absent (existe pour les véhicules) ; lot 5
+Rappel avant expiration d'un document,documents,should,yes,partial,lot 5 : échéances saisies à part (libellé et date) avec notification interne aux administrateurs à 30 jours ; 7 jours ; jour J ; non reliées aux fichiers du coffre des documents RH ; aucun e-mail
 Signature électronique des contrats et avenants,documents,should,yes,no,Planificator : signature existante
 Messagerie interne en temps réel,communication,should,yes,no,Planificator : fil privé RH par salarié sans temps réel ; lot 6
 Notifications internes,communication,must,yes,no,Planificator : déjà présent

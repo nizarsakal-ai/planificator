@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { HardHat, MapPin, Clock, CalendarDays, Users, BedDouble, KeyRound, Phone } from "@/components/icons/icones"
 import Link from "next/link"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 
 export const metadata: Metadata = { title: "Mon Planning" }
 
@@ -108,6 +109,13 @@ export default async function MonPlanningPage() {
   return (
     <div className="space-y-6">
       <PageBanner theme="monPlanning" title="Mon Planning" subtitle={<>{employee.firstName} {employee.lastName} · {upcoming.length} affectation{upcoming.length > 1 ? "s" : ""} à venir</>} />
+
+      {/* Heures RH, lot 5 : accès à la déclaration des disponibilités (seulement si le lot est allumé). */}
+      {isHrComfortEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/mes-disponibilites" className="font-medium text-pf-primary-ink underline">Mes disponibilités</a> : indiquez les plages de la semaine où vous pouvez travailler.
+        </p>
+      )}
 
       {/* Mon équipe & chef d'équipe */}
       {myTeam && (
