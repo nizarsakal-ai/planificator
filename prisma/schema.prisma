@@ -131,6 +131,9 @@ enum NotificationType {
   // Heures RH, lot 5 — échéances des salariés (rappel interne aux administrateurs).
   EMPLOYEE_DEADLINE_EXPIRING
   EMPLOYEE_DEADLINE_EXPIRED
+
+  // Heures RH, lot 6 — messagerie interne (premier message non lu d'une conversation).
+  STAFF_MESSAGE
 }
 
 enum AccommodationStatus {
@@ -1076,6 +1079,9 @@ model Employee {
   leaveAdjustments       LeaveAdjustment[]
   timeclockEvents        TimeclockEvent[]
   kioskPins              EmployeeKioskPin[] // au plus un : la clé primaire est employeeId
+  deviceBadges           EmployeeDeviceBadge[] // lot 6, au plus un : la clé primaire est employeeId
+  staffParticipations    StaffParticipant[]
+  staffMessages          StaffMessage[]
   attendanceDays         AttendanceDay[]
   salaryAdvances         SalaryAdvance[]
   payrollNumbers         EmployeePayrollNumber[] // au plus un : la clé primaire est employeeId
@@ -1278,8 +1284,8 @@ model Worksite {
 
   budget                     WorksiteBudget?
   supplierInvoiceAllocations SupplierInvoiceAllocation[]
-  reserves          WorksiteReserve[]
-  receptionReports  ReceptionReport[]
+  reserves                   WorksiteReserve[]
+  receptionReports           ReceptionReport[]
 
   @@unique([id, companyId])
   @@index([companyId])
@@ -2210,9 +2216,9 @@ model AcquisitionAttachment {
   createdAt            DateTime                      @default(now())
   updatedAt            DateTime                      @updatedAt
 
-  company            Company                          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company            Company                            @relation(fields: [companyId], references: [id], onDelete: Cascade)
   // FK composite : même garantie anti inter-tenant que pour les brouillons.
-  acquisitionMessage AcquisitionMessage               @relation(fields: [acquisitionMessageId, companyId], references: [id, companyId], onDelete: Cascade)
+  acquisitionMessage AcquisitionMessage                 @relation(fields: [acquisitionMessageId, companyId], references: [id, companyId], onDelete: Cascade)
   accessLogs         AcquisitionAttachmentAccessLog[]
   uploadSource       AcquisitionAttachmentUploadSource?
 
@@ -5596,29 +5602,29 @@ enum ReceptionDecision {
 }
 
 model WorksiteReserve {
-  id                 String          @id @default(cuid())
-  companyId          String
-  worksiteId         String
-  number             String
-  title              String
-  description        String?
-  location           String
-  severity           ReserveSeverity @default(MINOR)
-  status             ReserveStatus   @default(OPEN)
-  assigneeLabel      String?
-  dueDate            DateTime?       @db.Date
-  createdById        String
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
-  liftedAt           DateTime?
-  liftedById         String?
-  liftNote           String?
-  cancelledAt        DateTime?
-  cancelledById      String?
-  cancelReason       String?
+  id            String          @id @default(cuid())
+  companyId     String
+  worksiteId    String
+  number        String
+  title         String
+  description   String?
+  location      String
+  severity      ReserveSeverity @default(MINOR)
+  status        ReserveStatus   @default(OPEN)
+  assigneeLabel String?
+  dueDate       DateTime?       @db.Date
+  createdById   String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  liftedAt      DateTime?
+  liftedById    String?
+  liftNote      String?
+  cancelledAt   DateTime?
+  cancelledById String?
+  cancelReason  String?
 
-  company  Company               @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  worksite Worksite              @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  company  Company                  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  worksite Worksite                 @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   files    WorksiteReserveFile[]
   reports  ReceptionReportReserve[]
 
@@ -5650,25 +5656,25 @@ model WorksiteReserveFile {
 }
 
 model ReceptionReport {
-  id                   String            @id @default(cuid())
-  companyId            String
-  worksiteId           String
-  number               String
-  decision             ReceptionDecision
-  receptionDate        DateTime          @db.Date
-  clientSignerName     String
-  companySignerName    String
-  attendees            String?
-  remarks              String?
-  signatureSha256      String
-  signaturePng         Bytes
-  snapshot             Json
-  snapshotSha256       String
-  createdById          String
-  createdAt            DateTime          @default(now())
+  id                String            @id @default(cuid())
+  companyId         String
+  worksiteId        String
+  number            String
+  decision          ReceptionDecision
+  receptionDate     DateTime          @db.Date
+  clientSignerName  String
+  companySignerName String
+  attendees         String?
+  remarks           String?
+  signatureSha256   String
+  signaturePng      Bytes
+  snapshot          Json
+  snapshotSha256    String
+  createdById       String
+  createdAt         DateTime          @default(now())
 
-  company  Company  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  worksite Worksite @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  company  Company                  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  worksite Worksite                 @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   reserves ReceptionReportReserve[]
 
   @@unique([companyId, id])
@@ -5828,6 +5834,7 @@ enum PunchSource {
   PHONE
   KIOSK
   MANUAL
+  DEVICE // lot 6 : relevé d'une pointeuse, importé par un responsable
 }
 
 enum AttendanceStatus {
@@ -5849,7 +5856,8 @@ model TimeclockEvent {
   lng         Float?
   kioskId     String?
   note        String? // motif d'une saisie manuelle
-  createdById String? // administrateur (saisie manuelle) ; vide pour téléphone et tablette
+  deviceKey   String? // lot 6 : « badge@instant » d'une ligne de pointeuse ; une même ligne ne s'importe qu'une fois
+  createdById String? // administrateur (saisie manuelle, import de pointeuse) ; vide pour téléphone et tablette
   voidedAt    DateTime?
   voidedById  String?
   voidReason  String?
@@ -5858,6 +5866,7 @@ model TimeclockEvent {
   employee Employee     @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   kiosk    KioskDevice? @relation(fields: [kioskId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
+  @@unique([companyId, deviceKey])
   @@index([employeeId, companyId, day])
   @@index([companyId, day])
   @@index([employeeId, at])
@@ -5868,7 +5877,7 @@ model KioskDevice {
   id          String    @id @default(cuid())
   companyId   String
   name        String
-  keyHash   String    @unique // SHA-256 du jeton ; le jeton n'existe que dans le cookie de la tablette
+  keyHash     String    @unique // SHA-256 du jeton ; le jeton n'existe que dans le cookie de la tablette
   createdById String
   createdAt   DateTime  @default(now())
   lastSeenAt  DateTime?
@@ -6033,4 +6042,75 @@ model EmployeeDeadlineReminder {
   @@unique([deadlineId, dueDate, thresholdDays, recipientUserId])
   @@index([companyId])
   @@map("employee_deadline_reminders")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 6 — messagerie interne et relevés de pointeuse (drapeaux HR_MESSAGING_ENABLED et HR_BADGE_READER_ENABLED).
+// Additif : quatre tables neuves, une colonne sur `timeclock_events`, une valeur de plus dans deux énumérations.
+// Une conversation réunit des fiches salarié ACTIVES d'une même société : à deux (`directKey`, une seule par paire) ou en
+// groupe (`title`). Un message ne se modifie pas. `lastReadAt` par participant sert au compteur de non-lus.
+// Un numéro de badge relie une fiche salarié à l'identifiant que la pointeuse inscrit dans son relevé.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model StaffConversation {
+  id            String   @id @default(cuid())
+  companyId     String
+  title         String? // groupe seulement
+  directKey     String? // conversation à deux : les deux fiches, triées, séparées par « : »
+  createdById   String
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+
+  participants StaffParticipant[]
+  messages     StaffMessage[]
+
+  @@unique([id, companyId])
+  @@unique([companyId, directKey])
+  @@index([companyId, lastMessageAt])
+  @@map("staff_conversations")
+}
+
+model StaffParticipant {
+  id             String    @id @default(cuid())
+  companyId      String
+  conversationId String
+  employeeId     String
+  lastReadAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation StaffConversation @relation(fields: [conversationId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  employee     Employee          @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([conversationId, employeeId])
+  @@index([employeeId, companyId])
+  @@map("staff_participants")
+}
+
+model StaffMessage {
+  id             String   @id @default(cuid())
+  companyId      String
+  conversationId String
+  authorId       String // fiche salarié de l'auteur
+  body           String
+  createdAt      DateTime @default(now())
+
+  conversation StaffConversation @relation(fields: [conversationId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  author       Employee          @relation(fields: [authorId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([companyId])
+  @@map("staff_messages")
+}
+
+model EmployeeDeviceBadge {
+  employeeId  String   @id
+  companyId   String
+  badgeCode   String // identifiant du salarié sur la pointeuse
+  updatedById String
+  updatedAt   DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, badgeCode])
+  @@map("employee_device_badges")
 }

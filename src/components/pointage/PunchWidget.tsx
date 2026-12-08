@@ -10,12 +10,12 @@ import { punchFromPhoneAction } from "@/lib/actions/hr-attendance.actions"
 
 interface Props {
   next: "IN" | "OUT"
-  punches: { time: string; direction: "IN" | "OUT"; source: "PHONE" | "KIOSK" | "MANUAL" }[]
+  punches: { time: string; direction: "IN" | "OUT"; source: "PHONE" | "KIOSK" | "MANUAL" | "DEVICE" }[]
   worked: string
   validated: boolean
   worksites: { id: string; name: string }[]
 }
-const SOURCE = { PHONE: "Téléphone", KIOSK: "Tablette", MANUAL: "Saisie du responsable" } as const
+const SOURCE = { PHONE: "Téléphone", KIOSK: "Tablette", MANUAL: "Saisie du responsable", DEVICE: "Pointeuse" } as const
 
 function getPosition(): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {

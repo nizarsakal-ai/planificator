@@ -60,7 +60,7 @@ const PAGES_LOT_I = /^\/(?:marketing|boutique(?:\/commandes\/[A-Za-z0-9_-]{1,64}
 // Heures RH, lot 1 : liste DISTINCTE (les listes des lots E à I restent inchangées).
 /** Pages rouvertes après une action sans cible : planning de la semaine courante, d'une semaine donnée, ou contrats.
  * Le rapport et son export n'en font jamais partie (aucune action n'y est envoyée). */
-const PAGES_HEURES_RH = /^\/planning-horaire(?:\/contrats|\/conges|\/conges\/regles|\/tablettes|\/acomptes|\/disponibilites|\/remplacements|\/echeances|\/presences(?:\/\d{4}-\d{2}-\d{2})?|\/semaine\/\d{4}-\d{2}-\d{2})?$/
+const PAGES_HEURES_RH = /^\/planning-horaire(?:\/contrats|\/conges|\/conges\/regles|\/tablettes|\/acomptes|\/disponibilites|\/remplacements|\/echeances|\/pointeuses|\/presences(?:\/\d{4}-\d{2}-\d{2})?|\/semaine\/\d{4}-\d{2}-\d{2})?$/
 /** Lot 5 : page du salarié « Mes disponibilités », rouverte après une action sans cible (jamais une cible). */
 const PAGE_MES_DISPONIBILITES = /^\/mes-disponibilites$/
 /** Cible calculée côté serveur après l'ajout d'un créneau : la semaine de ce créneau. */

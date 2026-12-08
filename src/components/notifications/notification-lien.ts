@@ -26,6 +26,7 @@ const PAGE_PAR_TYPE: Record<string, string> = {
   AUTOMATION: "/automatisations",
   EMPLOYEE_DEADLINE_EXPIRING: "/planning-horaire/echeances",
   EMPLOYEE_DEADLINE_EXPIRED: "/planning-horaire/echeances",
+  STAFF_MESSAGE: "/messagerie",
 }
 
 export function lienInterne(lien: string | null | undefined): string | null {

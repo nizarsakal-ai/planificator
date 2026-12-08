@@ -10,6 +10,8 @@ import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
+import { isHrBadgeReaderEnabled } from "@/lib/hr-hours/hr-badge-reader-feature-flag"
 import { prisma } from "@/lib/prisma"
 import { pageDecision, resolveStockAccessCore, stockAccessMessage, type StockAccessResult, type StockContext, type StockDenial, type StockSessionLike } from "@/lib/stock/access"
 
@@ -95,4 +97,17 @@ export async function hrSelfPageAccess(): Promise<HrSelfContext | null> {
   const r = await resolveHrSelf()
   if (r === "UNAUTHENTICATED") redirect("/login")
   return r
+}
+
+/** Lot 6, messagerie interne : 404 si le lot est éteint, connexion si besoin ; `null` si la personne n'a pas de fiche active. */
+export async function hrMessagingPageAccess(): Promise<HrSelfContext | null> {
+  if (!isHrMessagingEnabled()) notFound()
+  const r = await resolveHrSelf()
+  if (r === "UNAUTHENTICATED") redirect("/login")
+  return r
+}
+/** Lot 6, relevés de pointeuse : même garde que le module, précédée du drapeau du lot. */
+export async function hrBadgeReaderPageAccess(): Promise<HrHoursContext | null> {
+  if (!isHrBadgeReaderEnabled()) notFound()
+  return hrHoursPageAccess()
 }

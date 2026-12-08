@@ -1,5 +1,5 @@
 feature,area,priority,original,clone,notes
-Inscription par e-mail avec essai gratuit 14 jours,démarrage,must,yes,no,Planificator : inscription sans essai ni forfait ; hors chantier (lot 6)
+Inscription par e-mail avec essai gratuit 14 jours,démarrage,must,yes,no,Planificator : inscription sans essai ni forfait ; hors chantier (non construit au lot 6)
 Inscription et connexion Google,démarrage,should,yes,no,
 Connexion par organisation + e-mail + mot de passe,démarrage,must,yes,no,Planificator : déjà présent
 Données séparées par organisation,sécurité,must,yes,no,Planificator : déjà présent
@@ -17,7 +17,7 @@ Créneau à remplacer avec suggestion du salarié idéal,planning,should,yes,par
 Disponibilités déclarées par le salarié,planning,should,yes,yes,lot 5 : plages hebdomadaires saisies par le salarié (Mes disponibilités) ou par le responsable ; servent aux suggestions ; pas de dates ponctuelles
 Pointage sur téléphone avec position,pointage,must,yes,yes,lot 3 : plusieurs allers-retours par jour ; sens décidé par le serveur ; pas de zone autorisée ni de carte
 Pointage sur tablette partagée,pointage,must,yes,yes,lot 3 : page /tablette ; appareil enregistré par un responsable ; code personnel 4 à 6 chiffres ; pas de mode hors connexion
-Pointeuses ZKTeco,pointage,could,yes,no,absent ; matériel requis ; lot 6
+Pointeuses ZKTeco,pointage,could,yes,partial,lot 6 : import du relevé exporté par l'appareil (fichier texte) ; pas de liaison directe ; format non éprouvé sur un appareil réel
 Présences absences et retards à valider,présences,must,yes,partial,lot 3 : écran par jour ; validation par salarié ou groupée ; corrections tracées ; réservé aux administrateurs (pas encore aux chefs d'équipe) ; pas d'alerte automatique
 Demande de congé par le salarié,congés,must,yes,no,Planificator : déjà présent
 Approuver ou refuser une demande,congés,must,yes,no,Planificator : déjà présent
@@ -31,7 +31,7 @@ Notes de frais,rémunération,should,yes,no,Planificator : déjà présent
 Documents salariés centralisés,documents,must,yes,no,Planificator : déjà présent
 Rappel avant expiration d'un document,documents,should,yes,partial,lot 5 : échéances saisies à part (libellé et date) avec notification interne aux administrateurs à 30 jours ; 7 jours ; jour J ; non reliées aux fichiers du coffre des documents RH ; aucun e-mail
 Signature électronique des contrats et avenants,documents,should,yes,no,Planificator : signature existante
-Messagerie interne en temps réel,communication,should,yes,no,Planificator : fil privé RH par salarié sans temps réel ; lot 6
+Messagerie interne en temps réel,communication,should,yes,partial,lot 6 : conversations à deux et groupes ; relève toutes les 5 s (pas de vrai temps réel) ; ni pièce jointe ni modification
 Notifications internes,communication,must,yes,no,Planificator : déjà présent
 Journal d'activité,sécurité,should,yes,no,Planificator : déjà présent
 Espace salarié,salarié,must,yes,no,Planificator : déjà présent

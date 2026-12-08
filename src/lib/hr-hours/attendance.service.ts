@@ -15,6 +15,7 @@ import {
   ATTENDANCE_ERRORS, ATTENDANCE_STATUSES, DIRECTION_LABEL, OPEN_PUNCH_MAX_MINUTES, STATUS_LABEL, assessDay, daySummary, isDoublePunch, lockAfter,
   nextDirection, pairPunches, planManualPunch, planPin, validationBlocker, type AttendanceStatus, type DayAssessment, type PunchDirection, type PunchSource,
 } from "@/lib/hr-hours/attendance.core"
+import { placeDevicePunch, type TimelinePunch } from "@/lib/hr-hours/badge-reader.core"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
@@ -76,7 +77,7 @@ async function refuseIfValidated(tx: Tx, employeeId: string, day: Date) {
 
 export interface PunchOutcome { direction: PunchDirection; at: Date; day: string; time: string }
 /** Enregistre le badgeage suivant du salarié : le sens est décidé ICI (jamais par l'appelant), sous verrou. */
-async function punchInTx(tx: Tx, input: { companyId: string; employeeId: string; source: Exclude<PunchSource, "MANUAL">; kioskId?: string; position?: { lat: number; lng: number } | null; worksiteId?: string | null }, now: Date): Promise<PunchOutcome> {
+async function punchInTx(tx: Tx, input: { companyId: string; employeeId: string; source: "PHONE" | "KIOSK"; kioskId?: string; position?: { lat: number; lng: number } | null; worksiteId?: string | null }, now: Date): Promise<PunchOutcome> {
   const employee = await activeEmployee(tx, input.companyId, input.employeeId)
   await lockEmployee(tx, employee.id)
   const timeZone = await companyTimeZone(tx, input.companyId)
@@ -377,4 +378,57 @@ export async function punchPairsForReport(db: Reader, companyId: string, from: D
   const pairs: { employeeId: string; day: string; checkInAt: Date; checkOutAt: Date | null }[] = []
   for (const [k, list] of groups) for (const p of pairPunches(list).pairs) pairs.push({ employeeId: k.split("|")[0], day: k.split("|")[1], checkInAt: p.in.at, checkOutAt: p.out?.at ?? null })
   return { pairs, coveredDays: new Set(groups.keys()) }
+}
+
+// ───────────────────────────── relevé de pointeuse (lot 6) ─────────────────────────────
+
+export interface DeviceEntry { at: Date; deviceKey: string }
+export type DeviceOutcome = { deviceKey: string; at: Date; status: "NEW"; direction: PunchDirection; day: string; time: string } | { deviceKey: string; at: Date; status: "DUPLICATE" | "DOUBLE" | "VALIDATED" }
+class DryRunRollback extends Error {
+  constructor(readonly outcomes: DeviceOutcome[]) { super("DRY_RUN"); this.name = "DryRunRollback" }
+}
+/**
+ * Enregistre les badgeages d'une pointeuse pour UN salarié, du plus ancien au plus récent, sous le verrou du salarié.
+ * Une ligne déjà importée (même clé, même annulée depuis) est ignorée ; un badgeage à moins d'une minute d'un autre est
+ * un double appui ; une journée déjà validée n'est pas touchée. Le sens est décidé ICI, comme pour le téléphone.
+ * `dryRun` : exactement le même calcul, puis tout est annulé (aperçu sans écriture).
+ */
+export async function importDevicePunches(db: Db, ctx: AttendanceCtx, employeeId: string, entries: readonly DeviceEntry[], opts: { dryRun: boolean }): Promise<AttendanceResult<DeviceOutcome[]>> {
+  if (entries.length === 0) return { ok: true, value: [] }
+  const sorted = [...entries].sort((a, b) => a.at.getTime() - b.at.getTime())
+  try {
+    return await inTx(db, async (tx) => {
+      const employee = await activeEmployee(tx, ctx.companyId, employeeId)
+      await lockEmployee(tx, employee.id)
+      const timeZone = await companyTimeZone(tx, ctx.companyId)
+      const known = new Set((await tx.timeclockEvent.findMany({ where: { companyId: ctx.companyId, deviceKey: { in: sorted.map((e) => e.deviceKey) } }, select: { deviceKey: true } })).map((r) => r.deviceKey))
+      for (const dayKey of new Set(sorted.map((e) => localParts(e.at, timeZone).day))) await importLegacyDay(tx, ctx.companyId, employee.id, parseDay(dayKey) as Date)
+      const from = new Date(sorted[0].at.getTime() - OPEN_PUNCH_MAX_MINUTES * 60_000), to = new Date(sorted[sorted.length - 1].at.getTime() + 60_000)
+      const timeline: TimelinePunch[] = await tx.timeclockEvent.findMany({ where: { companyId: ctx.companyId, employeeId: employee.id, ...LIVE, at: { gte: from, lte: to } }, orderBy: [{ at: "asc" }, { id: "asc" }], take: 20000, select: { at: true, direction: true, day: true } })
+      const validated = new Set((await tx.attendanceDay.findMany({ where: { companyId: ctx.companyId, employeeId: employee.id, day: { gte: addDays(parseDay(localParts(from, timeZone).day) as Date, -1) } }, select: { day: true } })).map((d) => formatDay(d.day)))
+      const outcomes: DeviceOutcome[] = [], touched = new Set<string>()
+      let firstId: string | null = null, created = 0
+      for (const e of sorted) {
+        if (known.has(e.deviceKey)) { outcomes.push({ deviceKey: e.deviceKey, at: e.at, status: "DUPLICATE" }); continue }
+        known.add(e.deviceKey)
+        const placed = placeDevicePunch(timeline, e.at, parseDay(localParts(e.at, timeZone).day) as Date)
+        if (placed.skip) { outcomes.push({ deviceKey: e.deviceKey, at: e.at, status: "DOUBLE" }); continue }
+        const day = formatDay(placed.day)
+        if (validated.has(day)) { outcomes.push({ deviceKey: e.deviceKey, at: e.at, status: "VALIDATED" }); continue }
+        const row = await tx.timeclockEvent.create({ data: { companyId: ctx.companyId, employeeId: employee.id, at: e.at, day: placed.day, direction: placed.direction, source: "DEVICE", deviceKey: e.deviceKey, createdById: ctx.userId }, select: { id: true } })
+        firstId ??= row.id
+        created++
+        timeline.push({ at: e.at, direction: placed.direction, day: placed.day })
+        touched.add(day)
+        outcomes.push({ deviceKey: e.deviceKey, at: e.at, status: "NEW", direction: placed.direction, day, time: hhmm(e.at, timeZone) })
+      }
+      if (opts.dryRun) throw new DryRunRollback(outcomes)
+      for (const day of touched) await syncSummary(tx, ctx.companyId, employee.id, parseDay(day) as Date)
+      if (firstId) await audit(tx, ctx, "CREATED", "TimeclockEvent", firstId, `Relevé de pointeuse importé pour ${employee.firstName} ${employee.lastName} : ${created} badgeage${created > 1 ? "s" : ""}`)
+      return outcomes
+    })
+  } catch (e) {
+    if (e instanceof DryRunRollback) return { ok: true, value: e.outcomes }
+    throw e
+  }
 }
