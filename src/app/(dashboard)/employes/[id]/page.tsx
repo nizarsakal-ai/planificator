@@ -22,7 +22,7 @@ export const metadata: Metadata = { title: "Profil employé" }
 
 const TYPE_LABELS: Record<string, string> = {
   VACATION: "Congé payé", SICK: "Maladie", UNPAID: "Congé sans solde",
-  TRAINING: "Formation", OTHER: "Autre",
+  TRAINING: "Formation", OTHER: "Autre", RTT: "RTT", COMP_REST: "Repos compensateur",
 }
 const STATUS_STYLE: Record<string, string> = {
   PENDING: "bg-amber-100 text-amber-700", APPROVED: "bg-green-100 text-green-700",

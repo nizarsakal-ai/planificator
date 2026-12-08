@@ -7,6 +7,12 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { CalendarOff } from "lucide-react"
 import { DemanderAbsenceDialog } from "@/components/absences/DemanderAbsenceDialog"
+import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
+import { getEmployeeBalances, openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
+import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
+import { localParts, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { LEAVE_KIND_LABEL, fmtDays } from "@/lib/hr-hours/leave.core"
+import { serverNow } from "@/lib/billing/clock"
 
 export const metadata: Metadata = { title: "Mes absences" }
 
@@ -16,6 +22,8 @@ const TYPE_LABELS: Record<string, string> = {
   UNPAID:   "Congé sans solde",
   TRAINING: "Formation",
   OTHER:    "Autre",
+  RTT:      "RTT",
+  COMP_REST: "Repos compensateur",
 }
 
 const STATUS_STYLE: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
@@ -48,6 +56,13 @@ export default async function MesAbsencesPage() {
     orderBy: { startDate: "desc" },
   })
 
+  // Heures RH, lot 2 : soldes du salarié connecté (les siens seulement), si le lot est allumé.
+  const leaveOn = isHrLeaveEnabled()
+  const extraTypes = leaveOn ? await openExtraAbsenceTypes(prisma, employee.companyId) : []
+  const balances = leaveOn
+    ? await getEmployeeBalances(prisma, employee.companyId, employee.id, parseDay(localParts(serverNow(), await companyTimeZone(prisma, employee.companyId)).day) as Date)
+    : []
+
   const pending  = absences.filter((a) => a.status === "PENDING").length
   const approved = absences.filter((a) => a.status === "APPROVED").length
 
@@ -55,8 +70,30 @@ export default async function MesAbsencesPage() {
     <div className="space-y-6">
       <PageBanner theme="mesAbsences" title="Mes absences" subtitle={<>{pending} en attente · {approved} approuvée{approved > 1 ? "s" : ""}</>} />
       <div className="flex items-center justify-end">
-        <DemanderAbsenceDialog />
+        <DemanderAbsenceDialog extraTypes={extraTypes} />
       </div>
+
+      {balances.length > 0 && (
+        <Card>
+          <CardContent className="p-4">
+            <h2 className="mb-3 text-sm font-semibold text-slate-900">Mes soldes de congés</h2>
+            <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {balances.map((b) => (
+                <div key={b.kind} className="rounded-lg border border-slate-200 p-3">
+                  <dt className="text-xs font-medium text-slate-500">{LEAVE_KIND_LABEL[b.kind]}</dt>
+                  <dd className={`mt-1 text-xl font-semibold tabular-nums ${b.availableX100 < 0 ? "text-red-700" : "text-slate-900"}`}>{fmtDays(b.availableX100)}</dd>
+                  <dd className="mt-1 text-xs text-slate-500">
+                    {b.takenX100 > 0 ? `${fmtDays(b.takenX100)} pris` : "Aucun jour pris"}
+                    {b.pendingX100 > 0 ? ` · ${fmtDays(b.pendingX100)} en attente` : ""}
+                    {b.accruingX100 > 0 ? ` · ${fmtDays(b.accruingX100)} en cours d'acquisition` : ""}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-2 text-xs text-slate-500">Solde indicatif, calculé sur la période en cours. En cas de doute, voyez votre responsable.</p>
+          </CardContent>
+        </Card>
+      )}
 
       {absences.length === 0 ? (
         <Card>

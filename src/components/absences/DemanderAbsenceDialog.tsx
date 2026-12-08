@@ -24,9 +24,12 @@ const TYPE_LABELS: Record<string, string> = {
   OTHER:    "Autre",
 }
 
+/** Heures RH, lot 2 : types proposés seulement si la société les a activés (liste passée par la page). */
+const EXTRA_TYPE_LABELS: Record<string, string> = { RTT: "RTT", COMP_REST: "Repos compensateur" }
+
 const today = new Date().toISOString().split("T")[0]
 
-export function DemanderAbsenceDialog() {
+export function DemanderAbsenceDialog({ extraTypes = [] }: { extraTypes?: readonly string[] }) {
   const router = useRouter()
   const [open,    setOpen]    = useState(false)
   const [loading, setLoading] = useState(false)
@@ -68,6 +71,9 @@ export function DemanderAbsenceDialog() {
             >
               {Object.entries(TYPE_LABELS).map(([v, l]) => (
                 <option key={v} value={v}>{l}</option>
+              ))}
+              {extraTypes.filter((v) => EXTRA_TYPE_LABELS[v]).map((v) => (
+                <option key={v} value={v}>{EXTRA_TYPE_LABELS[v]}</option>
               ))}
             </select>
           </div>

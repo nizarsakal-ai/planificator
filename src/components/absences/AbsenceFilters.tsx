@@ -13,6 +13,8 @@ const TYPE_LABELS: Record<string, string> = {
   UNPAID:   "Congé sans solde",
   TRAINING: "Formation",
   OTHER:    "Autre",
+  RTT:      "RTT",
+  COMP_REST: "Repos compensateur",
 }
 
 const STATUS_STYLE: Record<string, { label: string; cls: string }> = {
@@ -103,7 +105,7 @@ export function AbsenceFilters({ absences, employees }: Props) {
           className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none"
         >
           <option value="ALL">Tous les types</option>
-          {Object.entries(TYPE_LABELS).map(([v, l]) => (
+          {Object.entries(TYPE_LABELS).filter(([v]) => (v !== "RTT" && v !== "COMP_REST") || absences.some((a) => a.type === v)).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
         </select>

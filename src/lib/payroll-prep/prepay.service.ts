@@ -122,7 +122,8 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const employees = await db.employee.findMany({ where: { companyId, OR: [{ active: true }, { id: { in: withData } }] }, select: { id: true, firstName: true, lastName: true, active: true } })
   return computePrepay(period.year, period.month, {
     employees, timeclocks, variables,
-    absences: absences.map((a) => ({ ...a, type: a.type as AbsenceKind })),
+    // Heures RH, lot 2 : RTT et repos compensateur n'ont pas encore de colonne en pré-paie ; ils sont comptés en « Autre ».
+    absences: absences.map((a) => ({ ...a, type: (a.type === "RTT" || a.type === "COMP_REST" ? "OTHER" : a.type) as AbsenceKind })),
   })
 }
 

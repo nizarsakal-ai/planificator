@@ -6,6 +6,7 @@
 import { notFound, redirect } from "next/navigation"
 import { auth } from "@/auth"
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
 import { pageDecision, resolveStockAccessCore, stockAccessMessage, type StockAccessResult, type StockContext, type StockDenial, type StockSessionLike } from "@/lib/stock/access"
 
 export type HrHoursContext = StockContext
@@ -48,3 +49,9 @@ export function hrHoursDenialStatus(reason: HrHoursDenial): 401 | 403 | 404 {
 }
 
 export const hrHoursAccessMessage = stockAccessMessage
+
+/** Lot 2 (congés) : même garde que le module, précédée du drapeau du lot ; 404 si le lot est éteint. */
+export async function hrLeavePageAccess(): Promise<HrHoursContext | null> {
+  if (!isHrLeaveEnabled()) notFound()
+  return hrHoursPageAccess()
+}

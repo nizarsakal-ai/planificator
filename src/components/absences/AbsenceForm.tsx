@@ -20,7 +20,10 @@ const TYPE_LABELS: Record<string, string> = {
   OTHER:    "Autre",
 }
 
-export function AbsenceForm({ employees, onSuccess }: { employees: Employee[]; onSuccess: () => void }) {
+/** Heures RH, lot 2 : types proposés seulement si la société les a activés (liste passée par la page). */
+const EXTRA_TYPE_LABELS: Record<string, string> = { RTT: "RTT", COMP_REST: "Repos compensateur" }
+
+export function AbsenceForm({ employees, onSuccess, extraTypes = [] }: { employees: Employee[]; onSuccess: () => void; extraTypes?: readonly string[] }) {
   const today = new Date().toISOString().split("T")[0]
 
   const {
@@ -81,6 +84,9 @@ export function AbsenceForm({ employees, onSuccess }: { employees: Employee[]; o
           <option value="">-- Choisir un type --</option>
           {Object.entries(TYPE_LABELS).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
+          ))}
+          {extraTypes.filter((v) => EXTRA_TYPE_LABELS[v]).map((v) => (
+            <option key={v} value={v}>{EXTRA_TYPE_LABELS[v]}</option>
           ))}
         </select>
         {errors.type && <p className="text-xs text-red-500">{errors.type.message}</p>}

@@ -300,6 +300,6 @@ const DAY_LABEL = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "
 const LONG_DAY = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" })
 const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", month: "long", year: "numeric" })
 export const dayLabel = (d: Date) => DAY_LABEL.format(d)
-export const longDay = (d: Date) => LONG_DAY.format(d)
+export const longDay = (d: Date) => LONG_DAY.format(d).replace(/^1 /, "1er ")
 export const monthLabel = (d: Date) => MONTH_LABEL.format(d)
 export const formatMonth = (d: Date) => d.toISOString().slice(0, 7)

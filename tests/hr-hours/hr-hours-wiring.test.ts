@@ -21,9 +21,9 @@ const code = (src: string) => src.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").f
 const NEW_TABLES = ["employee_contracts", "work_shifts"]
 
 describe("migration des heures RH", () => {
-  it("dernière migration ; additive : seules les deux tables neuves sont touchées, aucune donnée lue ni écrite", () => {
+  it("migration présente ; additive : seules les deux tables neuves sont touchées, aucune donnée lue ni écrite", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs[dirs.length - 1], MIGRATION_DIR)
+    assert.ok(dirs.includes(MIGRATION_DIR))
     const body = sql.split("\n").filter((l) => !l.startsWith("--")).join("\n")
     assert.doesNotMatch(body, /\bDROP\b|ALTER TYPE|\bTRUNCATE\b|\bINSERT\b/i)
     assert.doesNotMatch(body.replace(/ON (?:DELETE|UPDATE) (?:RESTRICT|CASCADE)/g, ""), /\bUPDATE\b|\bDELETE\b/i)

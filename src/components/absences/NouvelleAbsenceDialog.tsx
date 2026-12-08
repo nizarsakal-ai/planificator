@@ -8,7 +8,7 @@ import { AbsenceForm } from "./AbsenceForm"
 
 interface Employee { id: string; firstName: string; lastName: string }
 
-export function NouvelleAbsenceDialog({ employees }: { employees: Employee[] }) {
+export function NouvelleAbsenceDialog({ employees, extraTypes = [] }: { employees: Employee[]; extraTypes?: readonly string[] }) {
   const [open, setOpen] = useState(false)
 
   return (
@@ -22,7 +22,7 @@ export function NouvelleAbsenceDialog({ employees }: { employees: Employee[] }) 
         <DialogHeader>
           <DialogTitle>Déclarer une absence</DialogTitle>
         </DialogHeader>
-        <AbsenceForm employees={employees} onSuccess={() => setOpen(false)} />
+        <AbsenceForm employees={employees} extraTypes={extraTypes} onSuccess={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   )
