@@ -27,8 +27,8 @@ Ces textes décrivent ce que fait l'application au 25/11/2026, mis à jour le 09
 ## Fournisseurs : vérifiés le 25/11/2026 (détail dans les notes partagées)
 
 Les textes reprennent ces vérifications. Il reste quatre actions :
-- **Cloudinary** : les fichiers sont stockés aux États-Unis (l'Europe n'est possible qu'en offre Enterprise). Il faut confirmer avec Cloudinary que son contrat RGPD couvre un compte sans bon de commande.
-- **Google** : vérifier dans la console d'administration Google que l'avenant de traitement des données (CDPA) est accepté. Le cocontractant est Google Cloud France.
+- **Cloudinary** : les fichiers sont stockés aux États-Unis (l'Europe n'est possible qu'en offre Enterprise). Question envoyée le 10/12/2026 à privacy@cloudinary.com (compte `doknolw54`) : le DPA couvre-t-il un compte sans bon de commande, les transferts sont-ils couverts (DPF et clauses types), liste des sous-traitants. Réponse attendue sur la boîte nselelec@gmail.com.
+- **Google** : vérifié le 10/12/2026 : toutes les connexions Google de la production (Gmail des réservations, Gmail des consultations, Drive des photos) utilisent des comptes **Gmail grand public** (@gmail.com), pas Google Workspace. Il n'y a donc **ni console d'administration ni avenant CDPA** : ce sont les conditions grand public de Google qui s'appliquent. ⚠️ Point à faire trancher par le juriste : pour des données de salariés et de clients, passer ces boîtes sur Google Workspace (qui offre l'avenant RGPD) est recommandé.
 - ~~**Resend**~~ : vérifié le 09/12/2026 sur dataprivacyframework.gov : certification DPF **active** (UE et Royaume-Uni), renouvellement en cours d'examen, valable jusqu'au 03/03/2027. À revérifier avant cette date.
 - ~~**Neon**~~ : réglé le 10/12/2026 sur décision de Nizar : offre **Launch** (à l'usage, environ 13 à 15 $ par mois), restauration sur **7 jours**, copie de sauvegarde quotidienne à 00:00 UTC gardée **14 jours**. Avant : offre Build, 6 heures seulement.
 
