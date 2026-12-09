@@ -97,6 +97,8 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | E-mails importés et non transformés en chantier | [À COMPLÉTER : par exemple 12 mois] |
 | Prospects sans réponse | 3 ans après le dernier contact |
 | Messages de la messagerie interne | 1 an après l'envoi, puis suppression automatique |
+| Propositions de remplacement terminées | 1 an après la fin du créneau, puis suppression automatique |
+| Disponibilités indiquées par le salarié | Tant qu'il les maintient ; il peut les retirer à tout moment |
 | Données reçues des outils connectés | Supprimées si elles ne sont pas resynchronisées pendant 365 jours ; clés d'accès détruites 90 jours après leur révocation |
 | Procès-verbaux de réception et réserves | [À COMPLÉTER : par exemple 10 ans après la réception, garantie décennale] |
 | Journaux de connexion et de sécurité | 1 an |

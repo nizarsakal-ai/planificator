@@ -152,7 +152,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Personnes :** salariés.
 - **Données :** jours et plages de disponibilité, créneaux proposés et réponse, échéances (libellé, date, note, document RH lié), destinataires des rappels. Import de la liste des salariés depuis un fichier Excel (création des comptes avec un mot de passe aléatoire).
 - **Destinataires :** encadrement ; rappels d'échéance par e-mail via Resend.
-- **Durée :** *proposée* durée du contrat ; disponibilités et propositions : 1 an.
+- **Durée :** *proposée* durée du contrat pour les échéances. Disponibilités : préférences en cours, gardées tant que le salarié les maintient. Propositions de remplacement terminées : supprimées automatiquement un an après la fin du créneau (suppression codée, à activer : `SHIFT_OFFERS_PURGE_ENABLED`).
 
 ### A17. Connecteurs vers les outils de la société
 - **Finalité :** afficher dans Planificator des données venant des outils que la société connecte elle-même, en lecture seule.

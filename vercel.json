@@ -55,6 +55,10 @@
       "schedule": "55 3 * * *"
     },
     {
+      "path": "/api/cron/shift-offers-retention",
+      "schedule": "5 4 * * *"
+    },
+    {
       "path": "/api/cron/hr-deadline-reminders",
       "schedule": "20 6 * * *"
     }
