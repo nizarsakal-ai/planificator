@@ -789,11 +789,15 @@ describe("PLAN-ACQ-DETECTION-001 conversion UI signals", () => {
     )
     assert.match(conversion, /status:\s*"PLANNED"/)
     assert.equal(conversion.includes("assignment.create"), false)
+    // Le badge est affiché par la liste des chantiers ; la règle vit dans chantiers-view-filters (isUnassigned).
     const ui = readFileSync(
-      join(process.cwd(), "src/components/chantiers/ChantiersView.tsx"),
+      join(process.cwd(), "src/components/chantiers/ChantiersResults.tsx"),
       "utf8"
     )
-    assert.match(ui, /À affecter/)
-    assert.match(ui, /status === "PLANNED"[\s\S]*_count\.assignments === 0/)
+    assert.match(ui, /isUnassigned\(chantier\)[\s\S]{0,300}À affecter/)
+    const { isUnassigned } = await import("@/lib/chantiers/chantiers-view-filters")
+    assert.equal(isUnassigned({ status: "PLANNED", _count: { assignments: 0 } } as never), true)
+    assert.equal(isUnassigned({ status: "PLANNED", _count: { assignments: 1 } } as never), false)
+    assert.equal(isUnassigned({ status: "IN_PROGRESS", _count: { assignments: 0 } } as never), false)
   })
 })
