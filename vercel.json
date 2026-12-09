@@ -47,6 +47,10 @@
       "schedule": "15 3 * * *"
     },
     {
+      "path": "/api/cron/timeclock-gps-retention",
+      "schedule": "45 3 * * *"
+    },
+    {
       "path": "/api/cron/hr-deadline-reminders",
       "schedule": "20 6 * * *"
     }
