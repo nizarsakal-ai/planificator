@@ -94,7 +94,7 @@
     "test:lot-g:pg": "sh tests/billing/pg/with-disposable-db.sh lotg_studio npm run test:studio:pg",
     "test:studio-pdf:pg": "node --import tsx --test --test-concurrency=1 tests/document-studio/pg/pdf-workspace.pg.test.ts",
     "test:studio-pdf:pg:disposable": "sh tests/billing/pg/with-disposable-db.sh studio_pdf npm run test:studio-pdf:pg",
-    "test:hr-hours": "node --import tsx --test tests/hr-hours/hr-hours-core.test.ts tests/hr-hours/hr-hours-wiring.test.ts tests/hr-hours/leave-core.test.ts tests/hr-hours/leave-wiring.test.ts tests/hr-hours/attendance-core.test.ts tests/hr-hours/attendance-wiring.test.ts tests/hr-hours/payroll-core.test.ts tests/hr-hours/payroll-wiring.test.ts tests/hr-hours/comfort-core.test.ts tests/hr-hours/comfort-wiring.test.ts tests/hr-hours/lot6-core.test.ts tests/hr-hours/lot6-wiring.test.ts tests/hr-hours/lot7-wiring.test.ts tests/hr-hours/lot8-core.test.ts tests/hr-hours/lot8-wiring.test.ts tests/hr-hours/lot9-core.test.ts tests/hr-hours/lot9-wiring.test.ts tests/hr-hours/lot10-core.test.ts tests/hr-hours/lot10-wiring.test.ts tests/hr-hours/lot11-core.test.ts tests/hr-hours/lot11-wiring.test.ts tests/hr-hours/lot12-core.test.ts tests/hr-hours/lot12-wiring.test.ts tests/hr-hours/lot13.test.ts tests/hr-hours/lot14.test.ts",
+    "test:hr-hours": "node --import tsx --test tests/hr-hours/hr-hours-core.test.ts tests/hr-hours/hr-hours-wiring.test.ts tests/hr-hours/leave-core.test.ts tests/hr-hours/leave-wiring.test.ts tests/hr-hours/attendance-core.test.ts tests/hr-hours/attendance-wiring.test.ts tests/hr-hours/payroll-core.test.ts tests/hr-hours/payroll-wiring.test.ts tests/hr-hours/comfort-core.test.ts tests/hr-hours/comfort-wiring.test.ts tests/hr-hours/lot6-core.test.ts tests/hr-hours/lot6-wiring.test.ts tests/hr-hours/lot7-wiring.test.ts tests/hr-hours/lot8-core.test.ts tests/hr-hours/lot8-wiring.test.ts tests/hr-hours/lot9-core.test.ts tests/hr-hours/lot9-wiring.test.ts tests/hr-hours/lot10-core.test.ts tests/hr-hours/lot10-wiring.test.ts tests/hr-hours/lot11-core.test.ts tests/hr-hours/lot11-wiring.test.ts tests/hr-hours/lot12-core.test.ts tests/hr-hours/lot12-wiring.test.ts tests/hr-hours/lot13.test.ts tests/hr-hours/lot14.test.ts tests/hr-hours/lot15.test.ts",
     "test:hr-hours:pg": "node --import tsx --test --test-concurrency=1 tests/hr-hours/pg/hr-hours.pg.test.ts",
     "test:hr-leave:pg": "node --import tsx --test --test-concurrency=1 tests/hr-hours/pg/leave.pg.test.ts",
     "test:hr-attendance:pg": "node --import tsx --test --test-concurrency=1 tests/hr-hours/pg/attendance.pg.test.ts",
@@ -162,7 +162,8 @@
     "bench:hr-documents:ocr": "tsx tests/hr-documents/ocr/benchmark.ts",
     "test:prospection": "DATABASE_URL=${DATABASE_URL:-postgresql://test:test@localhost:5432/test} node --import tsx --test tests/prospection/boamp-mapping.test.ts tests/prospection/scoring.test.ts tests/prospection/dedup.test.ts tests/prospection/sources.test.ts tests/prospection/watch-service.test.ts tests/prospection/wiring.test.ts tests/prospection/priority.test.ts tests/prospection/dashboard-block.test.ts",
     "test:hr-documents:pg": "node --import tsx --test tests/hr-documents/hr-documents.pg.test.ts",
-    "typecheck:hr-documents": "tsc --project tsconfig.hr-documents.json --noEmit"
+    "typecheck:hr-documents": "tsc --project tsconfig.hr-documents.json --noEmit",
+    "test:hr-lot15:pg": "node --import tsx --test --test-concurrency=1 tests/hr-hours/pg/lot15.pg.test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

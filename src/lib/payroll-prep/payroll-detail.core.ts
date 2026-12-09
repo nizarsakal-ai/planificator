@@ -15,6 +15,7 @@
  * AUCUN calcul de salaire, de majoration en euros ni de cotisation.
  */
 import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
+import { isPublicHoliday } from "@/lib/hr-hours/leave.core"
 import {
   ABSENCE_KINDS, MAX_WORK_MINUTES_PER_DAY, csvCell, daysPlain, eurosPlain, hoursDecimal, monthBounds, parseAmount,
   type AbsenceKind, type HoursDetail, type PrepayLine,
@@ -42,7 +43,7 @@ export const PAYROLL_DETAIL_ERRORS = {
 // ───────────────────────────── détail des heures ─────────────────────────────
 
 export const OVERTIME_FIRST_TIER_MINUTES = 8 * 60
-export const NO_HOURS: HoursDetail = { normalMinutes: 0, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0 }
+export const NO_HOURS: HoursDetail = { normalMinutes: 0, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 0 }
 /** Un aller-retour fermé ; `day` = jour de travail « AAAA-MM-JJ » (celui de l'arrivée). */
 export interface WorkedSegment { employeeId: string; day: string; startAt: Date; endAt: Date }
 export interface WeeklyContract { employeeId: string; startDate: Date; endDate: Date | null; weeklyMinutes: number }
@@ -55,19 +56,21 @@ export interface WeeklyContract { employeeId: string; startDate: Date; endDate: 
 export function computeHoursDetail(year: number, month: number, segments: readonly WorkedSegment[], contracts: readonly WeeklyContract[], timeZone: string): Map<string, HoursDetail> {
   const { start, end } = monthBounds(year, month)
   const inMonth = (d: Date) => d.getTime() >= start.getTime() && d.getTime() < end.getTime()
-  const acc = new Map<string, { month: number; night: number; weeks: Map<string, number> }>()
+  const acc = new Map<string, { month: number; night: number; holiday: number; weeks: Map<string, number> }>()
   for (const s of segments) {
     const day = parseDay(s.day)
     if (!day) continue
     const minutes = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
     if (minutes <= 0 || minutes > MAX_WORK_MINUTES_PER_DAY) continue
-    const a = acc.get(s.employeeId) ?? { month: 0, night: 0, weeks: new Map<string, number>() }
+    const a = acc.get(s.employeeId) ?? { month: 0, night: 0, holiday: 0, weeks: new Map<string, number>() }
     acc.set(s.employeeId, a)
     const monday = formatDay(mondayOf(day))
     a.weeks.set(monday, (a.weeks.get(monday) ?? 0) + minutes)
     if (!inMonth(day)) continue
     a.month += minutes
     a.night += nightMinutes(s, timeZone)
+    // Lot 15 : un aller-retour compte pour son jour de travail (celui de l'arrivée) ; 11 jours fériés légaux de métropole.
+    if (isPublicHoliday(day)) a.holiday += minutes
   }
   const out = new Map<string, HoursDetail>()
   for (const [employeeId, a] of acc) {
@@ -85,7 +88,7 @@ export function computeHoursDetail(year: number, month: number, segments: readon
       o25 += first
       o50 += extra - first
     }
-    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary })
+    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary, holidayMinutes: a.holiday })
   }
   return out
 }
@@ -124,10 +127,10 @@ export const MAX_PENDING_SELF_ADVANCES = 3
 
 // ───────────────────────────── export pour le logiciel de paie ─────────────────────────────
 
-export const PAYROLL_ELEMENTS = ["NORMAL_HOURS", "COMPLEMENTARY_HOURS", "OVERTIME_25", "OVERTIME_50", "NIGHT_HOURS", "ABS_VACATION", "ABS_SICK", "ABS_UNPAID", "ABS_TRAINING", "ABS_OTHER", "BONUS", "EXPENSE", "ADVANCE"] as const
+export const PAYROLL_ELEMENTS = ["NORMAL_HOURS", "COMPLEMENTARY_HOURS", "OVERTIME_25", "OVERTIME_50", "NIGHT_HOURS", "HOLIDAY_HOURS", "ABS_VACATION", "ABS_SICK", "ABS_UNPAID", "ABS_TRAINING", "ABS_OTHER", "BONUS", "EXPENSE", "ADVANCE"] as const
 export type PayrollElement = (typeof PAYROLL_ELEMENTS)[number]
 export const ELEMENT_LABEL: Record<PayrollElement, string> = {
-  NORMAL_HOURS: "Heures normales", COMPLEMENTARY_HOURS: "Heures complémentaires (temps partiel)", OVERTIME_25: "Heures supplémentaires à 25 %", OVERTIME_50: "Heures supplémentaires à 50 %", NIGHT_HOURS: "Heures de nuit",
+  NORMAL_HOURS: "Heures normales", COMPLEMENTARY_HOURS: "Heures complémentaires (temps partiel)", OVERTIME_25: "Heures supplémentaires à 25 %", OVERTIME_50: "Heures supplémentaires à 50 %", NIGHT_HOURS: "Heures de nuit", HOLIDAY_HOURS: "Heures travaillées un jour férié",
   ABS_VACATION: "Congés payés (jours)", ABS_SICK: "Maladie (jours)", ABS_UNPAID: "Sans solde (jours)", ABS_TRAINING: "Formation (jours)", ABS_OTHER: "Autres absences, RTT et repos compensateur (jours)",
   BONUS: "Primes (€)", EXPENSE: "Frais (€)", ADVANCE: "Acomptes (€)",
 }
@@ -147,7 +150,7 @@ export function elementValues(l: PrepayLine): { element: PayrollElement; value: 
   const minutes = (element: PayrollElement, n: number) => { if (n > 0) out.push({ element, value: hoursDecimal(n) }) }
   if (l.hours) {
     minutes("NORMAL_HOURS", l.hours.normalMinutes); minutes("COMPLEMENTARY_HOURS", l.hours.complementaryMinutes ?? 0); minutes("OVERTIME_25", l.hours.overtime25Minutes)
-    minutes("OVERTIME_50", l.hours.overtime50Minutes); minutes("NIGHT_HOURS", l.hours.nightMinutes)
+    minutes("OVERTIME_50", l.hours.overtime50Minutes); minutes("NIGHT_HOURS", l.hours.nightMinutes); minutes("HOLIDAY_HOURS", l.hours.holidayMinutes ?? 0)
   }
   for (const k of ABSENCE_KINDS) if (l.absenceDays[k] > 0) out.push({ element: ABSENCE_ELEMENT[k], value: daysPlain(l.absenceDays[k]) })
   const cents = (element: PayrollElement, c: string | undefined) => { if (c && c !== "0") out.push({ element, value: eurosPlain(c) }) }

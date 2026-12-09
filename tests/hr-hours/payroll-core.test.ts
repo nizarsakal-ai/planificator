@@ -23,33 +23,33 @@ describe("détail des heures du mois", () => {
   // Novembre 2026 : le 1er est un dimanche ; semaines entières terminées dans le mois : 26/10–1/11, 2–8, 9–15, 16–22, 23–29.
   it("semaine normale : tout en heures normales ; sans pointage, aucune ligne", () => {
     const d = computeHoursDetail(2026, 11, ["02", "03", "04", "05", "06"].map((n) => seg("e1", `2026-11-${n}`, 8, 15)), [contract("e1", 35)], TZ)
-    assert.deepEqual(d.get("e1"), { normalMinutes: 2100, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0 })
+    assert.deepEqual(d.get("e1"), { normalMinutes: 2100, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 0 })
     assert.equal(d.get("e2"), undefined)
   })
   it("au-delà du contrat : les 8 premières heures à 25 %, les suivantes à 50 %", () => {
     const week = ["02", "03", "04", "05", "06"].map((n) => seg("e1", `2026-11-${n}`, 8, 17)) // 45 h
-    assert.deepEqual(computeHoursDetail(2026, 11, week, [contract("e1", 35)], TZ).get("e1"), { normalMinutes: 2100, overtime25Minutes: 480, overtime50Minutes: 120, nightMinutes: 0, complementaryMinutes: 0 })
-    assert.deepEqual(computeHoursDetail(2026, 11, week, [contract("e1", 39)], TZ).get("e1"), { normalMinutes: 2340, overtime25Minutes: 360, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0 })
+    assert.deepEqual(computeHoursDetail(2026, 11, week, [contract("e1", 35)], TZ).get("e1"), { normalMinutes: 2100, overtime25Minutes: 480, overtime50Minutes: 120, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 0 })
+    assert.deepEqual(computeHoursDetail(2026, 11, week, [contract("e1", 39)], TZ).get("e1"), { normalMinutes: 2340, overtime25Minutes: 360, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 0 })
   })
   it("sans contrat : aucune heure supplémentaire calculée", () => {
     const week = ["02", "03", "04", "05", "06"].map((n) => seg("e1", `2026-11-${n}`, 8, 17))
-    assert.deepEqual(computeHoursDetail(2026, 11, week, [], TZ).get("e1"), { normalMinutes: 2700, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0 })
+    assert.deepEqual(computeHoursDetail(2026, 11, week, [], TZ).get("e1"), { normalMinutes: 2700, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 0 })
     assert.deepEqual(computeHoursDetail(2026, 11, week, [contract("e2", 35)], TZ).get("e1")?.overtime25Minutes, 0, "contrat d'un autre salarié ignoré")
   })
   it("semaine à cheval : comptée dans le mois où elle se termine ; les heures du mois précédent ne sont pas des heures du mois", () => {
     const october = ["26", "27", "28", "29", "30"].map((n) => seg("e1", `2026-10-${n}`, 8, 17)) // 45 h, semaine terminée le 1er novembre
     const d = computeHoursDetail(2026, 11, [...october, seg("e1", "2026-11-02", 8, 16)], [contract("e1", 35)], TZ).get("e1")
-    assert.deepEqual(d, { normalMinutes: 0, overtime25Minutes: 480, overtime50Minutes: 120, nightMinutes: 0, complementaryMinutes: 0 }, "8 h du mois, 10 h supplémentaires de la semaine à cheval : normales bornées à zéro")
+    assert.deepEqual(d, { normalMinutes: 0, overtime25Minutes: 480, overtime50Minutes: 120, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 0 }, "8 h du mois, 10 h supplémentaires de la semaine à cheval : normales bornées à zéro")
     // La semaine du 30 novembre se termine en décembre : ses heures supplémentaires attendent décembre.
     const last = [seg("e1", "2026-11-30", 6, 22)] // 16 h le lundi 30
-    assert.deepEqual(computeHoursDetail(2026, 11, last, [contract("e1", 10)], TZ).get("e1"), { normalMinutes: 960, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 60, complementaryMinutes: 0 })
+    assert.deepEqual(computeHoursDetail(2026, 11, last, [contract("e1", 10)], TZ).get("e1"), { normalMinutes: 960, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 60, complementaryMinutes: 0, holidayMinutes: 0 })
     // Lot 11 : contrat de 10 h (temps partiel), 16 h dans la semaine : 6 h complémentaires, aucune supplémentaire.
     const december = computeHoursDetail(2026, 12, last, [contract("e1", 10)], TZ).get("e1")
     assert.deepEqual([december?.complementaryMinutes, december?.overtime25Minutes], [360, 0], "comptées en décembre")
   })
   it("nuit de 21 h à 6 h, y compris après minuit ; plusieurs allers-retours le même jour s'additionnent", () => {
     const d = computeHoursDetail(2026, 11, [seg("e1", "2026-11-09", 20, 27), seg("e1", "2026-11-10", 8, 12), seg("e1", "2026-11-10", 13, 17)], [contract("e1", 35)], TZ).get("e1")
-    assert.deepEqual(d, { normalMinutes: 900, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 360, complementaryMinutes: 0 })
+    assert.deepEqual(d, { normalMinutes: 900, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 360, complementaryMinutes: 0, holidayMinutes: 0 })
   })
   it("le contrat en vigueur le dimanche décide ; allers-retours incohérents ignorés", () => {
     const week = ["02", "03", "04", "05", "06"].map((n) => seg("e1", `2026-11-${n}`, 8, 16)) // 40 h
@@ -116,7 +116,7 @@ describe("export pour le logiciel de paie", () => {
     assert.equal(out.csv, "﻿" + [
       "Matricule;Code;Valeur;Date de début;Date de fin",
       "00042;R1;140,00;01/11/2026;30/11/2026", "00042;R2;1,00;01/11/2026;30/11/2026", "00042;R3;8,00;01/11/2026;30/11/2026", "00042;R4;3,67;01/11/2026;30/11/2026", "00042;R5;1,50;01/11/2026;30/11/2026",
-      "00042;R6;2;01/11/2026;30/11/2026", "00042;R10;1;01/11/2026;30/11/2026", "00042;R11;150,00;01/11/2026;30/11/2026", "00042;R13;300,00;01/11/2026;30/11/2026",
+      "00042;R7;2;01/11/2026;30/11/2026", "00042;R11;1;01/11/2026;30/11/2026", "00042;R12;150,00;01/11/2026;30/11/2026", "00042;R14;300,00;01/11/2026;30/11/2026",
     ].join("\r\n") + "\r\n")
     assert.deepEqual([out.rows, out.missingNumbers, out.missingCodes, out.withoutHours], [9, [], [], false])
     assert.match(buildPayrollExport({ year: 2028, month: 2, lines: [full], codes, numbers: new Map([["e1", "7"]]) }).csv, /01\/02\/2028;29\/02\/2028/, "février bissextile")

@@ -590,3 +590,29 @@ Limites dites :
 Vérifié : 332 tests unitaires et de câblage ; 5 tests sur base jetable pour ce lot ; suites sur base des lots 3, 4 et
 7 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : présences d'un jour avec un badgeage à 90 m, un à
 2,6 km (repère « Loin du chantier ») et un sans position.
+
+## Lot 15 : heures travaillées un jour férié dans la pré-paie (09/12/2026)
+
+Deux lignes du relevé de parité complétées (rapport d'activité, export de paie), sans changement de score : elles
+restent partielles. Une migration additive, aucun nouveau drapeau (le détail suit `HR_PAYROLL_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Colonne « Dont férié » | fait | Pré-paie, tableau « Détail des heures et acomptes » |
+| Élément d'export | fait | Réglages de l'export : « Heures travaillées un jour férié », avec son code ; fichier d'export |
+| Clôture | fait | Les heures d'un jour férié sont figées avec la période |
+
+Migration `20261217090000_hr_payroll_holiday_hours` : la liste fermée des éléments d'export en base accepte une
+valeur de plus (`HOLIDAY_HOURS`). Aucune table, colonne ou ligne créée, modifiée ni supprimée.
+
+Limites dites :
+- information seule : ces heures sont déjà comptées dans les autres colonnes, aucune majoration n'est calculée
+  (elle dépend de la convention collective) ;
+- les 11 jours fériés légaux de métropole ; pas l'Alsace-Moselle, pas l'outre-mer, pas de jour ajouté par l'entreprise ;
+- un aller-retour compte pour son jour d'arrivée : une nuit commencée la veille d'un jour férié n'est pas comptée ;
+- les périodes clôturées avant ce lot restent sans ce détail (zéro affiché, rien exporté) ;
+- le rapport d'heures mensuel (lot 1) n'a pas cette colonne ; le dimanche n'est pas distingué.
+
+Vérifié : 343 tests unitaires et de câblage ; 7 tests sur base jetable pour ce lot ; suites sur base de la pré-paie,
+de la paie (lot 4) et des lots 9, 11 et 12 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : un mois
+de mai avec 12 h et 7 h 30 de jours fériés, et l'élément signalé « sans code » tant que son code n'est pas réglé.

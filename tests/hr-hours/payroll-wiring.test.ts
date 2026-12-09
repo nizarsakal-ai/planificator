@@ -38,7 +38,7 @@ describe("migration de la paie préparée", () => {
     const list = /"element" IN \(([^)]+)\)/.exec(sql)?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
     // Lot 11 : la liste fermée a gagné les heures complémentaires ; celle du lot 4 en reste un sous-ensemble.
     for (const e of list ?? []) assert.ok((PAYROLL_ELEMENTS as readonly string[]).includes(e), e)
-    const latest = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261216090000_hr_deadline_documents_complementary_hours/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
+    const latest = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261217090000_hr_payroll_holiday_hours/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
     assert.deepEqual(latest, [...PAYROLL_ELEMENTS], "même liste d'éléments en base et dans le code")
   })
   it("schéma Prisma : mêmes tables, aucune cascade", () => {

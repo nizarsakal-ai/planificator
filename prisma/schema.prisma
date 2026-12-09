@@ -6076,7 +6076,7 @@ model SalaryAdvance {
 model PayrollExportCode {
   id          String   @id @default(cuid())
   companyId   String
-  element     String // NORMAL_HOURS, COMPLEMENTARY_HOURS (lot 11), OVERTIME_25… (liste fermée, contrôlée en base)
+  element     String // NORMAL_HOURS, COMPLEMENTARY_HOURS (lot 11), HOLIDAY_HOURS (lot 15), OVERTIME_25… (liste fermée, contrôlée en base)
   exportCode  String // rubrique du dossier de paie, fournie par le cabinet comptable
   updatedById String
   updatedAt   DateTime @updatedAt
