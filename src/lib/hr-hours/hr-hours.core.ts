@@ -224,6 +224,8 @@ export interface ReportRow {
   overtimeMinutes: number
   /** Lot 11 — heures complémentaires d'un temps partiel : au-delà du contrat, jusqu'à 35 h. Mêmes semaines. */
   complementaryMinutes: number
+  /** Lot 12 — minutes prévues un jour férié (créneaux qui COMMENCENT ce jour-là) ; déjà comptées dans le total prévu. */
+  holidayMinutes: number
   normalMinutes: number
   /** Minutes pointées (départ − arrivée, pointages complets de 16 h au plus). */
   workedMinutes: number
@@ -253,6 +255,8 @@ export function weeksOf(from: Date, to: Date): Date[] {
 export function buildHoursReport(input: {
   employees: readonly ReportEmployee[]; contracts: readonly ContractLike[]; shifts: readonly ShiftLike[]; timeclocks: readonly TimeclockLike[]
   from: Date; to: Date; timeZone: string
+  /** Lot 12 — dit si un jour civil « AAAA-MM-JJ » est férié ; sans lui, aucune heure n'est comptée comme fériée. */
+  isHoliday?: (day: string) => boolean
 }): ReportRow[] {
   const { from, to, timeZone } = input
   const mondays = weeksOf(from, to)
@@ -262,7 +266,7 @@ export function buildHoursReport(input: {
     const contract = contractAt(contracts, to) ?? contractAt(contracts, from) ?? contracts.filter((c) => c.startDate.getTime() <= to.getTime()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0] ?? null
     const wholeWeek = new Map<string, number>(), periodWeek = new Map<string, number>()
     const days = new Set<string>()
-    let plannedMinutes = 0, night = 0
+    let plannedMinutes = 0, night = 0, holidayMinutes = 0
     for (const s of input.shifts) {
       if (s.employeeId !== employee.id) continue
       const day = parseDay(localParts(s.startAt, timeZone).day) as Date
@@ -273,6 +277,7 @@ export function buildHoursReport(input: {
       days.add(formatDay(day))
       plannedMinutes += minutes
       night += nightMinutes(s, timeZone)
+      if (input.isHoliday?.(formatDay(day))) holidayMinutes += minutes
     }
     let overtimeMinutes = 0, complementaryMinutes = 0
     for (const monday of mondays) {
@@ -295,7 +300,7 @@ export function buildHoursReport(input: {
     return {
       employee, contract,
       weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
-      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes, complementaryMinutes,
+      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
       normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes - complementaryMinutes), workedMinutes,
       gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
     }

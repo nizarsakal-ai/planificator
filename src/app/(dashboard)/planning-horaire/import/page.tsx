@@ -24,7 +24,7 @@ export default async function HrEmployeeImportPage() {
         <h2 className="text-sm font-semibold text-slate-900">Créer plusieurs salariés d&apos;un coup</h2>
         <p>Préparez un classeur Excel dont la première ligne porte les titres des colonnes : {IMPORT_COLUMNS.map((c) => `${c.label}${c.required ? " (obligatoire)" : ""}`).join(", ")}.</p>
         <p><a href="/planning-horaire/import/modele" className="font-medium text-pf-primary-ink underline">Télécharger le modèle Excel</a></p>
-        <p className="text-xs text-slate-500">Un salarié déjà présent dans l&apos;entreprise est ignoré, jamais modifié. Les contrats se saisissent ensuite dans l&apos;onglet « Contrats ».</p>
+        <p className="text-xs text-slate-500">Un salarié déjà présent dans l&apos;entreprise est ignoré, jamais modifié. Si les colonnes du contrat sont remplies (type et heures par semaine), le contrat est créé avec la fiche et commence à la date d&apos;embauche ; sinon il se saisit ensuite dans l&apos;onglet « Contrats ».</p>
       </CardContent></Card>
       <EmployeeImportForm />
     </div>

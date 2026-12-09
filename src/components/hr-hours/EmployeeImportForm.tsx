@@ -3,6 +3,7 @@
 // ligne sans rien créer ; 2) la confirmation renvoie ces lignes au serveur, qui les recontrôle toutes avant de créer.
 import { useActionState } from "react"
 import { confirmEmployeeImportAction, previewEmployeeImportAction, type ImportState } from "@/lib/actions/hr-import.actions"
+import { CONTRACT_TYPE_LABEL } from "@/lib/hr-hours/hr-hours.core"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
@@ -34,10 +35,10 @@ export function EmployeeImportForm() {
             <p className="text-sm text-slate-600">{preview.rows.length} ligne{preview.rows.length > 1 ? "s" : ""} lue{preview.rows.length > 1 ? "s" : ""} : {preview.ready} à créer, {preview.rows.length - preview.ready} ignorée{preview.rows.length - preview.ready > 1 ? "s" : ""}. Rien n&apos;est encore créé.</p>
           </div>
           <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
+            <table className="w-full min-w-[940px] text-sm">
               <caption className="sr-only">Aperçu des lignes du fichier</caption>
               <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-                <tr><th scope="col" className={TH}>Ligne</th><th scope="col" className={TH}>Nom</th><th scope="col" className={TH}>Prénom</th><th scope="col" className={TH}>E-mail</th><th scope="col" className={TH}>Poste</th><th scope="col" className={TH}>Embauche</th><th scope="col" className={TH}>Contrôle</th></tr>
+                <tr><th scope="col" className={TH}>Ligne</th><th scope="col" className={TH}>Nom</th><th scope="col" className={TH}>Prénom</th><th scope="col" className={TH}>E-mail</th><th scope="col" className={TH}>Poste</th><th scope="col" className={TH}>Embauche</th><th scope="col" className={TH}>Contrat</th><th scope="col" className={TH}>Contrôle</th></tr>
               </thead>
               <tbody>
                 {preview.rows.map((r) => (
@@ -48,6 +49,7 @@ export function EmployeeImportForm() {
                     <td className={`${TH} max-w-[18rem] break-words`}>{r.email || "—"}</td>
                     <td className={`${TH} max-w-[12rem] break-words text-slate-600`}>{r.jobTitle || "—"}</td>
                     <td className={`${TH} tabular-nums text-slate-600`}>{r.hiredAt ? `${r.hiredAt.slice(8, 10)}/${r.hiredAt.slice(5, 7)}/${r.hiredAt.slice(0, 4)}` : "—"}</td>
+                    <td className={`${TH} text-slate-600`}>{r.contractType ? `${CONTRACT_TYPE_LABEL[r.contractType]} · ${r.weeklyHours} h` : "—"}</td>
                     <td className={TH}>
                       {r.errors.length > 0 ? <span className="text-red-800">{r.errors.join(" ; ")}</span>
                         : r.known ? <span className="text-slate-600">Déjà dans l&apos;entreprise : ignoré</span>
@@ -59,7 +61,7 @@ export function EmployeeImportForm() {
             </table>
           </div>
           <form action={confirm} className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4">
-            <input type="hidden" name="payload" value={JSON.stringify(preview.rows.filter((r) => r.errors.length === 0 && !r.known).map(({ line, firstName, lastName, email, jobTitle, phone, hiredAt }) => ({ line, firstName, lastName, email, jobTitle, phone, hiredAt })))} />
+            <input type="hidden" name="payload" value={JSON.stringify(preview.rows.filter((r) => r.errors.length === 0 && !r.known).map(({ line, firstName, lastName, email, jobTitle, phone, hiredAt, contractType, weeklyHours, contractEnd, hourlyRate }) => ({ line, firstName, lastName, email, jobTitle, phone, hiredAt, contractType, weeklyHours, contractEnd, hourlyRate })))} />
             <p className="text-xs text-slate-500">Aucun e-mail n&apos;est envoyé aux salariés. Donnez-leur ensuite l&apos;accès depuis « Employés ».</p>
             <Button type="submit" disabled={preview.ready === 0 || creating || reading}>{creating ? "Création…" : `Créer ${preview.ready} salarié${preview.ready > 1 ? "s" : ""}`}</Button>
           </form>

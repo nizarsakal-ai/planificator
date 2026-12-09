@@ -518,3 +518,28 @@ Limites dites :
 Vérifié : 294 tests unitaires et de câblage ; 12 tests sur base jetable pour ce lot ; suites sur base des lots 1, 4, 5
 et 10 ; `tsc` et `npm run build`. À l'écran en local : échéance créée puis reliée à une pièce, rapport de décembre avec
 la colonne « Compl. » (20 h de contrat, 10 h complémentaires), filtre « Atelier ».
+
+## Lot 12 : jours fériés, planning par service, contrats dans l'import Excel (09/12/2026)
+
+Trois lignes du relevé de parité, sans changement de score (elles étaient déjà comptées « fait » ou « partiel »).
+Aucune migration, aucun nouveau drapeau.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Jours fériés | fait | Planning : jour nommé dans l'en-tête (« Férié · Noël ») ; rapport d'heures et Excel : colonne « Férié » |
+| Planning par service | fait | Planning horaire : liste « Service », gardée d'une semaine à l'autre |
+| Contrat dans l'import Excel | fait | Import : colonnes Type de contrat, Heures par semaine, Fin de contrat, Taux horaire |
+
+Limites dites :
+- les heures d'un jour férié sont montrées, pas majorées, et ne partent pas dans l'export paie ; seuls les 11 jours
+  légaux de métropole sont connus (ni Alsace-Moselle ni outre-mer, ni jours propres à une convention) ;
+- un créneau est rattaché au jour où il commence ;
+- le filtre par service se perd après un enregistrement dans le planning (la page se rouvre sur toute l'équipe) ;
+  publier ou copier la semaine porte toujours sur tous les salariés ;
+- import : le contrat commence à la date d'embauche (obligatoire dans ce cas) ; pas de base mensuelle ; les chefs
+  d'équipe ne sont toujours pas importés.
+
+Vérifié : 314 tests unitaires et de câblage ; 8 tests sur base jetable pour ce lot ; suites sur base des lots 1, 5 et
+11 ; `tsc` et `npm run build` (sans clé d'e-mail, comme le contrôle de la PR). À l'écran en local : semaine du 21
+décembre filtrée sur « Atelier » avec « Férié · Noël », rapport de décembre avec 6 h fériées, page d'import à jour.
+L'envoi d'un fichier Excel par le navigateur n'a pas été rejoué à la main : il est couvert par les tests.

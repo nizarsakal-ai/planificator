@@ -104,21 +104,30 @@ export function easterSunday(year: number): Date {
   const month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1
   return utc(year, month - 1, day)
 }
+/** Lot 12 — noms des 11 jours fériés, dans l'ordre de `holidayDays`. */
+export const PUBLIC_HOLIDAY_NAMES = ["Jour de l'An", "Lundi de Pâques", "Fête du Travail", "Victoire 1945", "Ascension", "Lundi de Pentecôte", "Fête nationale", "Assomption", "Toussaint", "Armistice 1918", "Noël"] as const
+function holidayDays(year: number): Date[] {
+  const easter = easterSunday(year)
+  return [
+    utc(year, 0, 1), addDays(easter, 1), utc(year, 4, 1), utc(year, 4, 8), addDays(easter, 39), addDays(easter, 50),
+    utc(year, 6, 14), utc(year, 7, 15), utc(year, 10, 1), utc(year, 10, 11), utc(year, 11, 25),
+  ]
+}
 const holidayCache = new Map<number, ReadonlySet<string>>()
 /** Les 11 jours fériés légaux de France métropolitaine pour une année (jours « AAAA-MM-JJ »). */
 export function publicHolidays(year: number): ReadonlySet<string> {
   const cached = holidayCache.get(year)
   if (cached) return cached
-  const easter = easterSunday(year)
-  const days = [
-    utc(year, 0, 1), addDays(easter, 1), utc(year, 4, 1), utc(year, 4, 8), addDays(easter, 39), addDays(easter, 50),
-    utc(year, 6, 14), utc(year, 7, 15), utc(year, 10, 1), utc(year, 10, 11), utc(year, 11, 25),
-  ]
-  const set: ReadonlySet<string> = new Set(days.map(formatDay))
+  const set: ReadonlySet<string> = new Set(holidayDays(year).map(formatDay))
   holidayCache.set(year, set)
   return set
 }
 export const isPublicHoliday = (day: Date) => publicHolidays(day.getUTCFullYear()).has(formatDay(day))
+/** Lot 12 — nom du jour férié qui tombe ce jour civil, ou `null`. */
+export function publicHolidayName(day: Date): string | null {
+  const key = formatDay(day), i = holidayDays(day.getUTCFullYear()).findIndex((d) => formatDay(d) === key)
+  return i < 0 ? null : PUBLIC_HOLIDAY_NAMES[i]
+}
 
 export interface DayRange { start: Date; end: Date }
 /** Jour décompté d'un congé : ni dimanche, ni samedi en jours ouvrés, ni jour férié. */

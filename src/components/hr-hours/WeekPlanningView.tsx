@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
 import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, longDay, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { getWeekView } from "@/lib/hr-hours/hr-hours.service"
+import { publicHolidayName } from "@/lib/hr-hours/leave.core"
 import { copyWeekAction, createShiftAction, deleteShiftAction, publishWeekAction, updateShiftAction } from "@/lib/actions/hr-hours.actions"
 import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
@@ -19,7 +20,11 @@ const EDIT_LABEL = "grid min-w-0 grid-cols-1 gap-0.5 text-xs font-medium text-sl
 const LINK = "rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
 
 export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: HrHoursContext; monday: Date; today: string; params: Record<string, string | string[] | undefined> }) {
-  const v = await getWeekView(prisma, ctx.companyId, monday)
+  // Lot 12 : filtre par service. Un identifiant absent de la liste de la société est ignoré : toute l'équipe s'affiche.
+  const departments = await prisma.hrDepartment.findMany({ where: { companyId: ctx.companyId }, orderBy: [{ name: "asc" }], take: 100, select: { id: true, name: true } })
+  const department = departments.find((d) => d.id === params.service) ?? null
+  const query = department ? `?service=${encodeURIComponent(department.id)}` : ""
+  const v = await getWeekView(prisma, ctx.companyId, monday, { departmentId: department?.id })
   const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i))
   const mondayKey = formatDay(monday)
   const defaultDay = days.some((d) => formatDay(d) === today) ? today : mondayKey
@@ -40,15 +45,27 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <a href={`/planning-horaire/semaine/${formatDay(addDays(monday, -7))}`} className={LINK} aria-label="Semaine précédente">← Précédente</a>
-          <a href="/planning-horaire" className={LINK}>Cette semaine</a>
-          <a href={`/planning-horaire/semaine/${formatDay(addDays(monday, 7))}`} className={LINK} aria-label="Semaine suivante">Suivante →</a>
+          <a href={`/planning-horaire/semaine/${formatDay(addDays(monday, -7))}${query}`} className={LINK} aria-label="Semaine précédente">← Précédente</a>
+          <a href={`/planning-horaire${query}`} className={LINK}>Cette semaine</a>
+          <a href={`/planning-horaire/semaine/${formatDay(addDays(monday, 7))}${query}`} className={LINK} aria-label="Semaine suivante">Suivante →</a>
         </div>
-        <h2 className="text-sm font-semibold text-slate-900">Du {longDay(monday)} au {longDay(days[6])} · {fmtMinutes(totalMinutes, "0h00")} prévues</h2>
+        <h2 className="text-sm font-semibold text-slate-900">Du {longDay(monday)} au {longDay(days[6])} · {fmtMinutes(totalMinutes, "0h00")} prévues{department ? ` · ${department.name}` : ""}</h2>
       </div>
+      {departments.length > 0 && (
+        <form method="get" action={`/planning-horaire/semaine/${mondayKey}`} className="flex flex-wrap items-end gap-2">
+          <label className="grid gap-1 text-xs font-medium text-slate-600">Service
+            <select name="service" defaultValue={department?.id ?? ""} className={SELECT_CLASS}>
+              <option value="">Tous les services</option>
+              {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+            </select>
+          </label>
+          <button type="submit" className={LINK}>Afficher</button>
+          {department && <p className="basis-full text-xs text-slate-500">Seuls les salariés du service « {department.name} » sont affichés ; publier ou copier la semaine porte toujours sur tous les salariés.</p>}
+        </form>
+      )}
 
       {v.employees.length === 0 ? (
-        <Card><CardContent className="p-6 text-center text-sm text-slate-500">Aucun salarié actif. Créez d&apos;abord vos salariés dans <a href="/employes" className="text-pf-primary-ink underline">Employés</a>.</CardContent></Card>
+        <Card><CardContent className="p-6 text-center text-sm text-slate-500">{department ? `Aucun salarié actif dans le service « ${department.name} ». ` : "Aucun salarié actif. "}Créez d&apos;abord vos salariés dans <a href="/employes" className="text-pf-primary-ink underline">Employés</a>.</CardContent></Card>
       ) : (
         <>
           <Card><CardContent className="p-4">
@@ -91,7 +108,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
               <thead className="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
                   <th scope="col" className="sticky left-0 z-10 bg-slate-50 px-3 py-2">Salarié</th>
-                  {days.map((d) => <th key={formatDay(d)} scope="col" className={`px-2 py-2 ${formatDay(d) === today ? "text-pf-primary-ink" : ""}`}>{dayLabel(d)}</th>)}
+                  {days.map((d) => { const holiday = publicHolidayName(d); return <th key={formatDay(d)} scope="col" className={`px-2 py-2 ${formatDay(d) === today ? "text-pf-primary-ink" : ""}`}>{dayLabel(d)}{holiday && <span className="block font-medium normal-case text-rose-700">Férié · {holiday}</span>}</th> })}
                   <th scope="col" className="px-3 py-2 text-right">Semaine</th>
                 </tr>
               </thead>
