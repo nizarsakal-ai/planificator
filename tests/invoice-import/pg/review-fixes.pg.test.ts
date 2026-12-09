@@ -27,7 +27,7 @@ const zipOf = (count: number, from = 1) => buildZip(Array.from({ length: count }
 
 before(async () => {
   await db.$executeRawUnsafe(`INSERT INTO companies(id,name,slug,"updatedAt") VALUES ('rfA','GALYA TEST','rf-a',now()),('rfB','Autre Société','rf-b',now())`)
-  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt") VALUES ('rfAdmA','rf-a@example.test','x','ADMIN','rfA',now()),('rfAdmB','rf-b@example.test','x','ADMIN','rfB',now())`)
+  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt","aiConsentAt") VALUES ('rfAdmA','rf-a@example.test','x','ADMIN','rfA',now(),now()),('rfAdmB','rf-b@example.test','x','ADMIN','rfB',now(),now())`)
   await db.$executeRawUnsafe(`INSERT INTO clients(id,"companyId",name,"updatedAt") VALUES ('rfCl','rfA','Client Fictif',now())`)
 })
 after(async () => { setOcrProviderForTests(null); await db.$disconnect() })

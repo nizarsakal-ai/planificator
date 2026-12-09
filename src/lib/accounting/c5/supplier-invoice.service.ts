@@ -164,10 +164,14 @@ export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fil
   const f = await db.supplierInvoiceFile.findFirst({ where: { id: fileId, companyId: ctx.companyId }, select: { data: true, mime: true } })
   if (!f) return { ok: false, error: "Fichier introuvable." }
   // Accord de l'utilisateur et interrupteur IA de la société, avant d'envoyer le document à la lecture automatique.
-  const access = await checkAiAccess(db, { companyId: ctx.companyId, userId: ctx.userId })
-  if (!access.ok) return { ok: false, error: access.message }
+  // Si la lecture automatique est coupée de toute façon, rien n'est envoyé : c'est son propre message qui s'affiche.
+  const provider = getOcrProvider()
+  if (provider.name !== "disabled") {
+    const access = await checkAiAccess(db, { companyId: ctx.companyId, userId: ctx.userId })
+    if (!access.ok) return { ok: false, error: access.message }
+  }
   try {
-    const r = await getOcrProvider().extract({ data: Buffer.from(f.data), mime: f.mime })
+    const r = await provider.extract({ data: Buffer.from(f.data), mime: f.mime })
     // Compléments après lecture (TVA d'un ticket TTC seul, SIRET par l'annuaire) : propositions signalées, jamais une validation.
     const sireneEnabled = isSireneLookupEnabled()
     console.info(`[sirene] recherche=${describeSireneDecision(r, sireneEnabled)}`)

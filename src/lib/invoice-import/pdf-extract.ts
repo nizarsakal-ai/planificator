@@ -132,9 +132,11 @@ export async function extractDocument(file: { data: Buffer; mime: string }, own:
     }
   }
   // Lecture automatique refusée (accord de l'utilisateur absent ou IA coupée par la société) : saisie manuelle, avec la raison.
-  if (opts.aiDenied) return EMPTY(`Document scanné : ${opts.aiDenied}`)
+  // (si la lecture automatique est coupée de toute façon, c'est ce message-là qui s'affiche).
+  const provider = getOcrProvider()
+  if (opts.aiDenied && provider.name !== "disabled") return EMPTY(`Document scanné : ${opts.aiDenied}`)
   try {
-    return fromOcr(await getOcrProvider().extract(file), own)
+    return fromOcr(await provider.extract(file), own)
   } catch (e) {
     if (e instanceof OcrError) {
       return EMPTY(e.code === "OCR_DISABLED" ? "Document scanné : la lecture automatique (OCR) est désactivée, saisissez les champs." : "Lecture automatique indisponible pour ce document : saisissez les champs.")
