@@ -16,9 +16,9 @@ const PAGES = "src/app/(dashboard)/planning-horaire"
 describe("base de données", () => {
   const sql = read(`prisma/migrations/${MIGRATION}/migration.sql`)
   const statements = sql.split("\n").filter((l) => !l.startsWith("--")).join("\n")
-  it("la migration du lot 11 est la dernière ; elle ne touche que deux tables et ne supprime aucune donnée", () => {
+  it("la migration du lot 11 est suivie de la seule migration du lot 15 ; elle ne touche que deux tables et ne supprime aucune donnée", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), MIGRATION)
+    assert.deepEqual(dirs.slice(dirs.indexOf(MIGRATION) + 1), ["20261217090000_hr_payroll_holiday_hours"])
     assert.deepEqual([...new Set([...statements.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))].sort(), ["employee_deadlines", "payroll_export_codes"])
     assert.doesNotMatch(statements, /CREATE TABLE|DROP TABLE|DROP COLUMN|ALTER COLUMN|RENAME|TRUNCATE|\bINSERT\b|DELETE FROM|\bUPDATE "/)
     assert.deepEqual([...statements.matchAll(/DROP CONSTRAINT "([a-z_A-Z]+)"/g)].map((m) => m[1]), ["payroll_export_codes_element_known"], "seule contrainte retirée, aussitôt recréée plus large")
@@ -31,7 +31,7 @@ describe("base de données", () => {
   })
   it("liste fermée des éléments d'export : celle du code, et toutes les anciennes valeurs y sont encore", () => {
     const list: string[] | undefined = /"element" IN \(([^)]+)\)/.exec(statements)?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
-    assert.deepEqual(list, [...PAYROLL_ELEMENTS])
+    assert.deepEqual(list, PAYROLL_ELEMENTS.filter((e) => e !== "HOLIDAY_HOURS"), "HOLIDAY_HOURS arrive au lot 15, par sa propre migration")
     const before = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261211090000_hr_payroll_advances_export/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, "")) ?? []
     assert.equal(before.length, 12)
     for (const e of before) assert.ok((list as readonly string[] | undefined)?.includes(e), e)

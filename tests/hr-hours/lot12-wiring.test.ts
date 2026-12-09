@@ -14,7 +14,7 @@ const body = (src: string, name: string) => { const i = src.indexOf(`export asyn
 describe("base de données", () => {
   it("ce lot n'ajoute aucune migration : celle du lot 11 reste la dernière", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), "20261216090000_hr_deadline_documents_complementary_hours")
+    assert.deepEqual(readdirSync("prisma/migrations").filter((d) => d > "20261216090000_z" && d < "20261217090000"), [], "aucune migration entre celle du lot 11 et celle du lot 15")
   })
 })
 

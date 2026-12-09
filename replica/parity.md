@@ -1,13 +1,13 @@
-# Parité avec l'application d'origine (09/12/2026, après le lot 14)
+# Parité avec l'application d'origine (09/12/2026, après le lot 15)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 14 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 15 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
 - **Score de fonctions : 84,9 sur 100** (83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 14 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 15 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
@@ -94,7 +94,7 @@ Les points 3 et 4 de la version précédente sont faits (lot 9). Restent, par or
 
 1. Format Silae réel, dès réception du modèle du cabinet.
 2. Rapport d'activité : règle des heures supplémentaires et complémentaires validée par le cabinet (le temps partiel
-   est fait au lot 11, les jours fériés sont montrés au lot 12, sans majoration).
+   est fait au lot 11, les jours fériés sont montrés au lot 12 et leurs heures comptées à part dans la pré-paie au lot 15, sans majoration).
 3. Filtre par service : fait dans le rapport (lot 11) et dans le planning (lot 12). Les rappels d'échéance reliés aux
    documents RH, avec e-mail, sont faits (lot 11 ; e-mail éteint par défaut).
 4. Signature des contrats : joindre le fichier PDF du contrat à la demande.

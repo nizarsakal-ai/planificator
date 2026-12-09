@@ -67,11 +67,11 @@ describe("pré-paie", () => {
   const worked = (hoursPerDay: number) => ["02", "03", "04", "05", "06"].map((n) => seg(`2026-11-${n}`, 8, 8 + hoursPerDay))
   const weekly = (weeklyHours: number) => [{ employeeId: "e1", startDate: day("2026-01-01"), endDate: null, weeklyMinutes: h(weeklyHours) }]
   it("temps partiel : les heures entre le contrat et 35 h ne sont plus comptées à 25 %", () => {
-    assert.deepEqual(computeHoursDetail(2026, 11, worked(6), weekly(20), TZ).get("e1"), { normalMinutes: h(20), complementaryMinutes: h(10), overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0 })
+    assert.deepEqual(computeHoursDetail(2026, 11, worked(6), weekly(20), TZ).get("e1"), { normalMinutes: h(20), complementaryMinutes: h(10), overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, holidayMinutes: 0 })
   })
   it("temps partiel au-delà de 35 h : complémentaires, puis 8 h à 25 %, puis 50 %", () => {
     const d = computeHoursDetail(2026, 11, worked(9), weekly(20), TZ).get("e1") // 45 h
-    assert.deepEqual(d, { normalMinutes: h(20), complementaryMinutes: h(15), overtime25Minutes: h(8), overtime50Minutes: h(2), nightMinutes: 0 })
+    assert.deepEqual(d, { normalMinutes: h(20), complementaryMinutes: h(15), overtime25Minutes: h(8), overtime50Minutes: h(2), nightMinutes: 0, holidayMinutes: 0 })
   })
   it("élément d'export : libellé, place dans la liste, valeur ; absent si nul ou si la période date d'avant ce lot", () => {
     assert.equal(PAYROLL_ELEMENTS[1], "COMPLEMENTARY_HOURS")
