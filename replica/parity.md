@@ -1,13 +1,13 @@
-# Parité avec l'application d'origine (09/12/2026, après le lot 16)
+# Parité avec l'application d'origine (09/12/2026, après le lot 17)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 16 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 17 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 84,9 sur 100** (83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 85,9 sur 100** (84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 16 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 17 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
@@ -29,18 +29,18 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | démarrage | 56.2 | 3 |
 | structure | 66.7 | 2 |
 | rapports | 66.7 | 3 |
-| documents | 71.4 | 3 |
 | communication | 80.0 | 2 |
-| salariés | 90.9 | 4 |
+| documents | 85.7 | 3 |
 | pointage | 92.9 | 3 |
 | sécurité | 100.0 | 3 |
+| tableau de bord | 100.0 | 2 |
+| salariés | 100.0 | 4 |
 | planning | 100.0 | 3 |
 | présences | 100.0 | 1 |
 | congés | 100.0 | 4 |
+| rémunération | 100.0 | 2 |
 | salarié | 100.0 | 1 |
 | paie | 100.0 | 1 |
-| tableau de bord | 100.0 | 2 |
-| rémunération | 100.0 | 2 |
 
 ## Ce qui manque, dans l'ordre où le construire
 
@@ -63,8 +63,8 @@ Faites au lot 10 : signature du contrat ou d'un avenant par le salarié (signatu
 et le texte saisis), services de l'entreprise.
 
 Utiles : signature des contrats sans certificat qualifié (le PDF du document signé est fait au lot 13) ; connexion Google (absente) ; forfaits payants
-(absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe ; import
-Excel sans chefs d'équipe.
+(absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe. L'import Excel est complet au lot 17
+(contrats, équipes et chefs d'équipe).
 
 Accessoires : plusieurs sociétés sur un compte, tarifs et demande de démo sur la page d'accueil,
 liaison directe avec une pointeuse.
@@ -98,6 +98,6 @@ Les points 3 et 4 de la version précédente sont faits (lot 9). Restent, par or
 3. Filtre par service : fait dans le rapport (lot 11) et dans le planning (lot 12). Les rappels d'échéance reliés aux
    documents RH, avec e-mail, sont faits (lot 11 ; e-mail éteint par défaut).
 4. Signature des contrats : joindre le fichier PDF du contrat à la demande.
-5. Import Excel : chefs d'équipe (les contrats sont faits au lot 12).
+5. Import Excel : fait (contrats au lot 12, équipes et chefs d'équipe au lot 17).
 
 L'essai gratuit et les forfaits payants restent hors chantier.

@@ -79,14 +79,14 @@ describe("import : contrat de la ligne", () => {
   })
   it("la confirmation renvoie les colonnes du contrat et le serveur recontrôle tout", () => {
     const form = read("src/components/hr-hours/EmployeeImportForm.tsx")
-    assert.match(form, /hiredAt, contractType, weeklyHours, contractEnd, hourlyRate \}\) => \(\{ line, firstName, lastName, email, jobTitle, phone, hiredAt, contractType, weeklyHours, contractEnd, hourlyRate \}\)/)
+    assert.match(form, /hiredAt, contractType, weeklyHours, contractEnd, hourlyRate(, team, teamLead)? \}\) => \(\{ line, firstName, lastName, email, jobTitle, phone, hiredAt, contractType, weeklyHours, contractEnd, hourlyRate(, team, teamLead)? \}\)/)
     assert.match(form, /<th scope="col" className=\{TH\}>Contrat<\/th>/)
     const actions = code(read("src/lib/actions/hr-import.actions.ts"))
     assert.match(actions, /const KEYS = IMPORT_COLUMNS\.map\(\(c\) => c\.key\)/)
     assert.match(body(actions, "confirmEmployeeImportAction"), /validateImportRows\(HEADER, lines, \(i\) => numbers\[i\]\)/)
   })
   it("modèle et page d'aide à jour", () => {
-    assert.match(read("src/lib/hr-hours/employee-import-xlsx.ts"), /"15\/01\/2026", "CDI", "35", "", "12,50"\]/)
+    assert.match(read("src/lib/hr-hours/employee-import-xlsx.ts"), /"15\/01\/2026", "CDI", "35", "", "12,50"[\],]/)
     assert.match(read("src/app/(dashboard)/planning-horaire/import/page.tsx"), /le contrat est créé avec la fiche et commence à la date d&apos;embauche/)
   })
 })

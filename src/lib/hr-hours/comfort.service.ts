@@ -11,7 +11,7 @@ import { addDays, contractAt, contractsOverlap, planContract, formatDay, localPa
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
 import { coversWholeDay } from "@/lib/hr-hours/leave.core"
 import {
-  COMFORT_ERRORS, LINKABLE_DOCUMENT_STATUSES, MAX_SLOTS_PER_EMPLOYEE, dueThreshold, planAvailability, planDeadline, rankReplacements, remainingDays, reminderTexts, slotsOverlap, weekdayOf,
+  COMFORT_ERRORS, LINKABLE_DOCUMENT_STATUSES, MAX_SLOTS_PER_EMPLOYEE, dueThreshold, planAvailability, planDeadline, planImportTeams, rankReplacements, remainingDays, reminderTexts, slotsOverlap, teamKey, weekdayOf,
   type ImportRow, type ReplacementCandidate, type Slot, type Suggestion,
 } from "@/lib/hr-hours/comfort.core"
 
@@ -36,7 +36,7 @@ async function inTx<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<ComfortResul
 async function lockEmployee(tx: Tx, employeeId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`hr-hours:${employeeId}`}))`
 }
-type Entity = "EmployeeAvailability" | "WorkShift" | "EmployeeDeadline" | "Employee" | "ShiftOffer" | "EmployeeContract"
+type Entity = "EmployeeAvailability" | "WorkShift" | "EmployeeDeadline" | "Employee" | "ShiftOffer" | "EmployeeContract" | "Team"
 async function audit(tx: Tx, ctx: ComfortCtx, action: "CREATED" | "UPDATED" | "DELETED", entityType: Entity, entityId: string, detail: string) {
   await tx.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action, entityType, entityId, detail } })
 }
@@ -425,6 +425,30 @@ export async function existingMemberEmails(db: Db, companyId: string, emails: re
   return new Set(found.map((e) => e.user.email.toLowerCase()))
 }
 
+/** Lot 17 : équipes de la société (actives ou archivées), pour le rattachement des lignes importées. */
+export async function companyTeams(db: Db | Tx, companyId: string): Promise<{ id: string; name: string; active: boolean }[]> {
+  return db.team.findMany({ where: { companyId }, take: 1000, orderBy: { name: "asc" }, select: { id: true, name: true, active: true } })
+}
+
+/** Lot 17 : rattache la fiche à l'équipe de la ligne, dans la transaction de la ligne ; la règle est recontrôlée ici. */
+async function joinImportTeam(tx: Tx, ctx: ComfortCtx, row: ImportRow, employeeId: string): Promise<string> {
+  const teams = await companyTeams(tx, ctx.companyId)
+  const plan = planImportTeams([row], teams)
+  const error = plan.errors.get(row.line)
+  if (error) throw new Error(error)
+  if (row.teamLead) {
+    const team = await tx.team.create({ data: { name: row.team, color: "#0f3460", companyId: ctx.companyId, leaderId: employeeId }, select: { id: true } })
+    await tx.employee.updateMany({ where: { id: employeeId, companyId: ctx.companyId, role: "EMPLOYEE" }, data: { role: "TEAM_LEADER" } })
+    await tx.teamMember.create({ data: { teamId: team.id, employeeId } })
+    await audit(tx, ctx, "CREATED", "Team", team.id, "Équipe créée par import Excel")
+    return `chef de l'équipe « ${row.team} »`
+  }
+  const found = teams.filter((t) => t.active && teamKey(t.name) === teamKey(row.team))
+  if (found.length !== 1) throw new Error(`Équipe : « ${row.team} » introuvable ; la ligne de son chef n'a pas été créée`)
+  await tx.teamMember.create({ data: { teamId: found[0].id, employeeId } })
+  return `membre de l'équipe « ${found[0].name} »`
+}
+
 export type ImportOutcome = { line: number; email: string; status: "CREATED" | "SKIPPED" | "FAILED"; message: string }
 /**
  * Crée les fiches des lignes valides, une transaction par ligne (une ligne refusée n'annule pas les autres). Même règle de
@@ -433,8 +457,11 @@ export type ImportOutcome = { line: number; email: string; status: "CREATED" | "
  */
 export async function importEmployees(db: Db, ctx: ComfortCtx, rows: readonly ImportRow[], deps: { hashPassword: (password: string) => Promise<string>; randomPassword: () => string }): Promise<ImportOutcome[]> {
   const out: ImportOutcome[] = []
-  for (const row of rows) {
+  // Lot 17 : les chefs d'abord, pour que leurs équipes existent quand les membres du même fichier les rejoignent.
+  const ordered = [...rows].sort((a, b) => Number(Boolean(b.team && b.teamLead)) - Number(Boolean(a.team && a.teamLead)) || a.line - b.line)
+  for (const row of ordered) {
     if (row.errors.length > 0) { out.push({ line: row.line, email: row.email, status: "SKIPPED", message: row.errors.join(" ; ") }); continue }
+    let teamNote = ""
     try {
       await db.$transaction(async (tx) => {
         await attachEmployee(tx, { companyId: ctx.companyId, firstName: row.firstName, lastName: row.lastName, email: row.email, jobTitle: row.jobTitle, phone: row.phone, password: deps.randomPassword() }, deps.hashPassword)
@@ -452,12 +479,13 @@ export async function importEmployees(db: Db, ctx: ComfortCtx, rows: readonly Im
           const contract = await tx.employeeContract.create({ data: { ...plan.value, companyId: ctx.companyId, employeeId: profile.id, createdById: ctx.userId }, select: { id: true } })
           await audit(tx, ctx, "CREATED", "EmployeeContract", contract.id, "Contrat créé par import Excel")
         }
+        if (row.team) teamNote = await joinImportTeam(tx, ctx, row, profile.id)
       })
-      out.push({ line: row.line, email: row.email, status: "CREATED", message: row.contractType ? "Créé avec son contrat" : "Créé" })
+      out.push({ line: row.line, email: row.email, status: "CREATED", message: [row.contractType ? "Créé avec son contrat" : "Créé", teamNote].filter(Boolean).join(", ") })
     } catch (e) {
       const known = e instanceof Error && !("code" in e)
       out.push({ line: row.line, email: row.email, status: known && /appartient déjà/.test((e as Error).message) ? "SKIPPED" : "FAILED", message: known ? (e as Error).message : "Création impossible pour cette ligne." })
     }
   }
-  return out
+  return out.sort((a, b) => a.line - b.line)
 }

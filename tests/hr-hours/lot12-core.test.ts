@@ -57,7 +57,7 @@ describe("import : contrat facultatif", () => {
   const row = (...contract: string[]) => ["Ana", "Martin", "ana@exemple.fr", "", "", "15/01/2026", ...contract]
   const only = (r: ReturnType<typeof validateImportRows>) => { assert.ok(r.ok); return (r as { ok: true; value: { contractType: string; weeklyHours: string; contractEnd: string; hourlyRate: string; errors: string[] }[] }).value[0] }
   it("colonnes du contrat reconnues, toutes facultatives", () => {
-    assert.deepEqual(HEADER.slice(6), ["Type de contrat", "Heures par semaine", "Fin de contrat", "Taux horaire"])
+    assert.deepEqual(HEADER.slice(6, 10), ["Type de contrat", "Heures par semaine", "Fin de contrat", "Taux horaire"])
     assert.ok(IMPORT_COLUMNS.slice(6).every((c) => !c.required))
     const m = mapImportHeader(["Prénom", "Nom", "E-mail", "CONTRAT", "Heures hebdo", "Date de fin", "Taux"])
     assert.ok(m.ok && m.value.contractType === 3 && m.value.weeklyHours === 4 && m.value.contractEnd === 5 && m.value.hourlyRate === 6)

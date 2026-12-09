@@ -195,10 +195,60 @@ export const IMPORT_COLUMNS = [
   { key: "weeklyHours", label: "Heures par semaine", required: false, aliases: ["heures par semaine", "heures hebdo", "heures hebdomadaires", "duree hebdomadaire", "heures / semaine"] },
   { key: "contractEnd", label: "Fin de contrat", required: false, aliases: ["fin de contrat", "date de fin", "fin du contrat", "date de fin de contrat"] },
   { key: "hourlyRate", label: "Taux horaire", required: false, aliases: ["taux horaire", "taux horaire brut", "taux"] },
+  // Lot 17 — équipe facultative : le salarié rejoint une équipe qui existe, ou crée la sienne s'il en est le chef.
+  { key: "team", label: "Équipe", required: false, aliases: ["equipe", "nom de l'equipe", "nom equipe"] },
+  { key: "teamLead", label: "Chef de l'équipe", required: false, aliases: ["chef de l'equipe", "chef d'equipe", "chef equipe"] },
 ] as const
 export type ImportKey = (typeof IMPORT_COLUMNS)[number]["key"]
-/** `contractType` vide = pas de contrat à créer ; sinon un code de contrat, avec `weeklyHours`, `contractEnd` (« AAAA-MM-JJ » ou vide) et `hourlyRate` déjà contrôlés. */
-export interface ImportRow { line: number; firstName: string; lastName: string; email: string; jobTitle: string; phone: string; hiredAt: string; contractType: ContractType | ""; weeklyHours: string; contractEnd: string; hourlyRate: string; errors: string[] }
+/** `contractType` vide = pas de contrat à créer ; sinon un code de contrat, avec `weeklyHours`, `contractEnd` (« AAAA-MM-JJ » ou vide) et `hourlyRate` déjà contrôlés.
+ * `team` vide = aucune équipe ; `teamLead` vaut « oui » (le salarié crée l'équipe et la dirige) ou est vide (il la rejoint). */
+export interface ImportRow { line: number; firstName: string; lastName: string; email: string; jobTitle: string; phone: string; hiredAt: string; contractType: ContractType | ""; weeklyHours: string; contractEnd: string; hourlyRate: string; team: string; teamLead: "oui" | ""; errors: string[] }
+
+const YES = new Set(["oui", "o", "x", "1", "vrai", "yes", "chef"]), NO = new Set(["", "non", "n", "0", "faux", "no"])
+/** « oui », « x », « 1 »… → « oui » ; vide, « non », « 0 »… → « » ; `null` si la valeur n'est ni l'un ni l'autre. */
+export function parseTeamLead(input: string): "oui" | "" | null {
+  const v = normalizeHeader(input)
+  return YES.has(v) ? "oui" : NO.has(v) ? "" : null
+}
+/** Nom d'équipe comparable (mêmes règles que les titres de colonnes : casse, accents et espaces ignorés). */
+export const teamKey = (name: string) => normalizeHeader(name)
+
+export interface ExistingTeam { name: string; active: boolean }
+/**
+ * Lot 17 : rattachement aux équipes des lignes prêtes (sans erreur et absentes de l'entreprise), d'après les équipes de la
+ * société. Une équipe qui existe se rejoint ; son chef ne change jamais par import. Une équipe absente doit être créée par
+ * la ligne de son chef, dans ce même fichier ; une seule ligne peut la diriger. Rien n'est modifié : chaque ligne reçoit soit
+ * une erreur (elle sera ignorée), soit une note qui dit ce qui sera fait.
+ */
+export function planImportTeams(rows: readonly Pick<ImportRow, "line" | "team" | "teamLead">[], existing: readonly ExistingTeam[]): { errors: Map<number, string>; notes: Map<number, string> } {
+  const errors = new Map<number, string>(), notes = new Map<number, string>()
+  const known = new Map<string, ExistingTeam[]>()
+  for (const t of existing) known.set(teamKey(t.name), [...(known.get(teamKey(t.name)) ?? []), t])
+  const leaders = new Map<string, number>()
+  for (const r of rows) {
+    if (!r.team) continue
+    const key = teamKey(r.team), found = known.get(key) ?? []
+    if (found.length > 1) { errors.set(r.line, `Équipe : plusieurs équipes s'appellent « ${r.team} » ; renommez-les depuis Équipes`); continue }
+    if (found.length === 1 && !found[0].active) { errors.set(r.line, `Équipe : « ${found[0].name} » est archivée ; réactivez-la depuis Équipes`); continue }
+    if (found.length === 1) {
+      if (r.teamLead) errors.set(r.line, `Équipe : « ${found[0].name} » a déjà un chef ; il se change depuis Équipes`)
+      else notes.set(r.line, `Rejoint l'équipe « ${found[0].name} »`)
+      continue
+    }
+    if (!r.teamLead) continue
+    const before = leaders.get(key)
+    if (before !== undefined) { errors.set(r.line, `Équipe : « ${r.team} » est déjà dirigée par la ligne ${before}`); continue }
+    leaders.set(key, r.line)
+    notes.set(r.line, `Crée l'équipe « ${r.team} » et la dirige`)
+  }
+  for (const r of rows) {
+    if (!r.team || r.teamLead || errors.has(r.line) || notes.has(r.line)) continue
+    const lead = leaders.get(teamKey(r.team))
+    if (lead === undefined) errors.set(r.line, `Équipe : « ${r.team} » n'existe pas ; créez-la depuis Équipes ou indiquez son chef dans le fichier`)
+    else notes.set(r.line, `Rejoint l'équipe « ${r.team} » (créée par la ligne ${lead})`)
+  }
+  return { errors, notes }
+}
 
 const CONTRACT_WORDS: Record<string, ContractType> = { cdi: "CDI", cdd: "CDD", apprentissage: "APPRENTICESHIP", apprenti: "APPRENTICESHIP", alternance: "APPRENTICESHIP", apprenticeship: "APPRENTICESHIP", interim: "INTERIM", interimaire: "INTERIM", autre: "OTHER", other: "OTHER" }
 /** « CDI », « cdd », « Intérim », « Apprentissage », « Autre » (ou le code) → code de contrat ; `null` si inconnu. */
@@ -241,7 +291,7 @@ export function validateImportRows(header: readonly string[], rows: readonly (re
   const out: ImportRow[] = []
   rows.forEach((r, i) => {
     if (r.every((v) => !(v ?? "").trim())) return
-    const row: ImportRow = { line: lineOf(i), firstName: cell(r, "firstName"), lastName: cell(r, "lastName"), email: cell(r, "email").toLowerCase(), jobTitle: cell(r, "jobTitle"), phone: cell(r, "phone"), hiredAt: "", contractType: "", weeklyHours: "", contractEnd: "", hourlyRate: "", errors: [] }
+    const row: ImportRow = { line: lineOf(i), firstName: cell(r, "firstName"), lastName: cell(r, "lastName"), email: cell(r, "email").toLowerCase(), jobTitle: cell(r, "jobTitle"), phone: cell(r, "phone"), hiredAt: "", contractType: "", weeklyHours: "", contractEnd: "", hourlyRate: "", team: cell(r, "team"), teamLead: "", errors: [] }
     if (!row.firstName) row.errors.push("Prénom manquant")
     else if (row.firstName.length > 50) row.errors.push("Prénom trop long (50 caractères au plus)")
     if (!row.lastName) row.errors.push("Nom manquant")
@@ -266,6 +316,12 @@ export function validateImportRows(header: readonly string[], rows: readonly (re
         else Object.assign(row, { contractType: code, weeklyHours: weekly, contractEnd: endDay, hourlyRate: rate })
       }
     }
+    // Lot 17 : équipe facultative ; « Chef de l'équipe » n'a de sens qu'avec un nom d'équipe.
+    if (row.team.length > 50) row.errors.push("Équipe : nom trop long (50 caractères au plus)")
+    const lead = parseTeamLead(cell(r, "teamLead"))
+    if (lead === null) row.errors.push("Chef de l'équipe : « oui » ou « non » attendu")
+    else if (lead && !row.team) row.errors.push("Chef de l'équipe : indiquez le nom de l'équipe")
+    else row.teamLead = lead
     out.push(row)
   })
   if (out.length === 0) return fail(COMFORT_ERRORS.empty)
