@@ -110,19 +110,19 @@ describe("handleAcquisitionOrchestratorCron", () => {
     assert.equal((await res.json()).status, "SUCCESS")
   })
 
-  it("maxDuration = 300 ; route hors vercel.json", () => {
+  // L'orchestrateur est planifié toutes les heures en production depuis le 04/10/2026 (e619b7ed).
+  it("maxDuration = 300 ; route planifiée une fois par heure dans vercel.json", () => {
     assert.equal(maxDuration, 300)
     assert.equal(
       existsSync(join(ROOT, "src/app/api/cron/acquisition-orchestrator/route.ts")),
       true
     )
     const vercel = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8")) as {
-      crons: Array<{ path: string }>
+      crons: Array<{ path: string; schedule: string }>
     }
-    assert.equal(
-      vercel.crons.map((c) => c.path).includes("/api/cron/acquisition-orchestrator"),
-      false
-    )
+    const entries = vercel.crons.filter((c) => c.path === "/api/cron/acquisition-orchestrator")
+    assert.equal(entries.length, 1)
+    assert.equal(entries[0].schedule, "0 * * * *")
     for (const key of ORCHESTRATOR_STEP_KEYS) assert.ok(key)
   })
 })
