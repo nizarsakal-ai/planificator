@@ -76,7 +76,7 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Databricks, Inc. (service Neon) | Base de données | Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) |
 | Cloudinary Inc. | Stockage des photos, justificatifs et pièces jointes | États-Unis | Data Privacy Framework (certification active) |
 | Anthropic PBC | Intelligence artificielle | États-Unis | Clauses contractuelles types de la Commission européenne |
-| Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework [À VÉRIFIER : recertification en cours d'examen au 25/11/2026] |
+| Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework (certification active, renouvellement en cours d'examen au 09/12/2026) |
 | Google | Gmail, Google Agenda et Google Drive, **seulement si la société les connecte** ; les documents RH sont stockés sur le Google Drive de la société | Selon le contrat Google Workspace de la société | Contrat Google de la société |
 | Fondation OpenStreetMap | Fonds de carte et recherche d'adresses | Royaume-Uni (pays reconnu « adéquat » par l'UE) | Décision d'adéquation |
 | Shopify, Mailchimp, Slack | **Seulement si la société les connecte** : lecture de ses propres données chez ces services | Selon le contrat de la société avec chaque service | Contrat de la société |
@@ -102,7 +102,7 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Données reçues des outils connectés | Supprimées si elles ne sont pas resynchronisées pendant 365 jours ; clés d'accès détruites 90 jours après leur révocation |
 | Procès-verbaux de réception et réserves | [À COMPLÉTER : par exemple 10 ans après la réception, garantie décennale] |
 | Journaux de connexion et de sécurité | 1 an |
-| Sauvegardes de la base | Selon l'offre de l'hébergeur, de 1 à 30 jours [À VÉRIFIER : offre souscrite] |
+| Sauvegardes de la base | Historique de restauration de 6 heures chez l'hébergeur (offre actuelle) [À REVOIR si l'offre change] |
 
 ## 7. Sécurité
 

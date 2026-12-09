@@ -98,6 +98,6 @@ Chaque partie répond de ses propres manquements au RGPD, dans les limites prév
 | Databricks, Inc. (service Neon, États-Unis) | Base de données | Francfort (Allemagne) | Data Privacy Framework |
 | Cloudinary Inc. (États-Unis) | Stockage de fichiers (photos, justificatifs, pièces jointes, logos) | États-Unis | Data Privacy Framework [À VÉRIFIER : DPA applicable à un compte sans bon de commande] |
 | Anthropic PBC (États-Unis) | Intelligence artificielle | États-Unis | Clauses contractuelles types |
-| Plus Five Five, Inc. (Resend, États-Unis) | Envoi d'e-mails | États-Unis | Data Privacy Framework [À VÉRIFIER : recertification en cours] |
+| Plus Five Five, Inc. (Resend, États-Unis) | Envoi d'e-mails | États-Unis | Data Privacy Framework (certification active, vérifiée le 09/12/2026) |
 | Google (Google Cloud France pour une facturation en France ; Google LLC) | Gmail, Agenda, Drive, seulement si le Client les connecte à son propre compte Google | Selon le contrat Google du Client | Contrat Google du Client ; Google LLC certifiée Data Privacy Framework |
 | Fondation OpenStreetMap (Royaume-Uni) | Fonds de carte et recherche d'adresses (adresse IP et adresse recherchée) | Royaume-Uni | Décision d'adéquation |
