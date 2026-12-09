@@ -2,6 +2,7 @@
 // Achats : import d'une facture fournisseur qui préremplit puis crée l'achat (commande, réception, stock, matériel).
 // Double garde : ADMIN du module stock et achats ET administrateur comptable (la facture est enregistrée en attente dans
 // la comptabilité). Le companyId vient toujours de la session ; schémas zod stricts ; aucun détail technique renvoyé.
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
@@ -49,9 +50,10 @@ export async function uploadPurchaseInvoiceAction(form: FormData): Promise<Resul
     const data = Buffer.from(await file.arrayBuffer())
     const stored = await storeSupplierFile(prisma, ctx, data, file.name || "facture")
     if (!stored.ok) return stored
+    const access = await checkAiAccess(prisma, { companyId: ctx.companyId, userId: ctx.userId })
     const [ocr, read, articles] = await Promise.all([
       extractSupplierInvoice(prisma, ctx, stored.value.fileId),
-      getInvoiceLinesReader().read({ data, mime: stored.value.mime }).then((lines) => ({ lines, error: null as string | null }))
+      (access.ok ? getInvoiceLinesReader().read({ data, mime: stored.value.mime }) : Promise.reject(new OcrError("AI_ACCESS_DENIED", access.message))).then((lines) => ({ lines, error: null as string | null }))
         .catch((e: unknown) => { if (e instanceof OcrError) { console.info(`[achats] lecture des lignes en echec code=${e.code}`); return { lines: [], error: e.message } } throw e }),
       prisma.article.findMany({ where: { companyId: ctx.companyId, active: true }, take: 2000, select: { id: true, reference: true, designation: true } }),
     ])

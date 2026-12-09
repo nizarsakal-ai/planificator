@@ -17,6 +17,7 @@ import { isBookingGmailScanEnabled } from "@/lib/booking/booking-gmail-scan-flag
 import { WorksitePhotosDriveCard } from "@/components/parametres/WorksitePhotosDriveCard"
 import { isWorksitePhotosEnabled } from "@/lib/worksite-photos/feature-flag"
 import { CompanyIdentityCard } from "@/components/parametres/CompanyIdentityCard"
+import { CompanyAiSwitchCard } from "@/components/parametres/CompanyAiSwitchCard"
 import { FileBadge } from "@/components/icons/icones"
 import { getBillingSettings } from "@/lib/billing/settings"
 import { assessIssuerIdentity, issuerLegalFooter } from "@/lib/billing/company-identity"
@@ -135,6 +136,18 @@ export default async function ParametresPage({
           </CardHeader>
           <CardContent>
             <SettingsForm settings={company.settings} />
+          </CardContent>
+        </Card>
+
+        {/* Interrupteur IA de la société (accord de sous-traitance) : coupe tout envoi au service d'IA. */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4" /> Intelligence artificielle
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CompanyAiSwitchCard enabled={company.settings?.aiEnabled ?? true} />
           </CardContent>
         </Card>
 

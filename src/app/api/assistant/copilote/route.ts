@@ -7,6 +7,7 @@ import { APIError } from "@anthropic-ai/sdk"
 import type { Session } from "next-auth"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { createAnthropicExtractionClient, mapAnthropicSdkError } from "@/lib/acquisition/extraction/anthropic-extraction.client"
 import { copilotConfig, isCopilotActionsEnabled, isCopilotExpertEnabled } from "@/lib/copilot/copilot-config"
 import { isAdminRole, isCopilotRoleAllowed, resolveRoleContext } from "@/lib/copilot/copilot-roles"
@@ -35,6 +36,9 @@ export async function POST(request: Request): Promise<Response> {
   if (!isCopilotRoleAllowed(user.role)) return json({ error: "L'assistant n'est pas encore ouvert à votre rôle." }, 403)
   const role = user.role
   if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) return json({ error: "Format refusé." }, 415)
+  // Accord de l'utilisateur et interrupteur de la société, avant tout envoi à l'IA (et avant de consommer le quota).
+  const access = await checkAiAccess(prisma, { companyId: user.companyId, userId: user.id })
+  if (!access.ok) return json({ error: access.message, code: access.code }, 403)
 
   let history, page, image
   try {

@@ -48,7 +48,7 @@ before(async () => {
   process.env.BILLING_COMPLETE_ENABLED = "true"
   setBillingMailerForTests(new RecordingMailer())
   await db.$executeRawUnsafe(`INSERT INTO companies(id,name,slug,siret,address,"updatedAt") VALUES ('coA','Société A','a','12345678900012','1 rue A',now()),('coB','Société B','b','98765432100011','2 rue B',now())`)
-  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt") VALUES ('admA','a@x','x','ADMIN','coA',now()),('admB','b@x','x','ADMIN','coB',now())`)
+  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt","aiConsentAt") VALUES ('admA','a@x','x','ADMIN','coA',now(),now()),('admB','b@x','x','ADMIN','coB',now(),now())`)
   await db.$executeRawUnsafe(`INSERT INTO clients(id,"companyId",name,email,address,"updatedAt") VALUES ('clA','coA','Client A','client-a@example.test','10 rue',now()),('clB','coB','Client B','client-b@example.test','11 rue',now())`)
   await db.$executeRawUnsafe(`INSERT INTO worksites(id,"companyId","clientId","createdById",name,"updatedAt") VALUES ('wA','coA','clA','admA','Maison A',now()),('wB','coB','clB','admB','Maison B',now())`)
   for (const ctx of [A, B]) {
@@ -262,5 +262,26 @@ describe("Banque et factures fournisseurs", () => {
     assert.ok((await validateSupplierInvoice(db, A, march.value.id)).ok)
     const late = await cancelSupplierInvoice(db, A, march.value.id, "erreur"); assert.equal(late.ok, false); if (!late.ok) assert.match(late.error, /déjà déclarée/)
     assert.equal((await db.supplierInvoice.findUniqueOrThrow({ where: { id: march.value.id } })).status, "VALIDATED")
+  })
+})
+
+describe("IA : accord de l'utilisateur et interrupteur de la société avant la lecture automatique", () => {
+  it("sans accord ou société coupée : aucune lecture, message lisible", async () => {
+    const fake: OcrExtraction = { supplier: "IA", siret: null, invoiceNumber: "IA-1", date: "2026-03-06", totalHTCents: BigInt(100), vatCents: BigInt(20), totalTTCCents: BigInt(120), vatRateBp: 2000, category: "services", confidence: {}, amountsAdjusted: false, rawText: "{}" }
+    let calls = 0
+    setOcrProviderForTests({ name: "fake", extract: async () => { calls++; return fake } })
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("ia-consent-png")])
+    const f = await storeSupplierFile(db, A, png, "ia.png"); assert.ok(f.ok); if (!f.ok) return
+    await db.user.update({ where: { id: "admA" }, data: { aiConsentAt: null } })
+    const noConsent = await extractSupplierInvoice(db, A, f.value.fileId)
+    assert.equal(noConsent.ok, false); if (!noConsent.ok) assert.match(noConsent.error, /Mon profil/)
+    await db.user.update({ where: { id: "admA" }, data: { aiConsentAt: new Date() } })
+    await db.companySettings.upsert({ where: { companyId: "coA" }, create: { companyId: "coA", aiEnabled: false }, update: { aiEnabled: false } })
+    const off = await extractSupplierInvoice(db, A, f.value.fileId)
+    assert.equal(off.ok, false); if (!off.ok) assert.match(off.error, /désactivées pour votre société/)
+    await db.companySettings.update({ where: { companyId: "coA" }, data: { aiEnabled: true } })
+    assert.equal(calls, 0, "aucun envoi à la lecture automatique tant que l'accès est refusé")
+    assert.equal((await extractSupplierInvoice(db, A, f.value.fileId)).ok, true)
+    assert.equal(calls, 1)
   })
 })

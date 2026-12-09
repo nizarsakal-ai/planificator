@@ -10,6 +10,7 @@ import { preparePhoto, useDictation, useSpeech, type PreparedPhoto } from "@/com
 import { COPILOT_OPEN_EVENT, publishCopilotBadge } from "@/components/copilot/copilot-events"
 import { CopilotTabBar, JournalTab, ProposalsTab } from "@/components/copilot/CopilotTabs"
 import type { CopilotTab } from "@/lib/copilot/copilot-tabs"
+import { AiConsentControls, AiConsentInfo } from "@/components/ai/AiConsentCard"
 
 interface Proposal { token: string; kind: "TASK" | "ASSIGNMENT" | "QUOTE"; title: string; details: string[]; warning?: string }
 type CardState = { status: "pending" } | { status: "busy" } | { status: "cancelled" } | { status: "done"; message: string; href?: string } | { status: "error"; message: string }
@@ -153,6 +154,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
   const [turns, setTurns] = useState<Turn[]>([])
   const [draft, setDraft] = useState("")
   const [busy, setBusy] = useState(false)
+  const [needsConsent, setNeedsConsent] = useState(false)
   const [cards, setCards] = useState<Record<string, CardState>>({})
   const [briefing, setBriefing] = useState<BriefingData | null>(null)
   const [briefingState, setBriefingState] = useState<"idle" | "loading" | "error">("idle")
@@ -225,7 +227,14 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
           ...(sentPhoto ? { image: { mediaType: sentPhoto.mediaType, data: sentPhoto.data } } : {}),
         }),
       })
-      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; proposals?: Proposal[] }
+      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; code?: string; proposals?: Proposal[] }
+      // Accord pour l'IA absent : la question n'a pas été envoyée ; la carte d'accord s'affiche dans le panneau.
+      if (data.code === "AI_CONSENT_REQUIRED") {
+        setNeedsConsent(true)
+        setTurns(prev => prev.slice(0, -1))
+        setDraft(text)
+        return
+      }
       if (data.reply) speech.speak(data.reply)
       setTurns(prev => [...prev, data.reply
         ? { role: "assistant", text: data.reply, proposals: Array.isArray(data.proposals) ? data.proposals.slice(0, 5) : undefined }
@@ -341,6 +350,14 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
             {busy && (
               <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> L&apos;assistant consulte vos données…
+              </div>
+            )}
+            {needsConsent && (
+              <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-sm font-semibold">Avant d&apos;utiliser l&apos;assistant</p>
+                <AiConsentInfo />
+                <AiConsentControls consented={false} onChange={(ok) => { if (ok) setNeedsConsent(false) }} />
+                <p className="text-xs text-slate-500">Votre question est gardée : renvoyez-la après avoir donné votre accord.</p>
               </div>
             )}
           </div>

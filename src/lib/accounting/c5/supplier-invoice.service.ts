@@ -3,6 +3,7 @@
 // interface injectable, saisie/correction, validation transactionnelle idempotente (fournisseur par SIRET, écriture d'achat).
 // Contexte = requireAccountingAdmin (société de session).
 // ═══════════════════════════════════════════════════════════════════════════
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { createHash } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import type { AccountingContext } from "@/lib/accounting/engine/posting"
@@ -162,6 +163,9 @@ export async function updateSupplierInvoice(db: Db, ctx: AccountingContext, id: 
 export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fileId: string): Promise<LifecycleResult<OcrExtraction>> {
   const f = await db.supplierInvoiceFile.findFirst({ where: { id: fileId, companyId: ctx.companyId }, select: { data: true, mime: true } })
   if (!f) return { ok: false, error: "Fichier introuvable." }
+  // Accord de l'utilisateur et interrupteur IA de la société, avant d'envoyer le document à la lecture automatique.
+  const access = await checkAiAccess(db, { companyId: ctx.companyId, userId: ctx.userId })
+  if (!access.ok) return { ok: false, error: access.message }
   try {
     const r = await getOcrProvider().extract({ data: Buffer.from(f.data), mime: f.mime })
     // Compléments après lecture (TVA d'un ticket TTC seul, SIRET par l'annuaire) : propositions signalées, jamais une validation.

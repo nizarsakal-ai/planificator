@@ -4,6 +4,7 @@
 // Garanties : aucune écriture dans `invoices`, `invoice_payments`, `document_counters`, `billing_mail_logs`, journaux comptables
 // ni `supplier_invoices`. Une pièce déjà importée n'est jamais modifiée (seul un PDF manquant peut être ajouté à une pièce identique).
 // ═══════════════════════════════════════════════════════════════════════════
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { createHash, randomUUID } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import type { LifecycleResult } from "@/lib/billing/quotes/quote-lifecycle.core"
@@ -243,7 +244,10 @@ export async function addFileToBatch(db: Db, ctx: ImportContext, batchId: string
       db.company.findUniqueOrThrow({ where: { id: ctx.companyId }, select: { name: true, siret: true } }),
       db.client.findMany({ where: { companyId: ctx.companyId }, select: { name: true } }),
     ])
-    const extract = deps.extract ?? extractDocument
+    // Accord de l'utilisateur et interrupteur IA de la société : sans eux, aucun document n'est envoyé à la lecture automatique.
+    const access = deps.extract ? null : await checkAiAccess(db, { companyId: ctx.companyId, userId: ctx.userId })
+    const aiDenied = access && !access.ok ? access.message : null
+    const extract: typeof extractDocument = deps.extract ?? ((file, own) => extractDocument(file, own, { aiDenied }))
     const now = deps.now ?? Date.now
     const deadline = now() + (deps.budgetMs ?? EXTRACTION_BUDGET_MS)
     const knownFiles = new Set(doc.rows.map((r) => r.fileId).filter(Boolean))
