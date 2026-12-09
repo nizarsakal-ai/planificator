@@ -77,14 +77,14 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
           <table className="w-full text-sm">
             <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Détail des heures et acomptes</caption>
             <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
-              <th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2 text-right">Normales</th><th scope="col" className="px-3 py-2 text-right">Supp. 25 %</th><th scope="col" className="px-3 py-2 text-right">Supp. 50 %</th><th scope="col" className="px-3 py-2 text-right">Dont nuit</th><th scope="col" className="px-3 py-2 text-right">Acomptes (€)</th>
+              <th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2 text-right">Normales</th><th scope="col" className="px-3 py-2 text-right">Compl.</th><th scope="col" className="px-3 py-2 text-right">Supp. 25 %</th><th scope="col" className="px-3 py-2 text-right">Supp. 50 %</th><th scope="col" className="px-3 py-2 text-right">Dont nuit</th><th scope="col" className="px-3 py-2 text-right">Acomptes (€)</th>
             </tr></thead>
             <tbody>
-              {!detailed && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">{v.lines.length === 0 ? "Aucun salarié." : "Détail indisponible : cette période a été clôturée avant la mise en service du détail des heures."}</td></tr>}
+              {!detailed && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">{v.lines.length === 0 ? "Aucun salarié." : "Détail indisponible : cette période a été clôturée avant la mise en service du détail des heures."}</td></tr>}
               {detailed && v.lines.map((l) => (
                 <tr key={l.employeeId} className="border-t tabular-nums">
                   <td className="px-3 py-2">{l.name}</td>
-                  <td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.normalMinutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.overtime25Minutes ?? 0)}</td>
+                  <td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.normalMinutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.complementaryMinutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.overtime25Minutes ?? 0)}</td>
                   <td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.overtime50Minutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.nightMinutes ?? 0)}</td>
                   <td className="px-3 py-2 text-right">{eurosPlain(l.advanceCents ?? "0")}</td>
                 </tr>
@@ -93,7 +93,7 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
           </table>
           <p className="px-3 py-2 text-xs text-slate-500">
             Règle par défaut, à faire contrôler par votre cabinet comptable : heures supplémentaires comptées par semaine entière terminée dans le mois, au-delà de la durée du contrat (les 8 premières à 25 %, les suivantes à 50 %) ; nuit de 21 h à 6 h.
-            Sans contrat, aucune heure supplémentaire n&apos;est calculée. Temps partiel et conventions collectives non traités. Aucun salaire ni cotisation n&apos;est calculé.
+            Sans contrat, aucune heure supplémentaire n&apos;est calculée. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires (« Compl. »), sans contrôle de leur plafond ni de leur majoration. Conventions collectives non traitées. Aucun salaire ni cotisation n&apos;est calculé.
           </p>
         </CardContent></Card>
       )}

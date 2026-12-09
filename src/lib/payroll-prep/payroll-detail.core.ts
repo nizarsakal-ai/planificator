@@ -4,15 +4,17 @@
  * - Détail des heures pointées du mois : normales, supplémentaires à 25 % et à 50 %, heures de nuit.
  *   Règle par défaut, À CONTRÔLER avec le cabinet comptable : les heures supplémentaires sont comptées par semaine
  *   civile (lundi à dimanche) ENTIÈRE qui se termine dans le mois, au-delà de la durée hebdomadaire du contrat ; les
- *   8 premières à 25 %, les suivantes à 50 %. Sans contrat, aucune heure supplémentaire n'est calculée. Temps partiel
- *   (heures complémentaires), conventions collectives, modulation et repos compensateur ne sont PAS traités.
+ *   8 premières à 25 %, les suivantes à 50 %. Sans contrat, aucune heure supplémentaire n'est calculée. Lot 11 — temps
+ *   partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà de 35 h
+ *   supplémentaires ; leur plafond et leur majoration ne sont pas contrôlés. Conventions collectives, modulation et
+ *   repos compensateur ne sont PAS traités.
  * - Acomptes : saisie validée (mois, montant, note).
  * - Export pour le logiciel de paie : une ligne par salarié et par élément non nul, « matricule ; code ; valeur ; début ;
  *   fin ». Les codes sont ceux du dossier de paie (fournis par le cabinet) ; rien n'est inventé : un élément sans code
  *   ou un salarié sans matricule n'est pas exporté, et il est signalé.
  * AUCUN calcul de salaire, de majoration en euros ni de cotisation.
  */
-import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
 import {
   ABSENCE_KINDS, MAX_WORK_MINUTES_PER_DAY, csvCell, daysPlain, eurosPlain, hoursDecimal, monthBounds, parseAmount,
   type AbsenceKind, type HoursDetail, type PrepayLine,
@@ -40,7 +42,7 @@ export const PAYROLL_DETAIL_ERRORS = {
 // ───────────────────────────── détail des heures ─────────────────────────────
 
 export const OVERTIME_FIRST_TIER_MINUTES = 8 * 60
-export const NO_HOURS: HoursDetail = { normalMinutes: 0, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0 }
+export const NO_HOURS: HoursDetail = { normalMinutes: 0, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0 }
 /** Un aller-retour fermé ; `day` = jour de travail « AAAA-MM-JJ » (celui de l'arrivée). */
 export interface WorkedSegment { employeeId: string; day: string; startAt: Date; endAt: Date }
 export interface WeeklyContract { employeeId: string; startDate: Date; endDate: Date | null; weeklyMinutes: number }
@@ -70,18 +72,20 @@ export function computeHoursDetail(year: number, month: number, segments: readon
   const out = new Map<string, HoursDetail>()
   for (const [employeeId, a] of acc) {
     const own = contracts.filter((c) => c.employeeId === employeeId)
-    let o25 = 0, o50 = 0
+    let o25 = 0, o50 = 0, complementary = 0
     for (const [mondayKey, total] of a.weeks) {
       const monday = parseDay(mondayKey) as Date, sunday = addDays(monday, 6)
       if (!inMonth(sunday)) continue
       const weekly = (contractAt(own, sunday) ?? contractAt(own, monday))?.weeklyMinutes
       if (weekly === undefined) continue
-      const extra = Math.max(0, total - weekly)
+      // Lot 11 : pour un temps partiel, les heures entre le contrat et 35 h sont complémentaires, pas supplémentaires.
+      const split = splitWeekExtra(total, weekly), extra = split.overtimeMinutes
+      complementary += split.complementaryMinutes
       const first = Math.min(extra, OVERTIME_FIRST_TIER_MINUTES)
       o25 += first
       o50 += extra - first
     }
-    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night })
+    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary })
   }
   return out
 }
@@ -120,10 +124,10 @@ export const MAX_PENDING_SELF_ADVANCES = 3
 
 // ───────────────────────────── export pour le logiciel de paie ─────────────────────────────
 
-export const PAYROLL_ELEMENTS = ["NORMAL_HOURS", "OVERTIME_25", "OVERTIME_50", "NIGHT_HOURS", "ABS_VACATION", "ABS_SICK", "ABS_UNPAID", "ABS_TRAINING", "ABS_OTHER", "BONUS", "EXPENSE", "ADVANCE"] as const
+export const PAYROLL_ELEMENTS = ["NORMAL_HOURS", "COMPLEMENTARY_HOURS", "OVERTIME_25", "OVERTIME_50", "NIGHT_HOURS", "ABS_VACATION", "ABS_SICK", "ABS_UNPAID", "ABS_TRAINING", "ABS_OTHER", "BONUS", "EXPENSE", "ADVANCE"] as const
 export type PayrollElement = (typeof PAYROLL_ELEMENTS)[number]
 export const ELEMENT_LABEL: Record<PayrollElement, string> = {
-  NORMAL_HOURS: "Heures normales", OVERTIME_25: "Heures supplémentaires à 25 %", OVERTIME_50: "Heures supplémentaires à 50 %", NIGHT_HOURS: "Heures de nuit",
+  NORMAL_HOURS: "Heures normales", COMPLEMENTARY_HOURS: "Heures complémentaires (temps partiel)", OVERTIME_25: "Heures supplémentaires à 25 %", OVERTIME_50: "Heures supplémentaires à 50 %", NIGHT_HOURS: "Heures de nuit",
   ABS_VACATION: "Congés payés (jours)", ABS_SICK: "Maladie (jours)", ABS_UNPAID: "Sans solde (jours)", ABS_TRAINING: "Formation (jours)", ABS_OTHER: "Autres absences, RTT et repos compensateur (jours)",
   BONUS: "Primes (€)", EXPENSE: "Frais (€)", ADVANCE: "Acomptes (€)",
 }
@@ -142,7 +146,7 @@ export function elementValues(l: PrepayLine): { element: PayrollElement; value: 
   const out: { element: PayrollElement; value: string }[] = []
   const minutes = (element: PayrollElement, n: number) => { if (n > 0) out.push({ element, value: hoursDecimal(n) }) }
   if (l.hours) {
-    minutes("NORMAL_HOURS", l.hours.normalMinutes); minutes("OVERTIME_25", l.hours.overtime25Minutes)
+    minutes("NORMAL_HOURS", l.hours.normalMinutes); minutes("COMPLEMENTARY_HOURS", l.hours.complementaryMinutes ?? 0); minutes("OVERTIME_25", l.hours.overtime25Minutes)
     minutes("OVERTIME_50", l.hours.overtime50Minutes); minutes("NIGHT_HOURS", l.hours.nightMinutes)
   }
   for (const k of ABSENCE_KINDS) if (l.absenceDays[k] > 0) out.push({ element: ABSENCE_ELEMENT[k], value: daysPlain(l.absenceDays[k]) })

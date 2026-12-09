@@ -3,10 +3,14 @@ import { prisma } from "@/lib/prisma"
 import { assertCronBearerAuth } from "@/lib/cron/assert-cron-bearer-auth"
 import { serverNow } from "@/lib/billing/clock"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
-import { runDeadlineReminders } from "@/lib/hr-hours/comfort.service"
+import { runDeadlineReminders, type ReminderMailer } from "@/lib/hr-hours/comfort.service"
+import { reminderEmail } from "@/lib/hr-hours/comfort.core"
+import { isHrDeadlineEmailEnabled } from "@/lib/hr-hours/hr-deadline-email-feature-flag"
+import { sendDeadlineReminderEmail } from "@/lib/email"
 
 // Heures RH, lot 5 — rappels internes des échéances des salariés (30 jours, 7 jours, jour J), une fois par administrateur.
-// Protégé par CRON_SECRET ; muet (404) tant que le lot est éteint. Planifié chaque jour dans vercel.json. Aucun e-mail.
+// Protégé par CRON_SECRET ; muet (404) tant que le lot est éteint. Planifié chaque jour dans vercel.json.
+// Lot 11 : un courrier double chaque nouvelle notification si HR_DEADLINE_EMAIL_ENABLED="true" (éteint par défaut).
 export const dynamic = "force-dynamic"
 const HEADERS = { "Cache-Control": "private, no-store" }
 
@@ -15,7 +19,11 @@ export async function GET(req: Request) {
   if (unauthorized) return unauthorized
   if (!isHrComfortEnabled()) return NextResponse.json({ code: "FEATURE_DISABLED" }, { status: 404, headers: HEADERS })
   try {
-    return NextResponse.json(await runDeadlineReminders(prisma, serverNow()), { headers: HEADERS })
+    const appUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000"
+    const mailer: ReminderMailer | undefined = isHrDeadlineEmailEnabled()
+      ? ({ to, texts, documentTitle }) => sendDeadlineReminderEmail({ to, ...reminderEmail(texts, documentTitle, appUrl) })
+      : undefined
+    return NextResponse.json(await runDeadlineReminders(prisma, serverNow(), mailer), { headers: HEADERS })
   } catch (error) {
     console.error("[heures-rh][echeances] rappels en échec", { name: error instanceof Error ? error.name : typeof error })
     return NextResponse.json({ code: "SERVER_ERROR" }, { status: 500, headers: HEADERS })

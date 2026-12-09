@@ -489,3 +489,32 @@ une seule passe) ; suites sur base des lots 1, 7, 8 et 9 ; `tsc` et `npm run bui
 service et rangement d'un salarié, demande de signature depuis la fiche, refus d'un mauvais nom, signature à 375 px,
 état « Signé » dans l'onglet Contrats, quatre lignes au journal.
 
+
+## Lot 11 : échéances reliées aux documents RH, heures complémentaires, rapport par service (09/12/2026)
+
+Trois lignes du relevé de parité. Une migration additive (une colonne facultative, une clé, un index ; la liste fermée
+des éléments d'export gagne une valeur). Un drapeau neuf, éteint par défaut : `HR_DEADLINE_EMAIL_ENABLED`.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Échéance reliée à une pièce du dossier RH | fait | Planning horaire, onglet « Échéances », colonne « Document » |
+| E-mail de rappel d'échéance | fait, éteint par défaut | Tâche planifiée des rappels ; un courrier par nouvelle notification |
+| Heures complémentaires (temps partiel) | fait | Rapport d'heures, Excel, pré-paie, export pour le logiciel de paie |
+| Rapport d'heures par service | fait | Rapport d'heures : liste « Service », gardée d'un mois à l'autre et à l'export |
+
+Règle des heures complémentaires : pour un contrat sous 35 h, les heures de la semaine entre le contrat et 35 h sont
+complémentaires ; au-delà de 35 h elles sont supplémentaires (25 % puis 50 %). Les contrats à 35 h ou plus ne changent
+pas. Avant ce lot, la pré-paie comptait ces heures comme supplémentaires à 25 %.
+
+Limites dites :
+- le plafond des heures complémentaires (un dixième ou un tiers du contrat) et leur majoration ne sont pas contrôlés ;
+- les jours fériés ne sont toujours pas déduits ;
+- le filtre par service n'existe pas encore dans le planning ;
+- seuls le titre et la période d'une pièce sont lus ; le coffre n'est jamais modifié ; une pièce suivie par une
+  échéance ne peut pas être supprimée en base tant que le lien existe ;
+- le courrier ne part que si le drapeau est allumé ; un échec d'envoi est compté et n'annule pas la notification ;
+- les périodes de paie déjà figées gardent leur ancien détail (sans heures complémentaires).
+
+Vérifié : 294 tests unitaires et de câblage ; 12 tests sur base jetable pour ce lot ; suites sur base des lots 1, 4, 5
+et 10 ; `tsc` et `npm run build`. À l'écran en local : échéance créée puis reliée à une pièce, rapport de décembre avec
+la colonne « Compl. » (20 h de contrat, 10 h complémentaires), filtre « Atelier ».
