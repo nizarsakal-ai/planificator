@@ -142,7 +142,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Finalité :** permettre aux salariés d'une même société d'échanger à deux ou en groupe (50 personnes au plus).
 - **Base légale :** intérêt légitime (organisation du travail).
 - **Personnes :** salariés.
-- **Données :** participants, titre du groupe, messages (2 000 caractères au plus, non modifiables), date de dernière lecture.
+- **Données :** participants, titre du groupe, messages (2 000 caractères au plus), date de dernière lecture. L'auteur peut corriger ou supprimer son message pendant les 15 minutes qui suivent l'envoi : la date de modification est gardée, et le texte d'un message supprimé est effacé de la base.
 - **Destinataires :** participants de la conversation. Notification dans l'application seulement, sans prestataire.
 - **Durée :** *proposée* 1 an : chaque message est supprimé automatiquement un an après son envoi (la conversation reste). Suppression codée, à activer (interrupteur `STAFF_MESSAGES_PURGE_ENABLED`).
 
