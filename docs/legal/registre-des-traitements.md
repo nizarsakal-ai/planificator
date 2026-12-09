@@ -144,7 +144,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Personnes :** salariés.
 - **Données :** participants, titre du groupe, messages (2 000 caractères au plus, non modifiables), date de dernière lecture.
 - **Destinataires :** participants de la conversation. Notification dans l'application seulement, sans prestataire.
-- **Durée :** *proposée* 1 an après le dernier message. ⚠️ Aucune durée n'est appliquée par l'application aujourd'hui.
+- **Durée :** *proposée* 1 an : chaque message est supprimé automatiquement un an après son envoi (la conversation reste). Suppression codée, à activer (interrupteur `STAFF_MESSAGES_PURGE_ENABLED`).
 
 ### A16. Disponibilités, remplacements et échéances RH
 - **Finalité :** connaître les disponibilités, proposer un créneau à remplacer, suivre les échéances (fin de période d'essai, visite médicale, titre de séjour…).

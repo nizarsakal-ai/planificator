@@ -51,6 +51,10 @@
       "schedule": "45 3 * * *"
     },
     {
+      "path": "/api/cron/staff-messages-retention",
+      "schedule": "55 3 * * *"
+    },
+    {
       "path": "/api/cron/hr-deadline-reminders",
       "schedule": "20 6 * * *"
     }
