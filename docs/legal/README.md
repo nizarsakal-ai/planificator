@@ -29,8 +29,8 @@ Ces textes décrivent ce que fait l'application au 25/11/2026, mis à jour le 09
 Les textes reprennent ces vérifications. Il reste quatre actions :
 - **Cloudinary** : les fichiers sont stockés aux États-Unis (l'Europe n'est possible qu'en offre Enterprise). Il faut confirmer avec Cloudinary que son contrat RGPD couvre un compte sans bon de commande.
 - **Google** : vérifier dans la console d'administration Google que l'avenant de traitement des données (CDPA) est accepté. Le cocontractant est Google Cloud France.
-- **Resend** : sa certification DPF est en cours de renouvellement ; à revérifier.
-- **Neon** : la restauration de la base n'est gardée que 1 jour par défaut sur les offres payantes (7 jours en Launch, 30 jours en Scale) ; vérifier l'offre souscrite.
+- ~~**Resend**~~ : vérifié le 09/12/2026 sur dataprivacyframework.gov : certification DPF **active** (UE et Royaume-Uni), renouvellement en cours d'examen, valable jusqu'au 03/03/2027. À revérifier avant cette date.
+- **Neon** : vérifié le 09/12/2026 dans la console : **la restauration ne remonte qu'à 6 heures** (offre actuelle), avec un seul instantané manuel et aucune sauvegarde planifiée. ⚠️ C'est un risque pour l'activité, pas seulement un point juridique : une erreur découverte le lendemain ne se rattrape plus. Passer à une offre payante (7 jours en Launch, 30 jours en Scale) ou planifier des sauvegardes est une décision de Nizar.
 
 Anthropic n'est pas certifié DPF : le transfert repose sur les clauses contractuelles types de son contrat, ce qui est valable.
 
