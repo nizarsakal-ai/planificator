@@ -193,7 +193,7 @@ L'Éditeur est aussi **responsable** d'un traitement propre : la gestion des com
 | Cloudinary Inc. | Fichiers | Photos, justificatifs, pièces jointes, logos | États-Unis (UE seulement en offre Enterprise) | DPF | [ ] À confirmer avec Cloudinary |
 | Anthropic PBC | IA | A9, A11, A12 | États-Unis | Clauses contractuelles types | DPA intégré aux conditions commerciales |
 | Plus Five Five, Inc. (Resend) | E-mails | Destinataires et contenu des e-mails envoyés | États-Unis | DPF (active ; renouvellement en cours d'examen, vérifié le 09/12/2026) | DPA automatique |
-| Google Cloud France / Google LLC | Gmail, Agenda, Drive | A6, A8, A11 | Selon contrat Google Workspace | DPF (Google LLC) | [ ] Vérifier l'acceptation du CDPA dans la console |
+| Google Cloud France / Google LLC | Gmail, Agenda, Drive | A6, A8, A11 | Comptes Gmail grand public (pas de Workspace, vérifié le 10/12/2026) | DPF (Google LLC) | Pas d'avenant CDPA : conditions grand public de Google. Passage à Workspace à étudier |
 | Fondation OpenStreetMap | Cartes, géocodage | Adresse IP, adresses recherchées | Royaume-Uni | Adéquation | n/a (service public) |
 | Shopify Inc. | Connecteur, seulement si la société le connecte | A17 | Canada / États-Unis | Contrat Shopify de la société | Contrat de la société |
 | Intuit Mailchimp | Connecteur, seulement si la société le connecte | A17 | États-Unis | Contrat Mailchimp de la société | Contrat de la société |
