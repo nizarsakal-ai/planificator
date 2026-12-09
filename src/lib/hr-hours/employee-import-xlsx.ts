@@ -38,7 +38,7 @@ export async function employeeImportTemplate(): Promise<Buffer> {
   wb.creator = "Planificator"
   const ws = wb.addWorksheet("Salariés")
   ws.addRow(IMPORT_COLUMNS.map((c) => c.label)).font = { bold: true }
-  ws.addRow(["Camille", "Exemple", "camille.exemple@exemple.fr", "Chef d'équipe", "06 00 00 00 00", "15/01/2026", "CDI", "35", "", "12,50"])
+  ws.addRow(["Camille", "Exemple", "camille.exemple@exemple.fr", "Maçon", "06 00 00 00 00", "15/01/2026", "CDI", "35", "", "12,50", "Équipe Nord", "oui"])
   ws.columns.forEach((c) => { c.width = 26 })
   return Buffer.from(await wb.xlsx.writeBuffer())
 }

@@ -10,14 +10,14 @@ import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin } from "@/lib/hr-hours/access"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
-import { COMFORT_ERRORS, IMPORT_COLUMNS, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, validateImportRows, type ImportRow } from "@/lib/hr-hours/comfort.core"
+import { COMFORT_ERRORS, IMPORT_COLUMNS, MAX_IMPORT_BYTES, MAX_IMPORT_ROWS, planImportTeams, validateImportRows, type ImportRow } from "@/lib/hr-hours/comfort.core"
 import { readEmployeeWorkbook } from "@/lib/hr-hours/employee-import-xlsx"
-import { existingMemberEmails, importEmployees, type ImportOutcome } from "@/lib/hr-hours/comfort.service"
+import { companyTeams, existingMemberEmails, importEmployees, type ImportOutcome } from "@/lib/hr-hours/comfort.service"
 
 export type ImportState =
   | { step: "initial" }
   | { step: "error"; message: string }
-  | { step: "preview"; rows: (ImportRow & { known: boolean })[]; ready: number }
+  | { step: "preview"; rows: (ImportRow & { known: boolean; teamNote: string })[]; ready: number }
   | { step: "done"; outcomes: ImportOutcome[]; created: number }
 
 type Ctx = { companyId: string; userId: string }
@@ -45,7 +45,12 @@ export async function previewEmployeeImportAction(_prev: ImportState, form: Form
     const checked = validateImportRows(book.header, book.rows)
     if (!checked.ok) return { step: "error", message: checked.error }
     const known = await existingMemberEmails(prisma, ctx.companyId, checked.value.filter((r) => r.errors.length === 0).map((r) => r.email))
-    const rows = checked.value.map((r) => ({ ...r, known: known.has(r.email) }))
+    // Lot 17 : rattachement aux équipes, d'après les lignes prêtes seulement (une ligne ignorée ne crée pas d'équipe).
+    const teams = planImportTeams(checked.value.filter((r) => r.errors.length === 0 && !known.has(r.email)), await companyTeams(prisma, ctx.companyId))
+    const rows = checked.value.map((r) => {
+      const teamError = teams.errors.get(r.line)
+      return { ...r, errors: teamError ? [...r.errors, teamError] : r.errors, known: known.has(r.email), teamNote: teams.notes.get(r.line) ?? "" }
+    })
     return { step: "preview", rows, ready: rows.filter((r) => r.errors.length === 0 && !r.known).length }
   })
 }
@@ -68,6 +73,10 @@ export async function confirmEmployeeImportAction(_prev: ImportState, form: Form
     const checked = validateImportRows(HEADER, lines, (i) => numbers[i])
     if (!checked.ok) return { step: "error", message: checked.error }
     if (checked.value.length !== lines.length) return { step: "error", message: COMFORT_ERRORS.payload }
+    // Lot 17 : la règle des équipes est recontrôlée sur l'état présent de la société, puis de nouveau ligne par ligne.
+    const known = await existingMemberEmails(prisma, ctx.companyId, checked.value.filter((r) => r.errors.length === 0).map((r) => r.email))
+    const teams = planImportTeams(checked.value.filter((r) => r.errors.length === 0 && !known.has(r.email)), await companyTeams(prisma, ctx.companyId))
+    for (const r of checked.value) { const e = teams.errors.get(r.line); if (e) r.errors.push(e) }
     const outcomes = await importEmployees(prisma, ctx, checked.value, {
       hashPassword: (password) => bcrypt.hash(password, 12),
       randomPassword: () => `${crypto.randomBytes(24).toString("base64url")}aA1`,

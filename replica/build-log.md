@@ -643,3 +643,34 @@ Limites dites :
 Vérifié : 356 tests unitaires et de câblage ; 11 tests sur base jetable pour ce lot ; suites sur base du lot 6 et de la
 purge des messages ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : un message modifié puis
 supprimé, la mention « modifié », la confirmation de suppression et l'aperçu « Message supprimé » dans la liste.
+
+## Lot 17 : équipe et chef d'équipe dans l'import Excel des salariés (09/12/2026)
+
+Une ligne du relevé de parité passe à « fait » (import des salariés par Excel) : 85,9/100 (84,9 avant). Aucune
+migration, aucun nouveau drapeau (suit `HR_HOURS_ENABLED` et `HR_COMFORT_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Colonne « Équipe » | fait | Le salarié rejoint l'équipe de ce nom (casse, accents et espaces ignorés) |
+| Colonne « Chef de l'équipe » | fait | « oui » : la ligne crée l'équipe et son salarié la dirige (rôle chef d'équipe) |
+| Membres d'une équipe nouvelle | fait | Les autres lignes du même fichier la rejoignent, même placées avant celle du chef |
+| Aperçu | fait | Colonne Équipe et note par ligne (« Rejoint… », « Crée… ») ; erreurs nommées |
+| Modèle Excel et page d'aide | fait | Deux colonnes ajoutées au modèle ; règle expliquée sur la page |
+
+Règles :
+- le chef d'une équipe existante ne change jamais par import (ligne refusée : il se change depuis Équipes) ;
+- équipe archivée, nom porté par plusieurs équipes, équipe inconnue sans ligne de chef : ligne refusée, rien créé ;
+- deux lignes chefs de la même équipe nouvelle : la seconde est refusée ;
+- la règle est appliquée à l'aperçu, recontrôlée à la confirmation sur l'état présent de la société, puis de nouveau
+  dans la transaction de chaque ligne (la fiche est annulée si l'équipe ne peut pas être créée ou rejointe) ;
+- les chefs sont créés avant leurs membres ; le résultat reste dans l'ordre des lignes du fichier.
+
+Limites dites :
+- une seule équipe par ligne ; pas de couleur d'équipe (couleur par défaut, modifiable dans Équipes) ;
+- un salarié déjà présent dans l'entreprise reste ignoré : l'import ne l'ajoute pas à une équipe ;
+- si la ligne d'un chef échoue, les membres de son équipe nouvelle sont refusés (à refaire après correction).
+
+Vérifié : 369 tests unitaires et de câblage ; sur base jetable, 5 tests pour ce lot, plus les suites de l'import des
+lots 5 et 12 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local, avec un classeur fictif de 6 lignes :
+aperçu (rejoindre, créer, chef d'une équipe existante refusé, équipe inconnue refusée), création de 4 salariés, équipe
+nouvelle créée avec son chef et un membre, rôle chef d'équipe vérifié en base.
