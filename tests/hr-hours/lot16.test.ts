@@ -43,14 +43,15 @@ describe("câblage du service", () => {
     }
   })
   it("supprimer efface le texte ; modifier repasse par la mise en forme d'un message", () => {
-    assert.match(service, /data: \{ body: "", editedAt: null, deletedAt: now \}/)
-    assert.match(service, /export async function editMessage\([^)]*\)[^{]*\{\n  const body = planBody\(rawBody\)\n  if \(!body\.ok\) return body/)
+    // Lot 18 : la suppression efface aussi la pièce jointe ; le texte d'un message qui en porte une peut être vidé.
+    assert.match(service, /data: \{ body: "", editedAt: null, deletedAt: now(, attachmentName: null, attachmentType: null, attachmentSize: null)? \}/)
+    assert.match(service, /export async function editMessage\([^)]*\)[^{]*\{[\s\S]*?const body = plan(Optional)?Body\(rawBody(, current\.value\.hasAttachment)?\)\n    ?if \(!body\.ok\) return body/)
     assert.match(service, /data: \{ body: body\.value, editedAt: now \}/)
   })
   it("le fil ne rend jamais le texte d'un message supprimé ; l'échéance n'est donnée qu'à l'auteur", () => {
     assert.match(service, /body: deleted \? "" : m\.body/)
     assert.match(service, /changeableUntil: mine && !deleted \? changeDeadline\(m\.createdAt\)\.toISOString\(\) : null/)
-    assert.match(service, /lastPreview: last \? \(last\.deletedAt \? DELETED_LABEL : preview\(last\.body\)\) : null/)
+    assert.match(service, /lastPreview: last \? \(last\.deletedAt \? DELETED_LABEL : (last\.body \? preview\(last\.body\) : last\.attachmentName \? ATTACHMENT_LABEL : )?preview\(last\.body\)\) : null/)
   })
   it("changements depuis la dernière relève : participation exigée, société de la session, recherche bornée à 15 minutes en arrière", () => {
     const body = /export async function changedSince\([\s\S]*?\n}\n/.exec(service)?.[0] ?? ""
@@ -83,7 +84,7 @@ describe("câblage de la route, des actions et de l'écran", () => {
     const view = read("src/components/hr-hours/ChatThread.tsx")
     assert.match(view, /m\.mine && !m\.deleted && m\.changeableUntil && now <= Date\.parse\(m\.changeableUntil\)/)
     assert.match(view, />Modifier<\/button>[\s\S]*?>Supprimer<\/button>/)
-    assert.match(view, /Supprimer ce message \? Son texte sera effacé pour tout le monde/)
+    assert.match(view, /Supprimer ce message \? Son texte(\{m\.attachment \? " et sa pièce jointe seront effacés" : " sera effacé"\}| sera effacé) pour tout le monde/)
     assert.match(view, /m\.deleted\s*\? <p className="italic opacity-80">Message supprimé<\/p>/)
     assert.match(view, /m\.edited && !m\.deleted \? " · modifié" : ""/)
     assert.match(view, /pendant les 15 minutes qui suivent son envoi/)

@@ -2,13 +2,18 @@
 // Heures RH, lot 6 : fil d'une conversation. Les messages s'affichent comme du texte (jamais interprété). La page relit
 // les nouveaux messages toutes les 5 secondes tant que l'onglet est visible, et juste après un envoi. Entrée envoie,
 // Maj + Entrée passe à la ligne. Lot 16 : l'auteur peut modifier ou supprimer son message pendant 15 minutes ; les
-// autres participants voient le changement à la relève suivante.
+// autres participants voient le changement à la relève suivante. Lot 18 : un message peut porter une pièce jointe
+// (PDF ou image, 3 Mo au plus) ; les images s'affichent en vignette, les PDF en lien.
 import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { deleteMessageAction, editMessageAction, sendMessageAction, type ChangeState, type SendState } from "@/lib/actions/hr-messaging.actions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
-export interface ChatMessage { id: string; author: string; mine: boolean; body: string; at: string; edited?: boolean; deleted?: boolean; changeableUntil?: string | null }
+export interface ChatAttachment { name: string; type: string; size: number }
+export interface ChatMessage { id: string; author: string; mine: boolean; body: string; at: string; edited?: boolean; deleted?: boolean; changeableUntil?: string | null; attachment?: ChatAttachment | null }
+const MAX_FILE_BYTES = 3 * 1024 * 1024
+const ACCEPT = "application/pdf,image/jpeg,image/png,image/webp"
+const sizeLabel = (n: number) => n >= 1024 * 1024 ? `${(n / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo` : `${Math.max(1, Math.round(n / 1024))} ko`
 const POLL_MS = 5000
 const INITIAL: SendState = { ok: false, error: "", sent: 0 }
 const UNCHANGED: ChangeState = { ok: false, error: "", done: 0 }
@@ -30,6 +35,11 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
   const busy = useRef(false)
   const list = useRef<HTMLDivElement>(null)
   const form = useRef<HTMLFormElement>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
+  // Lot 18 : fichier choisi (affiché avant l'envoi) et refus côté navigateur d'un fichier trop lourd.
+  const [picked, setPicked] = useState<{ name: string; size: number } | null>(null)
+  const [fileError, setFileError] = useState("")
+  const clearFile = () => { if (fileInput.current) fileInput.current.value = ""; setPicked(null); setFileError("") }
 
   const poll = useCallback(async () => {
     if (busy.current) return
@@ -55,7 +65,7 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible) }
   }, [poll])
   // Après un envoi réussi : le champ est vidé et le message relu tout de suite.
-  useEffect(() => { if (state.sent > 0) { form.current?.reset(); void poll() } }, [state.sent, poll])
+  useEffect(() => { if (state.sent > 0) { form.current?.reset(); setPicked(null); setFileError(""); void poll() } }, [state.sent, poll])
   // Après une modification ou une suppression réussie : le formulaire se referme et le fil est relu tout de suite.
   useEffect(() => { if (edited.done + removed.done > 0) { setOpen(null); void poll() } }, [edited.done, removed.done, poll])
   useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight }, [messages.length])
@@ -82,7 +92,10 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
                   {!m.mine && <p className="text-xs font-semibold text-slate-600">{m.author}</p>}
                   {m.deleted
                     ? <p className="italic opacity-80">Message supprimé</p>
-                    : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                    : <>
+                      {m.attachment && <AttachmentView conversationId={conversationId} messageId={m.id} attachment={m.attachment} mine={m.mine} />}
+                      {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                    </>}
                   <p className={`mt-0.5 text-right text-[11px] ${m.mine ? "text-white/80" : "text-slate-500"}`}>{hour.format(at)}{m.edited && !m.deleted ? " · modifié" : ""}</p>
                 </div>
               </div>
@@ -112,7 +125,7 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
                     <form action={remove} data-open-form className="flex w-full max-w-[85%] flex-col gap-2 rounded-md border border-red-200 bg-red-50 p-2 sm:max-w-[70%]">
                       <input type="hidden" name="conversationId" value={conversationId} />
                       <input type="hidden" name="messageId" value={m.id} />
-                      <p className="text-xs text-red-900">Supprimer ce message ? Son texte sera effacé pour tout le monde ; la mention « Message supprimé » restera dans la conversation.</p>
+                      <p className="text-xs text-red-900">Supprimer ce message ? Son texte{m.attachment ? " et sa pièce jointe seront effacés" : " sera effacé"} pour tout le monde ; la mention « Message supprimé » restera dans la conversation.</p>
                       <div className="flex justify-end gap-2">
                         <Button type="button" variant="outline" size="sm" onClick={() => setOpen(null)}>Annuler</Button>
                         <Button type="submit" size="sm" variant="destructive" disabled={removing}>{removing ? "Suppression…" : "Supprimer"}</Button>
@@ -127,17 +140,50 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
         })}
       </div>
       {offline && <p role="status" className="text-xs text-amber-800">Connexion interrompue : les nouveaux messages s&apos;afficheront dès qu&apos;elle reviendra.</p>}
-      <form ref={form} action={send} className="flex flex-col gap-2 sm:flex-row sm:items-end">
+      <form ref={form} action={send} onSubmit={(e) => { if (fileError) e.preventDefault() }} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <input type="hidden" name="conversationId" value={conversationId} />
         <label className="grid min-w-0 flex-1 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Votre message
-          <textarea name="body" required maxLength={2000} rows={2} autoComplete="off"
+          <textarea name="body" required={!picked} maxLength={2000} rows={2} autoComplete="off"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }}
             className="block w-full min-w-0 resize-y rounded-md border border-slate-300 bg-white p-2 text-sm font-normal text-slate-900" />
         </label>
-        <Button type="submit" disabled={sending}>{sending ? "Envoi…" : "Envoyer"}</Button>
+        <Button type="submit" disabled={sending || Boolean(fileError)}>{sending ? "Envoi…" : "Envoyer"}</Button>
+        <input ref={fileInput} id={`piece-${conversationId}`} type="file" name="file" accept={ACCEPT} className="sr-only"
+          onChange={(e) => {
+            const f = e.currentTarget.files?.[0]
+            if (!f) { setPicked(null); setFileError(""); return }
+            setPicked({ name: f.name, size: f.size })
+            setFileError(f.size > MAX_FILE_BYTES ? `« ${f.name} » pèse ${sizeLabel(f.size)} : 3 Mo au plus.` : "")
+          }} />
       </form>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <label htmlFor={`piece-${conversationId}`} className="cursor-pointer font-medium text-pf-primary-ink underline focus-within:outline">Joindre un fichier</label>
+        {picked
+          ? <span className="flex min-w-0 items-center gap-2 text-slate-700"><span className="truncate">{picked.name} ({sizeLabel(picked.size)})</span>
+              <button type="button" onClick={clearFile} className="text-xs font-medium text-red-700 underline">Retirer</button></span>
+          : <span className="text-xs text-slate-500">PDF ou image (JPEG, PNG, WebP), 3 Mo au plus.</span>}
+      </div>
+      {fileError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{fileError}</p>}
       <p className="text-xs text-slate-500">Vous pouvez modifier ou supprimer un message pendant les 15 minutes qui suivent son envoi.</p>
       {state.error && !sending && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>}
     </CardContent></Card>
+  )
+}
+
+/** Lot 18 : pièce jointe dans une bulle. Image : vignette qui ouvre le fichier ; PDF : lien. Toujours un lien de téléchargement. */
+function AttachmentView({ conversationId, messageId, attachment, mine }: { conversationId: string; messageId: string; attachment: ChatAttachment; mine: boolean }) {
+  const url = `/messagerie/${conversationId}/pieces/${messageId}`
+  const link = mine ? "text-white underline" : "text-pf-primary-ink underline"
+  return (
+    <div className="mb-1 flex flex-col gap-1">
+      {attachment.type.startsWith("image/")
+        ? <a href={url} target="_blank" rel="noopener noreferrer" className="block">
+            <img src={url} alt={`Image jointe : ${attachment.name}`} loading="lazy" className="max-h-60 max-w-full rounded-md border border-slate-200 bg-white object-contain" />
+          </a>
+        : <a href={url} target="_blank" rel="noopener noreferrer" className={`break-all font-medium ${link}`}>PDF : {attachment.name}</a>}
+      <p className={`text-xs ${mine ? "text-white/80" : "text-slate-500"}`}>
+        {attachment.type.startsWith("image/") && <span className="break-all">{attachment.name} · </span>}{sizeLabel(attachment.size)} · <a href={`${url}?telecharger=1`} className={link}>Télécharger</a>
+      </p>
+    </div>
   )
 }

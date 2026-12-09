@@ -38,7 +38,7 @@ Deux cas se présentent.
 | Documents RH et pré-paie | Bulletins, contrats (dont taux horaire ou salaire), signature du contrat par le salarié (nom retapé et date), attestations, pièces d'identité ou titres de travail quand l'employeur doit les vérifier, variables de paie, matricule, acomptes demandés, échéances RH | Obligation légale (paie, vérification du droit au travail) ; exécution du contrat de travail |
 | Véhicules et tournées | Conducteur, véhicule, kilométrage, tournées, documents du véhicule | Intérêt légitime (gestion de la flotte, sécurité) ; obligation légale (assurance, contrôle technique) |
 | Photos de chantier, réserves, réception des travaux | Photos, date, chantier, auteur ; réserves (description, emplacement, intervenant, photos) ; procès-verbal de réception (noms des signataires, présents, signature dessinée) | Intérêt légitime (suivi et preuve des travaux) ; exécution du contrat |
-| Messagerie interne entre salariés | Participants, messages | Intérêt légitime (organisation du travail) |
+| Messagerie interne entre salariés | Participants, messages et leurs pièces jointes | Intérêt légitime (organisation du travail) |
 | Disponibilités et remplacements | Plages de disponibilité, créneaux proposés et réponses | Exécution du contrat de travail |
 | Devis, factures, comptabilité | Identité et coordonnées des clients et fournisseurs, montants, coordonnées bancaires de la société, relevés bancaires importés, signature électronique des devis, documents signés dans le Document Studio | Exécution du contrat ; obligation légale comptable et fiscale |
 | Espace client | Nom, e-mail, chantiers, documents partagés | Exécution du contrat |
@@ -96,7 +96,7 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Factures, devis acceptés, notes de frais, pièces comptables | 10 ans (Code de commerce L123-22) |
 | E-mails importés et non transformés en chantier | [À COMPLÉTER : par exemple 12 mois] |
 | Prospects sans réponse | 3 ans après le dernier contact |
-| Messages de la messagerie interne | 1 an après l'envoi, puis suppression automatique |
+| Messages de la messagerie interne et leurs pièces jointes | 1 an après l'envoi, puis suppression automatique |
 | Propositions de remplacement terminées | 1 an après la fin du créneau, puis suppression automatique |
 | Disponibilités indiquées par le salarié | Tant qu'il les maintient ; il peut les retirer à tout moment |
 | Données reçues des outils connectés | Supprimées si elles ne sont pas resynchronisées pendant 365 jours ; clés d'accès détruites 90 jours après leur révocation |

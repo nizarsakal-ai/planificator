@@ -142,9 +142,9 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Finalité :** permettre aux salariés d'une même société d'échanger à deux ou en groupe (50 personnes au plus).
 - **Base légale :** intérêt légitime (organisation du travail).
 - **Personnes :** salariés.
-- **Données :** participants, titre du groupe, messages (2 000 caractères au plus), date de dernière lecture. L'auteur peut corriger ou supprimer son message pendant les 15 minutes qui suivent l'envoi : la date de modification est gardée, et le texte d'un message supprimé est effacé de la base.
+- **Données :** participants, titre du groupe, messages (2 000 caractères au plus), date de dernière lecture. L'auteur peut corriger ou supprimer son message pendant les 15 minutes qui suivent l'envoi : la date de modification est gardée, et le texte d'un message supprimé est effacé de la base. Une pièce jointe par message (PDF ou image, 3 Mo au plus : nom, type, taille et contenu du fichier), ouverte par les seuls participants et effacée avec le message. Une pièce jointe peut contenir des données sensibles (un arrêt de travail, par exemple) : la société rappelle aux salariés de ne pas y envoyer de document médical.
 - **Destinataires :** participants de la conversation. Notification dans l'application seulement, sans prestataire.
-- **Durée :** *proposée* 1 an : chaque message est supprimé automatiquement un an après son envoi (la conversation reste). Suppression codée, à activer (interrupteur `STAFF_MESSAGES_PURGE_ENABLED`).
+- **Durée :** *proposée* 1 an : chaque message, avec sa pièce jointe, est supprimé automatiquement un an après son envoi (la conversation reste). Suppression codée, à activer (interrupteur `STAFF_MESSAGES_PURGE_ENABLED`).
 
 ### A16. Disponibilités, remplacements et échéances RH
 - **Finalité :** connaître les disponibilités, proposer un créneau à remplacer, suivre les échéances (fin de période d'essai, visite médicale, titre de séjour…).

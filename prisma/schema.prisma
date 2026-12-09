@@ -6217,13 +6217,31 @@ model StaffMessage {
   createdAt      DateTime  @default(now())
   editedAt       DateTime? // lot 16 : dernière modification par l'auteur
   deletedAt      DateTime? // lot 16 : suppression par l'auteur ; le texte est alors effacé
+  // Lot 18 : pièce jointe facultative (PDF, JPEG, PNG ou WebP, 3 Mo au plus) ; contenu dans StaffMessageFile.
+  attachmentName String?
+  attachmentType String?
+  attachmentSize Int?
 
+  file         StaffMessageFile?
   conversation StaffConversation @relation(fields: [conversationId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   author       Employee          @relation(fields: [authorId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([conversationId, createdAt])
   @@index([companyId])
   @@map("staff_messages")
+}
+
+// Lot 18 : contenu d'une pièce jointe de la messagerie, supprimé explicitement avec son message (auteur ou purge d'un an).
+model StaffMessageFile {
+  messageId String   @id
+  companyId String
+  bytes     Bytes
+  createdAt DateTime @default(now())
+
+  message StaffMessage @relation(fields: [messageId], references: [id], onDelete: NoAction, onUpdate: Cascade)
+
+  @@index([companyId])
+  @@map("staff_message_files")
 }
 
 model EmployeeDeviceBadge {
