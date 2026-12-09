@@ -92,7 +92,7 @@ export function PunchWidget({ next, punches, worked, validated, worksites }: Pro
               <p className="text-xs text-red-600">{problem}</p>
             </div>
           )}
-          <p className="flex items-center justify-center gap-1 text-center text-xs text-slate-400"><MapPin className="h-3 w-3" aria-hidden /> Votre position est enregistrée à chaque badgeage. Vous pouvez badger plusieurs fois dans la journée.</p>
+          <p className="flex items-center justify-center gap-1 text-center text-xs text-slate-400"><MapPin className="h-3 w-3" aria-hidden /> Votre position est enregistrée à chaque badgeage ; votre responsable voit la distance qui la sépare du chantier choisi. Vous pouvez badger plusieurs fois dans la journée.</p>
         </>
       )}
     </div>

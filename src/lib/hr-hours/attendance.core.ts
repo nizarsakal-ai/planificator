@@ -98,6 +98,32 @@ export function validPosition(lat: unknown, lng: unknown): { lat: number; lng: n
   return lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 ? { lat, lng } : null
 }
 
+// ───────────────────────────── lot 14 : distance au chantier ─────────────────────────────
+
+/** Au-delà de cette distance du chantier, un badgeage par téléphone est signalé au responsable (jamais refusé). */
+export const WORKSITE_ZONE_METERS = 300
+/** Distance à vol d'oiseau entre deux positions, en mètres (formule de haversine, Terre de 6 371 km de rayon). */
+export function distanceMeters(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng)
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2
+  return Math.round(2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h))))
+}
+export interface PunchDistance { meters: number; inZone: boolean }
+/** Distance d'un badgeage au chantier du jour ; `null` si l'une des deux positions manque ou est invalide. */
+export function punchDistance(punch: { lat: number | null; lng: number | null }, worksite: { latitude: number | null; longitude: number | null } | null): PunchDistance | null {
+  const from = validPosition(punch.lat, punch.lng), to = worksite ? validPosition(worksite.latitude, worksite.longitude) : null
+  if (!from || !to) return null
+  const meters = distanceMeters(from, to)
+  return { meters, inZone: meters <= WORKSITE_ZONE_METERS }
+}
+/** « 80 m », « 1,2 km », « 14 km » : arrondi lisible, sans fausse précision (un téléphone se trompe de dizaines de mètres). */
+export function fmtDistance(meters: number): string {
+  if (meters < 1000) return `${Math.max(10, Math.round(meters / 10) * 10)} m`
+  const km = meters / 1000
+  return `${km < 10 ? (Math.round(km * 10) / 10).toString().replace(".", ",") : Math.round(km)} km`
+}
+
 export interface ManualPunchDraft { day: Date; at: Date; direction: PunchDirection; note: string }
 /** Saisie manuelle par un responsable : jour de travail, heure locale, sens et motif. `nextDay` : l'heure est le lendemain
  * du jour de travail (départ après minuit). */
