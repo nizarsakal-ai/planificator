@@ -13,7 +13,7 @@ import { addDays, formatDay, localParts, localToUtc, parseDay } from "@/lib/hr-h
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
 import {
   ATTENDANCE_ERRORS, ATTENDANCE_STATUSES, DIRECTION_LABEL, OPEN_PUNCH_MAX_MINUTES, STATUS_LABEL, assessDay, daySummary, isDoublePunch, lockAfter,
-  nextDirection, pairPunches, planManualPunch, planPin, validationBlocker, type AttendanceStatus, type DayAssessment, type PunchDirection, type PunchSource,
+  nextDirection, pairPunches, planManualPunch, planPin, punchDistance, validPosition, validationBlocker, type AttendanceStatus, type DayAssessment, type PunchDirection, type PunchDistance, type PunchSource,
 } from "@/lib/hr-hours/attendance.core"
 import { placeDevicePunch, type TimelinePunch } from "@/lib/hr-hours/badge-reader.core"
 
@@ -236,11 +236,13 @@ export function voidPunch(db: Db, ctx: AttendanceCtx, punchId: string, reason: s
 
 // ───────────────────────────── présences ─────────────────────────────
 
-export interface AttendancePunch { id: string; at: Date; time: string; direction: PunchDirection; source: PunchSource; note: string | null; voided: boolean; voidReason: string | null; nextDay: boolean }
+export interface AttendancePunch { id: string; at: Date; time: string; direction: PunchDirection; source: PunchSource; note: string | null; voided: boolean; voidReason: string | null; nextDay: boolean; /** Lot 14 : distance au chantier du jour (téléphone avec position, chantier situé) ; sinon `null`. */ distance: PunchDistance | null }
 export interface AttendanceRow {
   employee: { id: string; firstName: string; lastName: string; jobTitle: string | null }
   shifts: { start: string; end: string }[]
   punches: AttendancePunch[]
+  /** Lot 14 : chantier choisi à l'arrivée ; `located` : ses coordonnées sont connues. */
+  worksite: { name: string; located: boolean } | null
   excused: boolean
   assessment: DayAssessment
   validated: { status: AttendanceStatus; workedMinutes: number; lateMinutes: number; note: string | null; validatedAt: Date } | null
@@ -250,12 +252,15 @@ async function readDay(db: Reader, companyId: string, day: Date, now: Date, only
   const timeZone = await companyTimeZone(db, companyId)
   const from = localToUtc(day, 0, timeZone), to = localToUtc(addDays(day, 1), 0, timeZone)
   const one = onlyEmployeeId ? { employeeId: onlyEmployeeId } : {}
-  const [shifts, punches, absences, validated] = await Promise.all([
+  const [shifts, punches, absences, validated, summaries] = await Promise.all([
     db.workShift.findMany({ where: { companyId, ...one, status: "PUBLISHED", startAt: { gte: from, lt: to } }, orderBy: [{ startAt: "asc" }], take: 5000, select: { employeeId: true, startAt: true, endAt: true, breakMinutes: true } }),
-    db.timeclockEvent.findMany({ where: { companyId, ...one, day }, orderBy: [{ at: "asc" }, { id: "asc" }], take: 10000, select: { id: true, employeeId: true, at: true, direction: true, source: true, note: true, voidedAt: true, voidReason: true } }),
+    db.timeclockEvent.findMany({ where: { companyId, ...one, day }, orderBy: [{ at: "asc" }, { id: "asc" }], take: 10000, select: { id: true, employeeId: true, at: true, direction: true, source: true, note: true, voidedAt: true, voidReason: true, lat: true, lng: true } }),
     db.absence.findMany({ where: { companyId, ...one, status: "APPROVED", startDate: { lte: day }, endDate: { gte: day } }, select: { employeeId: true } }),
     db.attendanceDay.findMany({ where: { companyId, ...one, day }, select: { employeeId: true, status: true, workedMinutes: true, lateMinutes: true, note: true, validatedAt: true } }),
+    // Lot 14 : chantier choisi à l'arrivée (résumé du jour) ; un chantier d'une autre société n'est jamais repris.
+    db.timeclock.findMany({ where: { companyId, ...one, date: day, worksiteId: { not: null } }, take: 5000, select: { employeeId: true, worksite: { select: { companyId: true, name: true, latitude: true, longitude: true } } } }),
   ])
+  const siteOf = new Map(summaries.filter((s) => s.worksite?.companyId === companyId).map((s) => [s.employeeId, s.worksite as NonNullable<typeof s.worksite>]))
   const concerned = [...new Set([...shifts, ...punches, ...validated].map((x) => x.employeeId))]
   const employees = await db.employee.findMany({
     where: { companyId, ...(onlyEmployeeId ? { id: onlyEmployeeId } : { OR: [{ active: true }, { id: { in: concerned } }] }) },
@@ -267,10 +272,12 @@ async function readDay(db: Reader, companyId: string, day: Date, now: Date, only
     const ownShifts = shifts.filter((s) => s.employeeId === employee.id)
     const excused = absences.some((a) => a.employeeId === employee.id)
     const v = validated.find((x) => x.employeeId === employee.id)
+    const site = siteOf.get(employee.id) ?? null
     return {
       employee, excused,
+      worksite: site ? { name: site.name, located: validPosition(site.latitude, site.longitude) !== null } : null,
       shifts: ownShifts.map((s) => ({ start: hhmm(s.startAt, timeZone), end: hhmm(s.endAt, timeZone) })),
-      punches: own.map((p) => ({ id: p.id, at: p.at, time: hhmm(p.at, timeZone), direction: p.direction, source: p.source, note: p.note, voided: !!p.voidedAt, voidReason: p.voidReason, nextDay: localParts(p.at, timeZone).day !== dayKey })),
+      punches: own.map((p) => ({ id: p.id, at: p.at, time: hhmm(p.at, timeZone), direction: p.direction, source: p.source, note: p.note, voided: !!p.voidedAt, voidReason: p.voidReason, nextDay: localParts(p.at, timeZone).day !== dayKey, distance: p.source === "PHONE" ? punchDistance(p, site) : null })),
       assessment: assessDay({ shifts: ownShifts, punches: own.filter((p) => !p.voidedAt), excused, now }),
       validated: v ? { status: v.status, workedMinutes: v.workedMinutes, lateMinutes: v.lateMinutes, note: v.note, validatedAt: v.validatedAt } : null,
     }

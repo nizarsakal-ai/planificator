@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { serverNow } from "@/lib/billing/clock"
 import type { HrAttendanceScope } from "@/lib/hr-hours/access"
 import { addDays, fmtMinutes, formatDay, longDay } from "@/lib/hr-hours/hr-hours.core"
-import { ATTENDANCE_STATUSES, DIRECTION_LABEL, FLAG_LABEL, SOURCE_LABEL, STATUS_LABEL, validationBlocker, type AttendanceStatus } from "@/lib/hr-hours/attendance.core"
+import { ATTENDANCE_STATUSES, DIRECTION_LABEL, FLAG_LABEL, SOURCE_LABEL, STATUS_LABEL, WORKSITE_ZONE_METERS, fmtDistance, validationBlocker, type AttendanceStatus } from "@/lib/hr-hours/attendance.core"
 import { getAttendanceView, type AttendanceRow } from "@/lib/hr-hours/attendance.service"
 import { addManualPunchAction, unvalidateAttendanceAction, validateAllAttendanceAction, validateAttendanceAction, voidPunchAction } from "@/lib/actions/hr-attendance.actions"
 import { Button } from "@/components/ui/button"
@@ -78,6 +78,7 @@ export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrAt
                 <p className="text-xs text-slate-500">
                   {r.shifts.length > 0 ? `Prévu : ${r.shifts.map((s) => `${s.start} – ${s.end}`).join(", ")}` : "Aucun créneau publié"}
                   {r.excused ? " · absence validée" : ""}
+                  {r.worksite ? ` · chantier : ${r.worksite.name}${r.worksite.located ? "" : " (adresse non située : distance inconnue)"}` : ""}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
@@ -85,6 +86,7 @@ export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrAt
                 <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${r.validated ? "bg-pf-primary-soft text-pf-primary-ink" : "bg-slate-100 text-slate-600"}`}>{r.validated ? "Validée" : status ? "À valider" : "En attente"}</span>
                 {a.open && <span className="rounded-full bg-blue-50 px-2 py-0.5 text-xs font-medium text-blue-700">Sur place</span>}
                 {a.flags.map((f) => <span key={f} className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">{FLAG_LABEL[f]}</span>)}
+                {r.punches.some((p) => !p.voided && p.distance && !p.distance.inZone) && <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800" title={`Badgeage par téléphone à plus de ${WORKSITE_ZONE_METERS} m du chantier`}>Loin du chantier</span>}
               </div>
             </div>
 
@@ -102,6 +104,7 @@ export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrAt
                     <span className={`font-medium tabular-nums ${p.voided ? "text-slate-400 line-through" : "text-slate-900"}`}>{p.time}{p.nextDay ? " (lendemain)" : ""}</span>
                     <span className={p.voided ? "text-slate-400 line-through" : "text-slate-700"}>{DIRECTION_LABEL[p.direction]}</span>
                     <span className="text-xs text-slate-500">{SOURCE_LABEL[p.source]}{p.note ? ` · ${p.note}` : ""}</span>
+                    {p.distance && <span className={`text-xs ${p.distance.inZone ? "text-slate-500" : "font-medium text-amber-800"}`}>à {fmtDistance(p.distance.meters)} du chantier</span>}
                     {p.voided && <span className="text-xs text-slate-500">Annulé : {p.voidReason}</span>}
                     {!p.voided && !r.validated && (
                       <details className="ml-auto">

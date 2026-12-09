@@ -567,3 +567,26 @@ Vérifié : 324 tests unitaires et de câblage ; 8 tests sur base jetable pour c
 planning filtré sur « Atelier », publication limitée au service (le brouillon d'un autre service reste en brouillon),
 filtre conservé après l'action, PDF téléchargé depuis la fiche de l'employé et relu. Le lien côté salarié n'a pas été
 rejoué avec un compte salarié : il est couvert par les tests.
+
+## Lot 14 : distance du badgeage au chantier (09/12/2026)
+
+Une ligne du relevé de parité et une différence de comportement (« Pointer »), sans changement de score.
+Aucune migration, aucun nouveau drapeau.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Distance au chantier | fait | Présences du jour : « à 90 m du chantier » sur chaque badgeage par téléphone |
+| Repère « Loin du chantier » | fait | Présences du jour : au-delà de 300 m du chantier choisi à l'arrivée |
+| Information du salarié | fait | Écran de pointage : la mention sur la position dit que le responsable voit cette distance |
+
+Limites dites :
+- signalement seul : un badgeage loin du chantier n'est ni refusé ni bloqué à la validation (décision à prendre) ;
+- il faut que le salarié ait choisi un chantier à l'arrivée, que ce chantier ait des coordonnées et que le téléphone
+  ait donné sa position ; sinon aucune distance n'est affichée ;
+- seuil fixe de 300 m, non réglable ; distance à vol d'oiseau ; la précision du téléphone n'est pas enregistrée ;
+- tablette, pointeuse et saisie manuelle : pas de position, donc pas de distance ;
+- pas de carte.
+
+Vérifié : 332 tests unitaires et de câblage ; 5 tests sur base jetable pour ce lot ; suites sur base des lots 3, 4 et
+7 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : présences d'un jour avec un badgeage à 90 m, un à
+2,6 km (repère « Loin du chantier ») et un sans position.
