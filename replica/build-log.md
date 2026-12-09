@@ -674,3 +674,38 @@ Vérifié : 369 tests unitaires et de câblage ; sur base jetable, 5 tests pour 
 lots 5 et 12 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local, avec un classeur fictif de 6 lignes :
 aperçu (rejoindre, créer, chef d'une équipe existante refusé, équipe inconnue refusée), création de 4 salariés, équipe
 nouvelle créée avec son chef et un membre, rôle chef d'équipe vérifié en base.
+
+## Lot 18 : pièce jointe dans la messagerie (10/12/2026)
+
+Le score de parité ne bouge pas (85,9/100) : la ligne « Messagerie interne » reste partielle, faute de vrai temps réel.
+Une migration additive (`20261219090000_hr_staff_message_attachments`) ; aucun nouveau drapeau (suit
+`HR_HOURS_ENABLED` et `HR_MESSAGING_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Joindre un fichier | fait | « Joindre un fichier » sous la zone de saisie ; une pièce jointe par message ; texte facultatif avec elle |
+| Types acceptés | fait | PDF, JPEG, PNG, WebP, reconnus par les premiers octets du fichier, jamais par son nom ; l'extension suit le type réel |
+| Taille | fait | 3 Mo au plus, refusé dans le navigateur avant l'envoi puis contrôlé par le serveur avant lecture et en base ; 500 Mo par société |
+| Affichage | fait | Image en vignette, PDF en lien ; nom, taille et « Télécharger » ; aperçu « Pièce jointe » dans la liste |
+| Ouverture | fait | Route réservée aux participants (404 sinon), sans cache partagé, `nosniff` et politique de sécurité qui interdit tout script |
+| Suppression | fait | Supprimer le message efface le fichier de la base ; la purge d'un an efface aussi les fichiers |
+
+Choix : le fichier est gardé dans la base (table à part, jamais relue en listant les messages), comme le texte des
+messages, sans prestataire de stockage supplémentaire. Pas de suppression en cascade : le fichier est effacé
+explicitement avant son message, et la base refuse qu'un message disparaisse en laissant son fichier.
+
+Limites dites :
+- une seule pièce jointe par message ; pas d'autres formats (Word, Excel, vidéo) ;
+- une pièce jointe ne se remplace pas : on supprime le message (dans les 15 minutes) et on le renvoie ;
+- pas d'analyse antivirus : seuls des PDF et des images, reconnus par leur contenu, sont acceptés.
+
+Correction trouvée par les tests : la règle de la base sur la description d'une pièce jointe laissait passer une
+colonne vide (en SQL, une condition sur une valeur vide n'est ni vraie ni fausse) ; les conditions « non vide » sont
+maintenant explicites.
+
+Vérifié : 382 tests unitaires et de câblage ; sur base jetable, 11 tests pour ce lot, plus les suites de la
+messagerie (lots 6 et 16) et de la purge des messages ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en
+local : image et PDF envoyés, vignette et lien affichés, PDF ouvert dans le navigateur, téléchargements avec le bon
+type, fichier trop lourd refusé avant l'envoi, faux PDF (page web renommée) refusé, suppression qui efface le fichier
+en base.
+

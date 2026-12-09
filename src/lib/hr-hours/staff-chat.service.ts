@@ -8,7 +8,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client"
 import {
   CHANGE_WINDOW_MS, CHAT_ERRORS, DELETED_LABEL, MAX_CONVERSATIONS, MAX_MESSAGES_PER_MINUTE, THREAD_PAGE, changeDeadline, conversationLabel, directKeyOf, planBody, planChange, planGroupMembers,
-  planTitle, preview, shouldNotify,
+  planTitle, preview, shouldNotify, ATTACHMENT_LABEL, COMPANY_ATTACHMENT_QUOTA, planAttachment, planOptionalBody, type AttachmentType,
 } from "@/lib/hr-hours/staff-chat.core"
 
 type Db = PrismaClient
@@ -80,7 +80,7 @@ export async function listConversations(db: Db, self: ChatSelf): Promise<Convers
         select: {
           id: true, title: true, lastMessageAt: true,
           participants: { where: { employeeId: { not: self.employeeId } }, take: 60, select: { employee: { select: { firstName: true, lastName: true } } } },
-          messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { body: true, authorId: true, deletedAt: true } },
+          messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { body: true, authorId: true, deletedAt: true, attachmentName: true } },
         },
       },
     },
@@ -88,7 +88,7 @@ export async function listConversations(db: Db, self: ChatSelf): Promise<Convers
   const unread = await Promise.all(mine.map((p) => db.staffMessage.count({ where: { conversationId: p.conversation.id, companyId: self.companyId, authorId: { not: self.employeeId }, ...(p.lastReadAt ? { createdAt: { gt: p.lastReadAt } } : {}) } })))
   return mine.map((p, i) => {
     const c = p.conversation, last = c.messages[0]
-    return { id: c.id, label: conversationLabel(c.title, c.participants.map((x) => fullName(x.employee))), group: c.title !== null, lastAt: c.lastMessageAt, lastPreview: last ? (last.deletedAt ? DELETED_LABEL : preview(last.body)) : null, lastMine: last?.authorId === self.employeeId, unread: unread[i] }
+    return { id: c.id, label: conversationLabel(c.title, c.participants.map((x) => fullName(x.employee))), group: c.title !== null, lastAt: c.lastMessageAt, lastPreview: last ? (last.deletedAt ? DELETED_LABEL : last.body ? preview(last.body) : last.attachmentName ? ATTACHMENT_LABEL : preview(last.body)) : null, lastMine: last?.authorId === self.employeeId, unread: unread[i] }
   })
 }
 /** Nombre de conversations où `self` a au moins un message non lu (pour le lien d'accès). */
@@ -100,14 +100,17 @@ async function participation(db: Db | Tx, self: ChatSelf, conversationId: string
   return db.staffParticipant.findFirst({ where: { conversationId, companyId: self.companyId, employeeId: self.employeeId }, select: { id: true, lastReadAt: true } })
 }
 
-/** `changeableUntil` : pour ses propres messages non supprimés, l'instant jusqu'où `self` peut les modifier ou les supprimer. */
-export interface ThreadMessage { id: string; author: string; mine: boolean; body: string; at: string; edited: boolean; deleted: boolean; changeableUntil: string | null }
+/** `changeableUntil` : pour ses propres messages non supprimés, l'instant jusqu'où `self` peut les modifier ou les supprimer.
+ * `attachment` (lot 18) : nom, type et taille de la pièce jointe ; jamais son contenu, lu à part par `readAttachment`. */
+export interface ThreadAttachment { name: string; type: AttachmentType; size: number }
+export interface ThreadMessage { id: string; author: string; mine: boolean; body: string; at: string; edited: boolean; deleted: boolean; changeableUntil: string | null; attachment: ThreadAttachment | null }
 export interface ThreadView { id: string; label: string; group: boolean; members: string[]; messages: ThreadMessage[] }
-const toMessage = (self: ChatSelf) => (m: { id: string; body: string; createdAt: Date; editedAt: Date | null; deletedAt: Date | null; authorId: string; author: { firstName: string; lastName: string } }): ThreadMessage => {
+const toMessage = (self: ChatSelf) => (m: { id: string; body: string; createdAt: Date; editedAt: Date | null; deletedAt: Date | null; authorId: string; author: { firstName: string; lastName: string }; attachmentName: string | null; attachmentType: string | null; attachmentSize: number | null }): ThreadMessage => {
   const mine = m.authorId === self.employeeId, deleted = m.deletedAt !== null
-  return { id: m.id, author: fullName(m.author), mine, body: deleted ? "" : m.body, at: m.createdAt.toISOString(), edited: !deleted && m.editedAt !== null, deleted, changeableUntil: mine && !deleted ? changeDeadline(m.createdAt).toISOString() : null }
+  const attachment = !deleted && m.attachmentName && m.attachmentType && m.attachmentSize ? { name: m.attachmentName, type: m.attachmentType as AttachmentType, size: m.attachmentSize } : null
+  return { id: m.id, author: fullName(m.author), mine, body: deleted ? "" : m.body, at: m.createdAt.toISOString(), edited: !deleted && m.editedAt !== null, deleted, changeableUntil: mine && !deleted ? changeDeadline(m.createdAt).toISOString() : null, attachment }
 }
-const MESSAGE_SELECT = { id: true, body: true, createdAt: true, editedAt: true, deletedAt: true, authorId: true, author: { select: { firstName: true, lastName: true } } } as const
+const MESSAGE_SELECT = { id: true, body: true, createdAt: true, editedAt: true, deletedAt: true, authorId: true, author: { select: { firstName: true, lastName: true } }, attachmentName: true, attachmentType: true, attachmentSize: true } as const
 
 /** Ouvre une conversation : ses 100 derniers messages, et la marque lue. `null` si `self` n'y participe pas. */
 export async function openThread(db: Db, self: ChatSelf, conversationId: string, now: Date): Promise<ThreadView | null> {
@@ -135,8 +138,11 @@ export async function pollThread(db: Db, self: ChatSelf, conversationId: string,
  * Envoie un message. Les autres participants encore joignables sont prévenus par une notification interne, seulement
  * pour le premier message qu'ils n'ont pas lu (pas une notification par message).
  */
-export async function postMessage(db: Db, self: ChatSelf, conversationId: string, rawBody: string, now: Date): Promise<ChatResult<string>> {
-  const body = planBody(rawBody)
+export async function postMessage(db: Db, self: ChatSelf, conversationId: string, rawBody: string, now: Date, file?: { name: string; bytes: Uint8Array }): Promise<ChatResult<string>> {
+  // Lot 18 : pièce jointe facultative, contrôlée par son contenu ; le texte devient alors facultatif.
+  const attachment = file ? planAttachment(file.name, file.bytes) : null
+  if (attachment && !attachment.ok) return attachment
+  const body = planOptionalBody(rawBody, attachment !== null)
   if (!body.ok) return body
   return db.$transaction(async (tx) => {
     const part = await participation(tx, self, conversationId)
@@ -151,7 +157,13 @@ export async function postMessage(db: Db, self: ChatSelf, conversationId: string
       if (!shouldNotify(o.lastReadAt, latest?.createdAt ?? null)) continue
       await tx.notification.create({ data: { userId: o.employee.userId, companyId: self.companyId, type: "STAFF_MESSAGE", title: "Nouveau message", message: `${fullName(author)} vous a écrit dans la messagerie.`, link: `/messagerie/${conversationId}` } })
     }
-    const created = await tx.staffMessage.create({ data: { companyId: self.companyId, conversationId, authorId: self.employeeId, body: body.value, createdAt: now }, select: { id: true } })
+    if (attachment) {
+      const used = await tx.staffMessage.aggregate({ where: { companyId: self.companyId, deletedAt: null, attachmentSize: { not: null } }, _sum: { attachmentSize: true } })
+      if ((used._sum.attachmentSize ?? 0) + attachment.value.size > COMPANY_ATTACHMENT_QUOTA) return { ok: false as const, error: CHAT_ERRORS.attachmentQuota }
+    }
+    const described = attachment ? { attachmentName: attachment.value.name, attachmentType: attachment.value.type, attachmentSize: attachment.value.size } : {}
+    const created = await tx.staffMessage.create({ data: { companyId: self.companyId, conversationId, authorId: self.employeeId, body: body.value, createdAt: now, ...described }, select: { id: true } })
+    if (attachment && file) await tx.staffMessageFile.create({ data: { messageId: created.id, companyId: self.companyId, bytes: Buffer.from(file.bytes) } })
     await tx.staffConversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } })
     await tx.staffParticipant.update({ where: { id: part.id }, data: { lastReadAt: now } })
     return { ok: true as const, value: created.id }
@@ -174,20 +186,21 @@ export async function changedSince(db: Db, self: ChatSelf, conversationId: strin
   return rows.map(toMessage(self))
 }
 
-async function changeable(tx: Tx, self: ChatSelf, conversationId: string, messageId: string, now: Date): Promise<ChatResult<{ body: string }>> {
+async function changeable(tx: Tx, self: ChatSelf, conversationId: string, messageId: string, now: Date): Promise<ChatResult<{ body: string; hasAttachment: boolean }>> {
   if (!(await participation(tx, self, conversationId))) return { ok: false, error: CHAT_ERRORS.conversation }
-  const message = await tx.staffMessage.findFirst({ where: { id: messageId, conversationId, companyId: self.companyId }, select: { authorId: true, createdAt: true, deletedAt: true, body: true } })
+  const message = await tx.staffMessage.findFirst({ where: { id: messageId, conversationId, companyId: self.companyId }, select: { authorId: true, createdAt: true, deletedAt: true, body: true, attachmentName: true } })
   const plan = planChange(message, self.employeeId, now)
-  return plan.ok ? { ok: true, value: { body: message?.body ?? "" } } : plan
+  return plan.ok ? { ok: true, value: { body: message?.body ?? "", hasAttachment: Boolean(message?.attachmentName) } } : plan
 }
 
 /** L'auteur corrige son message (15 minutes au plus après l'envoi). Le fil montre « modifié ». Aucune notification. */
 export async function editMessage(db: Db, self: ChatSelf, conversationId: string, messageId: string, rawBody: string, now: Date): Promise<ChatResult> {
-  const body = planBody(rawBody)
-  if (!body.ok) return body
   return db.$transaction(async (tx) => {
     const current = await changeable(tx, self, conversationId, messageId, now)
     if (!current.ok) return current
+    // Lot 18 : le texte d'un message qui porte une pièce jointe peut être vidé.
+    const body = planOptionalBody(rawBody, current.value.hasAttachment)
+    if (!body.ok) return body
     if (current.value.body === body.value) return { ok: true as const, value: undefined }
     const done = await tx.staffMessage.updateMany({ where: { id: messageId, companyId: self.companyId, authorId: self.employeeId, deletedAt: null }, data: { body: body.value, editedAt: now } })
     return done.count === 1 ? { ok: true as const, value: undefined } : { ok: false as const, error: CHAT_ERRORS.alreadyDeleted }
@@ -199,7 +212,23 @@ export async function deleteMessage(db: Db, self: ChatSelf, conversationId: stri
   return db.$transaction(async (tx) => {
     const current = await changeable(tx, self, conversationId, messageId, now)
     if (!current.ok) return current
-    const done = await tx.staffMessage.updateMany({ where: { id: messageId, companyId: self.companyId, authorId: self.employeeId, deletedAt: null }, data: { body: "", editedAt: null, deletedAt: now } })
+    // Lot 18 : la pièce jointe est supprimée avec le texte (contenu effacé de la base).
+    await tx.staffMessageFile.deleteMany({ where: { messageId, companyId: self.companyId } })
+    const done = await tx.staffMessage.updateMany({ where: { id: messageId, companyId: self.companyId, authorId: self.employeeId, deletedAt: null }, data: { body: "", editedAt: null, deletedAt: now, attachmentName: null, attachmentType: null, attachmentSize: null } })
     return done.count === 1 ? { ok: true as const, value: undefined } : { ok: false as const, error: CHAT_ERRORS.alreadyDeleted }
   })
+}
+
+// ───────────────────────────── lot 18 : lecture d'une pièce jointe ─────────────────────────────
+
+/** Contenu de la pièce jointe d'un message, pour un participant de la conversation ; `null` sinon ou si le message a été
+ * supprimé. Le nom et le type viennent de la base (type reconnu à l'envoi par le contenu du fichier). */
+export async function readAttachment(db: Db, self: ChatSelf, conversationId: string, messageId: string): Promise<{ name: string; type: AttachmentType; bytes: Uint8Array } | null> {
+  if (!(await participation(db, self, conversationId))) return null
+  const m = await db.staffMessage.findFirst({
+    where: { id: messageId, conversationId, companyId: self.companyId, deletedAt: null, attachmentName: { not: null } },
+    select: { attachmentName: true, attachmentType: true, file: { select: { bytes: true, companyId: true } } },
+  })
+  if (!m?.attachmentName || !m.attachmentType || !m.file || m.file.companyId !== self.companyId) return null
+  return { name: m.attachmentName, type: m.attachmentType as AttachmentType, bytes: new Uint8Array(m.file.bytes) }
 }

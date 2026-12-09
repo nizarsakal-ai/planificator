@@ -95,6 +95,10 @@ describe("câblage", () => {
     assert.match(read("src/components/hr-hours/EmployeeImportForm.tsx"), /hourlyRate, team, teamLead \}\) => \(\{ [^)]*hourlyRate, team, teamLead \}\)/)
     assert.match(read("src/lib/hr-hours/employee-import-xlsx.ts"), /"12,50", "Équipe Nord", "oui"\]/)
     assert.match(read("src/app/(dashboard)/planning-horaire/import/page.tsx"), /Le chef d&apos;une équipe existante ne change jamais par import/)
-    assert.equal(readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort().at(-1), "20261218090000_hr_staff_message_edit_delete")
+    // Le lot 17 n'a ajouté aucune migration : rien entre celle du lot 16 et celle du lot 18.
+    const all = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
+    const from = all.indexOf("20261218090000_hr_staff_message_edit_delete")
+    assert.ok(from >= 0)
+    assert.deepEqual(all.slice(from + 1).filter((d) => !d.endsWith("_hr_staff_message_attachments")), [])
   })
 })

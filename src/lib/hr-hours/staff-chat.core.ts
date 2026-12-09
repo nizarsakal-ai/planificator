@@ -2,7 +2,8 @@
  * Heures RH, lot 6 : logique PURE de la messagerie interne (aucune base, aucune horloge implicite).
  * Une conversation réunit des fiches salarié d'une même société : à deux (une seule par paire) ou en groupe (titre).
  * Un message est un texte de 1 à 2000 caractères. Lot 16 : son auteur peut le modifier ou le supprimer pendant les
- * 15 minutes qui suivent l'envoi ; un message supprimé garde sa place dans le fil, sans son texte.
+ * 15 minutes qui suivent l'envoi ; un message supprimé garde sa place dans le fil, sans son texte. Lot 18 : un message
+ * peut porter une pièce jointe (PDF ou image, 3 Mo au plus) ; son texte devient alors facultatif.
  */
 import type { Plan } from "@/lib/hr-hours/hr-hours.core"
 
@@ -19,6 +20,17 @@ export const MAX_MESSAGES_PER_MINUTE = 20
 export const CHANGE_WINDOW_MS = 15 * 60_000
 /** Lot 16 : ce qui s'affiche à la place d'un message supprimé (son texte n'est plus en base). */
 export const DELETED_LABEL = "Message supprimé"
+/** Lot 18 : aperçu, dans la liste des conversations, d'un dernier message sans texte. */
+export const ATTACHMENT_LABEL = "Pièce jointe"
+/** Lot 18 : taille maximale d'une pièce jointe, et de l'ensemble des pièces jointes d'une société. */
+export const MAX_ATTACHMENT_BYTES = 3 * 1024 * 1024
+export const MAX_ATTACHMENT_LABEL = "3 Mo"
+export const COMPANY_ATTACHMENT_QUOTA = 500 * 1024 * 1024
+export const MAX_ATTACHMENT_NAME = 120
+/** Types acceptés, reconnus par le début du fichier (jamais par son nom ni par ce que dit le navigateur). */
+export const ATTACHMENT_TYPES = { "application/pdf": "pdf", "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" } as const
+export type AttachmentType = keyof typeof ATTACHMENT_TYPES
+export interface PlannedAttachment { name: string; type: AttachmentType; size: number }
 
 export const CHAT_ERRORS = {
   profile: "Votre compte n'a pas de fiche salarié active dans cette entreprise.",
@@ -34,6 +46,9 @@ export const CHAT_ERRORS = {
   notYours: "Vous ne pouvez modifier ou supprimer que vos propres messages.",
   tooLate: "Ce message a plus de 15 minutes : il ne peut plus être modifié ni supprimé.",
   alreadyDeleted: "Ce message est déjà supprimé.",
+  attachmentType: "Pièce jointe refusée : seuls les PDF et les images JPEG, PNG ou WebP sont acceptés.",
+  attachmentSize: "Pièce jointe trop lourde (3 Mo au plus).",
+  attachmentQuota: "L'espace réservé aux pièces jointes de l'entreprise est plein.",
 } as const
 
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error })
@@ -97,4 +112,45 @@ export function planChange(message: ChangeableMessage | null, selfId: string, no
   if (message.authorId !== selfId) return fail(CHAT_ERRORS.notYours)
   if (message.deletedAt) return fail(CHAT_ERRORS.alreadyDeleted)
   return now.getTime() > changeDeadline(message.createdAt).getTime() ? fail(CHAT_ERRORS.tooLate) : { ok: true, value: true }
+}
+
+// ───────────────────────────── lot 18 : pièces jointes ─────────────────────────────
+
+/** Type réel du fichier d'après ses premiers octets ; `null` s'il n'est pas un PDF, JPEG, PNG ou WebP. */
+export function sniffAttachment(bytes: Uint8Array): AttachmentType | null {
+  const at = (i: number, ...v: number[]) => v.every((b, k) => bytes[i + k] === b)
+  if (at(0, 0x25, 0x50, 0x44, 0x46, 0x2d)) return "application/pdf"
+  if (at(0, 0xff, 0xd8, 0xff)) return "image/jpeg"
+  if (at(0, 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)) return "image/png"
+  if (at(0, 0x52, 0x49, 0x46, 0x46) && at(8, 0x57, 0x45, 0x42, 0x50)) return "image/webp"
+  return null
+}
+
+/** Nom affiché : sans chemin ni caractère de contrôle, 120 caractères au plus, avec l'extension de son type réel. */
+export function planAttachmentName(raw: string, type: AttachmentType): string {
+  const ext = ATTACHMENT_TYPES[type]
+  const base = (raw.split(/[\\/]/).pop() ?? "").replace(/[\t\n\r]/g, " ").replace(/[\u0000-\u001f\u007f"]/g, "").replace(/\s+/g, " ").trim()
+  const stem = base.replace(/\.[A-Za-z0-9]{1,5}$/, "").trim() || "piece-jointe"
+  return `${stem.slice(0, MAX_ATTACHMENT_NAME - ext.length - 1).trim()}.${ext}`
+}
+
+/** Contrôle d'une pièce jointe : non vide, 3 Mo au plus, type reconnu par son contenu. */
+export function planAttachment(rawName: string, bytes: Uint8Array): Plan<PlannedAttachment> {
+  if (bytes.length === 0) return fail(CHAT_ERRORS.attachmentType)
+  if (bytes.length > MAX_ATTACHMENT_BYTES) return fail(CHAT_ERRORS.attachmentSize)
+  const type = sniffAttachment(bytes)
+  if (!type) return fail(CHAT_ERRORS.attachmentType)
+  return { ok: true, value: { name: planAttachmentName(rawName, type), type, size: bytes.length } }
+}
+
+/** Texte d'un message qui porte une pièce jointe : facultatif (vide accepté), sinon mêmes règles que `planBody`. */
+export function planOptionalBody(raw: string, hasAttachment: boolean): Plan<string> {
+  if (hasAttachment && !raw.trim()) return { ok: true, value: "" }
+  return planBody(raw)
+}
+
+/** « 1,2 Mo », « 350 ko » : taille lisible d'une pièce jointe. */
+export function formatAttachmentSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1).replace(".", ",")} Mo`
+  return `${Math.max(1, Math.round(bytes / 1024))} ko`
 }
