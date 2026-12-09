@@ -39,7 +39,7 @@ Anthropic n'est pas certifié DPF : le transfert repose sur les clauses contract
 Les textes promettent certaines choses ; l'appli devra les faire avant la mise en ligne :
 
 - Effacer automatiquement les coordonnées GPS des pointages au bout de **2 mois**, en gardant les heures. Le registre et la note salariés l'annoncent ; **aucune purge n'existe encore (revérifié le 09/12/2026)**, ni sur les anciens pointages ni sur ceux des heures RH (plusieurs allers-retours).
-- Fixer et appliquer une durée de conservation pour la messagerie interne, les disponibilités et les propositions de remplacement : rien n'est codé aujourd'hui.
+- Messagerie interne : suppression des messages au bout d'un an **codée, à activer** (`STAFF_MESSAGES_PURGE_ENABLED`). Disponibilités et propositions de remplacement : durée encore à fixer et à coder.
 - Fixer la durée de conservation des procès-verbaux de réception et des réserves (photos et signature stockées en base).
 - Afficher un écran d'information et recueillir l'accord avant d'utiliser l'assistant IA (exigence Apple 5.1.2).
 - Permettre à chaque société de désactiver les fonctions d'IA (le DPA le promet).
