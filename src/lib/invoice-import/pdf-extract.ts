@@ -121,7 +121,7 @@ function fromOcr(o: OcrExtraction, own: OwnCompany): ExtractedDocument {
 }
 
 /** Extraction d'une pièce. Ne lève jamais : un échec devient une ligne à compléter à la main, avec sa raison. */
-export async function extractDocument(file: { data: Buffer; mime: string }, own: OwnCompany): Promise<ExtractedDocument> {
+export async function extractDocument(file: { data: Buffer; mime: string }, own: OwnCompany, opts: { aiDenied?: string | null } = {}): Promise<ExtractedDocument> {
   if (file.mime === "application/pdf") {
     const layer = await extractPdfTextLayer(file.data, { maxChars: 20_000, timeoutMs: 5_000 })
     if ((layer.status === "PDF_TEXT_EXTRACTED" || layer.status === "PDF_TEXT_TRUNCATED") && layer.text.replace(/\s/g, "").length >= 40) {
@@ -131,8 +131,12 @@ export async function extractDocument(file: { data: Buffer; mime: string }, own:
       return { ...parsed, issuerName: null, issuerSiret: null, method: "TEXT", note: notes.length ? notes.join(" ") : null }
     }
   }
+  // Lecture automatique refusée (accord de l'utilisateur absent ou IA coupée par la société) : saisie manuelle, avec la raison.
+  // (si la lecture automatique est coupée de toute façon, c'est ce message-là qui s'affiche).
+  const provider = getOcrProvider()
+  if (opts.aiDenied && provider.name !== "disabled") return EMPTY(`Document scanné : ${opts.aiDenied}`)
   try {
-    return fromOcr(await getOcrProvider().extract(file), own)
+    return fromOcr(await provider.extract(file), own)
   } catch (e) {
     if (e instanceof OcrError) {
       return EMPTY(e.code === "OCR_DISABLED" ? "Document scanné : la lecture automatique (OCR) est désactivée, saisissez les champs." : "Lecture automatique indisponible pour ce document : saisissez les champs.")

@@ -24,9 +24,9 @@ const access = (env: Record<string, string | undefined>, s: Parameters<typeof re
 
 before(async () => {
   await db.$executeRawUnsafe(`INSERT INTO companies(id,name,slug,"updatedAt") VALUES ('dpA','GALYA TEST','dp-a',now()),('dpB','Autre Société','dp-b',now())`)
-  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt") VALUES
-    ('dpAdm','dp-adm@example.test','x','ADMIN','dpA',now()),('dpInes','dp-ines@example.test','x','EMPLOYEE','dpA',now()),
-    ('dpOther','dp-other@example.test','x','TEAM_LEADER','dpA',now()),('dpForeign','dp-foreign@example.test','x','EMPLOYEE','dpB',now())`)
+  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt","aiConsentAt") VALUES
+    ('dpAdm','dp-adm@example.test','x','ADMIN','dpA',now(),now()),('dpInes','dp-ines@example.test','x','EMPLOYEE','dpA',now(),now()),
+    ('dpOther','dp-other@example.test','x','TEAM_LEADER','dpA',now(),now()),('dpForeign','dp-foreign@example.test','x','EMPLOYEE','dpB',now(),now())`)
   await db.$executeRawUnsafe(`INSERT INTO employees(id,"companyId","userId","firstName","lastName",role,"updatedAt") VALUES
     ('dpEmpInes','dpA','dpInes','Ines','Fictive','EMPLOYEE',now()),('dpEmpOther','dpA','dpOther','Autre','Fictif','TEAM_LEADER',now()),
     ('dpEmpForeign','dpB','dpForeign','Ailleurs','Fictif','EMPLOYEE',now())`)

@@ -10,6 +10,8 @@ import { isManagedLogo } from "@/lib/company-logo"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { LegalLinks } from "@/components/legal/LegalDocumentView"
 import { AccountDataCard } from "@/components/profil/AccountDataCard"
+import { AiConsentProfileCard } from "@/components/profil/AiConsentProfileCard"
+import { isCompanyAiEnabled } from "@/lib/ai/ai-access"
 
 export const metadata: Metadata = { title: "Mon profil" }
 
@@ -19,7 +21,7 @@ export default async function ProfilPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true, companyId: true },
+    select: { id: true, name: true, email: true, role: true, companyId: true, aiConsentAt: true },
   })
 
   if (!user) redirect("/login")
@@ -49,6 +51,8 @@ export default async function ProfilPage() {
           </CardContent>
         </Card>
       )}
+
+      <AiConsentProfileCard consented={Boolean(user.aiConsentAt)} companyAiEnabled={user.companyId ? await isCompanyAiEnabled(prisma, user.companyId) : true} />
 
       {/* Lot 2b juridique : export des données et suppression du compte (le super-admin n'a pas de suppression). */}
       {session.user.role !== "SUPER_ADMIN" && <AccountDataCard />}

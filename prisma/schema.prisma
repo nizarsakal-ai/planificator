@@ -525,13 +525,15 @@ model Company {
 
 // Paramètres de l'entreprise — extensible sans toucher au schéma principal
 model CompanySettings {
-  id                    String @id @default(cuid())
-  companyId             String @unique
-  defaultDailyHours     Float  @default(10) // heures travaillées par journée
-  archiveDelayHours     Int    @default(48) // délai avant archivage auto après COMPLETED
-  invitationExpiryHours Int    @default(24) // durée de validité des liens d'invitation
-  timezone              String @default("Europe/Paris")
-  primaryColor          String @default("#0f3460")
+  id                    String  @id @default(cuid())
+  companyId             String  @unique
+  defaultDailyHours     Float   @default(10) // heures travaillées par journée
+  archiveDelayHours     Int     @default(48) // délai avant archivage auto après COMPLETED
+  invitationExpiryHours Int     @default(24) // durée de validité des liens d'invitation
+  timezone              String  @default("Europe/Paris")
+  primaryColor          String  @default("#0f3460")
+  // La société peut couper toutes les fonctions d'IA (accord de sous-traitance) : assistant, lectures automatiques, extraction.
+  aiEnabled             Boolean @default(true)
 
   // Relations
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -986,16 +988,19 @@ model DocumentCounter {
 // ═══════════════════════════════════════════════════════════════════════════
 
 model User {
-  id          String    @id @default(cuid())
-  email       String    @unique
-  name        String?
-  password    String // bcrypt hash
-  role        Role      @default(EMPLOYEE)
-  active      Boolean   @default(true)
-  companyId   String? // null uniquement pour SUPER_ADMIN
-  lastLoginAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id               String    @id @default(cuid())
+  email            String    @unique
+  name             String?
+  password         String // bcrypt hash
+  role             Role      @default(EMPLOYEE)
+  active           Boolean   @default(true)
+  companyId        String? // null uniquement pour SUPER_ADMIN
+  lastLoginAt      DateTime?
+  // Accord de l'utilisateur avant tout envoi de ses données à l'IA (Apple 5.1.2, politique de confidentialité §4).
+  aiConsentAt      DateTime?
+  aiConsentVersion String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   // Relations
   company                         Company?                         @relation(fields: [companyId], references: [id], onDelete: SetNull)

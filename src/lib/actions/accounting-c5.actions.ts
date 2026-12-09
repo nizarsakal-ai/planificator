@@ -1,5 +1,6 @@
 "use server"
 // Server Actions des écrans comptables C5 : garde A2 (requireAccountingAdmin, société de session), zod strict, services.
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
@@ -72,9 +73,13 @@ export async function convertBankFileAction(form: FormData): Promise<Result<{ ki
   const file = form instanceof FormData ? form.get("file") : null
   if (!(file instanceof File)) return { ok: false, error: "Fichier manquant." }
   if (file.size > MAX_BANK_FILE_BYTES) return { ok: false, error: "Fichier trop volumineux (10 Mo maximum)." }
-  try { await requireAccountingAdmin() } catch { return { ok: false, error: "Accès refusé." } }
+  let actx: AccountingContext
+  try { actx = await requireAccountingAdmin() } catch { return { ok: false, error: "Accès refusé." } }
   try {
-    const c = await convertBankFile(Buffer.from(await file.arrayBuffer()), { ai: getBankAiReader() })
+    // Accord de l'utilisateur et interrupteur IA de la société : la lecture par l'IA d'un relevé scanné n'a lieu qu'avec les deux.
+    const access = await checkAiAccess(prisma, { companyId: actx.companyId, userId: actx.userId })
+    const ai = access.ok ? getBankAiReader() : async () => { throw new Error(access.message) }
+    const c = await convertBankFile(Buffer.from(await file.arrayBuffer()), { ai })
     const converted = c.sourceSha256 !== null
     const p = previewCsv(c.text, converted ? 300 : 5)
     // Contrôle avant import, tous formats : opérations lisibles avec le mapping deviné, totaux débits / crédits.

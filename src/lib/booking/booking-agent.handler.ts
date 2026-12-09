@@ -94,6 +94,8 @@ export type BookingAgentHandlerDeps = {
   /** Injecté en tests ; défaut = Anthropic si clé présente. */
   extractFromEmail?: BookingAgentExtractFn
   anthropicApiKey?: string | null
+  /** Interrupteur IA de la société (Paramètres) ; la route le fournit toujours. */
+  isCompanyAiEnabled?: (companyId: string) => Promise<boolean>
 }
 
 async function defaultExtract(
@@ -225,7 +227,7 @@ export async function handleBookingAgentPost(
 
   if (extract) {
     extracted = await extract({ rawEmailText, teamNames, today })
-  } else if (apiKey) {
+  } else if (apiKey && (deps.isCompanyAiEnabled ? await deps.isCompanyAiEnabled(companyId) : true)) {
     try {
       extracted = await defaultExtract(
         { rawEmailText, teamNames, today },
