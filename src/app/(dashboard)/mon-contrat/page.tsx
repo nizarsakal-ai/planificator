@@ -104,6 +104,7 @@ export default async function MyContractPage({ searchParams }: { searchParams: P
                   <p className="text-xs text-slate-500">
                     {s.status === "SIGNED" ? `Signé le ${STAMP.format(s.respondedAt ?? s.requestedAt)} par ${s.signerName ?? ""}` : `Refusé le ${STAMP.format(s.respondedAt ?? s.requestedAt)}${s.declineReason ? ` : ${s.declineReason}` : ""}`}
                     {" · "}empreinte <span className="font-mono">{shortHash(s.contentHash)}</span>
+                    {s.status === "SIGNED" && <>{" · "}<a href={`/api/pdf/contrat-signe/${s.id}`} className="font-medium text-slate-900 underline">Télécharger le PDF</a></>}
                   </p>
                   {s.body && <details><summary className="cursor-pointer text-xs font-medium text-pf-primary-ink underline">Relire le texte</summary><div className="mt-2 max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 p-3 text-sm text-slate-800">{s.body}</div></details>}
                 </li>

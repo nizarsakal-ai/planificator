@@ -54,6 +54,7 @@ function ContractSignatures({ contractId, terms, rows, active }: { contractId: s
               <span>
                 {r.status === "SIGNED" ? `· signé le ${STAMP.format(r.respondedAt ?? r.requestedAt)} par ${r.signerName ?? ""}` : r.status === "DECLINED" ? `· refusé le ${STAMP.format(r.respondedAt ?? r.requestedAt)}${r.declineReason ? ` : ${r.declineReason}` : ""}` : `· envoyé le ${STAMP.format(r.requestedAt)}`}
                 {" · "}empreinte <span className="font-mono">{shortHash(r.contentHash)}</span>
+                {r.status === "SIGNED" && <>{" · "}<a href={`/api/pdf/contrat-signe/${r.id}`} className="font-medium text-slate-900 underline">Télécharger le PDF</a></>}
               </span>
               {r.status === "PENDING" && (
                 <FormulaireRetour action={withdrawSignatureAction}><input type="hidden" name="signatureId" value={r.id} /><Button type="submit" size="sm" variant="outline" aria-label={`Retirer la demande de signature « ${r.title} »`}>Retirer</Button></FormulaireRetour>

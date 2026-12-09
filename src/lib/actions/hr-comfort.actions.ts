@@ -9,7 +9,7 @@ import { serverNow } from "@/lib/billing/clock"
 import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin, resolveHrSelf, type HrSelfContext } from "@/lib/hr-hours/access"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import * as svc from "@/lib/hr-hours/comfort.service"
-import { formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
+import { avecService, formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
 const TOO_LONG = "Saisie trop longue."
@@ -95,11 +95,11 @@ export async function deleteMyAvailabilityAction(a: RetourAction | FormData, b?:
 
 export async function markShiftToReplaceAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
-  return run(async (ctx) => {
+  return avecService(await run(async (ctx) => {
     const on = champ(form, "toReplace", 5) === "true"
     const r = await svc.setShiftToReplace(prisma, ctx, reqId(form, "shiftId"), on)
     return r.ok ? { ok: true, okMessage: on ? "Créneau marqué « à remplacer »." : "Remplacement annulé." } : r
-  })
+  }), form)
 }
 export async function reassignShiftAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)

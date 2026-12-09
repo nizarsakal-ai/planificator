@@ -60,7 +60,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
             </select>
           </label>
           <button type="submit" className={LINK}>Afficher</button>
-          {department && <p className="basis-full text-xs text-slate-500">Seuls les salariés du service « {department.name} » sont affichés ; publier ou copier la semaine porte toujours sur tous les salariés.</p>}
+          {department && <p className="basis-full text-xs text-slate-500">Seuls les salariés du service « {department.name} » sont affichés ; publier ou copier la semaine ne porte alors que sur eux.</p>}
         </form>
       )}
 
@@ -70,7 +70,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
         <>
           <Card><CardContent className="p-4">
             <h2 className="mb-3 text-sm font-semibold text-slate-900">Ajouter un créneau</h2>
-            <FormulaireRetour action={createShiftAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">
+            <FormulaireRetour action={createShiftAction} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6">{department && <input type="hidden" name="service" value={department.id} />}
               <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700 lg:col-span-2">Salarié
                 <select name="employeeId" required defaultValue="" className={SELECT_CLASS}>
                   <option value="" disabled>Choisir…</option>
@@ -141,7 +141,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                                   {s.note && <span className="block truncate text-xs italic text-slate-500">{s.note}</span>}
                                   <details className="mt-0.5">
                                     <summary className="cursor-pointer text-xs text-pf-primary-ink underline" aria-label={`Modifier le créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>Modifier</summary>
-                                    <FormulaireRetour action={updateShiftAction} className="mt-1 grid w-44 grid-cols-2 gap-1">
+                                    <FormulaireRetour action={updateShiftAction} className="mt-1 grid w-44 grid-cols-2 gap-1">{department && <input type="hidden" name="service" value={department.id} />}
                                       <input type="hidden" name="shiftId" value={s.id} />
                                       <label className={`${EDIT_LABEL} col-span-2`}>Jour<Input name="day" type="date" required defaultValue={s.day} className="h-8" /></label>
                                       <label className={EDIT_LABEL}>Début<Input name="start" type="time" required defaultValue={fmtClock(s.startMinute)} className="h-8" /></label>
@@ -152,12 +152,12 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                                       <Button type="submit" size="sm" className="col-span-2">Enregistrer</Button>
                                     </FormulaireRetour>
                                   </details>
-                                  <FormulaireRetour action={deleteShiftAction}>
+                                  <FormulaireRetour action={deleteShiftAction}>{department && <input type="hidden" name="service" value={department.id} />}
                                     <input type="hidden" name="shiftId" value={s.id} />
                                     <button type="submit" className="mt-0.5 text-xs text-red-700 underline" aria-label={`Supprimer le créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>Supprimer</button>
                                   </FormulaireRetour>
                                   {comfort && (
-                                    <FormulaireRetour action={markShiftToReplaceAction}>
+                                    <FormulaireRetour action={markShiftToReplaceAction}>{department && <input type="hidden" name="service" value={department.id} />}
                                       <input type="hidden" name="shiftId" value={s.id} /><input type="hidden" name="toReplace" value={s.toReplace ? "false" : "true"} />
                                       <button type="submit" className="mt-0.5 text-xs text-slate-700 underline" aria-label={`${s.toReplace ? "Annuler le remplacement du" : "Marquer à remplacer le"} créneau de ${e.firstName} ${e.lastName} du ${dayLabel(parseDay(s.day) ?? d)} à ${fmtClock(s.startMinute)}`}>{s.toReplace ? "Annuler le remplacement" : "À remplacer"}</button>
                                     </FormulaireRetour>
@@ -191,9 +191,9 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
             <p className="text-sm text-slate-600">
               {v.shifts.length === 0 ? "Aucun créneau sur cette semaine." : v.draftCount === 0 ? "Tous les créneaux de la semaine sont publiés." : `${v.draftCount} créneau${v.draftCount > 1 ? "x" : ""} en brouillon (bordure en pointillés).`}
             </p>
-            <FormulaireRetour action={publishWeekAction}>
+            <FormulaireRetour action={publishWeekAction}>{department && <input type="hidden" name="service" value={department.id} />}
               <input type="hidden" name="monday" value={mondayKey} />
-              <Button type="submit" disabled={v.draftCount === 0}>Publier la semaine</Button>
+              <Button type="submit" disabled={v.draftCount === 0}>{department ? `Publier pour « ${department.name} »` : "Publier la semaine"}</Button>
             </FormulaireRetour>
           </CardContent></Card>
 
@@ -201,12 +201,12 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
             <Card><CardContent className="p-4">
               <h2 className="mb-1 text-sm font-semibold text-slate-900">Copier cette semaine</h2>
               <p className="mb-3 text-xs text-slate-500">Les créneaux sont recopiés aux mêmes jours et heures, en brouillon. Les jours d&apos;absence validée et les créneaux déjà présents à l&apos;arrivée sont laissés de côté.</p>
-              <FormulaireRetour action={copyWeekAction} className="flex flex-wrap items-end gap-3">
+              <FormulaireRetour action={copyWeekAction} className="flex flex-wrap items-end gap-3">{department && <input type="hidden" name="service" value={department.id} />}
                 <input type="hidden" name="from" value={mondayKey} />
                 <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Vers la semaine du
                   <Input name="to" type="date" required defaultValue={formatDay(addDays(monday, 7))} />
                 </label>
-                <Button type="submit" variant="outline">Copier la semaine</Button>
+                <Button type="submit" variant="outline">{department ? `Copier pour « ${department.name} »` : "Copier la semaine"}</Button>
               </FormulaireRetour>
               <p className="mt-2 text-xs text-slate-500">N&apos;importe quel jour de la semaine d&apos;arrivée convient : la copie se cale sur son lundi.</p>
             </CardContent></Card>

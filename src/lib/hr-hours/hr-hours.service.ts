@@ -198,7 +198,7 @@ export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, inpu
 
 /** Lot 7 : recopie les créneaux d'une semaine sur une autre, en brouillon, aux mêmes jours et heures locales.
  * Sont laissés de côté : salarié inactif, absence validée ce jour-là, créneau qui en chevauche un autre à l'arrivée. */
-export async function copyWeek(db: Db, ctx: HrHoursCtx, fromInput: string, toInput: string): Promise<HrHoursResult<{ created: number; skipped: number; monday: string }>> {
+export async function copyWeek(db: Db, ctx: HrHoursCtx, fromInput: string, toInput: string, opts: { departmentId?: string | null } = {}): Promise<HrHoursResult<{ created: number; skipped: number; monday: string }>> {
   const fromDay = parseDay(fromInput), toDay = parseDay(toInput)
   if (!fromDay || !toDay || mondayOf(fromDay).getTime() !== fromDay.getTime()) return { ok: false, error: HR_HOURS_ERRORS.week }
   const target = mondayOf(toDay)
@@ -206,7 +206,7 @@ export async function copyWeek(db: Db, ctx: HrHoursCtx, fromInput: string, toInp
   const shiftDays = Math.round((target.getTime() - fromDay.getTime()) / 86_400_000)
   return inTx(db, async (tx) => {
     const src = await weekBounds(tx, ctx.companyId, fromDay)
-    const source = await tx.workShift.findMany({ where: { companyId: ctx.companyId, startAt: { gte: src.from, lt: src.to } }, orderBy: [{ startAt: "asc" }, { id: "asc" }], take: 2000, select: { employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true } })
+    const source = await tx.workShift.findMany({ where: { companyId: ctx.companyId, startAt: { gte: src.from, lt: src.to }, ...inDepartment(ctx.companyId, opts.departmentId) }, orderBy: [{ startAt: "asc" }, { id: "asc" }], take: 2000, select: { employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true } })
     if (source.length === 0) fail(HR_HOURS_ERRORS.nothingToCopy)
     const ids = [...new Set(source.map((x) => x.employeeId))].sort()
     for (const id of ids) await lockEmployee(tx, id)
@@ -237,20 +237,24 @@ export async function copyWeek(db: Db, ctx: HrHoursCtx, fromInput: string, toInp
   })
 }
 
+/** Lot 13 : restreint des créneaux à ceux des salariés d'un service DE LA SOCIÉTÉ (un service d'ailleurs ne trouve rien). */
+const inDepartment = (companyId: string, departmentId?: string | null) => departmentId ? { employee: { departmentLink: { departmentId, companyId } } } : {}
+
 /** Bornes UTC de la semaine locale qui commence le lundi civil `monday`. */
 async function weekBounds(db: Db | Tx, companyId: string, monday: Date) {
   const timeZone = await companyTimeZone(db, companyId)
   return { timeZone, from: localToUtc(monday, 0, timeZone), to: localToUtc(addDays(monday, 7), 0, timeZone) }
 }
 
-/** Publie tous les créneaux en brouillon de la semaine : ils deviennent visibles comme définitifs. */
-export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string): Promise<HrHoursResult<{ count: number; notified: number }>> {
+/** Publie les créneaux en brouillon de la semaine (lot 13 : ceux du service choisi seulement, s'il y en a un). */
+export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string, opts: { departmentId?: string | null } = {}): Promise<HrHoursResult<{ count: number; notified: number }>> {
   const monday = parseDay(mondayInput)
   if (!monday || mondayOf(monday).getTime() !== monday.getTime()) return { ok: false, error: HR_HOURS_ERRORS.week }
   return inTx(db, async (tx) => {
     const { from, to } = await weekBounds(tx, ctx.companyId, monday)
-    const drafts = await tx.workShift.findMany({ where: { companyId: ctx.companyId, status: "DRAFT", startAt: { gte: from, lt: to } }, select: { employeeId: true }, take: 5000 })
-    const n = await tx.workShift.updateMany({ where: { companyId: ctx.companyId, status: "DRAFT", startAt: { gte: from, lt: to } }, data: { status: "PUBLISHED" } })
+    const where = { companyId: ctx.companyId, status: "DRAFT" as const, startAt: { gte: from, lt: to }, ...inDepartment(ctx.companyId, opts.departmentId) }
+    const drafts = await tx.workShift.findMany({ where, select: { employeeId: true }, take: 5000 })
+    const n = await tx.workShift.updateMany({ where, data: { status: "PUBLISHED" } })
     if (n.count === 0) fail(HR_HOURS_ERRORS.nothingToPublish)
     await audit(tx, ctx, "UPDATED", "WorkShift", `semaine-${formatDay(monday)}`, `${n.count} créneau(x) publié(s) pour la semaine du ${formatDay(monday)}`)
     // Lot 7 : chaque salarié concerné est prévenu (un message par personne, pas par créneau).

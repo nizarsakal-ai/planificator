@@ -248,3 +248,21 @@ export async function departmentOfEmployee(db: Db, companyId: string, employeeId
   const link = await db.employeeDepartment.findFirst({ where: { employeeId, companyId }, select: { department: { select: { name: true } } } })
   return link?.department.name ?? null
 }
+
+// ───────────────────────────── lot 13 : document signé, pour son PDF ─────────────────────────────
+
+export interface SignedDocument {
+  id: string; kind: SignatureKind; title: string; body: string; terms: string; contentHash: string
+  requestedAt: Date; respondedAt: Date; signerName: string; employeeName: string; companyName: string
+}
+/** Document SIGNÉ d'une société, avec son contenu figé. `employeeId` fourni : seulement s'il appartient à ce salarié
+ * (espace du salarié). `null` si absent, pas signé, d'une autre société, ou si l'empreinte ne correspond plus au
+ * contenu enregistré (le PDF n'est alors pas produit). */
+export async function getSignedDocument(db: Db, scope: { companyId: string; employeeId?: string }, signatureId: string): Promise<SignedDocument | null> {
+  const s = await db.employeeContractSignature.findFirst({
+    where: { id: signatureId, companyId: scope.companyId, status: "SIGNED", ...(scope.employeeId ? { employeeId: scope.employeeId } : {}) },
+    select: { id: true, kind: true, title: true, body: true, terms: true, contentHash: true, requestedAt: true, respondedAt: true, signerName: true, employee: { select: { firstName: true, lastName: true, company: { select: { name: true } } } } },
+  })
+  if (!s || !s.respondedAt || !s.signerName || hashOf(s) !== s.contentHash) return null
+  return { id: s.id, kind: s.kind, title: s.title, body: s.body, terms: s.terms, contentHash: s.contentHash, requestedAt: s.requestedAt, respondedAt: s.respondedAt, signerName: s.signerName, employeeName: `${s.employee.firstName} ${s.employee.lastName}`, companyName: s.employee.company.name }
+}
