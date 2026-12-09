@@ -6,6 +6,8 @@ export type RetourAction = {
   message: string
   /** Page à ouvrir après succès (création d'opportunité) ; absente : actualisation de la page courante. */
   cible?: string
+  /** Heures RH, lot 13 : service affiché dans le planning horaire, à conserver quand la page se rouvre. */
+  service?: string
   /** Instant serveur de la réponse (ms) : l'actualisation est appliquée quand la page est rendue après cet instant. */
   horodatage: number
 }
@@ -71,6 +73,15 @@ const PAGE_MON_CONTRAT = /^\/mon-contrat$/
 const PAGE_MON_PLANNING = /^\/planning\/moi$/
 /** Lot 7 : fiche d'un employé, rouverte après une action sur son contrat envoyée depuis cette fiche (jamais une cible). */
 const PAGE_FICHE_EMPLOYE = /^\/employes\/[A-Za-z0-9_-]{1,64}$/
+/** Lot 13 : seules pages qui gardent le filtre « service » à leur réouverture (planning de la semaine). */
+const PAGES_PLANNING_SERVICE = /^\/planning-horaire(?:\/semaine\/\d{4}-\d{2}-\d{2})?$/
+const SERVICE = /^[A-Za-z0-9_-]{1,64}$/
+/** Lot 13 : note sur le résultat d'une action du planning le service affiché par le formulaire (identifiant borné, jamais
+ * interprété ici : la page le cherche parmi les services de la société et l'ignore s'il n'en fait pas partie). */
+export function avecService(r: RetourAction, form: FormData): RetourAction {
+  const v = form.get("service")
+  return typeof v === "string" && SERVICE.test(v) ? { ...r, service: v } : r
+}
 /** Cible calculée côté serveur après l'ajout d'un créneau : la semaine de ce créneau. */
 const FICHES_HEURES_RH = /^\/planning-horaire\/semaine\/\d{4}-\d{2}-\d{2}$/
 
@@ -87,7 +98,8 @@ export function adresseApresSucces(r: RetourAction, cheminCourant: string): stri
     ? FICHE.test(chemin) || FICHES_LOT_G.test(chemin) || PAGES_LOT_H.test(chemin) || FICHES_LOT_I.test(chemin) || FICHES_HEURES_RH.test(chemin)
     : PAGES_LOT_E.test(chemin) || PAGES_LOT_F.test(chemin) || PAGES_LOT_F_ASSISTANT.test(chemin) || PAGES_LOT_G.test(chemin) || PAGES_LOT_H.test(chemin) || PAGES_LOT_I.test(chemin) || PAGES_HEURES_RH.test(chemin) || PAGE_MON_PLANNING.test(chemin) || PAGE_FICHE_EMPLOYE.test(chemin) || PAGE_MES_DISPONIBILITES.test(chemin) || PAGE_MES_ACOMPTES.test(chemin) || PAGE_MON_CONTRAT.test(chemin)
   if (!admis) return null
-  return `${chemin}?${new URLSearchParams({ ok: r.message }).toString()}`
+  const service: Record<string, string> = r.service && SERVICE.test(r.service) && PAGES_PLANNING_SERVICE.test(chemin) ? { service: r.service } : {}
+  return `${chemin}?${new URLSearchParams({ ...service, ok: r.message }).toString()}`
 }
 
 // Correctif E4 (recette Mac E4-08) : document ouvert par l'historique (retour/avance), possiblement périmé.

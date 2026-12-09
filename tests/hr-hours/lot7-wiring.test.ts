@@ -66,7 +66,7 @@ describe("créneaux, copie de semaine et contrat", () => {
   it("actions sous la garde administrateur ; aucune société ni adresse de retour lue du formulaire", () => {
     for (const a of ["updateShiftAction", "copyWeekAction", "updateContractAction"]) {
       const fn = body(actions, a)
-      assert.match(fn, /return run\(async \(ctx\) =>/, a)
+      assert.match(fn, /return (?:avecService\(await )?run\(async \(ctx\) =>/, a)
       assert.doesNotMatch(fn, /companyId|returnTo|"cible"/, a)
     }
     assert.match(body(actions, "updateShiftAction"), /cible: `\/planning-horaire\/semaine\/\$\{r\.value\.monday\}`/)
@@ -79,7 +79,7 @@ describe("créneaux, copie de semaine et contrat", () => {
     assert.ok(up.indexOf("lockEmployee(tx, shift.employeeId)") < up.indexOf("tx.workShift.updateMany"))
     assert.match(up, /NOT: \{ id: shift\.id \}/)
     assert.match(up, /HR_HOURS_ERRORS\.dayValidated/)
-    assert.match(copy, /where: \{ companyId: ctx\.companyId, startAt: \{ gte: src\.from, lt: src\.to \} \}/)
+    assert.match(copy, /where: \{ companyId: ctx\.companyId, startAt: \{ gte: src\.from, lt: src\.to \}, \.\.\.inDepartment\(ctx\.companyId, opts\.departmentId\) \}/)
     assert.ok(copy.indexOf("await lockEmployee(tx, id)") < copy.indexOf("tx.workShift.createMany"))
     assert.doesNotMatch(copy, /data\.push\(\{[^}]*(?:status|toReplace)/)   // statut par défaut du schéma : brouillon
     assert.match(read("prisma/schema.prisma"), /model WorkShift \{[^}]*status\s+WorkShiftStatus\s+@default\(DRAFT\)/)

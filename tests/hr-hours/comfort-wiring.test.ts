@@ -98,7 +98,7 @@ describe("drapeau et gardes", () => {
     assert.doesNotMatch(src, /form\.get\("companyId"\)|champ\(form, "companyId"/)
     const admin = ["addAvailabilityAction", "deleteAvailabilityAction", "markShiftToReplaceAction", "reassignShiftAction", "proposeShiftAction", "cancelShiftOfferAction", "createDeadlineAction", "setDeadlineDateAction", "linkDeadlineDocumentAction", "deleteDeadlineAction"]
     const self = ["addMyAvailabilityAction", "deleteMyAvailabilityAction", "respondShiftOfferAction"]
-    for (const name of admin) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return run\\(async \\(ctx\\) =>`), name)
+    for (const name of admin) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return (?:avecService\\(await )?run\\(async \\(ctx\\) =>`), name)
     for (const name of self) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return runSelf\\(async \\(self\\) =>`), name)
     assert.deepEqual([...src.matchAll(/export async function (\w+)/g)].map((m) => m[1]).sort(), [...admin, ...self].sort())
     assert.match(src, /svc\.addAvailability\(prisma, self, self\.employeeId, input\)/)

@@ -74,7 +74,7 @@ describe("gardes", () => {
     assert.ok(route.indexOf("await resolveHrHoursAccess()") < route.indexOf("await params"))
     assert.match(route, /access\.context\.companyId/)
     const actions = code(read("src/lib/actions/hr-hours.actions.ts"))
-    assert.equal((actions.match(/export async function \w+Action/g) ?? []).length, (actions.match(/return run\(async \(ctx\)/g) ?? []).length, "chaque action passe par run()")
+    assert.equal((actions.match(/export async function \w+Action/g) ?? []).length, (actions.match(/return (?:avecService\(await )?run\(async \(ctx\)/g) ?? []).length, "chaque action passe par run()")
     assert.match(actions, /result = await fn\(await requireHrHoursAdmin\(\)\)/)
     for (const f of ["src/lib/actions/hr-hours.actions.ts", "src/components/hr-hours/WeekPlanningView.tsx", "src/app/(dashboard)/planning-horaire/contrats/page.tsx"]) assert.doesNotMatch(code(read(f)), /name="companyId"|"companyId"\)/, f)
     const service = code(read("src/lib/hr-hours/hr-hours.service.ts"))

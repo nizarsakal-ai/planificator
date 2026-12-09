@@ -543,3 +543,27 @@ Vérifié : 314 tests unitaires et de câblage ; 8 tests sur base jetable pour c
 11 ; `tsc` et `npm run build` (sans clé d'e-mail, comme le contrôle de la PR). À l'écran en local : semaine du 21
 décembre filtrée sur « Atelier » avec « Férié · Noël », rapport de décembre avec 6 h fériées, page d'import à jour.
 L'envoi d'un fichier Excel par le navigateur n'a pas été rejoué à la main : il est couvert par les tests.
+
+## Lot 13 : planning par service complété, contrat signé en PDF (09/12/2026)
+
+Deux lignes du relevé de parité, sans changement de score. Aucune migration, aucun nouveau drapeau.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Filtre de service gardé après une action | fait | Planning horaire : ajouter, modifier, supprimer, « à remplacer », publier, copier |
+| Publier et copier pour un service | fait | Planning horaire filtré : boutons « Publier pour « … » » et « Copier pour « … » » |
+| Contrat signé en PDF | fait | Fiche de l'employé (carte Contrat) et « Mon contrat » : lien « Télécharger le PDF » |
+
+Limites dites :
+- le PDF reprend le contenu figé à la demande de signature (termes, texte saisi, nom retapé, date, empreinte) ; il
+  n'est produit que si l'empreinte correspond encore au contenu ; ce n'est pas une signature qualifiée ;
+- police standard du PDF : les caractères hors alphabet latin (émoticônes, autres écritures) peuvent mal s'afficher ;
+- le PDF n'est pas conservé : il est refabriqué à chaque téléchargement ;
+- sans filtre, publier et copier portent sur toute la semaine, comme avant ;
+- import Excel : les chefs d'équipe restent désignés depuis l'écran Équipes (le rôle suit l'équipe dirigée).
+
+Vérifié : 324 tests unitaires et de câblage ; 8 tests sur base jetable pour ce lot ; suites sur base des lots 1, 5 et
+12 ; tests de l'adresse de retour des autres modules ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local :
+planning filtré sur « Atelier », publication limitée au service (le brouillon d'un autre service reste en brouillon),
+filtre conservé après l'action, PDF téléchargé depuis la fiche de l'employé et relu. Le lien côté salarié n'a pas été
+rejoué avec un compte salarié : il est couvert par les tests.

@@ -52,10 +52,10 @@ describe("planning : filtre par service", () => {
     assert.match(fn, /db\.employee\.findMany\(\{ where: \{ companyId, active: true, \.\.\.\(opts\.departmentId \? \{ departmentLink: \{ departmentId: opts\.departmentId, companyId \} \} : \{\}\) \}/)
     assert.match(fn, /db\.workShift\.findMany\(\{ where: \{ companyId, startAt: \{ gte: from, lt: to \}, \.\.\.\(opts\.departmentId \? \{ employee: \{ departmentLink: \{ departmentId: opts\.departmentId, companyId \} \} \} : \{\}\) \}/)
   })
-  it("le filtre suit la navigation entre les semaines ; il est dit que publier et copier portent sur tous", () => {
+  it("le filtre suit la navigation entre les semaines ; il est dit sur quoi portent publier et copier", () => {
     assert.equal([...view.matchAll(/\$\{query\}/g)].length, 3, "semaine précédente, cette semaine, semaine suivante")
     assert.match(view, /<form method="get" action=\{`\/planning-horaire\/semaine\/\$\{mondayKey\}`\}/)
-    assert.match(view, /publier ou copier la semaine porte toujours sur tous les salariés/)
+    assert.match(view, /publier ou copier la semaine ne porte alors que sur eux/, "lot 13 : limités au service affiché")
     assert.match(view, /\{departments\.length > 0 && \(/, "aucune liste tant qu'aucun service n'existe")
   })
   it("les pages passent les paramètres de l'adresse à la vue, après la garde d'accès", () => {
