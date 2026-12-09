@@ -82,6 +82,8 @@ describe("courrier de rappel", () => {
     assert.match(route, /const mailer: ReminderMailer \| undefined = isHrDeadlineEmailEnabled\(\)\s+\? /)
     assert.match(route, /: undefined\s+return NextResponse\.json\(await runDeadlineReminders\(prisma, serverNow\(\), mailer\)/)
     assert.match(route, /assertCronBearerAuth\(req\)[\s\S]+if \(!isHrComfortEnabled\(\)\)/, "gardes d'origine conservées, dans le même ordre")
+    assert.doesNotMatch(route, /^import .* from "@\/lib\/email"/m, "module d'e-mail chargé à la demande : sa clé n'est pas exigée à la construction")
+    assert.match(route, /\(await import\("@\/lib\/email"\)\)\.sendDeadlineReminderEmail\(/)
   })
   it("le courrier part APRÈS l'enregistrement du rappel ; un échec est compté et n'annule rien", () => {
     const fn = body(code(read("src/lib/hr-hours/comfort.service.ts")), "runDeadlineReminders")

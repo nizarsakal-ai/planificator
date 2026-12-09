@@ -6,11 +6,11 @@ import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { runDeadlineReminders, type ReminderMailer } from "@/lib/hr-hours/comfort.service"
 import { reminderEmail } from "@/lib/hr-hours/comfort.core"
 import { isHrDeadlineEmailEnabled } from "@/lib/hr-hours/hr-deadline-email-feature-flag"
-import { sendDeadlineReminderEmail } from "@/lib/email"
 
 // Heures RH, lot 5 — rappels internes des échéances des salariés (30 jours, 7 jours, jour J), une fois par administrateur.
 // Protégé par CRON_SECRET ; muet (404) tant que le lot est éteint. Planifié chaque jour dans vercel.json.
 // Lot 11 : un courrier double chaque nouvelle notification si HR_DEADLINE_EMAIL_ENABLED="true" (éteint par défaut).
+// Le module d'e-mail est chargé à la demande : il exige sa clé dès l'import, absente tant que le courrier est éteint.
 export const dynamic = "force-dynamic"
 const HEADERS = { "Cache-Control": "private, no-store" }
 
@@ -21,7 +21,7 @@ export async function GET(req: Request) {
   try {
     const appUrl = process.env.NEXTAUTH_URL ?? "http://localhost:3000"
     const mailer: ReminderMailer | undefined = isHrDeadlineEmailEnabled()
-      ? ({ to, texts, documentTitle }) => sendDeadlineReminderEmail({ to, ...reminderEmail(texts, documentTitle, appUrl) })
+      ? async ({ to, texts, documentTitle }) => (await import("@/lib/email")).sendDeadlineReminderEmail({ to, ...reminderEmail(texts, documentTitle, appUrl) })
       : undefined
     return NextResponse.json(await runDeadlineReminders(prisma, serverNow(), mailer), { headers: HEADERS })
   } catch (error) {
