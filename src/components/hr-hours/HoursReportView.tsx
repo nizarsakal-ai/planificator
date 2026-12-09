@@ -54,20 +54,20 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
         <Card><CardContent className="p-6 text-center text-sm text-slate-500">{department ? `Aucun salarié dans le service « ${department.name} ».` : "Aucun salarié actif."}</CardContent></Card>
       ) : (
         <Card><CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[1180px] text-sm">
+          <table className="w-full min-w-[1260px] text-sm">
             <caption className="sr-only">Heures par salarié pour {monthLabel(from)}</caption>
             <thead className="text-left text-xs text-slate-500">
               <tr className="bg-slate-50">
                 <th scope="col" rowSpan={2} className="sticky left-0 z-10 bg-slate-50 px-3 py-2 align-bottom">Salarié</th>
                 <th scope="colgroup" colSpan={3} className="border-l px-3 py-1 text-center">Contrat</th>
                 <th scope="colgroup" colSpan={mondays.length} className="border-l px-3 py-1 text-center">Heures prévues par semaine</th>
-                <th scope="colgroup" colSpan={5} className="border-l px-3 py-1 text-center">Total prévu</th>
+                <th scope="colgroup" colSpan={6} className="border-l px-3 py-1 text-center">Total prévu</th>
                 <th scope="colgroup" colSpan={2} className="border-l px-3 py-1 text-center">Pointé</th>
               </tr>
               <tr className="bg-slate-50">
                 <th scope="col" className="border-l px-3 py-2">Type</th><th scope="col" className="px-3 py-2 text-right">Hebdo</th><th scope="col" className="px-3 py-2 text-right">Taux</th>
                 {mondays.map((m, i) => <th key={m} scope="col" className={`px-2 py-2 text-right normal-case ${i === 0 ? "border-l" : ""}`}>{WEEK.format(parseDay(m) as Date)}</th>)}
-                <th scope="col" className="border-l px-3 py-2 text-right">Heures</th><th scope="col" className="px-3 py-2 text-right">Normales</th><th scope="col" className="px-3 py-2 text-right"><abbr title="Heures complémentaires (temps partiel)" className="no-underline">Compl.</abbr></th><th scope="col" className="px-3 py-2 text-right">Supp.</th><th scope="col" className="px-3 py-2 text-right">Nuit</th>
+                <th scope="col" className="border-l px-3 py-2 text-right">Heures</th><th scope="col" className="px-3 py-2 text-right">Normales</th><th scope="col" className="px-3 py-2 text-right"><abbr title="Heures complémentaires (temps partiel)" className="no-underline">Compl.</abbr></th><th scope="col" className="px-3 py-2 text-right">Supp.</th><th scope="col" className="px-3 py-2 text-right">Nuit</th><th scope="col" className="px-3 py-2 text-right"><abbr title="Heures prévues un jour férié" className="no-underline">Férié</abbr></th>
                 <th scope="col" className="border-l px-3 py-2 text-right">Heures</th><th scope="col" className="px-3 py-2 text-right">Écart</th>
               </tr>
             </thead>
@@ -87,6 +87,7 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
                   <td className={`px-3 py-2 text-right tabular-nums ${r.complementaryMinutes > 0 ? "font-medium text-amber-700" : ""}`}>{fmtMinutes(r.complementaryMinutes)}</td>
                   <td className={`px-3 py-2 text-right tabular-nums ${r.overtimeMinutes > 0 ? "font-medium text-amber-700" : ""}`}>{fmtMinutes(r.overtimeMinutes)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(r.nightMinutes)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(r.holidayMinutes)}</td>
                   <td className="border-l px-3 py-2 text-right tabular-nums">{fmtMinutes(r.workedMinutes)}</td>
                   <td className={`px-3 py-2 text-right tabular-nums ${r.gapMinutes !== null && r.gapMinutes < 0 ? "text-red-700" : ""}`}>{r.gapMinutes === null ? "–" : r.gapMinutes === 0 ? "0h00" : fmtMinutes(r.gapMinutes)}</td>
                 </tr>
@@ -101,6 +102,7 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
                 <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.complementaryMinutes))}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.overtimeMinutes))}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.nightMinutes))}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.holidayMinutes))}</td>
                 <td className="border-l px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.workedMinutes))}</td>
                 <td className="px-3 py-2" />
               </tr>
@@ -110,7 +112,7 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
       )}
       {rows.length > 0 && !hasData && <p className="text-sm text-slate-500">Aucun créneau ni pointage sur ce mois. Les heures apparaîtront dès qu&apos;un créneau sera posé dans le planning.</p>}
       <p className="text-xs text-slate-500">
-        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
+        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans le total. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
         Ces règles sont les valeurs légales par défaut ; votre convention collective peut en prévoir d&apos;autres. À contrôler avant la paie.
       </p>
     </div>

@@ -3,7 +3,7 @@
  * remplaçants possibles, échéances et seuils de rappel, contrôle des lignes d'un import de salariés.
  * Heures en minutes entières depuis minuit, dans le fuseau de la société ; jours civils en « AAAA-MM-JJ ».
  */
-import { DAY_MS, parseDay, parseTime, type Plan } from "@/lib/hr-hours/hr-hours.core"
+import { CONTRACT_TYPES, DAY_MS, parseDay, parseTime, planContract, type ContractType, type Plan } from "@/lib/hr-hours/hr-hours.core"
 
 export const COMFORT_ERRORS = {
   employee: "Salarié introuvable ou inactif.",
@@ -190,9 +190,22 @@ export const IMPORT_COLUMNS = [
   { key: "jobTitle", label: "Poste", required: false, aliases: ["poste", "fonction", "metier", "emploi"] },
   { key: "phone", label: "Téléphone", required: false, aliases: ["telephone", "tel", "portable", "mobile", "phone"] },
   { key: "hiredAt", label: "Date d'embauche", required: false, aliases: ["date d'embauche", "date embauche", "embauche", "date d'entree", "entree"] },
+  // Lot 12 — contrat facultatif, créé avec la fiche ; il commence à la date d'embauche.
+  { key: "contractType", label: "Type de contrat", required: false, aliases: ["type de contrat", "contrat", "type contrat"] },
+  { key: "weeklyHours", label: "Heures par semaine", required: false, aliases: ["heures par semaine", "heures hebdo", "heures hebdomadaires", "duree hebdomadaire", "heures / semaine"] },
+  { key: "contractEnd", label: "Fin de contrat", required: false, aliases: ["fin de contrat", "date de fin", "fin du contrat", "date de fin de contrat"] },
+  { key: "hourlyRate", label: "Taux horaire", required: false, aliases: ["taux horaire", "taux horaire brut", "taux"] },
 ] as const
 export type ImportKey = (typeof IMPORT_COLUMNS)[number]["key"]
-export interface ImportRow { line: number; firstName: string; lastName: string; email: string; jobTitle: string; phone: string; hiredAt: string; errors: string[] }
+/** `contractType` vide = pas de contrat à créer ; sinon un code de contrat, avec `weeklyHours`, `contractEnd` (« AAAA-MM-JJ » ou vide) et `hourlyRate` déjà contrôlés. */
+export interface ImportRow { line: number; firstName: string; lastName: string; email: string; jobTitle: string; phone: string; hiredAt: string; contractType: ContractType | ""; weeklyHours: string; contractEnd: string; hourlyRate: string; errors: string[] }
+
+const CONTRACT_WORDS: Record<string, ContractType> = { cdi: "CDI", cdd: "CDD", apprentissage: "APPRENTICESHIP", apprenti: "APPRENTICESHIP", alternance: "APPRENTICESHIP", apprenticeship: "APPRENTICESHIP", interim: "INTERIM", interimaire: "INTERIM", autre: "OTHER", other: "OTHER" }
+/** « CDI », « cdd », « Intérim », « Apprentissage », « Autre » (ou le code) → code de contrat ; `null` si inconnu. */
+export function parseContractType(input: string): ContractType | null {
+  const word = normalizeHeader(input)
+  return CONTRACT_WORDS[word] ?? ((CONTRACT_TYPES as readonly string[]).includes(input.trim()) ? (input.trim() as ContractType) : null)
+}
 
 /** En-tête comparable : minuscules, sans accents, apostrophes et espaces normalisés. */
 export const normalizeHeader = (v: string) => v.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[’`]/g, "'").replace(/\s+/g, " ").replace(/\s*\*$/, "").trim()
@@ -228,7 +241,7 @@ export function validateImportRows(header: readonly string[], rows: readonly (re
   const out: ImportRow[] = []
   rows.forEach((r, i) => {
     if (r.every((v) => !(v ?? "").trim())) return
-    const row: ImportRow = { line: lineOf(i), firstName: cell(r, "firstName"), lastName: cell(r, "lastName"), email: cell(r, "email").toLowerCase(), jobTitle: cell(r, "jobTitle"), phone: cell(r, "phone"), hiredAt: "", errors: [] }
+    const row: ImportRow = { line: lineOf(i), firstName: cell(r, "firstName"), lastName: cell(r, "lastName"), email: cell(r, "email").toLowerCase(), jobTitle: cell(r, "jobTitle"), phone: cell(r, "phone"), hiredAt: "", contractType: "", weeklyHours: "", contractEnd: "", hourlyRate: "", errors: [] }
     if (!row.firstName) row.errors.push("Prénom manquant")
     else if (row.firstName.length > 50) row.errors.push("Prénom trop long (50 caractères au plus)")
     if (!row.lastName) row.errors.push("Nom manquant")
@@ -240,6 +253,19 @@ export function validateImportRows(header: readonly string[], rows: readonly (re
     const hired = parseImportDate(cell(r, "hiredAt"))
     if (hired === null) row.errors.push("Date d'embauche invalide (JJ/MM/AAAA attendu)")
     else row.hiredAt = hired
+    // Lot 12 : dès qu'une cellule du contrat est remplie, le contrat entier doit être valable ; sinon la ligne est refusée.
+    const type = cell(r, "contractType"), weekly = cell(r, "weeklyHours"), end = cell(r, "contractEnd"), rate = cell(r, "hourlyRate")
+    if (type || weekly || end || rate) {
+      const code = parseContractType(type), endDay = parseImportDate(end)
+      if (!code) row.errors.push("Type de contrat manquant ou inconnu (CDI, CDD, Apprentissage, Intérim ou Autre)")
+      else if (endDay === null) row.errors.push("Fin de contrat invalide (JJ/MM/AAAA attendu)")
+      else if (hired === "") row.errors.push("Date d'embauche obligatoire pour créer le contrat")
+      else if (hired !== null) {
+        const plan = planContract({ type: code, startDate: hired, endDate: endDay, weeklyHours: weekly, hourlyRate: rate, monthlyBase: "" })
+        if (!plan.ok) row.errors.push(`Contrat : ${plan.error}`)
+        else Object.assign(row, { contractType: code, weeklyHours: weekly, contractEnd: endDay, hourlyRate: rate })
+      }
+    }
     out.push(row)
   })
   if (out.length === 0) return fail(COMFORT_ERRORS.empty)

@@ -6,7 +6,7 @@
  * Aucun calcul de salaire ni de cotisation.
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
-import { coversWholeDay } from "@/lib/hr-hours/leave.core"
+import { coversWholeDay, isPublicHoliday } from "@/lib/hr-hours/leave.core"
 import {
   HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, longDay, mondayOf, parseDay, planContract, planShift, safeTimeZone,
   shiftsOverlap, weeksOf, type ContractLike, type ContractType, type ReportRow,
@@ -263,12 +263,13 @@ export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string):
 
 export interface WeekShift { id: string; employeeId: string; day: string; startMinute: number; endMinute: number; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; status: "DRAFT" | "PUBLISHED"; toReplace: boolean }
 /** Semaine de planning : salariés actifs, créneaux rangés par jour local, contrat en vigueur et absences validées. */
-export async function getWeekView(db: Db, companyId: string, monday: Date) {
+export async function getWeekView(db: Db, companyId: string, monday: Date, opts: { departmentId?: string | null } = {}) {
   const { timeZone, from, to } = await weekBounds(db, companyId, monday)
   const sunday = addDays(monday, 6)
   const [employees, shifts, contracts, absences] = await Promise.all([
-    db.employee.findMany({ where: { companyId, active: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500, select: { id: true, firstName: true, lastName: true, jobTitle: true } }),
-    db.workShift.findMany({ where: { companyId, startAt: { gte: from, lt: to } }, orderBy: [{ startAt: "asc" }], take: 5000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true, status: true, toReplace: true } }),
+    // Lot 12 : filtre par service (le service est cherché avec la société : celui d'une autre société ne montre personne).
+    db.employee.findMany({ where: { companyId, active: true, ...(opts.departmentId ? { departmentLink: { departmentId: opts.departmentId, companyId } } : {}) }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500, select: { id: true, firstName: true, lastName: true, jobTitle: true } }),
+    db.workShift.findMany({ where: { companyId, startAt: { gte: from, lt: to }, ...(opts.departmentId ? { employee: { departmentLink: { departmentId: opts.departmentId, companyId } } } : {}) }, orderBy: [{ startAt: "asc" }], take: 5000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true, position: true, note: true, status: true, toReplace: true } }),
     db.employeeContract.findMany({ where: { companyId, startDate: { lte: sunday }, OR: [{ endDate: null }, { endDate: { gte: monday } }] }, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
     db.absence.findMany({ where: { companyId, status: "APPROVED", startDate: { lte: sunday }, endDate: { gte: monday } }, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true } }),
   ])
@@ -324,6 +325,6 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500,
     select: { id: true, firstName: true, lastName: true, jobTitle: true },
   })
-  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone })
+  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isPublicHoliday(d) } })
   return { rows, mondays: mondays.map(formatDay), timeZone }
 }

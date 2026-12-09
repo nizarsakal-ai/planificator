@@ -1,13 +1,13 @@
-# Parité avec l'application d'origine (09/12/2026, après le lot 11)
+# Parité avec l'application d'origine (09/12/2026, après le lot 12)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 11 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 12 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
 - **Score de fonctions : 84,9 sur 100** (83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9, 10 et 11 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 12 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
@@ -64,7 +64,7 @@ et le texte saisis), services de l'entreprise.
 
 Utiles : signature des contrats sans fichier PDF joint ni certificat qualifié ; connexion Google (absente) ; forfaits payants
 (absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe ; import
-Excel sans contrats ni chefs d'équipe.
+Excel sans chefs d'équipe.
 
 Accessoires : plusieurs sociétés sur un compte, tarifs et demande de démo sur la page d'accueil,
 liaison directe avec une pointeuse.
@@ -94,10 +94,10 @@ Les points 3 et 4 de la version précédente sont faits (lot 9). Restent, par or
 
 1. Format Silae réel, dès réception du modèle du cabinet.
 2. Rapport d'activité : règle des heures supplémentaires et complémentaires validée par le cabinet (le temps partiel
-   est fait au lot 11) ; jours fériés.
-3. Filtre par service dans le planning (fait dans le rapport d'heures au lot 11). Les rappels d'échéance reliés aux
+   est fait au lot 11, les jours fériés sont montrés au lot 12, sans majoration).
+3. Filtre par service : fait dans le rapport (lot 11) et dans le planning (lot 12). Les rappels d'échéance reliés aux
    documents RH, avec e-mail, sont faits (lot 11 ; e-mail éteint par défaut).
 4. Signature des contrats : joindre le fichier PDF du contrat à la demande.
-5. Import Excel : contrats et chefs d'équipe.
+5. Import Excel : chefs d'équipe (les contrats sont faits au lot 12).
 
 L'essai gratuit et les forfaits payants restent hors chantier.

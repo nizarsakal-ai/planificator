@@ -7,7 +7,7 @@
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { attachEmployee } from "@/lib/actions/employee-membership.core"
-import { addDays, contractAt, formatDay, localParts, longDay, localToUtc, mondayOf, parseDay, shiftWorkMinutes, shiftsOverlap, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, contractAt, contractsOverlap, planContract, formatDay, localParts, longDay, localToUtc, mondayOf, parseDay, shiftWorkMinutes, shiftsOverlap, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
 import { coversWholeDay } from "@/lib/hr-hours/leave.core"
 import {
@@ -36,7 +36,7 @@ async function inTx<T>(db: Db, fn: (tx: Tx) => Promise<T>): Promise<ComfortResul
 async function lockEmployee(tx: Tx, employeeId: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`hr-hours:${employeeId}`}))`
 }
-type Entity = "EmployeeAvailability" | "WorkShift" | "EmployeeDeadline" | "Employee" | "ShiftOffer"
+type Entity = "EmployeeAvailability" | "WorkShift" | "EmployeeDeadline" | "Employee" | "ShiftOffer" | "EmployeeContract"
 async function audit(tx: Tx, ctx: ComfortCtx, action: "CREATED" | "UPDATED" | "DELETED", entityType: Entity, entityId: string, detail: string) {
   await tx.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action, entityType, entityId, detail } })
 }
@@ -443,8 +443,17 @@ export async function importEmployees(db: Db, ctx: ComfortCtx, rows: readonly Im
         const hiredAt = row.hiredAt ? parseDay(row.hiredAt) : null
         if (hiredAt) await tx.employee.updateMany({ where: { id: profile.id, companyId: ctx.companyId }, data: { hiredAt } })
         await audit(tx, ctx, "CREATED", "Employee", profile.id, "Salarié créé par import Excel")
+        // Lot 12 : contrat de la ligne, dans la même transaction (ligne entière annulée s'il ne peut pas être créé).
+        if (row.contractType) {
+          const plan = planContract({ type: row.contractType, startDate: row.hiredAt, endDate: row.contractEnd, weeklyHours: row.weeklyHours, hourlyRate: row.hourlyRate, monthlyBase: "" })
+          if (!plan.ok) throw new Error(`Contrat : ${plan.error}`)
+          const existing = await tx.employeeContract.findMany({ where: { companyId: ctx.companyId, employeeId: profile.id }, select: { startDate: true, endDate: true } })
+          if (existing.some((c) => contractsOverlap(c, plan.value))) throw new Error("Contrat : un contrat existe déjà sur cette période pour ce salarié.")
+          const contract = await tx.employeeContract.create({ data: { ...plan.value, companyId: ctx.companyId, employeeId: profile.id, createdById: ctx.userId }, select: { id: true } })
+          await audit(tx, ctx, "CREATED", "EmployeeContract", contract.id, "Contrat créé par import Excel")
+        }
       })
-      out.push({ line: row.line, email: row.email, status: "CREATED", message: "Créé" })
+      out.push({ line: row.line, email: row.email, status: "CREATED", message: row.contractType ? "Créé avec son contrat" : "Créé" })
     } catch (e) {
       const known = e instanceof Error && !("code" in e)
       out.push({ line: row.line, email: row.email, status: known && /appartient déjà/.test((e as Error).message) ? "SKIPPED" : "FAILED", message: known ? (e as Error).message : "Création impossible pour cette ligne." })

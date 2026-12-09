@@ -94,7 +94,7 @@ describe("échéances", () => {
 describe("import des salariés", () => {
   const HEADER = ["Nom", "Prénom", "Adresse e-mail", "Fonction", "Tél", "Date d'embauche"]
   it("en-têtes reconnus sans tenir compte des accents, de la casse ni de l'ordre ; colonne obligatoire manquante nommée", () => {
-    assert.deepEqual(mapImportHeader(["  PRÉNOM ", "nom", "E-MAIL *", "x", "Poste"]), { ok: true, value: { firstName: 0, lastName: 1, email: 2, jobTitle: 4, phone: -1, hiredAt: -1 } })
+    assert.deepEqual(mapImportHeader(["  PRÉNOM ", "nom", "E-MAIL *", "x", "Poste"]), { ok: true, value: { firstName: 0, lastName: 1, email: 2, jobTitle: 4, phone: -1, hiredAt: -1, contractType: -1, weeklyHours: -1, contractEnd: -1, hourlyRate: -1 } })
     const r = mapImportHeader(["Prénom", "Poste"])
     assert.ok(!r.ok && /Colonnes manquantes : Nom, E-mail\./.test(r.error))
   })
