@@ -1,18 +1,24 @@
 // Heures RH, lot 1 : rapport d'heures d'un mois (prévu par semaine, nuit, heures supplémentaires, pointé). Lecture seule.
+// Lot 11 : heures complémentaires des temps partiels, et filtre par service (paramètre d'adresse « service »).
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
 import { CONTRACT_TYPE_LABEL, addDays, fmtCents, fmtMinutes, fmtWeekly, formatMonth, monthLabel, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { getHoursReport } from "@/lib/hr-hours/hr-hours.service"
+import { SELECT_CLASS } from "@/components/stock/StockFlash"
 import { Card, CardContent } from "@/components/ui/card"
 import { HrHoursTabs } from "@/components/hr-hours/HrHoursTabs"
 
 const LINK = "rounded-md border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
 const WEEK = new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", day: "numeric", month: "short" })
 
-export async function HoursReportView({ ctx, from, to }: { ctx: HrHoursContext; from: Date; to: Date }) {
-  const { rows, mondays } = await getHoursReport(prisma, ctx.companyId, from, to)
+export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHoursContext; from: Date; to: Date; service?: string }) {
+  const departments = await prisma.hrDepartment.findMany({ where: { companyId: ctx.companyId }, orderBy: [{ name: "asc" }], take: 100, select: { id: true, name: true } })
+  // Un identifiant absent de la liste de la société est ignoré : le rapport complet s'affiche.
+  const department = departments.find((d) => d.id === service) ?? null
+  const { rows, mondays } = await getHoursReport(prisma, ctx.companyId, from, to, { departmentId: department?.id })
   const month = formatMonth(from)
+  const query = department ? `?service=${encodeURIComponent(department.id)}` : ""
   const total = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + pick(r), 0)
   const hasData = rows.some((r) => r.plannedMinutes > 0 || r.workedMinutes > 0)
   return (
@@ -23,32 +29,45 @@ export async function HoursReportView({ ctx, from, to }: { ctx: HrHoursContext; 
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <a href={`/planning-horaire/rapport/${formatMonth(addDays(from, -1))}`} className={LINK} aria-label="Mois précédent">← Précédent</a>
-          <a href="/planning-horaire/rapport" className={LINK}>Ce mois</a>
-          <a href={`/planning-horaire/rapport/${formatMonth(addDays(to, 1))}`} className={LINK} aria-label="Mois suivant">Suivant →</a>
+          <a href={`/planning-horaire/rapport/${formatMonth(addDays(from, -1))}${query}`} className={LINK} aria-label="Mois précédent">← Précédent</a>
+          <a href={`/planning-horaire/rapport${query}`} className={LINK}>Ce mois</a>
+          <a href={`/planning-horaire/rapport/${formatMonth(addDays(to, 1))}${query}`} className={LINK} aria-label="Mois suivant">Suivant →</a>
           <h2 className="ml-2 text-sm font-semibold capitalize text-slate-900">{monthLabel(from)}</h2>
         </div>
-        <a href={`/planning-horaire/rapport/${month}/export`} className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800">Exporter en Excel</a>
+        <div className="flex flex-wrap items-end gap-2">
+          {departments.length > 0 && (
+            <form method="get" action={`/planning-horaire/rapport/${month}`} className="flex items-end gap-2">
+              <label className="grid gap-1 text-xs font-medium text-slate-600">Service
+                <select name="service" defaultValue={department?.id ?? ""} className={SELECT_CLASS}>
+                  <option value="">Tous les services</option>
+                  {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
+                </select>
+              </label>
+              <button type="submit" className={LINK}>Afficher</button>
+            </form>
+          )}
+          <a href={`/planning-horaire/rapport/${month}/export${query}`} className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800">Exporter en Excel</a>
+        </div>
       </div>
 
       {rows.length === 0 ? (
-        <Card><CardContent className="p-6 text-center text-sm text-slate-500">Aucun salarié actif.</CardContent></Card>
+        <Card><CardContent className="p-6 text-center text-sm text-slate-500">{department ? `Aucun salarié dans le service « ${department.name} ».` : "Aucun salarié actif."}</CardContent></Card>
       ) : (
         <Card><CardContent className="overflow-x-auto p-0">
-          <table className="w-full min-w-[1100px] text-sm">
+          <table className="w-full min-w-[1180px] text-sm">
             <caption className="sr-only">Heures par salarié pour {monthLabel(from)}</caption>
             <thead className="text-left text-xs text-slate-500">
               <tr className="bg-slate-50">
                 <th scope="col" rowSpan={2} className="sticky left-0 z-10 bg-slate-50 px-3 py-2 align-bottom">Salarié</th>
                 <th scope="colgroup" colSpan={3} className="border-l px-3 py-1 text-center">Contrat</th>
                 <th scope="colgroup" colSpan={mondays.length} className="border-l px-3 py-1 text-center">Heures prévues par semaine</th>
-                <th scope="colgroup" colSpan={4} className="border-l px-3 py-1 text-center">Total prévu</th>
+                <th scope="colgroup" colSpan={5} className="border-l px-3 py-1 text-center">Total prévu</th>
                 <th scope="colgroup" colSpan={2} className="border-l px-3 py-1 text-center">Pointé</th>
               </tr>
               <tr className="bg-slate-50">
                 <th scope="col" className="border-l px-3 py-2">Type</th><th scope="col" className="px-3 py-2 text-right">Hebdo</th><th scope="col" className="px-3 py-2 text-right">Taux</th>
                 {mondays.map((m, i) => <th key={m} scope="col" className={`px-2 py-2 text-right normal-case ${i === 0 ? "border-l" : ""}`}>{WEEK.format(parseDay(m) as Date)}</th>)}
-                <th scope="col" className="border-l px-3 py-2 text-right">Heures</th><th scope="col" className="px-3 py-2 text-right">Normales</th><th scope="col" className="px-3 py-2 text-right">Supp.</th><th scope="col" className="px-3 py-2 text-right">Nuit</th>
+                <th scope="col" className="border-l px-3 py-2 text-right">Heures</th><th scope="col" className="px-3 py-2 text-right">Normales</th><th scope="col" className="px-3 py-2 text-right"><abbr title="Heures complémentaires (temps partiel)" className="no-underline">Compl.</abbr></th><th scope="col" className="px-3 py-2 text-right">Supp.</th><th scope="col" className="px-3 py-2 text-right">Nuit</th>
                 <th scope="col" className="border-l px-3 py-2 text-right">Heures</th><th scope="col" className="px-3 py-2 text-right">Écart</th>
               </tr>
             </thead>
@@ -65,6 +84,7 @@ export async function HoursReportView({ ctx, from, to }: { ctx: HrHoursContext; 
                   {r.weeks.map((w, i) => <td key={w.monday} className={`px-2 py-2 text-right tabular-nums text-slate-600 ${i === 0 ? "border-l" : ""}`}>{fmtMinutes(w.plannedMinutes)}</td>)}
                   <td className="border-l px-3 py-2 text-right font-medium tabular-nums text-slate-900">{fmtMinutes(r.plannedMinutes)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(r.normalMinutes)}</td>
+                  <td className={`px-3 py-2 text-right tabular-nums ${r.complementaryMinutes > 0 ? "font-medium text-amber-700" : ""}`}>{fmtMinutes(r.complementaryMinutes)}</td>
                   <td className={`px-3 py-2 text-right tabular-nums ${r.overtimeMinutes > 0 ? "font-medium text-amber-700" : ""}`}>{fmtMinutes(r.overtimeMinutes)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(r.nightMinutes)}</td>
                   <td className="border-l px-3 py-2 text-right tabular-nums">{fmtMinutes(r.workedMinutes)}</td>
@@ -78,6 +98,7 @@ export async function HoursReportView({ ctx, from, to }: { ctx: HrHoursContext; 
                 {mondays.map((m, i) => <td key={m} className={`px-2 py-2 text-right tabular-nums ${i === 0 ? "border-l" : ""}`}>{fmtMinutes(total((r) => r.weeks[i]?.plannedMinutes ?? 0))}</td>)}
                 <td className="border-l px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.plannedMinutes))}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.normalMinutes))}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.complementaryMinutes))}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.overtimeMinutes))}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.nightMinutes))}</td>
                 <td className="border-l px-3 py-2 text-right tabular-nums">{fmtMinutes(total((r) => r.workedMinutes))}</td>
@@ -89,7 +110,7 @@ export async function HoursReportView({ ctx, from, to }: { ctx: HrHoursContext; 
       )}
       {rows.length > 0 && !hasData && <p className="text-sm text-slate-500">Aucun créneau ni pointage sur ce mois. Les heures apparaîtront dès qu&apos;un créneau sera posé dans le planning.</p>}
       <p className="text-xs text-slate-500">
-        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
+        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
         Ces règles sont les valeurs légales par défaut ; votre convention collective peut en prévoir d&apos;autres. À contrôler avant la paie.
       </p>
     </div>

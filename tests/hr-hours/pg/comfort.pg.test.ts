@@ -154,7 +154,7 @@ describe("échéances et rappels", () => {
     assert.deepEqual((await svc.listDeadlinesView(db, "coB", NOW)).rows.map((r) => [r.employee, r.remaining]), [["Durand Bob", 0]])
   })
   it("rappels : une notification par administrateur actif et par seuil, jamais deux fois ; rien pour l'échéance lointaine", async () => {
-    assert.deepEqual(await svc.runDeadlineReminders(db, NOW), { companies: 2, candidates: 4, created: 7, alreadySent: 0 })
+    assert.deepEqual(await svc.runDeadlineReminders(db, NOW), { companies: 2, candidates: 4, created: 7, alreadySent: 0, emailsSent: 0, emailsFailed: 0 })
     const sent = await db.notification.findMany({ where: { type: { in: ["EMPLOYEE_DEADLINE_EXPIRING", "EMPLOYEE_DEADLINE_EXPIRED"] } }, select: { userId: true, companyId: true, type: true, title: true, message: true, link: true } })
     assert.deepEqual(sent.map((n) => `${n.companyId}/${n.userId}/${n.type}/${n.title}/${n.message}`).sort(), [
       "coA/uA/EMPLOYEE_DEADLINE_EXPIRED/Échéance atteinte — Tom Vert/Titre de séjour : 01/12/2026",
@@ -166,23 +166,23 @@ describe("échéances et rappels", () => {
       "coB/uB/EMPLOYEE_DEADLINE_EXPIRED/Échéance atteinte — Bob Durand/Carte pro : 08/12/2026",
     ])
     assert.ok(sent.every((n) => n.link === "/planning-horaire/echeances"))
-    assert.deepEqual(await svc.runDeadlineReminders(db, NOW), { companies: 2, candidates: 4, created: 0, alreadySent: 7 }, "rejeu sans effet")
-    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-09T09:00:00Z")), { companies: 2, candidates: 4, created: 0, alreadySent: 7 }, "même seuil le lendemain")
+    assert.deepEqual(await svc.runDeadlineReminders(db, NOW), { companies: 2, candidates: 4, created: 0, alreadySent: 7, emailsSent: 0, emailsFailed: 0 }, "rejeu sans effet")
+    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-09T09:00:00Z")), { companies: 2, candidates: 4, created: 0, alreadySent: 7, emailsSent: 0, emailsFailed: 0 }, "même seuil le lendemain")
     assert.equal(await db.notification.count({ where: { type: { in: ["EMPLOYEE_DEADLINE_EXPIRING", "EMPLOYEE_DEADLINE_EXPIRED"] } } }), 7)
   })
   it("seuil suivant et renouvellement : nouveaux rappels pour la nouvelle date seulement", async () => {
     refused(await svc.setDeadlineDate(db, B, dLeo, "2026-12-14"), COMFORT_ERRORS.deadline)
     refused(await svc.setDeadlineDate(db, A, dLeo, "14/12/2026"), COMFORT_ERRORS.dueDate)
     ok(await svc.setDeadlineDate(db, A, dLeo, "2026-12-14")) // dans 6 jours : seuil des 7 jours
-    assert.deepEqual(await svc.runDeadlineReminders(db, NOW), { companies: 2, candidates: 4, created: 2, alreadySent: 5 })
+    assert.deepEqual(await svc.runDeadlineReminders(db, NOW), { companies: 2, candidates: 4, created: 2, alreadySent: 5, emailsSent: 0, emailsFailed: 0 })
     // Le 14 : Léo et Zoé passent au jour J ; Tom et Bob l'avaient déjà reçu.
-    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-14T09:00:00Z")), { companies: 2, candidates: 4, created: 4, alreadySent: 3 })
+    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-14T09:00:00Z")), { companies: 2, candidates: 4, created: 4, alreadySent: 3, emailsSent: 0, emailsFailed: 0 })
     ok(await svc.setDeadlineDate(db, A, dTom, "2027-12-01")) // renouvelée : plus aucun rappel avant novembre 2027
-    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-14T09:00:00Z")), { companies: 2, candidates: 3, created: 0, alreadySent: 5 })
+    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-14T09:00:00Z")), { companies: 2, candidates: 3, created: 0, alreadySent: 5, emailsSent: 0, emailsFailed: 0 })
   })
   it("salarié devenu inactif : plus de rappel ; suppression bornée par la société, reçus retirés avec l'échéance", async () => {
     await db.employee.update({ where: { id: "eA3" }, data: { active: false } })
-    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-14T09:00:00Z")), { companies: 2, candidates: 2, created: 0, alreadySent: 3 })
+    assert.deepEqual(await svc.runDeadlineReminders(db, new Date("2026-12-14T09:00:00Z")), { companies: 2, candidates: 2, created: 0, alreadySent: 3, emailsSent: 0, emailsFailed: 0 })
     await db.employee.update({ where: { id: "eA3" }, data: { active: true } })
     refused(await svc.deleteDeadline(db, B, dZoe), COMFORT_ERRORS.deadline)
     assert.ok(await db.employeeDeadlineReminder.count({ where: { deadlineId: dZoe } }) > 0)

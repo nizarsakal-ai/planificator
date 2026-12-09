@@ -305,7 +305,8 @@ export async function listMyUpcomingShifts(db: Db, companyId: string, employeeId
 // ───────────────────────────── rapport ─────────────────────────────
 
 /** Rapport d'heures de [from, to] (jours civils inclus). Salariés actifs, plus ceux qui ont un créneau dans la période. */
-export async function getHoursReport(db: Db, companyId: string, from: Date, to: Date): Promise<{ rows: ReportRow[]; mondays: string[]; timeZone: string }> {
+/** `departmentId` (lot 11) : ne garde que les salariés rangés dans ce service ; un identifiant inconnu ne renvoie personne. */
+export async function getHoursReport(db: Db, companyId: string, from: Date, to: Date, opts: { departmentId?: string | null } = {}): Promise<{ rows: ReportRow[]; mondays: string[]; timeZone: string }> {
   const timeZone = await companyTimeZone(db, companyId)
   const mondays = weeksOf(from, to)
   const wideFrom = localToUtc(mondays[0], 0, timeZone), wideTo = localToUtc(addDays(mondays[mondays.length - 1], 7), 0, timeZone)
@@ -319,7 +320,8 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
   const pointed = punched ? [...timeclocks.filter((t) => !punched.coveredDays.has(`${t.employeeId}|${formatDay(t.date)}`)), ...punched.pairs] : timeclocks
   const withShift = [...new Set(shifts.map((s) => s.employeeId))]
   const employees = await db.employee.findMany({
-    where: { companyId, OR: [{ active: true }, { id: { in: withShift } }] }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500,
+    where: { companyId, OR: [{ active: true }, { id: { in: withShift } }], ...(opts.departmentId ? { departmentLink: { departmentId: opts.departmentId, companyId } } : {}) },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500,
     select: { id: true, firstName: true, lastName: true, jobTitle: true },
   })
   const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone })

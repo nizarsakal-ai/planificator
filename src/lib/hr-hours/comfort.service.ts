@@ -2,7 +2,8 @@
  * Heures RH, lot 5 : service du confort — disponibilités déclarées, créneaux à remplacer, échéances et rappels, import des
  * salariés. Toute lecture et écriture est bornée par la société du contexte (session) ; chaque écriture est auditée
  * (HistoryLog) dans sa transaction, sans nom ni donnée personnelle dans le journal.
- * Les rappels sont internes (notification aux administrateurs de la société) : aucun e-mail, aucun envoi externe.
+ * Les rappels sont internes (notification aux administrateurs de la société). Lot 11 : un courrier peut les doubler, si
+ * l'appelant fournit de quoi l'envoyer (drapeau HR_DEADLINE_EMAIL_ENABLED, éteint par défaut).
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { attachEmployee } from "@/lib/actions/employee-membership.core"
@@ -10,7 +11,7 @@ import { addDays, contractAt, formatDay, localParts, longDay, localToUtc, monday
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
 import { coversWholeDay } from "@/lib/hr-hours/leave.core"
 import {
-  COMFORT_ERRORS, MAX_SLOTS_PER_EMPLOYEE, dueThreshold, planAvailability, planDeadline, rankReplacements, remainingDays, reminderTexts, slotsOverlap, weekdayOf,
+  COMFORT_ERRORS, LINKABLE_DOCUMENT_STATUSES, MAX_SLOTS_PER_EMPLOYEE, dueThreshold, planAvailability, planDeadline, rankReplacements, remainingDays, reminderTexts, slotsOverlap, weekdayOf,
   type ImportRow, type ReplacementCandidate, type Slot, type Suggestion,
 } from "@/lib/hr-hours/comfort.core"
 
@@ -200,7 +201,7 @@ export async function respondToShiftOffer(db: Db, self: ComfortCtx & { employeeI
     if (accept) await audit(tx, self, "UPDATED", "WorkShift", shift.id, "Créneau repris par un remplaçant")
     const recipients = await deadlineRecipients(tx, self.companyId)
     const name = `${me.firstName} ${me.lastName}`.trim()
-    if (recipients.length > 0) await tx.notification.createMany({ data: recipients.map((userId) => ({
+    if (recipients.length > 0) await tx.notification.createMany({ data: recipients.map(({ id: userId }) => ({
       userId, companyId: self.companyId, type: "ASSIGNMENT_CREATED" as const,
       title: accept ? "Remplacement accepté" : "Remplacement refusé",
       message: accept ? `${name} reprend le créneau du ${slotText(shift, timeZone)}.` : `${name} ne peut pas reprendre le créneau du ${slotText(shift, timeZone)}. Il reste à remplacer.`,
@@ -298,6 +299,27 @@ export async function setDeadlineDate(db: Db, ctx: ComfortCtx, deadlineId: strin
     return undefined
   })
 }
+/**
+ * Lot 11 — relie l'échéance à une pièce du coffre des documents RH du MÊME salarié (ou la détache si `documentId` est
+ * vide). La pièce doit être dans un état lisible ; une pièce d'un autre salarié ou d'une autre société est refusée.
+ */
+export async function linkDeadlineDocument(db: Db, ctx: ComfortCtx, deadlineId: string, documentId: string): Promise<ComfortResult> {
+  return inTx(db, async (tx) => {
+    const deadline = (await tx.employeeDeadline.findFirst({ where: { id: deadlineId, companyId: ctx.companyId }, select: { id: true, employeeId: true, documentId: true } })) ?? fail(COMFORT_ERRORS.deadline)
+    if (!documentId) {
+      if (deadline.documentId === null) return undefined
+      await tx.employeeDeadline.updateMany({ where: { id: deadline.id, companyId: ctx.companyId }, data: { documentId: null } })
+      await audit(tx, ctx, "UPDATED", "EmployeeDeadline", deadline.id, "Document détaché de l'échéance")
+      return undefined
+    }
+    const doc = await tx.hrDocument.findFirst({ where: { id: documentId, companyId: ctx.companyId, employeeId: deadline.employeeId, status: { in: [...LINKABLE_DOCUMENT_STATUSES] } }, select: { id: true } })
+    if (!doc) fail(COMFORT_ERRORS.deadlineDocument)
+    if (deadline.documentId === documentId) return undefined
+    await tx.employeeDeadline.updateMany({ where: { id: deadline.id, companyId: ctx.companyId }, data: { documentId } })
+    await audit(tx, ctx, "UPDATED", "EmployeeDeadline", deadline.id, "Document relié à l'échéance")
+    return undefined
+  })
+}
 export async function deleteDeadline(db: Db, ctx: ComfortCtx, deadlineId: string): Promise<ComfortResult> {
   return inTx(db, async (tx) => {
     await tx.employeeDeadlineReminder.deleteMany({ where: { deadlineId, companyId: ctx.companyId } })
@@ -307,34 +329,52 @@ export async function deleteDeadline(db: Db, ctx: ComfortCtx, deadlineId: string
     return undefined
   })
 }
-export interface DeadlineRow { id: string; employee: string; active: boolean; label: string; dueDate: string; note: string | null; remaining: number }
+export interface DeadlineDocument { id: string; title: string; period: string }
+export interface DeadlineRow {
+  id: string; employee: string; active: boolean; label: string; dueDate: string; note: string | null; remaining: number
+  /** Lot 11 : pièce suivie, et pièces du même salarié que l'on peut choisir à la place. */
+  document: DeadlineDocument | null; choices: DeadlineDocument[]
+}
 export async function listDeadlinesView(db: Db, companyId: string, now: Date) {
   const timeZone = await companyTimeZone(db, companyId)
   const today = parseDay(localParts(now, timeZone).day) as Date
   const [employees, deadlines] = await Promise.all([
     activeEmployees(db, companyId),
-    db.employeeDeadline.findMany({ where: { companyId }, orderBy: [{ dueDate: "asc" }], take: 2000, select: { id: true, label: true, dueDate: true, note: true, employee: { select: { firstName: true, lastName: true, active: true } } } }),
+    db.employeeDeadline.findMany({ where: { companyId }, orderBy: [{ dueDate: "asc" }], take: 2000, select: { id: true, employeeId: true, label: true, dueDate: true, note: true, document: { select: { id: true, title: true, period: true } }, employee: { select: { firstName: true, lastName: true, active: true } } } }),
   ])
-  const rows = deadlines.map((d): DeadlineRow => ({ id: d.id, employee: `${d.employee.lastName} ${d.employee.firstName}`, active: d.employee.active, label: d.label, dueDate: formatDay(d.dueDate), note: d.note, remaining: remainingDays(today, d.dueDate) }))
+  // Pièces lisibles des seuls salariés qui ont une échéance, les plus récentes d'abord.
+  const concerned = [...new Set(deadlines.map((d) => d.employeeId))]
+  const documents = concerned.length === 0 ? [] : await db.hrDocument.findMany({
+    where: { companyId, employeeId: { in: concerned }, status: { in: [...LINKABLE_DOCUMENT_STATUSES] } }, orderBy: [{ createdAt: "desc" }, { id: "asc" }], take: 5000,
+    select: { id: true, employeeId: true, title: true, period: true },
+  })
+  const choicesOf = (employeeId: string) => documents.filter((d) => d.employeeId === employeeId).slice(0, 100).map((d) => ({ id: d.id, title: d.title, period: d.period }))
+  const rows = deadlines.map((d): DeadlineRow => ({
+    id: d.id, employee: `${d.employee.lastName} ${d.employee.firstName}`, active: d.employee.active, label: d.label, dueDate: formatDay(d.dueDate), note: d.note,
+    remaining: remainingDays(today, d.dueDate), document: d.document, choices: choicesOf(d.employeeId),
+  }))
   return { employees, rows, today: formatDay(today) }
 }
 
 /** Administrateurs actifs de la société : compte ADMIN rattaché à elle, ou fiche ADMIN active chez elle. */
-async function deadlineRecipients(db: Db | Tx, companyId: string): Promise<string[]> {
+async function deadlineRecipients(db: Db | Tx, companyId: string): Promise<{ id: string; email: string | null }[]> {
   const users = await db.user.findMany({
-    where: { active: true, OR: [{ companyId, role: "ADMIN" }, { employeeProfiles: { some: { companyId, active: true, role: "ADMIN" } } }] }, select: { id: true }, take: 200,
+    where: { active: true, OR: [{ companyId, role: "ADMIN" }, { employeeProfiles: { some: { companyId, active: true, role: "ADMIN" } } }] }, select: { id: true, email: true }, take: 200,
   })
-  return users.map((u) => u.id).sort()
+  return users.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
 }
 
-export interface ReminderSummary { companies: number; candidates: number; created: number; alreadySent: number }
+export interface ReminderSummary { companies: number; candidates: number; created: number; alreadySent: number; emailsSent: number; emailsFailed: number }
+/** Lot 11 — envoi d'un courrier de rappel ; fourni par l'appelant (le service ne connaît aucun fournisseur d'e-mail). */
+export type ReminderMailer = (mail: { to: string; texts: { title: string; message: string }; documentTitle: string | null }) => Promise<void>
 /**
  * Tâche quotidienne : pour chaque échéance d'un salarié actif à 30 jours ou moins (ou dépassée), prévient une fois chaque
  * administrateur au seuil atteint (30 jours, 7 jours, jour J). Le reçu unique rend un rejeu sans effet. Le jour est celui
- * du fuseau de la société.
+ * du fuseau de la société. Lot 11 : avec `mailer`, chaque notification NOUVELLE est doublée d'un courrier, après son
+ * enregistrement ; un courrier en échec est compté sans rien annuler ni être retenté (le reçu existe déjà).
  */
-export async function runDeadlineReminders(db: Db, now: Date): Promise<ReminderSummary> {
-  const summary: ReminderSummary = { companies: 0, candidates: 0, created: 0, alreadySent: 0 }
+export async function runDeadlineReminders(db: Db, now: Date, mailer?: ReminderMailer): Promise<ReminderSummary> {
+  const summary: ReminderSummary = { companies: 0, candidates: 0, created: 0, alreadySent: 0, emailsSent: 0, emailsFailed: 0 }
   const horizon = addDays(now, 32)
   const companies = await db.employeeDeadline.findMany({ where: { dueDate: { lte: horizon }, employee: { active: true, company: { active: true } } }, select: { companyId: true }, distinct: ["companyId"], take: 5000 })
   for (const { companyId } of companies) {
@@ -345,14 +385,14 @@ export async function runDeadlineReminders(db: Db, now: Date): Promise<ReminderS
     if (recipients.length === 0) continue
     const deadlines = await db.employeeDeadline.findMany({
       where: { companyId, dueDate: { lte: addDays(today, 30) }, employee: { active: true } }, take: 2000,
-      select: { id: true, label: true, dueDate: true, employee: { select: { firstName: true, lastName: true } } },
+      select: { id: true, label: true, dueDate: true, document: { select: { title: true } }, employee: { select: { firstName: true, lastName: true } } },
     })
     for (const d of deadlines) {
       const remaining = remainingDays(today, d.dueDate), threshold = dueThreshold(remaining)
       if (threshold === null) continue
       summary.candidates++
       const texts = reminderTexts(threshold, remaining, `${d.employee.firstName} ${d.employee.lastName}`, d.label, formatDay(d.dueDate))
-      for (const recipientUserId of recipients) {
+      for (const { id: recipientUserId, email } of recipients) {
         try {
           await db.$transaction(async (tx) => {
             await tx.employeeDeadlineReminder.create({ data: { companyId, deadlineId: d.id, dueDate: d.dueDate, thresholdDays: threshold, recipientUserId } })
@@ -362,6 +402,13 @@ export async function runDeadlineReminders(db: Db, now: Date): Promise<ReminderS
         } catch (e) {
           if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") { summary.alreadySent++; continue }
           throw e
+        }
+        if (!mailer || !email) continue
+        try {
+          await mailer({ to: email, texts, documentTitle: d.document?.title ?? null })
+          summary.emailsSent++
+        } catch {
+          summary.emailsFailed++
         }
       }
     }

@@ -8,6 +8,8 @@ export const MAX_SHIFT_MINUTES = 16 * 60
 export const MAX_BREAK_MINUTES = 8 * 60
 export const MAX_WEEKLY_MINUTES = 60 * 60
 /** Plage de nuit par défaut (21 h – 6 h, heure locale) ; la convention collective peut prévoir autre chose. */
+/** Durée légale hebdomadaire (35 h) : en dessous, les heures au-delà du contrat sont « complémentaires » (temps partiel). */
+export const LEGAL_WEEK_MINUTES = 35 * 60
 export const NIGHT_START_MINUTE = 21 * 60
 export const NIGHT_END_MINUTE = 6 * 60
 
@@ -197,6 +199,16 @@ export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: 
 
 // ───────────────────────────── rapport d'heures ─────────────────────────────
 
+/**
+ * Lot 11 — heures d'une semaine au-delà de la durée du contrat. Temps partiel (contrat sous 35 h) : les heures jusqu'à
+ * 35 h sont complémentaires, celles au-delà supplémentaires. Contrat à 35 h ou plus : tout est supplémentaire, comme
+ * avant ce lot. Règle légale par défaut ; plafond des heures complémentaires et majorations non contrôlés ici.
+ */
+export function splitWeekExtra(totalMinutes: number, weeklyMinutes: number): { complementaryMinutes: number; overtimeMinutes: number } {
+  const legal = Math.max(weeklyMinutes, LEGAL_WEEK_MINUTES)
+  return { complementaryMinutes: Math.max(0, Math.min(totalMinutes, legal) - weeklyMinutes), overtimeMinutes: Math.max(0, totalMinutes - legal) }
+}
+
 export interface ReportEmployee { id: string; firstName: string; lastName: string; jobTitle: string | null }
 export interface TimeclockLike { employeeId: string; checkInAt: Date | null; checkOutAt: Date | null }
 export interface ReportWeek { monday: string; plannedMinutes: number }
@@ -208,8 +220,10 @@ export interface ReportRow {
   plannedMinutes: number
   plannedDays: number
   nightMinutes: number
-  /** Heures au-delà de la durée hebdomadaire du contrat, pour les semaines entières qui se TERMINENT dans la période. */
+  /** Heures supplémentaires (au-delà du contrat, et de 35 h pour un temps partiel), semaines entières qui se TERMINENT dans la période. */
   overtimeMinutes: number
+  /** Lot 11 — heures complémentaires d'un temps partiel : au-delà du contrat, jusqu'à 35 h. Mêmes semaines. */
+  complementaryMinutes: number
   normalMinutes: number
   /** Minutes pointées (départ − arrivée, pointages complets de 16 h au plus). */
   workedMinutes: number
@@ -260,13 +274,15 @@ export function buildHoursReport(input: {
       plannedMinutes += minutes
       night += nightMinutes(s, timeZone)
     }
-    let overtimeMinutes = 0
+    let overtimeMinutes = 0, complementaryMinutes = 0
     for (const monday of mondays) {
       const sunday = addDays(monday, 6)
       if (!inPeriod(sunday)) continue
       const weekly = contractAt(contracts, sunday)?.weeklyMinutes ?? contractAt(contracts, monday)?.weeklyMinutes
       if (weekly === undefined) continue
-      overtimeMinutes += Math.max(0, (wholeWeek.get(formatDay(monday)) ?? 0) - weekly)
+      const extra = splitWeekExtra(wholeWeek.get(formatDay(monday)) ?? 0, weekly)
+      overtimeMinutes += extra.overtimeMinutes
+      complementaryMinutes += extra.complementaryMinutes
     }
     let workedMinutes = 0, complete = 0
     for (const t of input.timeclocks) {
@@ -279,8 +295,8 @@ export function buildHoursReport(input: {
     return {
       employee, contract,
       weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
-      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes,
-      normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes), workedMinutes,
+      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes, complementaryMinutes,
+      normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes - complementaryMinutes), workedMinutes,
       gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
     }
   })

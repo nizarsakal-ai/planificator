@@ -1068,15 +1068,15 @@ model Employee {
   assignedTasks       Task[]               @relation("TaskAssignee")
   equipmentBookings   EquipmentBooking[]   @relation("EquipmentBookingResponsible")
 
-  ownedOpportunities     Opportunity[]           @relation("OpportunityOwner") // Lot E V2
-  automationTaskRules    AutomationRule[]        @relation("AutomationTaskAssignee")
+  ownedOpportunities     Opportunity[]               @relation("OpportunityOwner") // Lot E V2
+  automationTaskRules    AutomationRule[]            @relation("AutomationTaskAssignee")
   payrollManualVariables PayrollManualVariable[] // Lot H V2 : variables de pré-paie saisies
   /// Accès délégués par module : relation inverse seulement, aucune colonne ajoutée à employees.
   moduleGrants           EmployeeModuleGrant[]
   /// Heures RH (lot 1) : relations inverses seulement, aucune colonne ajoutée à employees.
   contracts              EmployeeContract[]
   workShifts             WorkShift[]
-  shiftOffers            ShiftOffer[]            @relation("ShiftOfferEmployee")
+  shiftOffers            ShiftOffer[]                @relation("ShiftOfferEmployee")
   contractSignatures     EmployeeContractSignature[]
   departmentLink         EmployeeDepartment?
   leaveAdjustments       LeaveAdjustment[]
@@ -3907,6 +3907,7 @@ model HrDocument {
   notices      HrDocumentNotice[]
   messages     HrMessage[]
   accesses     HrDocumentAccess[]
+  deadlines    EmployeeDeadline[]
 
   @@unique([id, companyId])
   @@unique([companyId, uploadedById, uploadKey])
@@ -5734,7 +5735,7 @@ model EmployeeContract {
   createdAt        DateTime               @default(now())
   updatedAt        DateTime               @updatedAt
 
-  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  employee   Employee                    @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   signatures EmployeeContractSignature[]
 
   @@index([employeeId, companyId, startDate])
@@ -6070,7 +6071,7 @@ model SalaryAdvance {
 model PayrollExportCode {
   id          String   @id @default(cuid())
   companyId   String
-  element     String // NORMAL_HOURS, OVERTIME_25… (liste fermée, contrôlée en base)
+  element     String // NORMAL_HOURS, COMPLEMENTARY_HOURS (lot 11), OVERTIME_25… (liste fermée, contrôlée en base)
   exportCode  String // rubrique du dossier de paie, fournie par le cabinet comptable
   updatedById String
   updatedAt   DateTime @updatedAt
@@ -6130,12 +6131,17 @@ model EmployeeDeadline {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
+  // Lot 11 : pièce du coffre des documents RH dont cette échéance suit l'expiration (même salarié, même société).
+  documentId String?
+
   employee  Employee                   @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  document  HrDocument?                @relation(fields: [documentId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   reminders EmployeeDeadlineReminder[]
 
   @@unique([id, companyId])
   @@index([companyId, dueDate])
   @@index([employeeId, companyId])
+  @@index([documentId, companyId])
   @@map("employee_deadlines")
 }
 

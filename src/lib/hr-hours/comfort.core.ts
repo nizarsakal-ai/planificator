@@ -25,6 +25,7 @@ export const COMFORT_ERRORS = {
   dueDate: "Date d'échéance invalide.",
   note: "Remarque trop longue (300 caractères au plus).",
   deadline: "Échéance introuvable.",
+  deadlineDocument: "Ce document n'est pas dans le dossier de ce salarié.",
   file: "Fichier illisible : envoyez un classeur Excel (.xlsx).",
   fileSize: "Fichier trop lourd (1 Mo au plus).",
   empty: "Le fichier ne contient aucune ligne de salarié.",
@@ -157,6 +158,25 @@ export function remainingLabel(remaining: number): string {
 export function reminderTexts(threshold: DeadlineThreshold, remaining: number, employee: string, label: string, dueDate: string): { title: string; message: string } {
   const title = threshold === 0 ? `Échéance atteinte — ${employee}` : `Échéance dans ${remaining} jour${remaining > 1 ? "s" : ""} — ${employee}`
   return { title, message: `${label} : ${dueDate.slice(8, 10)}/${dueDate.slice(5, 7)}/${dueDate.slice(0, 4)}` }
+}
+/** Lot 11 — états d'une pièce du coffre qu'une échéance peut suivre (les mêmes que ceux qui se téléchargent). */
+export const LINKABLE_DOCUMENT_STATUSES = ["RECEIVED", "READY", "REVIEWED", "PUBLISHED"] as const
+const escapeHtml = (v: string) => v.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string)
+/**
+ * Lot 11 — courrier du rappel pour un administrateur. Même contenu que la notification, plus le titre de la pièce suivie
+ * quand il y en a une ; aucune autre donnée du salarié. Tout texte saisi est échappé.
+ */
+export function reminderEmail(texts: { title: string; message: string }, documentTitle: string | null, appUrl: string): { subject: string; html: string } {
+  const link = `${appUrl.replace(/\/+$/, "")}/planning-horaire/echeances`
+  return {
+    subject: texts.title,
+    html: `<div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:32px;">
+      <h2 style="color:#0f172a;margin-bottom:8px;">${escapeHtml(texts.title)}</h2>
+      <p style="color:#475569;line-height:1.6;">${escapeHtml(texts.message)}${documentTitle ? `<br>Document suivi : ${escapeHtml(documentTitle)}` : ""}</p>
+      <p style="margin-top:24px;"><a href="${escapeHtml(link)}" style="color:#1d4ed8;">Ouvrir les échéances</a></p>
+      <p style="color:#94a3b8;font-size:11px;margin-top:24px;">Rappel automatique envoyé aux administrateurs de votre société.</p>
+    </div>`,
+  }
 }
 
 // ───────────────────────────── import des salariés ─────────────────────────────

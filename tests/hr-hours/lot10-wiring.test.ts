@@ -16,9 +16,9 @@ const MIGRATION = "20261215090000_hr_contract_signatures_departments"
 describe("base de données", () => {
   const sql = read(`prisma/migrations/${MIGRATION}/migration.sql`)
   const statements = sql.split("\n").filter((l) => !l.startsWith("--")).join("\n")
-  it("la migration du lot 10 est la dernière et n'ajoute que du neuf", () => {
+  it("la migration du lot 10 suit celle du lot 9 et n'ajoute que du neuf", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), MIGRATION)
+    assert.equal(dirs[dirs.indexOf("20261214090000_hr_half_days_carry_over_shift_offers") + 1], MIGRATION)
     assert.doesNotMatch(statements.replace(/ON DELETE RESTRICT ON UPDATE CASCADE/g, ""), /\b(DROP|DELETE|UPDATE|INSERT|TRUNCATE|RENAME|ALTER COLUMN)\b/)
     for (const m of statements.matchAll(/ALTER TABLE "([a-z_]+)"/g)) assert.ok(["employee_contract_signatures", "employee_departments"].includes(m[1]), m[1])
     assert.equal([...statements.matchAll(/CREATE TABLE "/g)].length, 3)

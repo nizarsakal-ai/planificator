@@ -36,7 +36,10 @@ describe("migration de la paie préparée", () => {
     assert.match(sql, /CREATE UNIQUE INDEX "employee_payroll_numbers_companyId_payrollNumber_key" ON "employee_payroll_numbers"\("companyId", "payrollNumber"\)/)
     for (const c of ["salary_advances_period_bound", "salary_advances_amount_bound", "salary_advances_note_bound", "salary_advances_decision_traced", "payroll_export_codes_element_known", "payroll_export_codes_shape", "employee_payroll_numbers_shape"]) assert.ok(sql.includes(c), c)
     const list = /"element" IN \(([^)]+)\)/.exec(sql)?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
-    assert.deepEqual(list, [...PAYROLL_ELEMENTS], "même liste d'éléments en base et dans le code")
+    // Lot 11 : la liste fermée a gagné les heures complémentaires ; celle du lot 4 en reste un sous-ensemble.
+    for (const e of list ?? []) assert.ok((PAYROLL_ELEMENTS as readonly string[]).includes(e), e)
+    const latest = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261216090000_hr_deadline_documents_complementary_hours/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
+    assert.deepEqual(latest, [...PAYROLL_ELEMENTS], "même liste d'éléments en base et dans le code")
   })
   it("schéma Prisma : mêmes tables, aucune cascade", () => {
     const schema = read("prisma/schema.prisma")

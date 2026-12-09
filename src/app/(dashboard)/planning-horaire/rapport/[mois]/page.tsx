@@ -8,10 +8,11 @@ import { HoursReportView } from "@/components/hr-hours/HoursReportView"
 
 export const metadata: Metadata = { title: "Rapport d'heures" }
 
-export default async function HrHoursReportPage({ params }: { params: Promise<{ mois: string }> }) {
+export default async function HrHoursReportPage({ params, searchParams }: { params: Promise<{ mois: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await hrHoursPageAccess()
   if (!ctx) return <AdminOnlyNotice />
   const period = monthPeriod((await params).mois)
   if (!period) notFound()
-  return <HoursReportView ctx={ctx} from={period.from} to={period.to} />
+  const service = (await searchParams).service
+  return <HoursReportView ctx={ctx} from={period.from} to={period.to} service={typeof service === "string" ? service : undefined} />
 }

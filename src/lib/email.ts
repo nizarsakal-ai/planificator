@@ -236,6 +236,13 @@ export async function sendAbsenceApprovedEmail({
   })
 }
 
+// ─── Rappel d'échéance d'un salarié → administrateur (Heures RH, lot 11) ─────────
+// Sujet et corps préparés par `reminderEmail` (textes échappés) ; rien n'est composé ici.
+
+export async function sendDeadlineReminderEmail({ to, subject, html }: { to: string; subject: string; html: string }) {
+  await resend.emails.send({ from: FROM, to, subject, html })
+}
+
 // ─── Absence refusée → employé ────────────────────────────────────────────────
 
 export async function sendAbsenceRejectedEmail({

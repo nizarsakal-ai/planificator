@@ -99,7 +99,8 @@ export const ANOMALY_LABEL: Record<AnomalyCode, string> = {
 }
 export interface Anomaly { code: AnomalyCode; employeeId: string; day: string; blocking: boolean }
 /** Heures RH, lot 4 : répartition des heures pointées du mois (règles par défaut, à contrôler avec le cabinet comptable). */
-export interface HoursDetail { normalMinutes: number; overtime25Minutes: number; overtime50Minutes: number; nightMinutes: number }
+/** `complementaryMinutes` (lot 11, temps partiel) est absent des périodes calculées ou clôturées avant ce lot. */
+export interface HoursDetail { normalMinutes: number; overtime25Minutes: number; overtime50Minutes: number; nightMinutes: number; complementaryMinutes?: number }
 export interface PrepayLine {
   employeeId: string; name: string; workedMinutes: number; workedDays: number
   absenceDays: Record<AbsenceKind, number>; bonusCents: string; expenseCents: string

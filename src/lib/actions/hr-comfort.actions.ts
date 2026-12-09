@@ -152,6 +152,16 @@ export async function setDeadlineDateAction(a: RetourAction | FormData, b?: Form
     return r.ok ? { ok: true, okMessage: "Date d'échéance modifiée." } : r
   })
 }
+/** Lot 11 : relie l'échéance à une pièce du coffre des documents RH du salarié, ou la détache (choix vide). */
+export async function linkDeadlineDocumentAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    const documentId = champ(form, "documentId", 64)
+    if (documentId === null) return { ok: false, error: TOO_LONG }
+    const r = await svc.linkDeadlineDocument(prisma, ctx, reqId(form, "deadlineId"), documentId)
+    return r.ok ? { ok: true, okMessage: documentId ? "Document relié à l'échéance." : "Document détaché de l'échéance." } : r
+  })
+}
 export async function deleteDeadlineAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return run(async (ctx) => {

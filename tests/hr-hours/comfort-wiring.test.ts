@@ -96,7 +96,7 @@ describe("drapeau et gardes", () => {
     assert.match(src, /if \(!isHrComfortEnabled\(\)\) throw new HrHoursAccessError\("MODULE_DISABLED"\)\s+result = await fn\(await requireHrHoursAdmin\(\)\)/)
     assert.match(src, /if \(!isHrComfortEnabled\(\)\) return retour\(false, hrHoursAccessMessage\("MODULE_DISABLED"\)\)\s+const self = await resolveHrSelf\(\)/)
     assert.doesNotMatch(src, /form\.get\("companyId"\)|champ\(form, "companyId"/)
-    const admin = ["addAvailabilityAction", "deleteAvailabilityAction", "markShiftToReplaceAction", "reassignShiftAction", "proposeShiftAction", "cancelShiftOfferAction", "createDeadlineAction", "setDeadlineDateAction", "deleteDeadlineAction"]
+    const admin = ["addAvailabilityAction", "deleteAvailabilityAction", "markShiftToReplaceAction", "reassignShiftAction", "proposeShiftAction", "cancelShiftOfferAction", "createDeadlineAction", "setDeadlineDateAction", "linkDeadlineDocumentAction", "deleteDeadlineAction"]
     const self = ["addMyAvailabilityAction", "deleteMyAvailabilityAction", "respondShiftOfferAction"]
     for (const name of admin) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return run\\(async \\(ctx\\) =>`), name)
     for (const name of self) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return runSelf\\(async \\(self\\) =>`), name)
@@ -160,9 +160,12 @@ describe("drapeau et gardes", () => {
 })
 
 describe("périmètre", () => {
-  it("échéances saisies à part : le coffre des documents RH n'est ni lu ni modifié", () => {
-    for (const f of ["src/lib/hr-hours/comfort.service.ts", "src/lib/hr-hours/comfort.core.ts", "src/lib/actions/hr-comfort.actions.ts", `${PAGES}/echeances/page.tsx`]) assert.doesNotMatch(code(read(f)), /hrDocument|hr-documents|driveFileId/i, f)
-    assert.match(read(`${PAGES}/echeances/page.tsx`), /Aucun e-mail n&apos;est envoyé/)
+  it("échéances : le coffre des documents RH n'est jamais modifié, ni aucun fichier lu (lot 11 : titre et période seulement)", () => {
+    for (const f of ["src/lib/hr-hours/comfort.service.ts", "src/lib/hr-hours/comfort.core.ts", "src/lib/actions/hr-comfort.actions.ts", `${PAGES}/echeances/page.tsx`]) {
+      assert.doesNotMatch(code(read(f)), /hr-documents|driveFileId|sha256|rootId/i, f)
+      assert.doesNotMatch(code(read(f)), /hrDocument\.(create|createMany|update|updateMany|upsert|delete|deleteMany)\(/, f)
+    }
+    assert.match(read(`${PAGES}/echeances/page.tsx`), /Aucun e-mail n'est envoyé/)
   })
   it("la suggestion aide, elle ne décide pas ; la disponibilité n'empêche jamais de poser un créneau", () => {
     assert.match(read(`${PAGES}/disponibilites/page.tsx`), /elles n&apos;empêchent jamais de poser un créneau/)

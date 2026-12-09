@@ -1,6 +1,7 @@
 // Heures RH, lot 5 : échéances des salariés (titre de séjour, visite médicale, habilitation, permis…). Drapeaux
 // HR_HOURS_ENABLED et HR_COMFORT_ENABLED + ADMIN/SUPER_ADMIN. Les administrateurs sont prévenus dans l'application
-// 30 jours avant, 7 jours avant, puis le jour même. Saisie à part : aucun fichier du coffre des documents RH n'est lu ici.
+// 30 jours avant, 7 jours avant, puis le jour même. Lot 11 : une échéance peut suivre une pièce du coffre des documents RH
+// du même salarié (seuls son titre et sa période sont lus, jamais le fichier) ; courrier de rappel selon le drapeau.
 import type { Metadata } from "next"
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
@@ -8,7 +9,8 @@ import { serverNow } from "@/lib/billing/clock"
 import { hrComfortPageAccess } from "@/lib/hr-hours/access"
 import { deadlineState, remainingLabel } from "@/lib/hr-hours/comfort.core"
 import { listDeadlinesView } from "@/lib/hr-hours/comfort.service"
-import { createDeadlineAction, deleteDeadlineAction, setDeadlineDateAction } from "@/lib/actions/hr-comfort.actions"
+import { isHrDeadlineEmailEnabled } from "@/lib/hr-hours/hr-deadline-email-feature-flag"
+import { createDeadlineAction, deleteDeadlineAction, linkDeadlineDocumentAction, setDeadlineDateAction } from "@/lib/actions/hr-comfort.actions"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -38,7 +40,8 @@ export default async function HrDeadlinesPage({ searchParams }: { searchParams: 
       <MessageRetour><StockFlash params={params} /></MessageRetour>
       <p className="text-sm text-slate-500">
         Notez ici ce qui arrive à échéance pour un salarié : titre de séjour, visite médicale, habilitation, permis, fin de période d&apos;essai…
-        Les administrateurs reçoivent une notification dans l&apos;application 30 jours avant, 7 jours avant, puis le jour même. Aucun e-mail n&apos;est envoyé.
+        Les administrateurs reçoivent une notification dans l&apos;application 30 jours avant, 7 jours avant, puis le jour même{isHrDeadlineEmailEnabled() ? ", doublée d'un e-mail" : ". Aucun e-mail n'est envoyé"}.
+        Une échéance peut suivre un document du dossier RH du salarié : choisissez-le dans la colonne « Document ».
       </p>
 
       <Card><CardContent className="p-4">
@@ -57,17 +60,31 @@ export default async function HrDeadlinesPage({ searchParams }: { searchParams: 
       </CardContent></Card>
 
       <Card><CardContent className="relative overflow-x-auto p-0">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[980px] text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Échéances ({urgent} à 30 jours ou moins)</caption>
           <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
-            <tr><th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2">Échéance</th><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Délai</th><th scope="col" className="px-3 py-2">Nouvelle date</th><th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th></tr>
+            <tr><th scope="col" className="px-3 py-2">Salarié</th><th scope="col" className="px-3 py-2">Échéance</th><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Délai</th><th scope="col" className="px-3 py-2">Nouvelle date</th><th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th></tr>
           </thead>
           <tbody>
-            {v.rows.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">Aucune échéance enregistrée.</td></tr>}
+            {v.rows.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucune échéance enregistrée.</td></tr>}
             {v.rows.map((r) => (
               <tr key={r.id} className="border-t align-top">
                 <td className="px-3 py-2 font-medium text-slate-900">{r.employee}{!r.active && <span className="block text-xs font-normal text-slate-500">Salarié inactif : pas de rappel</span>}</td>
                 <td className="max-w-[18rem] break-words px-3 py-2">{r.label}{r.note && <span className="block text-xs text-slate-500">{r.note}</span>}</td>
+                <td className="px-3 py-2">
+                  {r.choices.length === 0 && !r.document ? <span className="text-xs text-slate-400">Aucun document dans le dossier RH</span> : (
+                    <FormulaireRetour action={linkDeadlineDocumentAction} className="flex items-center gap-2">
+                      <input type="hidden" name="deadlineId" value={r.id} />
+                      <select name="documentId" defaultValue={r.document?.id ?? ""} aria-label={`Document suivi par « ${r.label} » de ${r.employee}`} className={`${SELECT_CLASS} max-w-[14rem]`}>
+                        <option value="">Aucun document</option>
+                        {r.document && !r.choices.some((c) => c.id === r.document?.id) && <option value={r.document.id}>{r.document.title} ({r.document.period})</option>}
+                        {r.choices.map((c) => <option key={c.id} value={c.id}>{c.title} ({c.period})</option>)}
+                      </select>
+                      <Button type="submit" size="sm" variant="outline">Relier</Button>
+                    </FormulaireRetour>
+                  )}
+                  {r.document && <a href="/rh/documents" className="mt-1 block text-xs text-pf-primary-ink underline">Ouvrir les documents RH</a>}
+                </td>
                 <td className="px-3 py-2 tabular-nums">{frDay(r.dueDate)}</td>
                 <td className="px-3 py-2"><span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${BADGE[deadlineState(r.remaining)]}`}>{remainingLabel(r.remaining)}</span></td>
                 <td className="px-3 py-2">
