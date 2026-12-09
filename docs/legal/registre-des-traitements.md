@@ -1,6 +1,6 @@
 # Registre des activités de traitement (RGPD art. 30)
 
-*Brouillon du 25/11/2026, établi à partir du code de Planificator. À relire par un juriste et à tenir à jour à chaque nouvelle fonction.*
+*Brouillon du 25/11/2026, mis à jour le 09/12/2026 pour les fonctions de la V2 (heures RH, réserves, connecteurs, boutique, Document Studio). Établi à partir du code de Planificator. À relire par un juriste et à tenir à jour à chaque nouvelle fonction.*
 
 Il y a deux registres :
 - **Partie A**, pour chaque société qui utilise Planificator avec ses propres salariés (par exemple les sociétés de Nizar). Elle est **responsable** des traitements. Une copie doit être tenue par société.
@@ -38,16 +38,20 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Finalité :** décompter le temps de travail ; prouver la présence sur le chantier.
 - **Base légale :** obligation légale (Code du travail L3171-2 et suivants) ; intérêt légitime.
 - **Personnes :** salariés.
-- **Données :** heures d'arrivée et de départ, chantier, **position GPS au seul instant du pointage** (pas de suivi en continu), commentaire.
+- **Données :** heures de chaque arrivée et de chaque départ (plusieurs allers-retours possibles dans la journée), chantier, **position GPS au seul instant d'un pointage par téléphone** (pas de suivi en continu), commentaire, journée validée par le responsable (heures prévues, heures faites, retard). Un pointage erroné est annulé avec un motif, jamais effacé.
+- **Autres moyens de pointage, sans position :**
+  - **tablette partagée** sur le chantier : le salarié choisit son nom et tape un code personnel de 4 à 6 chiffres (enregistré sous forme chiffrée irréversible ; blocage 15 minutes après 5 erreurs) ;
+  - **import des relevés d'une pointeuse à badge** : numéro de badge du salarié sur l'appareil ; le fichier importé n'est pas conservé.
+- **Distance au chantier :** pour un pointage par téléphone, l'application calcule à l'affichage la distance entre la position et le chantier choisi. Le responsable voit « à 90 m du chantier » ou « Loin du chantier » au-delà de 300 m. C'est un signalement : rien n'est refusé ni sanctionné automatiquement, et rien de plus n'est enregistré.
 - **Destinataires :** encadrement, service paie, inspection du travail sur demande.
-- **Durée :** position **2 mois** (recommandation CNIL), heures 5 ans. ⚠️ L'effacement automatique des positions est à développer (lot 2).
+- **Durée :** position **2 mois** (recommandation CNIL), heures 5 ans. ⚠️ **L'effacement automatique des positions n'existe pas encore (constat du 09/12/2026)** : à développer avant la mise en ligne publique.
 - **Préalables :** information individuelle des salariés (note fournie) ; consultation du CSE s'il existe (Code du travail L2312-38). AIPD conseillée.
 
 ### A4. Absences et congés
 - **Finalité :** gérer les absences et les congés.
 - **Base légale :** exécution du contrat de travail ; obligation légale.
 - **Personnes :** salariés.
-- **Données :** type, dates, statut, motif facultatif (sans diagnostic médical), commentaire de refus.
+- **Données :** type, dates (demi-journées possibles), statut, motif facultatif (sans diagnostic médical), commentaire de refus, règles de congés de la société, soldes calculés, ajustements et reports avec leur motif.
 - **Destinataires :** encadrement, paie. Le motif n'est jamais transmis à l'assistant IA.
 - **Durée :** 5 ans.
 
@@ -64,6 +68,9 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Base légale :** obligation légale ; exécution du contrat de travail.
 - **Personnes :** salariés, nouveaux embauchés.
 - **Données :** bulletins, contrats, attestations, pièce d'identité ou titre de travail (lecture automatique de la bande MRZ pour préremplir la fiche), variables de paie, accusés de lecture, messages RH, journal des consultations.
+- **Contrat et paie (heures RH) :** type de contrat, dates, durée hebdomadaire, **taux horaire ou salaire mensuel**, service de l'entreprise, planning à l'heure, matricule de paie, heures complémentaires, acomptes demandés par le salarié et décision, période de pré-paie figée à la clôture.
+- **Signature du contrat par le salarié :** texte du contrat figé et son empreinte, nom retapé par le salarié, date et heure de l'accord ou du refus (avec motif). Pas d'image de signature ni d'adresse IP. Le PDF signé est produit à la demande.
+- **Export de paie :** fichier CSV (matricule, rubrique, valeur, dates) **téléchargé par l'administrateur** et remis par lui au cabinet ou au logiciel de paie. Aucun envoi automatique.
 - **Destinataires :** service RH, salarié concerné, expert-comptable ou prestataire de paie. Fichiers stockés sur le Google Drive de la société.
 - **Durée :** bulletins 5 ans (L3243-4) ; titres de travail : durée du contrat (*proposée*, à vérifier) ; autres documents : durée du contrat + 5 ans (*proposée*).
 - **Remarque :** données à risque (identité). Accès restreint et tracé. AIPD conseillée.
@@ -77,20 +84,20 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Durée :** *proposée* 1 an pour les tournées (CNIL : optimisation des tournées) ; 10 ans pour les dépenses (pièces comptables).
 - **Remarque :** pas de géolocalisation continue des véhicules.
 
-### A8. Photos de chantier et réserves
-- **Finalité :** suivre et prouver les travaux ; lever les réserves.
-- **Base légale :** intérêt légitime.
-- **Personnes :** salariés (auteurs) ; éventuellement des personnes visibles sur les photos.
-- **Données :** photos, date, chantier, auteur, destinataires des envois.
-- **Destinataires :** encadrement, client du chantier si partage ; stockage Cloudinary ou Google Drive.
+### A8. Photos de chantier, réserves et procès-verbal de réception
+- **Finalité :** suivre et prouver les travaux ; noter et lever les réserves ; signer la réception des travaux.
+- **Base légale :** intérêt légitime ; exécution du contrat (réception des travaux).
+- **Personnes :** salariés (auteurs) ; intervenants ; signataires côté client et côté société ; éventuellement des personnes visibles sur les photos.
+- **Données :** photos, date, chantier, auteur, destinataires des envois. Réserves : titre, description, emplacement, nom de l'intervenant, photos du constat et de la levée (stockées dans la base). Procès-verbal : noms des deux signataires, présents, remarques, **image de la signature dessinée sur l'appareil** et son empreinte, état figé du PV.
+- **Destinataires :** encadrement, client du chantier si partage ; stockage Cloudinary ou Google Drive pour les photos de chantier, base de données pour les réserves et le PV.
 - **Durée :** *proposée* 10 ans après réception des travaux (garantie décennale).
 
 ### A9. Clients, devis, factures, comptabilité, banque
 - **Finalité :** gestion commerciale, facturation, recouvrement, comptabilité, TVA.
 - **Base légale :** exécution du contrat ; obligation légale.
 - **Personnes :** clients, contacts, fournisseurs.
-- **Données :** identité, coordonnées, SIREN/TVA, devis, factures, paiements, relances, signature électronique des devis, factures fournisseurs (lecture automatique), relevés bancaires, écritures.
-- **Destinataires :** comptabilité, expert-comptable, administration fiscale ; envoi des e-mails par Resend ; lecture automatique par Anthropic (si accord).
+- **Données :** identité, coordonnées, SIREN/TVA, devis, factures, paiements, relances, signature électronique des devis, factures fournisseurs (lecture automatique), relevés bancaires importés (date, libellé, référence ; le fichier d'origine n'est pas conservé), écritures.
+- **Destinataires :** comptabilité, expert-comptable, administration fiscale ; envoi des e-mails par Resend ; lecture automatique par Anthropic (si accord) des factures fournisseurs et des relevés bancaires scannés ou photographiés ; recherche du SIRET d'un fournisseur sur l'annuaire public des entreprises (nom et code postal lus sur la facture).
 - **Durée :** 10 ans.
 
 ### A10. Espace client
@@ -118,18 +125,50 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Durée :** *proposée* 1 an pour le journal ; chez Anthropic : 30 jours au plus, sauf exceptions de ses conditions.
 - **Remarque :** toute proposition est validée par une personne (pas de décision automatisée, art. 22).
 
-### A13. Prospection, opportunités, marketing
-- **Finalité :** trouver et suivre des clients ; mesurer les campagnes.
-- **Base légale :** intérêt légitime (prospection entre professionnels) ; consentement pour les envois marketing.
-- **Personnes :** prospects professionnels.
-- **Données :** entreprise, contact professionnel, historique, consentements ; avis de marchés publics (BOAMP, données publiques).
+### A13. Prospection, opportunités, marketing et boutique
+- **Finalité :** trouver et suivre des clients ; mesurer les campagnes ; enregistrer les commandes de la boutique.
+- **Base légale :** intérêt légitime (prospection entre professionnels) ; consentement pour les envois marketing ; exécution du contrat pour les commandes.
+- **Personnes :** prospects professionnels, clients.
+- **Données :** entreprise, contact professionnel, historique, consentements marketing (date d'accord et de retrait, auteur) ; avis de marchés publics (BOAMP, données publiques) ; commandes de la boutique (client, articles, montants, code promo) et chiffre attribué à chaque campagne.
 - **Durée :** 3 ans après le dernier contact (recommandation CNIL).
 
 ### A14. Sécurité et journaux
 - **Finalité :** sécuriser le service ; tracer les accès sensibles.
 - **Base légale :** intérêt légitime ; obligation de sécurité (art. 32).
-- **Données :** historique des modifications, journaux d'accès aux documents et pièces jointes, journaux d'accès automatisés, adresse IP.
+- **Données :** historique des modifications (dont le journal d'activité RH), journaux d'accès aux documents et pièces jointes, journaux d'accès automatisés, adresse IP. La recherche globale interroge en direct les chantiers, clients (nom, e-mail), devis, factures, articles, matériel et réserves de la seule société de l'utilisateur, sans index séparé ; elle est limitée en nombre de requêtes.
 - **Durée :** 1 an (*proposée*, conforme aux recommandations CNIL sur la journalisation).
+
+### A15. Messagerie interne
+- **Finalité :** permettre aux salariés d'une même société d'échanger à deux ou en groupe (50 personnes au plus).
+- **Base légale :** intérêt légitime (organisation du travail).
+- **Personnes :** salariés.
+- **Données :** participants, titre du groupe, messages (2 000 caractères au plus, non modifiables), date de dernière lecture.
+- **Destinataires :** participants de la conversation. Notification dans l'application seulement, sans prestataire.
+- **Durée :** *proposée* 1 an après le dernier message. ⚠️ Aucune durée n'est appliquée par l'application aujourd'hui.
+
+### A16. Disponibilités, remplacements et échéances RH
+- **Finalité :** connaître les disponibilités, proposer un créneau à remplacer, suivre les échéances (fin de période d'essai, visite médicale, titre de séjour…).
+- **Base légale :** exécution du contrat de travail ; obligation légale pour certaines échéances.
+- **Personnes :** salariés.
+- **Données :** jours et plages de disponibilité, créneaux proposés et réponse, échéances (libellé, date, note, document RH lié), destinataires des rappels. Import de la liste des salariés depuis un fichier Excel (création des comptes avec un mot de passe aléatoire).
+- **Destinataires :** encadrement ; rappels d'échéance par e-mail via Resend.
+- **Durée :** *proposée* durée du contrat ; disponibilités et propositions : 1 an.
+
+### A17. Connecteurs vers les outils de la société
+- **Finalité :** afficher dans Planificator des données venant des outils que la société connecte elle-même, en lecture seule.
+- **Base légale :** intérêt légitime de la société.
+- **Personnes :** clients de la boutique en ligne, abonnés à la lettre d'information, utilisateurs.
+- **Données selon l'outil :** Shopify : commandes et clients (prénom, nom, e-mail, nombre de commandes) ; Mailchimp : abonnés (e-mail, statut de consentement, date d'inscription) ; Slack : noms des canaux et nombre de membres ; Google Agenda : événements de l'agenda principal (titre, lieu, horaires, sans les participants). Les clés d'accès sont chiffrées et leur usage est journalisé.
+- **Destinataires :** administrateurs de la société.
+- **Durée :** codée dans l'application : une donnée non resynchronisée depuis **365 jours** est supprimée ; une clé révoquée ou en échec depuis **90 jours** est détruite. Un administrateur peut effacer une donnée précise sur demande d'une personne.
+
+### A18. Document Studio
+- **Finalité :** produire et faire approuver des documents à partir de modèles.
+- **Base légale :** exécution du contrat ; intérêt légitime.
+- **Personnes :** clients, salariés signataires.
+- **Données :** valeurs saisies dans le modèle, client et chantier liés, approbateur, motif de refus, **nom et image de la signature dessinée** et son empreinte.
+- **Destinataires :** personnes habilitées de la société ; aucun prestataire extérieur.
+- **Durée :** *proposée* selon la nature du document (10 ans pour une pièce commerciale).
 
 ---
 
@@ -137,7 +176,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 
 - **Sous-traitant :** [À COMPLÉTER : Éditeur]
 - **Responsables pour le compte desquels il agit :** chaque société cliente inscrite. La liste est tenue dans l'espace super-administrateur.
-- **Catégories de traitements :** A1 à A14 ci-dessus, effectués pour le compte des clients.
+- **Catégories de traitements :** A1 à A18 ci-dessus, effectués pour le compte des clients.
 - **Sous-traitants ultérieurs et transferts :** annexe ci-dessous.
 - **Mesures de sécurité :** annexe 1 de l'[accord de sous-traitance](accord-sous-traitance-dpa.md).
 
@@ -156,3 +195,7 @@ L'Éditeur est aussi **responsable** d'un traitement propre : la gestion des com
 | Plus Five Five, Inc. (Resend) | E-mails | Destinataires et contenu des e-mails envoyés | États-Unis | DPF (recertification en cours) | DPA automatique |
 | Google Cloud France / Google LLC | Gmail, Agenda, Drive | A6, A8, A11 | Selon contrat Google Workspace | DPF (Google LLC) | [ ] Vérifier l'acceptation du CDPA dans la console |
 | Fondation OpenStreetMap | Cartes, géocodage | Adresse IP, adresses recherchées | Royaume-Uni | Adéquation | n/a (service public) |
+| Shopify Inc. | Connecteur, seulement si la société le connecte | A17 | Canada / États-Unis | Contrat Shopify de la société | Contrat de la société |
+| Intuit Mailchimp | Connecteur, seulement si la société le connecte | A17 | États-Unis | Contrat Mailchimp de la société | Contrat de la société |
+| Slack Technologies | Connecteur, seulement si la société le connecte | A17 (noms de canaux) | Selon le contrat Slack | Contrat Slack de la société | Contrat de la société |
+| Annuaire des entreprises (État, DINUM) | Recherche du SIRET d'un fournisseur | Nom et code postal du fournisseur | France | n/a | n/a (service public) |

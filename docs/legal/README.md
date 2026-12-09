@@ -1,7 +1,7 @@
 # Dossier juridique de Planificator (lot 1) : brouillons
 
 **Statut : brouillons à relire par un juriste ou un avocat avant toute mise en ligne.**
-Ces textes décrivent ce que fait l'application au 25/11/2026. Ils ont été écrits à partir du code. Ils ne sont pas encore publiés et ne remplacent pas un conseil juridique.
+Ces textes décrivent ce que fait l'application au 25/11/2026, mis à jour le 09/12/2026 pour les fonctions de la V2 (heures RH, réserves et procès-verbal, connecteurs réels, boutique, Document Studio, relevés bancaires). Ils ont été écrits à partir du code. Ils ne sont pas encore publiés et ne remplacent pas un conseil juridique.
 
 ## Les documents
 
@@ -38,13 +38,22 @@ Anthropic n'est pas certifié DPF : le transfert repose sur les clauses contract
 
 Les textes promettent certaines choses ; l'appli devra les faire avant la mise en ligne :
 
-- Effacer automatiquement les coordonnées GPS des pointages au bout de **2 mois**, en gardant les heures. Le registre et la note salariés l'annoncent ; aucune purge n'existe aujourd'hui.
+- Effacer automatiquement les coordonnées GPS des pointages au bout de **2 mois**, en gardant les heures. Le registre et la note salariés l'annoncent ; **aucune purge n'existe encore (revérifié le 09/12/2026)**, ni sur les anciens pointages ni sur ceux des heures RH (plusieurs allers-retours).
+- Fixer et appliquer une durée de conservation pour la messagerie interne, les disponibilités et les propositions de remplacement : rien n'est codé aujourd'hui.
+- Fixer la durée de conservation des procès-verbaux de réception et des réserves (photos et signature stockées en base).
 - Afficher un écran d'information et recueillir l'accord avant d'utiliser l'assistant IA (exigence Apple 5.1.2).
 - Permettre à chaque société de désactiver les fonctions d'IA (le DPA le promet).
 - ~~Proposer la suppression du compte et l'export des données~~ : fait au lot 2b (Mon profil, page `/suppression-compte`). Reste à prévoir l'export des données d'une société pendant 30 jours après la fermeture de son espace.
 - Configurer la variable `NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL` sur Vercel : sans elle, la page de suppression affiche « Adresse de contact en cours de configuration ».
 - ~~Ajouter la case d'acceptation des CGU à l'inscription, et les liens vers les pages légales~~ : fait au lot 2a.
 - ~~Retirer de l'appli iOS la demande de position « toujours »~~ : fait au lot 2a.
+
+## Nouveaux points de la V2 à faire valider (09/12/2026)
+
+- **Signatures :** le PV de réception et le Document Studio enregistrent une signature dessinée ; le contrat de travail est accepté par le nom retapé et la date. C'est une signature électronique simple : vérifier qu'elle suffit pour chaque usage.
+- **Distance au chantier :** le responsable voit si un pointage a été fait à plus de 300 m du chantier. C'est un usage de la position à présenter au CSE et à mentionner dans la note aux salariés (fait).
+- **Connecteurs :** Shopify, Mailchimp, Slack et Google Agenda reçoivent l'accès de la société elle-même ; la société reste responsable des données de ses clients et abonnés.
+- **Annuaire des entreprises :** service public, aucune donnée de personne physique n'y est envoyée hors le nom d'un fournisseur.
 
 ## Points à trancher avec le juriste
 
