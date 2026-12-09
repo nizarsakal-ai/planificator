@@ -1,15 +1,17 @@
 "use client"
 // Heures RH, lot 6 : fil d'une conversation. Les messages s'affichent comme du texte (jamais interprété). La page relit
 // les nouveaux messages toutes les 5 secondes tant que l'onglet est visible, et juste après un envoi. Entrée envoie,
-// Maj + Entrée passe à la ligne.
+// Maj + Entrée passe à la ligne. Lot 16 : l'auteur peut modifier ou supprimer son message pendant 15 minutes ; les
+// autres participants voient le changement à la relève suivante.
 import { useActionState, useCallback, useEffect, useRef, useState } from "react"
-import { sendMessageAction, type SendState } from "@/lib/actions/hr-messaging.actions"
+import { deleteMessageAction, editMessageAction, sendMessageAction, type ChangeState, type SendState } from "@/lib/actions/hr-messaging.actions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 
-export interface ChatMessage { id: string; author: string; mine: boolean; body: string; at: string }
+export interface ChatMessage { id: string; author: string; mine: boolean; body: string; at: string; edited?: boolean; deleted?: boolean; changeableUntil?: string | null }
 const POLL_MS = 5000
 const INITIAL: SendState = { ok: false, error: "", sent: 0 }
+const UNCHANGED: ChangeState = { ok: false, error: "", done: 0 }
 const EPOCH = "1970-01-01T00:00:00.000Z"
 const hour = new Intl.DateTimeFormat("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
 const dayLabel = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" })
@@ -19,6 +21,11 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
   const [messages, setMessages] = useState<ChatMessage[]>(initial)
   const [offline, setOffline] = useState(false)
   const [state, send, sending] = useActionState(sendMessageAction, INITIAL)
+  const [edited, edit, editing] = useActionState(editMessageAction, UNCHANGED)
+  const [removed, remove, removing] = useActionState(deleteMessageAction, UNCHANGED)
+  // Message en cours de modification, ou dont la suppression attend une confirmation (un seul à la fois).
+  const [open, setOpen] = useState<{ id: string; mode: "edit" | "delete" } | null>(null)
+  const [now, setNow] = useState(() => Date.now())
   const latest = useRef(initial.length ? initial[initial.length - 1].at : EPOCH)
   const busy = useRef(false)
   const list = useRef<HTMLDivElement>(null)
@@ -30,12 +37,14 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
     try {
       const response = await fetch(`/messagerie/${conversationId}/messages?after=${encodeURIComponent(latest.current)}`, { cache: "no-store", credentials: "same-origin" })
       if (!response.ok) { setOffline(true); return }
-      const data = (await response.json()) as { messages?: ChatMessage[] }
+      const data = (await response.json()) as { messages?: ChatMessage[]; changed?: ChatMessage[] }
       const fresh = Array.isArray(data.messages) ? data.messages : []
+      const changed = new Map((Array.isArray(data.changed) ? data.changed : []).map((m) => [m.id, m]))
       setOffline(false)
-      if (fresh.length === 0) return
-      latest.current = fresh[fresh.length - 1].at
-      setMessages((current) => { const seen = new Set(current.map((m) => m.id)); return [...current, ...fresh.filter((m) => !seen.has(m.id))] })
+      setNow(Date.now())
+      if (fresh.length === 0 && changed.size === 0) return
+      if (fresh.length > 0) latest.current = fresh[fresh.length - 1].at
+      setMessages((current) => { const seen = new Set(current.map((m) => m.id)); return [...current.map((m) => changed.get(m.id) ?? m), ...fresh.filter((m) => !seen.has(m.id)).map((m) => changed.get(m.id) ?? m)] })
     } catch { setOffline(true) } finally { busy.current = false }
   }, [conversationId])
 
@@ -47,7 +56,11 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
   }, [poll])
   // Après un envoi réussi : le champ est vidé et le message relu tout de suite.
   useEffect(() => { if (state.sent > 0) { form.current?.reset(); void poll() } }, [state.sent, poll])
+  // Après une modification ou une suppression réussie : le formulaire se referme et le fil est relu tout de suite.
+  useEffect(() => { if (edited.done + removed.done > 0) { setOpen(null); void poll() } }, [edited.done, removed.done, poll])
   useEffect(() => { const el = list.current; if (el) el.scrollTop = el.scrollHeight }, [messages.length])
+  // Le formulaire ouvert sous un message reste visible dans le fil.
+  useEffect(() => { if (open) list.current?.querySelector("[data-open-form]")?.scrollIntoView({ block: "nearest" }) }, [open])
 
   let previousDay = ""
   return (
@@ -67,10 +80,48 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
               <div className={`flex ${m.mine ? "justify-end" : "justify-start"}`}>
                 <div className={`max-w-[85%] rounded-lg px-3 py-2 text-sm sm:max-w-[70%] ${m.mine ? "bg-pf-primary-ink text-white" : "border border-slate-200 bg-white text-slate-900"}`}>
                   {!m.mine && <p className="text-xs font-semibold text-slate-600">{m.author}</p>}
-                  <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <p className={`mt-0.5 text-right text-[11px] ${m.mine ? "text-white/80" : "text-slate-500"}`}>{hour.format(at)}</p>
+                  {m.deleted
+                    ? <p className="italic opacity-80">Message supprimé</p>
+                    : <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+                  <p className={`mt-0.5 text-right text-[11px] ${m.mine ? "text-white/80" : "text-slate-500"}`}>{hour.format(at)}{m.edited && !m.deleted ? " · modifié" : ""}</p>
                 </div>
               </div>
+              {m.mine && !m.deleted && m.changeableUntil && now <= Date.parse(m.changeableUntil) && (
+                <div className="mt-1 flex flex-col items-end gap-1">
+                  {open?.id !== m.id && (
+                    <p className="flex gap-3 text-xs">
+                      <button type="button" onClick={() => setOpen({ id: m.id, mode: "edit" })} className="font-medium text-pf-primary-ink underline">Modifier</button>
+                      <button type="button" onClick={() => setOpen({ id: m.id, mode: "delete" })} className="font-medium text-red-700 underline">Supprimer</button>
+                    </p>
+                  )}
+                  {open?.id === m.id && open.mode === "edit" && (
+                    <form action={edit} data-open-form className="flex w-full max-w-[85%] flex-col gap-2 rounded-md border border-slate-200 bg-white p-2 sm:max-w-[70%]">
+                      <input type="hidden" name="conversationId" value={conversationId} />
+                      <input type="hidden" name="messageId" value={m.id} />
+                      <label className="grid grid-cols-1 gap-1 text-xs font-medium text-slate-700">Modifier votre message
+                        <textarea name="body" required maxLength={2000} rows={2} defaultValue={m.body} autoComplete="off" className="block w-full min-w-0 resize-y rounded-md border border-slate-300 bg-white p-2 text-sm font-normal text-slate-900" />
+                      </label>
+                      <div className="flex justify-end gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(null)}>Annuler</Button>
+                        <Button type="submit" size="sm" disabled={editing}>{editing ? "Enregistrement…" : "Enregistrer"}</Button>
+                      </div>
+                      {edited.error && !editing && <p role="alert" className="text-xs text-red-800">{edited.error}</p>}
+                    </form>
+                  )}
+                  {open?.id === m.id && open.mode === "delete" && (
+                    <form action={remove} data-open-form className="flex w-full max-w-[85%] flex-col gap-2 rounded-md border border-red-200 bg-red-50 p-2 sm:max-w-[70%]">
+                      <input type="hidden" name="conversationId" value={conversationId} />
+                      <input type="hidden" name="messageId" value={m.id} />
+                      <p className="text-xs text-red-900">Supprimer ce message ? Son texte sera effacé pour tout le monde ; la mention « Message supprimé » restera dans la conversation.</p>
+                      <div className="flex justify-end gap-2">
+                        <Button type="button" variant="outline" size="sm" onClick={() => setOpen(null)}>Annuler</Button>
+                        <Button type="submit" size="sm" variant="destructive" disabled={removing}>{removing ? "Suppression…" : "Supprimer"}</Button>
+                      </div>
+                      {removed.error && !removing && <p role="alert" className="text-xs text-red-800">{removed.error}</p>}
+                    </form>
+                  )}
+                </div>
+              )}
             </div>
           )
         })}
@@ -85,6 +136,7 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
         </label>
         <Button type="submit" disabled={sending}>{sending ? "Envoi…" : "Envoyer"}</Button>
       </form>
+      <p className="text-xs text-slate-500">Vous pouvez modifier ou supprimer un message pendant les 15 minutes qui suivent son envoi.</p>
       {state.error && !sending && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>}
     </CardContent></Card>
   )

@@ -1,13 +1,13 @@
-# Parité avec l'application d'origine (09/12/2026, après le lot 15)
+# Parité avec l'application d'origine (09/12/2026, après le lot 16)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 15 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 16 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
 - **Score de fonctions : 84,9 sur 100** (83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 15 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 16 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
@@ -84,7 +84,7 @@ Planificator suit de toute façon sa propre charte graphique, pas celle de l'ori
 | Pointer | zone autorisée autour du lieu de travail | position enregistrée ; distance au chantier montrée au responsable et repère au-delà de 300 m ; rien n'est refusé | signalé au lot 14 ; blocage à décider |
 | Congé | — | une demande n'est pas bloquée si le solde est insuffisant : le solde passe en rouge, le responsable décide | à garder (voulu) |
 | Clôturer le mois | export au format Silae | export générique à codes réglables ; clôture refusée tant qu'un pointage est incomplet | à valider avec le cabinet |
-| Messagerie | temps réel | jusqu'à 5 secondes de retard | à garder pour l'instant |
+| Messagerie | temps réel | jusqu'à 5 secondes de retard ; l'auteur modifie ou supprime son message pendant 15 minutes (lot 16) | à garder pour l'instant |
 
 Le nombre de clics de l'original n'a pas pu être mesuré sans compte ; il n'est donc pas comparé.
 

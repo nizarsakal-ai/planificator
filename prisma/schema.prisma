@@ -6209,12 +6209,14 @@ model StaffParticipant {
 }
 
 model StaffMessage {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   companyId      String
   conversationId String
   authorId       String // fiche salarié de l'auteur
-  body           String
-  createdAt      DateTime @default(now())
+  body           String // vide une fois le message supprimé (lot 16)
+  createdAt      DateTime  @default(now())
+  editedAt       DateTime? // lot 16 : dernière modification par l'auteur
+  deletedAt      DateTime? // lot 16 : suppression par l'auteur ; le texte est alors effacé
 
   conversation StaffConversation @relation(fields: [conversationId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   author       Employee          @relation(fields: [authorId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)

@@ -7,7 +7,8 @@
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
 import {
-  CHAT_ERRORS, MAX_CONVERSATIONS, MAX_MESSAGES_PER_MINUTE, THREAD_PAGE, conversationLabel, directKeyOf, planBody, planGroupMembers, planTitle, preview, shouldNotify,
+  CHANGE_WINDOW_MS, CHAT_ERRORS, DELETED_LABEL, MAX_CONVERSATIONS, MAX_MESSAGES_PER_MINUTE, THREAD_PAGE, changeDeadline, conversationLabel, directKeyOf, planBody, planChange, planGroupMembers,
+  planTitle, preview, shouldNotify,
 } from "@/lib/hr-hours/staff-chat.core"
 
 type Db = PrismaClient
@@ -79,7 +80,7 @@ export async function listConversations(db: Db, self: ChatSelf): Promise<Convers
         select: {
           id: true, title: true, lastMessageAt: true,
           participants: { where: { employeeId: { not: self.employeeId } }, take: 60, select: { employee: { select: { firstName: true, lastName: true } } } },
-          messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { body: true, authorId: true } },
+          messages: { orderBy: [{ createdAt: "desc" }, { id: "desc" }], take: 1, select: { body: true, authorId: true, deletedAt: true } },
         },
       },
     },
@@ -87,7 +88,7 @@ export async function listConversations(db: Db, self: ChatSelf): Promise<Convers
   const unread = await Promise.all(mine.map((p) => db.staffMessage.count({ where: { conversationId: p.conversation.id, companyId: self.companyId, authorId: { not: self.employeeId }, ...(p.lastReadAt ? { createdAt: { gt: p.lastReadAt } } : {}) } })))
   return mine.map((p, i) => {
     const c = p.conversation, last = c.messages[0]
-    return { id: c.id, label: conversationLabel(c.title, c.participants.map((x) => fullName(x.employee))), group: c.title !== null, lastAt: c.lastMessageAt, lastPreview: last ? preview(last.body) : null, lastMine: last?.authorId === self.employeeId, unread: unread[i] }
+    return { id: c.id, label: conversationLabel(c.title, c.participants.map((x) => fullName(x.employee))), group: c.title !== null, lastAt: c.lastMessageAt, lastPreview: last ? (last.deletedAt ? DELETED_LABEL : preview(last.body)) : null, lastMine: last?.authorId === self.employeeId, unread: unread[i] }
   })
 }
 /** Nombre de conversations où `self` a au moins un message non lu (pour le lien d'accès). */
@@ -99,11 +100,14 @@ async function participation(db: Db | Tx, self: ChatSelf, conversationId: string
   return db.staffParticipant.findFirst({ where: { conversationId, companyId: self.companyId, employeeId: self.employeeId }, select: { id: true, lastReadAt: true } })
 }
 
-export interface ThreadMessage { id: string; author: string; mine: boolean; body: string; at: string }
+/** `changeableUntil` : pour ses propres messages non supprimés, l'instant jusqu'où `self` peut les modifier ou les supprimer. */
+export interface ThreadMessage { id: string; author: string; mine: boolean; body: string; at: string; edited: boolean; deleted: boolean; changeableUntil: string | null }
 export interface ThreadView { id: string; label: string; group: boolean; members: string[]; messages: ThreadMessage[] }
-const toMessage = (self: ChatSelf) => (m: { id: string; body: string; createdAt: Date; authorId: string; author: { firstName: string; lastName: string } }): ThreadMessage =>
-  ({ id: m.id, author: fullName(m.author), mine: m.authorId === self.employeeId, body: m.body, at: m.createdAt.toISOString() })
-const MESSAGE_SELECT = { id: true, body: true, createdAt: true, authorId: true, author: { select: { firstName: true, lastName: true } } } as const
+const toMessage = (self: ChatSelf) => (m: { id: string; body: string; createdAt: Date; editedAt: Date | null; deletedAt: Date | null; authorId: string; author: { firstName: string; lastName: string } }): ThreadMessage => {
+  const mine = m.authorId === self.employeeId, deleted = m.deletedAt !== null
+  return { id: m.id, author: fullName(m.author), mine, body: deleted ? "" : m.body, at: m.createdAt.toISOString(), edited: !deleted && m.editedAt !== null, deleted, changeableUntil: mine && !deleted ? changeDeadline(m.createdAt).toISOString() : null }
+}
+const MESSAGE_SELECT = { id: true, body: true, createdAt: true, editedAt: true, deletedAt: true, authorId: true, author: { select: { firstName: true, lastName: true } } } as const
 
 /** Ouvre une conversation : ses 100 derniers messages, et la marque lue. `null` si `self` n'y participe pas. */
 export async function openThread(db: Db, self: ChatSelf, conversationId: string, now: Date): Promise<ThreadView | null> {
@@ -151,5 +155,51 @@ export async function postMessage(db: Db, self: ChatSelf, conversationId: string
     await tx.staffConversation.update({ where: { id: conversationId }, data: { lastMessageAt: now } })
     await tx.staffParticipant.update({ where: { id: part.id }, data: { lastReadAt: now } })
     return { ok: true as const, value: created.id }
+  })
+}
+
+// ───────────────────────────── lot 16 : modifier ou supprimer son message ─────────────────────────────
+
+/**
+ * Les messages modifiés ou supprimés après `after` (100 au plus), pour que les autres participants les voient changer
+ * sans recharger la page. Un message ne change que dans les 15 minutes qui suivent son envoi : la recherche se limite
+ * donc aux messages envoyés depuis `after` moins 15 minutes. `null` si `self` ne participe pas.
+ */
+export async function changedSince(db: Db, self: ChatSelf, conversationId: string, after: Date): Promise<ThreadMessage[] | null> {
+  if (!(await participation(db, self, conversationId))) return null
+  const rows = await db.staffMessage.findMany({
+    where: { conversationId, companyId: self.companyId, createdAt: { gt: new Date(after.getTime() - CHANGE_WINDOW_MS) }, OR: [{ editedAt: { gt: after } }, { deletedAt: { gt: after } }] },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }], take: THREAD_PAGE, select: MESSAGE_SELECT,
+  })
+  return rows.map(toMessage(self))
+}
+
+async function changeable(tx: Tx, self: ChatSelf, conversationId: string, messageId: string, now: Date): Promise<ChatResult<{ body: string }>> {
+  if (!(await participation(tx, self, conversationId))) return { ok: false, error: CHAT_ERRORS.conversation }
+  const message = await tx.staffMessage.findFirst({ where: { id: messageId, conversationId, companyId: self.companyId }, select: { authorId: true, createdAt: true, deletedAt: true, body: true } })
+  const plan = planChange(message, self.employeeId, now)
+  return plan.ok ? { ok: true, value: { body: message?.body ?? "" } } : plan
+}
+
+/** L'auteur corrige son message (15 minutes au plus après l'envoi). Le fil montre « modifié ». Aucune notification. */
+export async function editMessage(db: Db, self: ChatSelf, conversationId: string, messageId: string, rawBody: string, now: Date): Promise<ChatResult> {
+  const body = planBody(rawBody)
+  if (!body.ok) return body
+  return db.$transaction(async (tx) => {
+    const current = await changeable(tx, self, conversationId, messageId, now)
+    if (!current.ok) return current
+    if (current.value.body === body.value) return { ok: true as const, value: undefined }
+    const done = await tx.staffMessage.updateMany({ where: { id: messageId, companyId: self.companyId, authorId: self.employeeId, deletedAt: null }, data: { body: body.value, editedAt: now } })
+    return done.count === 1 ? { ok: true as const, value: undefined } : { ok: false as const, error: CHAT_ERRORS.alreadyDeleted }
+  })
+}
+
+/** L'auteur supprime son message (15 minutes au plus après l'envoi) : le texte est effacé de la base, la place reste dans le fil. */
+export async function deleteMessage(db: Db, self: ChatSelf, conversationId: string, messageId: string, now: Date): Promise<ChatResult> {
+  return db.$transaction(async (tx) => {
+    const current = await changeable(tx, self, conversationId, messageId, now)
+    if (!current.ok) return current
+    const done = await tx.staffMessage.updateMany({ where: { id: messageId, companyId: self.companyId, authorId: self.employeeId, deletedAt: null }, data: { body: "", editedAt: null, deletedAt: now } })
+    return done.count === 1 ? { ok: true as const, value: undefined } : { ok: false as const, error: CHAT_ERRORS.alreadyDeleted }
   })
 }

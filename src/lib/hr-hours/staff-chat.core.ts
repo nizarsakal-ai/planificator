@@ -1,7 +1,8 @@
 /**
  * Heures RH, lot 6 : logique PURE de la messagerie interne (aucune base, aucune horloge implicite).
  * Une conversation réunit des fiches salarié d'une même société : à deux (une seule par paire) ou en groupe (titre).
- * Un message est un texte de 1 à 2000 caractères ; il ne se modifie pas.
+ * Un message est un texte de 1 à 2000 caractères. Lot 16 : son auteur peut le modifier ou le supprimer pendant les
+ * 15 minutes qui suivent l'envoi ; un message supprimé garde sa place dans le fil, sans son texte.
  */
 import type { Plan } from "@/lib/hr-hours/hr-hours.core"
 
@@ -14,6 +15,10 @@ export const THREAD_PAGE = 100
 export const MAX_CONVERSATIONS = 100
 /** Au-delà, l'envoi est refusé : garde-fou contre un envoi en boucle. */
 export const MAX_MESSAGES_PER_MINUTE = 20
+/** Lot 16 : durée pendant laquelle l'auteur peut modifier ou supprimer son message. */
+export const CHANGE_WINDOW_MS = 15 * 60_000
+/** Lot 16 : ce qui s'affiche à la place d'un message supprimé (son texte n'est plus en base). */
+export const DELETED_LABEL = "Message supprimé"
 
 export const CHAT_ERRORS = {
   profile: "Votre compte n'a pas de fiche salarié active dans cette entreprise.",
@@ -25,6 +30,10 @@ export const CHAT_ERRORS = {
   conversation: "Conversation introuvable.",
   tooFast: "Trop de messages en une minute. Patientez un instant.",
   adminOnly: "Seul un administrateur peut créer un groupe.",
+  message: "Message introuvable.",
+  notYours: "Vous ne pouvez modifier ou supprimer que vos propres messages.",
+  tooLate: "Ce message a plus de 15 minutes : il ne peut plus être modifié ni supprimé.",
+  alreadyDeleted: "Ce message est déjà supprimé.",
 } as const
 
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error })
@@ -73,4 +82,19 @@ export function conversationLabel(title: string | null, others: readonly string[
 export function preview(body: string, max = 80): string {
   const line = body.replace(/\s+/g, " ").trim()
   return line.length <= max ? line : `${line.slice(0, max - 1)}…`
+}
+
+// ───────────────────────────── lot 16 : modifier ou supprimer son message ─────────────────────────────
+
+export interface ChangeableMessage { authorId: string; createdAt: Date; deletedAt: Date | null }
+/** Dernier instant où l'auteur peut encore modifier ou supprimer le message. */
+export function changeDeadline(createdAt: Date): Date {
+  return new Date(createdAt.getTime() + CHANGE_WINDOW_MS)
+}
+/** L'auteur, et lui seul, peut modifier ou supprimer son message non supprimé, jusqu'à 15 minutes après l'envoi (borne comprise). */
+export function planChange(message: ChangeableMessage | null, selfId: string, now: Date): Plan<true> {
+  if (!message) return fail(CHAT_ERRORS.message)
+  if (message.authorId !== selfId) return fail(CHAT_ERRORS.notYours)
+  if (message.deletedAt) return fail(CHAT_ERRORS.alreadyDeleted)
+  return now.getTime() > changeDeadline(message.createdAt).getTime() ? fail(CHAT_ERRORS.tooLate) : { ok: true, value: true }
 }
