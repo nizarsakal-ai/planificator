@@ -69,10 +69,11 @@ describe("câblage", () => {
     assert.match(page, /!detailed && <tr><td colSpan=\{8\}/)
     assert.match(page, /11 jours fériés légaux \(métropole\), déjà comptées dans les autres colonnes, sans majoration calculée/)
   })
-  it("migration : dernière du dossier ; une seule table, une seule contrainte élargie, aucune donnée touchée", () => {
+  it("migration : elle suit celle du lot 11 ; une seule table, une seule contrainte élargie, aucune donnée touchée", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), "20261217090000_hr_payroll_holiday_hours")
-    const sql = read(`prisma/migrations/${dirs.at(-1)}/migration.sql`).split("\n").filter((l) => !l.startsWith("--")).join("\n")
+    const own = "20261217090000_hr_payroll_holiday_hours"
+    assert.ok(dirs.includes(own) && dirs.indexOf(own) > dirs.indexOf("20261216090000_hr_deadline_documents_complementary_hours"))
+    const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.startsWith("--")).join("\n")
     assert.deepEqual([...new Set([...sql.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))], ["payroll_export_codes"])
     assert.doesNotMatch(sql, /CREATE TABLE|DROP TABLE|ADD COLUMN|DROP COLUMN|ALTER COLUMN|RENAME|TRUNCATE|\bINSERT\b|DELETE FROM|\bUPDATE "/)
     assert.deepEqual([...sql.matchAll(/(DROP|ADD) CONSTRAINT "([a-z_A-Z]+)"/g)].map((m) => `${m[1]} ${m[2]}`), ["DROP payroll_export_codes_element_known", "ADD payroll_export_codes_element_known"])

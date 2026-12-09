@@ -616,3 +616,30 @@ Limites dites :
 Vérifié : 343 tests unitaires et de câblage ; 7 tests sur base jetable pour ce lot ; suites sur base de la pré-paie,
 de la paie (lot 4) et des lots 9, 11 et 12 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : un mois
 de mai avec 12 h et 7 h 30 de jours fériés, et l'élément signalé « sans code » tant que son code n'est pas réglé.
+
+## Lot 16 : modifier ou supprimer son message dans la messagerie (09/12/2026)
+
+Une ligne du relevé de parité complétée (messagerie interne), sans changement de score : elle reste partielle (pas de
+vrai temps réel, pas de pièce jointe). Une migration additive, aucun nouveau drapeau (suit `HR_MESSAGING_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Modifier son message | fait | Conversation : « Modifier » sous ses messages de moins de 15 minutes ; mention « modifié » |
+| Supprimer son message | fait | Conversation : « Supprimer », avec confirmation ; le fil garde « Message supprimé » |
+| Vu par les autres | fait | À la relève suivante (5 secondes au plus), sans recharger la page |
+| Liste des conversations | fait | L'aperçu d'un dernier message supprimé dit « Message supprimé » |
+
+Migration `20261218090000_hr_staff_message_edit_delete` : deux colonnes facultatives sur `staff_messages`
+(`editedAt`, `deletedAt`), la borne du texte élargie au texte vide d'un message supprimé, deux bornes de cohérence.
+Aucune ligne existante lue ni réécrite.
+
+Limites dites :
+- l'auteur seulement, et 15 minutes au plus après l'envoi (durée fixe, non réglable) ; un administrateur ne peut ni
+  modifier ni supprimer le message d'un autre ;
+- le texte supprimé est effacé de la base : il n'est pas récupérable ; l'ancien texte d'un message modifié non plus ;
+- la notification déjà envoyée (« X vous a écrit ») reste, sans texte ; aucune nouvelle notification ;
+- pas d'historique des modifications ; toujours pas de pièce jointe ni de vrai temps réel.
+
+Vérifié : 356 tests unitaires et de câblage ; 11 tests sur base jetable pour ce lot ; suites sur base du lot 6 et de la
+purge des messages ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : un message modifié puis
+supprimé, la mention « modifié », la confirmation de suppression et l'aperçu « Message supprimé » dans la liste.
