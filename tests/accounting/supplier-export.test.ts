@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { describe, it } from "node:test"
-import { buildSupplierExportCsv, supplierExportHref, SUPPLIER_EXPORT_HEADER, type SupplierExportRow } from "@/lib/accounting/ui/supplier-export"
+import { buildSupplierExportCsv, supplierExportHref, supplierListHref, SUPPLIER_EXPORT_HEADER, type SupplierExportRow } from "@/lib/accounting/ui/supplier-export"
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..")
 const read = (rel: string) => readFileSync(join(ROOT, rel), "utf8")
@@ -40,6 +40,14 @@ describe("export comptable des factures fournisseurs", () => {
   it("le lien reprend les filtres actifs de la liste", () => {
     assert.equal(supplierExportHref({ q: "", status: undefined }), "/comptabilite/fournisseurs/export")
     assert.equal(supplierExportHref({ q: "cali game", status: "VALIDATED" }), "/comptabilite/fournisseurs/export?q=cali+game&statut=VALIDATED")
+  })
+
+  it("la liste donne accès à toutes ses pages, filtres conservés", () => {
+    assert.equal(supplierListHref({ q: "", status: undefined, page: 1 }), "/comptabilite/fournisseurs")
+    assert.equal(supplierListHref({ q: "kolt", status: "PENDING", page: 3 }), "/comptabilite/fournisseurs?q=kolt&statut=PENDING&page=3")
+    const page = read("src/app/(dashboard)/comptabilite/fournisseurs/page.tsx")
+    assert.match(page, /<Link href=\{pageHref\(list\.page \+ 1\)\}>Suivante<\/Link>/)
+    assert.match(page, /<Link href=\{pageHref\(list\.page - 1\)\}>Précédente<\/Link>/)
   })
 
   it("la page expose le bouton ; la route est gardée et ne lit que la société de la session", () => {

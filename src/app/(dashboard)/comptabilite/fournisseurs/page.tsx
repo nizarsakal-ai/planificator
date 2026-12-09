@@ -11,7 +11,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { supplierRowAction } from "@/lib/accounting/ui/supplier-row-action"
-import { supplierExportHref } from "@/lib/accounting/ui/supplier-export"
+import { supplierExportHref, supplierListHref } from "@/lib/accounting/ui/supplier-export"
 import { SupplierQuickValidateButton } from "@/components/comptabilite/SupplierQuickValidateButton"
 
 export const metadata: Metadata = { title: "Comptabilité — Factures fournisseurs" }
@@ -31,6 +31,8 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
   const pendingOrRejected = list.rows.filter((s) => s.status !== "VALIDATED")
   const duplicateIds = await findValidatedDuplicates(prisma, ctx, pendingOrRejected.map((s) => ({ number: s.number, supplierName: s.supplierName, siret: s.siret, totalTTCCents: s.totalTTCCents })), pendingOrRejected.map((s) => s.id))
   const duplicateOf = new Map(pendingOrRejected.flatMap((s, i) => duplicateIds[i] ? [[s.id, duplicateIds[i]!] as const] : []))
+  const pageCount = Math.max(1, Math.ceil(list.total / list.pageSize))
+  const pageHref = (n: number) => supplierListHref({ q, status, page: n })
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -72,7 +74,14 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
             </tr></Fragment>)}
           </tbody></table>
         </div>
-        {list.total > list.pageSize && <div className="flex justify-between border-t px-3 py-2 text-sm"><span>Page {list.page} / {Math.ceil(list.total / list.pageSize)}</span></div>}
+        {/* 09/12/2026 : sans liens de page, les factures au-delà des 50 premières (triées par date de facture) restaient introuvables. */}
+        {list.total > list.pageSize && <nav aria-label="Pages des factures fournisseurs" className="flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 text-sm">
+          <span>Page {list.page} / {pageCount} · {list.total} factures</span>
+          <span className="flex gap-2">
+            {list.page > 1 && <Button asChild size="sm" variant="outline"><Link href={pageHref(list.page - 1)}>Précédente</Link></Button>}
+            {list.page < pageCount && <Button asChild size="sm" variant="outline"><Link href={pageHref(list.page + 1)}>Suivante</Link></Button>}
+          </span>
+        </nav>}
       </CardContent></Card>
     </div>
   )
