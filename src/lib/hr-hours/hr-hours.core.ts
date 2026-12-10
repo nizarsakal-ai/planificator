@@ -1,7 +1,7 @@
 // Heures RH, lot 1 : logique pure (aucune base, aucune session) du contrat, du planning à l'heure et du rapport d'heures.
 // Durées en minutes entières ; montants en centimes entiers ; instants en UTC, jours civils dans le fuseau de la société.
 // Aucun calcul de paie : le rapport compte des heures, il ne produit ni salaire ni cotisation.
-import { LEGAL_HOURS_RULES, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
+import { LEGAL_HOURS_RULES, nightWindow, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 
 export const MINUTE_MS = 60_000
 export const DAY_MS = 86_400_000
@@ -185,14 +185,19 @@ export const shiftsOverlap = (a: Pick<ShiftLike, "startAt" | "endAt">, b: Pick<S
 export const shiftWorkMinutes = (s: Pick<ShiftLike, "startAt" | "endAt" | "breakMinutes">) =>
   Math.max(0, Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS) - s.breakMinutes)
 
-/** Minutes d'un créneau dans la plage de nuit locale (21 h – 6 h), pause non déduite. Le changement d'heure est ignoré. */
-export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: string): number {
+/**
+ * Minutes d'un créneau dans la plage de nuit locale, pause non déduite. Le changement d'heure est ignoré.
+ * Lot 24 : plage réglable par la convention (`window`, minutes depuis minuit) ; par défaut 21 h – 6 h. Une plage qui
+ * commence à minuit (début < fin) ne déborde pas sur la veille.
+ */
+export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: string, window: { startMinute: number; endMinute: number } = nightWindow()): number {
   const start = localParts(s.startAt, timeZone).minute
   const end = start + Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS)
+  const crosses = window.startMinute > window.endMinute
   let total = 0
-  // Axe continu en minutes depuis minuit du jour de début : nuits [−3 h, 6 h), [21 h, 30 h), [45 h, 54 h).
+  // Axe continu en minutes depuis minuit du jour de début : une nuit par jour, la veille, ce jour et le lendemain.
   for (const offset of [-1440, 0, 1440]) {
-    const from = NIGHT_START_MINUTE + offset, to = NIGHT_END_MINUTE + 1440 + offset
+    const from = window.startMinute + offset, to = window.endMinute + (crosses ? 1440 : 0) + offset
     total += Math.max(0, Math.min(end, to) - Math.max(start, from))
   }
   return total
@@ -236,6 +241,8 @@ export interface ReportRow {
   weeks: ReportWeek[]
   plannedMinutes: number
   plannedDays: number
+  /** Lot 25 — pauses des créneaux de la période, déjà retirées des heures prévues. */
+  breakMinutes: number
   nightMinutes: number
   /** Heures supplémentaires (au-delà du contrat, et de 35 h pour un temps partiel), semaines entières qui se TERMINENT dans la période. */
   overtimeMinutes: number
@@ -283,13 +290,14 @@ export function buildHoursReport(input: {
 }): ReportRow[] {
   const { from, to, timeZone } = input
   const mondays = weeksOf(from, to)
+  const window = nightWindow(input.rules)
   const inPeriod = (day: Date) => day.getTime() >= from.getTime() && day.getTime() <= to.getTime()
   return input.employees.map((employee) => {
     const contracts = input.contracts.filter((c) => c.employeeId === employee.id)
     const contract = contractAt(contracts, to) ?? contractAt(contracts, from) ?? contracts.filter((c) => c.startDate.getTime() <= to.getTime()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0] ?? null
     const wholeWeek = new Map<string, number>(), periodWeek = new Map<string, number>()
     const days = new Set<string>()
-    let plannedMinutes = 0, night = 0, holidayMinutes = 0
+    let plannedMinutes = 0, night = 0, holidayMinutes = 0, breakMinutes = 0
     for (const s of input.shifts) {
       if (s.employeeId !== employee.id) continue
       const day = parseDay(localParts(s.startAt, timeZone).day) as Date
@@ -299,7 +307,8 @@ export function buildHoursReport(input: {
       periodWeek.set(monday, (periodWeek.get(monday) ?? 0) + minutes)
       days.add(formatDay(day))
       plannedMinutes += minutes
-      night += nightMinutes(s, timeZone)
+      breakMinutes += s.breakMinutes
+      night += nightMinutes(s, timeZone, window)
       if (input.isHoliday?.(formatDay(day))) holidayMinutes += minutes
     }
     let overtimeMinutes = 0, complementaryMinutes = 0, complementary25Minutes = 0, complementaryOverTenthWeeks = 0, complementaryOverThirdWeeks = 0
@@ -329,13 +338,19 @@ export function buildHoursReport(input: {
     return {
       employee, contract,
       weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
-      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
+      plannedMinutes, plannedDays: days.size, breakMinutes, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
       complementary25Minutes, complementaryOverTenthWeeks, complementaryOverThirdWeeks,
       normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes - complementaryMinutes), workedMinutes,
       gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
     }
   })
 }
+
+/**
+ * Lot 25 — base mensuelle en minutes d'un contrat : durée hebdomadaire × 52 semaines ÷ 12 mois, arrondie à la minute
+ * (35 h → 151 h 40, soit 151,67 h).
+ */
+export const monthlyBaseMinutes = (weeklyMinutes: number) => Math.round((weeklyMinutes * 52) / 12)
 
 // ───────────────────────────── affichage ─────────────────────────────
 

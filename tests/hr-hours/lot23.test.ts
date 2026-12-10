@@ -31,7 +31,7 @@ const detail = (weeklyHours: number, total: number, r?: HoursRules) =>
 describe("saisie des règles", () => {
   it("vide : règle légale ; taux de 10 à 100 % ; « % » accepté", () => {
     assert.deepEqual(planHoursRules({ cap: "TENTH", complementaryRate: "", overtimeRate: "" }), { ok: true, value: LEGAL_HOURS_RULES })
-    assert.deepEqual(planHoursRules({ cap: "THIRD", complementaryRate: "15", overtimeRate: " 10 % " }), { ok: true, value: { complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 } })
+    assert.deepEqual(planHoursRules({ cap: "THIRD", complementaryRate: "15", overtimeRate: " 10 % " }), { ok: true, value: { ...LEGAL_HOURS_RULES, complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 } })
   })
   it("refus : plafond inconnu, taux sous 10 %, au-delà de 100 %, décimal ou texte", () => {
     assert.deepEqual(planHoursRules({ cap: "HALF", complementaryRate: "", overtimeRate: "" }), { ok: false, error: HOURS_RULES_ERRORS.cap })
@@ -43,13 +43,13 @@ describe("saisie des règles", () => {
   it("ligne en base : absente ou hors bornes → règle légale", () => {
     assert.equal(rulesFromRow(null), LEGAL_HOURS_RULES)
     assert.deepEqual(rulesFromRow({ complementaryCap: "AUTRE", complementaryRatePct: 5, overtimeRatePct: 300 }), LEGAL_HOURS_RULES)
-    assert.deepEqual(rulesFromRow({ complementaryCap: "THIRD", complementaryRatePct: 20, overtimeRatePct: null }), { complementaryCap: "THIRD", complementaryRatePct: 20, overtimeRatePct: null })
+    assert.deepEqual(rulesFromRow({ complementaryCap: "THIRD", complementaryRatePct: 20, overtimeRatePct: null }), { ...LEGAL_HOURS_RULES, complementaryCap: "THIRD", complementaryRatePct: 20, overtimeRatePct: null })
     assert.equal(isLegalRules(LEGAL_HOURS_RULES), true)
     assert.equal(isLegalRules(rules({ complementaryCap: "THIRD" })), false)
   })
   it("phrase dite à l'écran et dans Excel", () => {
     assert.equal(rulesSentence(LEGAL_HOURS_RULES), "Règle légale : heures complémentaires majorées de 10 % jusqu'au dixième de la durée du contrat, de 25 % au-delà ; plafond légal d'un dixième du contrat ; heures supplémentaires à 25 % les 8 premières, 50 % au-delà.")
-    assert.equal(rulesSentence({ complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 }), "Règles de votre convention : heures complémentaires majorées de 15 % (taux unique de la convention) ; plafond porté au tiers du contrat par la convention ; heures supplémentaires majorées de 10 % (taux unique de la convention).")
+    assert.equal(rulesSentence({ ...LEGAL_HOURS_RULES, complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 }), "Règles de votre convention : heures complémentaires majorées de 15 % (taux unique de la convention) ; plafond porté au tiers du contrat par la convention ; heures supplémentaires majorées de 10 % (taux unique de la convention).")
   })
 })
 
@@ -72,7 +72,7 @@ describe("rapport d'heures et pré-paie", () => {
   it("pré-paie : taux unique des supplémentaires → tout sur la première part ; règles gardées avec le détail", () => {
     const d = detail(35, h(46), rules({ overtimeRatePct: 10 }))
     assert.deepEqual([d?.overtime25Minutes, d?.overtime50Minutes], [h(11), 0])
-    assert.deepEqual(d?.rules, { complementaryCap: "TENTH", complementaryRatePct: null, overtimeRatePct: 10 })
+    assert.deepEqual(d?.rules, { ...LEGAL_HOURS_RULES, overtimeRatePct: 10 })
     const legal = detail(35, h(46))
     assert.deepEqual([legal?.overtime25Minutes, legal?.overtime50Minutes], [h(8), h(3)])
     assert.equal(legal && "rules" in legal, false)
@@ -110,7 +110,7 @@ describe("câblage", () => {
   })
   it("calculs : règles lues pour la société de la session, au rapport et à la pré-paie", () => {
     assert.match(read("src/lib/hr-hours/hours-rules.service.ts"), /findUnique\(\{ where: \{ companyId \}/)
-    assert.match(read("src/lib/hr-hours/hr-hours.service.ts"), /const rules = await getHoursRules\(db, companyId\)[\s\S]*isPublicHoliday\(d\) \}, rules \}\)/)
+    assert.match(read("src/lib/hr-hours/hr-hours.service.ts"), /const rules = await getHoursRules\(db, companyId\)[\s\S]*isRetainedHoliday\(d, rules\) \}, rules \}\)/)
     assert.match(read("src/lib/payroll-prep/prepay.service.ts"), /safeTimeZone\(settings\?\.timezone\), await getHoursRules\(db, companyId\)\)/)
     assert.match(read("src/app/(dashboard)/planning-horaire/rapport/[mois]/export/route.ts"), /rules: report\.rules/)
   })
@@ -118,15 +118,17 @@ describe("câblage", () => {
     const view = read("src/components/hr-hours/HoursReportView.tsx")
     assert.match(view, /r\.complementaryOverThirdWeeks > 0 \|\| \(rules\.complementaryCap === "TENTH" && r\.complementaryOverTenthWeeks > 0\)/)
     const page = read("src/app/(dashboard)/pre-paie/[periodId]/page.tsx")
-    assert.match(page, /rulesSentence\(rates \?\? LEGAL_HOURS_RULES\)/)
+    assert.match(page, /rulesSentence\(rules\)/) // lot 24 : règles complètes relues par rulesFromRow
     assert.match(page, /l\.hours\?\.rules\?\.complementaryCap !== "THIRD"/)
     assert.match(read("src/lib/hr-hours/hours-report-xlsx.ts"), /\$\{rulesSentence\(rules\)\}/)
   })
   it("migration : une table neuve après celle du lot 22, bornes en base, rien d'existant modifié", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
     const own = "20261221090000_hr_hours_convention_rules"
-    assert.equal(dirs.at(-1), own)
-    assert.equal(dirs.at(-2), "20261220090000_hr_payroll_complementary_25")
+    const i = dirs.indexOf(own)
+    assert.ok(i > 0)
+    assert.equal(dirs[i + 1], "20261222090000_hr_hours_night_holidays") // lot 24 la suit
+    assert.equal(dirs[i - 1], "20261220090000_hr_payroll_complementary_25")
     const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.trim().startsWith("--")).join("\n")
     assert.deepEqual([...sql.matchAll(/CREATE TABLE "([a-z_]+)"/g)].map((m) => m[1]), ["hr_hours_rules"])
     assert.deepEqual([...new Set([...sql.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))], ["hr_hours_rules"])

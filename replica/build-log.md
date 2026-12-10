@@ -829,3 +829,66 @@ tiers », plafond selon la convention, liste des actions et des migrations) ; ba
 script Neon essayé sur une base jetable dans l'état de la production ; démo locale (réglage enregistré, rapport de
 décembre recalculé) ; `tsc` et `npm run build`.
 
+
+## Lot 24 : plage de nuit et jours fériés de la convention collective (10/12/2026)
+
+Score inchangé (89,1/100) : la ligne « Rapport d'activité » reste « partielle ». Il manque encore le format Silae validé
+et le calcul des majorations, que fait le cabinet. Une migration additive : trois colonnes facultatives sur
+`hr_hours_rules`, vides au départ, donc plage légale 21 h – 6 h et les 11 jours fériés. Elle est à appliquer à la main
+sur Neon avant la fusion.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Réglage | fait | Réglages de la pré-paie : début (20 h à minuit) et fin (5 h à 7 h) de la plage de nuit ; cases des 11 jours fériés (décocher ceux que la convention ne majore pas) |
+| Rapport d'heures | fait | Heures de nuit selon la plage (une plage qui commence à minuit ne déborde pas sur la veille) ; heures « férié » sur les seuls jours retenus ; règles dites sous le tableau et dans Excel |
+| Pré-paie | fait | Même calcul sur les heures pointées ; règles gardées avec la période (une période d'avant ce lot garde la règle légale) |
+| Export paie | fait | Libellés « Heures de nuit (minuit – 6 h, votre convention) » et « jours retenus par votre convention » |
+
+Exemple : la convention 3252 (création et événement) majore de 25 % les heures entre minuit et 6 h (article 5.8) et de
+100 % les heures du 1er janvier, du 1er mai et du 25 décembre (article 6.2.2).
+
+Le test sur base jetable a trouvé un défaut, corrigé avant la PR : sans `IS NOT NULL` explicites, la contrainte laissait
+passer un début de nuit sans fin (une comparaison avec NULL donne NULL, et PostgreSQL l'accepte).
+
+Vérifié :
+- 448 tests (`test:hr-hours`), dont 15 nouveaux ; 5 anciens fichiers adaptés : textes de la règle dite, liste des migrations, valeurs par défaut des règles ;
+- base jetable : `test:hr-lot24:pg` (2) et `test:hr-lot23:pg` (3) ;
+- script Neon essayé sur une base jetable dans l'état de la production : appliqué une fois, refusé à la 2e fois et sur la mauvaise base ;
+- démo locale : plage de minuit à 6 h, trois jours fériés ; nuit de décembre recalculée de 5 h à 2 h ;
+- `tsc` et `npm run build`.
+
+## Lot 25 : base mensuelle et pauses dans le rapport d'activité (10/12/2026)
+
+Score : 90,6/100 (89,1 avant) ; indispensables 20 sur 22. La ligne « Rapport d'activité » devient « faite » : le
+rapport d'activité de l'original montre type de contrat, durée hebdo, taux horaire, base mensuelle, pauses, heures par
+semaine, travaillées, normales, nuit, supplémentaires. Il manquait la base mensuelle et les pauses.
+
+- Base mensuelle : durée hebdomadaire × 52 ÷ 12, à la minute (35 h = 151h40), avec le salaire de base du contrat
+  sous elle s'il est saisi. Écran : colonne « Base mens. » dans le groupe Contrat ; Excel : « Base mensuelle (heures) »
+  à côté de « Base mensuelle (€) » qui existait.
+- Pauses : somme des pauses saisies sur les créneaux du mois (déjà retirées des heures prévues depuis le lot 1).
+  Écran : colonne « Pauses » après le total prévu, et au total ; Excel : « Pauses déduites ».
+- Aucune migration : les deux valeurs se calculent avec ce qui est déjà en base (durée hebdo, salaire de base, pause
+  des créneaux). Rien à appliquer sur Neon.
+- Tests d'ordre des migrations des lots 17, 23 et 24 rendus indépendants des migrations ajoutées après eux (la
+  migration du stockage OVH, fusionnée entre-temps, les faisait échouer).
+- Vérifié : 455 tests sur 455 ; types ; compilation ; démo locale sur une base jetable (Oda, 4 créneaux de 9 h avec
+  1 h de pause : 32h00 prévues, 4h00 de pauses, base 151h40 et 1900,00 € ; export Excel 151,67 h, 1 900 €, 4 h).
+
+## Lot 26 : messagerie interne en temps réel (10/12/2026)
+
+Score : 91,7/100 (90,6 avant) ; indispensables 20 sur 22 (inchangé). La ligne « Messagerie interne en temps réel »
+devient « faite » : elle restait partielle parce que la page relisait la conversation toutes les 5 secondes.
+
+- Flux poussé par le serveur (« server-sent events ») : route `/messagerie/[id]/flux`, mêmes contrôles que la relève
+  (drapeaux, personne connectée, participant, sinon 404). Le serveur regarde la base toutes les 2 s et envoie les
+  nouveaux messages, les modifications et les suppressions ; battement toutes les 15 s quand rien ne bouge ; fermeture
+  volontaire à 50 s (la fonction Vercel s'arrête à 60 s) avec le curseur, et la page rouvre aussitôt un flux.
+- La page n'ouvre le flux que si l'onglet est visible ; onglet caché, flux fermé. Flux coupé (réseau) : relève
+  toutes les 5 s comme avant et nouvel essai de flux 30 s plus tard. Navigateur sans flux : relève comme avant.
+- Les modifications sont cherchées depuis le regard précédent, pour ne pas renvoyer sans fin la même.
+- Coût : une fonction serveur ouverte par conversation affichée, deux lectures en base toutes les 2 s (la relève en
+  faisait autant toutes les 5 s, depuis le navigateur). Pas de service extérieur, aucune migration.
+- Vérifié : 465 tests sur 465 (10 nouveaux, boucle testée avec un faux temps) ; types ; compilation ; démo locale sur
+  base jetable : message ajouté en base reçu par le flux (curl), puis affiché dans la page ouverte en moins de 3 s
+  sans relève, et une modification affichée avec « modifié ».

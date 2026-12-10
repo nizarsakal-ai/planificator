@@ -5,6 +5,7 @@ import { v2 as cloudinary } from "cloudinary"
 import { resolveWorksiteViewer, worksiteAccessWhere } from "@/lib/chantiers/worksite-access"
 import { accessAcquisitionAttachment } from "@/lib/acquisition/access/attachment-access.service"
 import { attachmentAccessResponse } from "@/lib/acquisition/access/attachment-access.handler"
+import { isLegacyFileUrl } from "@/lib/storage/legacy-files"
 
 /**
  * Parse une URL Cloudinary pour extraire resourceType, publicId et format.
@@ -99,13 +100,18 @@ export async function GET(
     return new NextResponse("Document introuvable", { status: 404 })
   }
 
+  // Fichier OVH (chemin /api/fichiers/…) : renvoi vers la route qui le sert après le même contrôle d'accès au chantier.
+  if (isLegacyFileUrl(doc.url)) {
+    const target = new URL(doc.url, req.url)
+    if (forceDownload) target.searchParams.set("dl", "1")
+    return NextResponse.redirect(target)
+  }
+
   if (!doc.url.includes("cloudinary.com")) {
     return NextResponse.redirect(doc.url)
   }
 
   const parts = parseCloudinaryUrl(doc.url)
-  console.log("[documents] url:", doc.url)
-  console.log("[documents] parsed:", parts)
 
   if (!parts) {
     return NextResponse.redirect(doc.url)
@@ -123,19 +129,19 @@ export async function GET(
       attachment: false,
     }
   )
-  console.log("[documents] api url:", apiDownloadUrl)
 
   let response: Response
   try {
     response = await fetch(apiDownloadUrl)
   } catch (err) {
-    console.error("[documents] fetch error:", err)
+    // Jamais l'adresse signée dans les journaux.
+    console.error("[documents] fetch error:", err instanceof Error ? err.name : "erreur")
     return new NextResponse("Impossible de récupérer le fichier", { status: 502 })
   }
 
   if (!response.ok) {
-    const body = await response.text().catch(() => "")
-    console.error("[documents] error:", response.status, body)
+    await response.body?.cancel().catch(() => undefined)
+    console.error("[documents] error:", response.status)
     return new NextResponse(`Erreur ${response.status}`, { status: 502 })
   }
 

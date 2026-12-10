@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { resolveServerImageSource } from "@/lib/storage/legacy-files"
 import { renderToBuffer, Document, Page, Text, View, StyleSheet, Image as PDFImage } from "@react-pdf/renderer"
 
 function fmt(date: Date) {
@@ -167,6 +168,13 @@ export async function GET(
   if (!assignment.signature) return new NextResponse("Aucune signature pour cette affectation", { status: 404 })
 
   const sig = assignment.signature
+  // Signature OVH (chemin /api/fichiers/…) : octets lus côté serveur ; adresse Cloudinary : inchangée.
+  let signatureImage: Awaited<ReturnType<typeof resolveServerImageSource>> = null
+  try {
+    signatureImage = await resolveServerImageSource(sig.signatureUrl, companyId)
+  } catch {
+    return new NextResponse("Impossible de récupérer la signature", { status: 502 })
+  }
 
   const doc = (
     <Document title={`Feuille de présence — ${assignment.worksite.name}`} author="Planificator">
@@ -228,7 +236,7 @@ export async function GET(
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Signature du chef d&apos;équipe</Text>
           <View style={styles.signatureBox}>
-            <PDFImage src={sig.signatureUrl} style={styles.signatureImage} />
+            {signatureImage && <PDFImage src={signatureImage} style={styles.signatureImage} />}
             <Text style={styles.signatureName}>
               {sig.signedBy.firstName} {sig.signedBy.lastName}
             </Text>

@@ -67,7 +67,7 @@ describe("câblage", () => {
     assert.match(page, /Dont nuit<\/th><th scope="col"[^>]*><abbr title="Dont heures travaillées un jour férié"[^>]*>Dont férié<\/abbr><\/th>/)
     assert.match(page, /hoursDecimal\(l\.hours\?\.holidayMinutes \?\? 0\)/)
     assert.match(page, /!detailed && <tr><td colSpan=\{8\}/)
-    assert.match(page, /11 jours fériés légaux \(métropole\), déjà comptées dans les autres colonnes, sans majoration calculée/)
+    assert.match(page, /« Dont férié » : heures pointées, déjà comptées dans les autres colonnes, sans majoration calculée\. \{timeRulesSentence\(rules, PUBLIC_HOLIDAY_NAMES\)\}/) // lot 24 : jours dits selon la convention
   })
   it("migration : elle suit celle du lot 11 ; une seule table, une seule contrainte élargie, aucune donnée touchée", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
@@ -84,6 +84,6 @@ describe("câblage", () => {
   })
   it("aucun nouveau drapeau : la colonne suit le détail des heures existant (HR_PAYROLL_ENABLED)", () => {
     assert.doesNotMatch(read("src/lib/payroll-prep/payroll-detail.core.ts"), /process\.env/)
-    assert.match(read("src/lib/payroll-prep/payroll-detail.core.ts"), /import \{ isPublicHoliday \} from "@\/lib\/hr-hours\/leave\.core"/)
+    assert.match(read("src/lib/payroll-prep/payroll-detail.core.ts"), /import \{ isRetainedHoliday \} from "@\/lib\/hr-hours\/leave\.core"/) // lot 24
   })
 })

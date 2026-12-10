@@ -2,6 +2,7 @@
 // jours d'une absence, acquisition et solde. Jours en centièmes entiers (2,5 j = 250). Les soldes ne sont jamais stockés.
 // Règles par défaut = droit commun français ; une convention collective peut prévoir autre chose : à contrôler.
 import { DAY_MS, addDays, formatDay, parseDay, type Plan } from "@/lib/hr-hours/hr-hours.core"
+import { holidayRetained, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 
 export const LEAVE_KINDS = ["VACATION", "RTT", "COMP_REST"] as const
 export type LeaveKind = (typeof LEAVE_KINDS)[number]
@@ -123,6 +124,13 @@ export function publicHolidays(year: number): ReadonlySet<string> {
   return set
 }
 export const isPublicHoliday = (day: Date) => publicHolidays(day.getUTCFullYear()).has(formatDay(day))
+/** Lot 24 — rang (0 à 10, ordre de `PUBLIC_HOLIDAY_NAMES`) du jour férié qui tombe ce jour civil, ou −1. */
+export function publicHolidayIndex(day: Date): number {
+  const key = formatDay(day)
+  return holidayDays(day.getUTCFullYear()).findIndex((d) => formatDay(d) === key)
+}
+/** Lot 24 — jour férié retenu par la convention pour les heures « jour férié » (sans règle : les 11 jours légaux). */
+export const isRetainedHoliday = (day: Date, rules?: Pick<HoursRules, "holidayMask">) => (rules ? holidayRetained(rules, publicHolidayIndex(day)) : isPublicHoliday(day))
 /** Lot 12 — nom du jour férié qui tombe ce jour civil, ou `null`. */
 export function publicHolidayName(day: Date): string | null {
   const key = formatDay(day), i = holidayDays(day.getUTCFullYear()).findIndex((d) => formatDay(d) === key)

@@ -8,7 +8,7 @@
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import type { HoursRules } from "@/lib/hr-hours/hours-rules.core"
 import { Prisma, type PrismaClient } from "@prisma/client"
-import { coversWholeDay, isPublicHoliday } from "@/lib/hr-hours/leave.core"
+import { coversWholeDay, isPublicHoliday, isRetainedHoliday } from "@/lib/hr-hours/leave.core"
 import {
   HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, longDay, mondayOf, parseDay, planContract, planShift, safeTimeZone,
   shiftsOverlap, weeksOf, type ContractLike, type ContractType, type ReportRow,
@@ -333,6 +333,6 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
   })
   // Lot 23 : règles de la convention collective (plafond et taux des complémentaires) ; absentes : règle légale.
   const rules = await getHoursRules(db, companyId)
-  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isPublicHoliday(d) }, rules })
+  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isRetainedHoliday(d, rules) }, rules })
   return { rows, mondays: mondays.map(formatDay), timeZone, rules }
 }

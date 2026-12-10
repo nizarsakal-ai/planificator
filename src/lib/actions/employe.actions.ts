@@ -14,6 +14,9 @@ import { resendAccessForEmployee } from "@/lib/actions/employe-access.core"
 import { inviterMembre } from "@/lib/actions/invitation.actions"
 import { replaceEmployeeModuleGrants } from "@/lib/access/module-grants"
 import { parseModuleKeysField } from "@/lib/access/module-catalog"
+import { getFileStorageProvider } from "@/lib/storage/object-storage"
+import { deleteLegacyFileByUrl, storeLegacyFile } from "@/lib/storage/legacy-files"
+import { cropAvatar } from "@/lib/storage/avatar-image"
 
 // ─── Utilitaire : récupère la session et vérifie le rôle ────────────────────
 
@@ -149,30 +152,54 @@ export async function updateEmployeAvatar(employeeId: string, formData: FormData
   const arrayBuffer = await file.arrayBuffer()
   const buffer      = Buffer.from(arrayBuffer)
 
-  const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
-    cloudinary.uploader.upload_stream(
-      {
-        folder:          `planificator/${user.companyId}/avatars`,
-        resource_type:   "image",
-        transformation:  [{ width: 300, height: 300, crop: "fill", gravity: "face" }],
-        public_id:       `employee-${employeeId}`,
-        overwrite:       true,
-      },
-      (err, res) => {
-        if (err || !res) return reject(err)
-        resolve(res)
-      }
-    ).end(buffer)
-  })
+  let avatarUrl: string
+  if (getFileStorageProvider() === "ovh") {
+    // OVH (conteneur privé) : recadrage carré 300×300 fait ici (Cloudinary le faisait à l'envoi).
+    let cropped: Buffer
+    try {
+      cropped = await cropAvatar(buffer)
+    } catch {
+      return { error: "Image illisible. Choisissez une photo JPEG, PNG ou WebP." }
+    }
+    avatarUrl = (await storeLegacyFile({
+      companyId:   user.companyId!,
+      kind:        "avatars",
+      bytes:       cropped,
+      contentType: "image/jpeg",
+      extension:   "jpg",
+    })).url
+  } else {
+    const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
+      cloudinary.uploader.upload_stream(
+        {
+          folder:          `planificator/${user.companyId}/avatars`,
+          resource_type:   "image",
+          transformation:  [{ width: 300, height: 300, crop: "fill", gravity: "face" }],
+          public_id:       `employee-${employeeId}`,
+          overwrite:       true,
+        },
+        (err, res) => {
+          if (err || !res) return reject(err)
+          resolve(res)
+        }
+      ).end(buffer)
+    })
+    avatarUrl = result.secure_url
+  }
 
   await prisma.employee.update({
     where: { id: employeeId },
-    data:  { avatarUrl: result.secure_url },
+    data:  { avatarUrl },
   })
+
+  // Ancienne photo OVH plus référencée : supprimée (sans effet pour une adresse Cloudinary).
+  if (employee.avatarUrl && employee.avatarUrl !== avatarUrl) {
+    await deleteLegacyFileByUrl(employee.avatarUrl).catch(() => undefined)
+  }
 
   revalidatePath("/employes")
   revalidatePath(`/employes/${employeeId}`)
-  return { success: true, avatarUrl: result.secure_url }
+  return { success: true, avatarUrl }
 }
 
 // ─── Renvoyer les emails d'accès à tous les employés actifs ─────────────────

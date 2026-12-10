@@ -275,7 +275,9 @@ export default async function ClientChantierDetailPage({ params }: { params: Pro
                 return (
                   <a key={p.id} href={href} target="_blank" rel="noopener noreferrer">
                     <div className="aspect-video rounded-lg overflow-hidden bg-slate-100 hover:opacity-90 transition-opacity">
-                      <Image src={href} alt={p.name} width={300} height={200} className="w-full h-full object-cover" />
+                      {/* unoptimized : l'optimiseur d'images de Next lit le fichier sans la session de l'utilisateur
+                          (refus des chemins privés /api/fichiers/…) et n'accepte aucun hôte distant (remotePatterns vide). */}
+                      <Image src={href} alt={p.name} width={300} height={200} className="w-full h-full object-cover" unoptimized />
                     </div>
                   </a>
                 )

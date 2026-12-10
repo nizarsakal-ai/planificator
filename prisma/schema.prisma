@@ -6103,6 +6103,9 @@ model HrHoursRules {
   complementaryCap     String   @default("TENTH") // TENTH (dixième, règle légale) ou THIRD (tiers, par convention ou accord)
   complementaryRatePct Int? // taux unique de chaque heure complémentaire ; vide : 10 % jusqu'au dixième, 25 % au-delà
   overtimeRatePct      Int? // taux unique de chaque heure supplémentaire ; vide : 25 % les 8 premières, 50 % au-delà
+  nightStartMinute     Int? // lot 24 : début de la plage de nuit (minutes depuis minuit) ; vide avec la fin : 21 h – 6 h
+  nightEndMinute       Int? // lot 24 : fin de la plage de nuit
+  holidayMask          Int? // lot 24 : jours fériés retenus (bit i = i-e des 11 jours légaux) ; vide : les 11
   updatedById          String
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
