@@ -71,6 +71,15 @@ export async function withdrawSignatureAction(a: RetourAction | FormData, b?: Fo
   })
 }
 
+/** Lot 28 : relance du salarié pour une demande sans réponse (page des signatures). */
+export async function remindSignatureAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    const r = await svc.remindSignature(prisma, ctx, reqId(form, "signatureId"), serverNow())
+    return r.ok ? { ok: true, okMessage: "Relance envoyée : le salarié a reçu une notification." } : r
+  })
+}
+
 // ───────────────────────────── signature : salarié ─────────────────────────────
 
 export async function signMyContractAction(a: RetourAction | FormData, b?: FormData) {

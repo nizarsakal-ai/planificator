@@ -8,8 +8,8 @@ import { createHash } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import type { ContractLike } from "@/lib/hr-hours/hr-hours.core"
 import {
-  MAX_DEPARTMENTS, STAFF_ERRORS, contractTerms, isContractKind, nameMatches, planDecline, planDepartmentName, planSignatureRequest, sameDepartmentName, signatureContent,
-  type SignatureKind, type SignatureStatus,
+  MAX_DEPARTMENTS, REMINDER_DETAIL, STAFF_ERRORS, contractTerms, reminderAllowed, signatureState, isContractKind, nameMatches, planDecline, planDepartmentName, planSignatureRequest, sameDepartmentName, signatureContent,
+  type SignatureKind, type SignatureState, type SignatureStatus,
 } from "@/lib/hr-hours/staff.core"
 
 type Db = PrismaClient
@@ -109,6 +109,67 @@ export async function latestSignatureByContract(db: Db, companyId: string): Prom
   return map
 }
 
+// ───────────────────────────── lot 28 : page des signatures ─────────────────────────────
+
+export interface CompanySignatureRow {
+  id: string; kind: SignatureKind; title: string; status: SignatureStatus; state: SignatureState; contentHash: string
+  requestedAt: Date; respondedAt: Date | null; signerName: string | null; declineReason: string | null
+  employeeId: string; employee: string; employeeActive: boolean; lastReminderAt: Date | null
+}
+export interface CompanySignaturesView { rows: CompanySignatureRow[]; counts: Record<SignatureStatus, number> }
+/** Demandes de signature de toute la société, les plus récentes d'abord ; filtre facultatif sur l'état enregistré. */
+export async function listCompanySignatures(db: Db, companyId: string, status: SignatureStatus | null): Promise<CompanySignaturesView> {
+  const [found, grouped] = await Promise.all([
+    db.employeeContractSignature.findMany({
+      where: { companyId, ...(status ? { status } : {}) }, orderBy: [{ requestedAt: "desc" }, { id: "desc" }], take: 500,
+      select: {
+        id: true, kind: true, title: true, status: true, terms: true, contentHash: true, requestedAt: true, respondedAt: true, signerName: true, declineReason: true, employeeId: true,
+        employee: { select: { firstName: true, lastName: true, active: true } }, contract: { select: CONTRACT_SELECT },
+      },
+    }),
+    db.employeeContractSignature.groupBy({ by: ["status"], where: { companyId }, _count: { _all: true } }),
+  ])
+  const pendingIds = found.filter((r) => r.status === "PENDING").map((r) => r.id)
+  const reminders = pendingIds.length === 0 ? [] : await db.historyLog.findMany({
+    where: { companyId, entityType: "EmployeeContractSignature", entityId: { in: pendingIds }, detail: REMINDER_DETAIL },
+    orderBy: { createdAt: "desc" }, select: { entityId: true, createdAt: true },
+  })
+  const last = new Map<string, Date>()
+  for (const r of reminders) if (r.entityId && !last.has(r.entityId)) last.set(r.entityId, r.createdAt)
+  const counts: Record<SignatureStatus, number> = { PENDING: 0, SIGNED: 0, DECLINED: 0, WITHDRAWN: 0 }
+  for (const g of grouped) counts[g.status as SignatureStatus] = g._count._all
+  return {
+    counts,
+    rows: found.map((r) => ({
+      id: r.id, kind: r.kind as SignatureKind, title: r.title, status: r.status as SignatureStatus, contentHash: r.contentHash,
+      state: signatureState({ status: r.status as SignatureStatus, terms: r.terms, kind: r.kind }, contractTerms(r.contract as ContractLike)),
+      requestedAt: r.requestedAt, respondedAt: r.respondedAt, signerName: r.signerName, declineReason: r.declineReason,
+      employeeId: r.employeeId, employee: `${r.employee.lastName} ${r.employee.firstName}`.trim(), employeeActive: r.employee.active, lastReminderAt: last.get(r.id) ?? null,
+    })),
+  }
+}
+/** Le responsable relance le salarié pour une demande restée sans réponse (24 heures au moins entre deux relances). */
+export async function remindSignature(db: Db, ctx: StaffCtx, signatureId: string, now: Date): Promise<StaffResult> {
+  return inTx(db, async (tx) => {
+    const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "employee_contract_signatures" WHERE "id" = ${signatureId} AND "companyId" = ${ctx.companyId} FOR UPDATE`
+    if (!locked[0]) fail(STAFF_ERRORS.request)
+    const s = await tx.employeeContractSignature.findFirst({ where: { id: signatureId, companyId: ctx.companyId }, select: { id: true, status: true, employeeId: true } })
+    const sig = s ?? fail(STAFF_ERRORS.request)
+    if (sig.status !== "PENDING") fail(STAFF_ERRORS.notPending)
+    const employee = await tx.employee.findFirst({ where: { id: sig.employeeId, companyId: ctx.companyId, active: true }, select: { userId: true } })
+    const e = employee ?? fail(STAFF_ERRORS.employee)
+    if (e.userId === ctx.userId) fail(STAFF_ERRORS.reminderSelf)
+    const previous = await tx.historyLog.findFirst({ where: { companyId: ctx.companyId, entityType: "EmployeeContractSignature", entityId: sig.id, detail: REMINDER_DETAIL }, orderBy: { createdAt: "desc" }, select: { createdAt: true } })
+    if (!reminderAllowed(previous?.createdAt ?? null, now)) fail(STAFF_ERRORS.reminderTooSoon)
+    await tx.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action: "UPDATED", entityType: "EmployeeContractSignature", entityId: sig.id, detail: REMINDER_DETAIL, createdAt: now } })
+    await tx.notification.create({ data: {
+      userId: e.userId, companyId: ctx.companyId, type: "AUTOMATION",
+      title: "Rappel : document à signer", message: "Un document vous attend toujours : lisez-le puis signez-le ou refusez-le.", link: "/mon-contrat",
+    } })
+    return undefined
+  })
+}
+
 // ───────────────────────────── signature : côté salarié ─────────────────────────────
 
 async function lockMine(tx: Tx, self: StaffSelf, signatureId: string) {
@@ -123,7 +184,7 @@ async function lockMine(tx: Tx, self: StaffSelf, signatureId: string) {
 async function notifyRequester(tx: Tx, self: StaffSelf, requestedById: string, title: string, message: string) {
   if (requestedById === self.userId) return
   const still = await tx.employee.findFirst({ where: { userId: requestedById, companyId: self.companyId, active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] } }, select: { id: true } })
-  if (still) await tx.notification.create({ data: { userId: requestedById, companyId: self.companyId, type: "AUTOMATION", title, message, link: "/planning-horaire/contrats" } })
+  if (still) await tx.notification.create({ data: { userId: requestedById, companyId: self.companyId, type: "AUTOMATION", title, message, link: "/planning-horaire/signatures" } })
 }
 /** Le salarié signe : case d'accord cochée, nom retapé conforme à sa fiche, contrat inchangé depuis la demande. */
 export async function signMine(db: Db, self: StaffSelf, signatureId: string, input: { name: string; accept: boolean }, now: Date): Promise<StaffResult> {

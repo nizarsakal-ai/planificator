@@ -55,8 +55,8 @@ describe("« Mon contrat »", () => {
     assert.match(body(actions, "signMyContractAction"), /accept: form\.get\("accept"\) === "oui" \}, serverNow\(\)\)/)
   })
   it("actions du responsable : toutes passent par la garde administrateur", () => {
-    for (const name of ["requestSignatureAction", "withdrawSignatureAction", "createDepartmentAction", "renameDepartmentAction", "deleteDepartmentAction", "assignDepartmentAction"]) assert.match(body(actions, name), /return run\(async \(ctx\)/)
-    assert.deepEqual([...actions.matchAll(/export async function (\w+)\(/g)].map((m) => m[1]).sort(), ["assignDepartmentAction", "createDepartmentAction", "declineMyContractAction", "deleteDepartmentAction", "renameDepartmentAction", "requestSignatureAction", "signMyContractAction", "withdrawSignatureAction"])
+    for (const name of ["requestSignatureAction", "withdrawSignatureAction", "remindSignatureAction", "createDepartmentAction", "renameDepartmentAction", "deleteDepartmentAction", "assignDepartmentAction"]) assert.match(body(actions, name), /return run\(async \(ctx\)/)
+    assert.deepEqual([...actions.matchAll(/export async function (\w+)\(/g)].map((m) => m[1]).sort(), ["assignDepartmentAction", "createDepartmentAction", "declineMyContractAction", "deleteDepartmentAction", "remindSignatureAction", "renameDepartmentAction", "requestSignatureAction", "signMyContractAction", "withdrawSignatureAction"])
   })
   it("service : signature bornée à la fiche de la session, verrou, nom vérifié et contrat inchangé avant l'écriture", () => {
     const lock = service.slice(service.indexOf("async function lockMine("), service.indexOf("async function notifyRequester("))
