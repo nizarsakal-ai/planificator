@@ -17,10 +17,9 @@ Hors périmètre de ce lot : dépenses/carburant, tournées, import PDF/OCR, dis
 | `PLANIFICATOR_VEHICLES_V3_ENABLED` | Active routes, page et tâche de rappel V3 (valeur exacte `true`) | désactivé → 404 |
 | `PLANIFICATOR_TRUSTED_ORIGINS` | Origines supplémentaires acceptées pour les requêtes mutantes (ex. coque Capacitor), séparées par des virgules | aucune |
 | `VEHICLE_DOCUMENT_MAX_BYTES` | Taille maximale d'un fichier | 15 Mio |
-| `VEHICLE_DOCUMENT_CLOUDINARY_FOLDER_PREFIX` | Préfixe du dossier Cloudinary | `planificator` |
 | `CRON_SECRET` | Déjà utilisé par les crons ; protège `/api/cron/vehicle-document-reminders` | obligatoire pour le cron |
 
-Le SDK Cloudinary lit `CLOUDINARY_URL` comme les autres modules ; aucun secret n'est ajouté par ce lot.
+Stockage : OVH Object Storage (variables `OVH_S3_*`, communes à toute l'application), clés préfixées `planificator/`. Cloudinary, utilisé à l'origine, n'est plus utilisé depuis décembre 2026.
 
 ## Modèle de données (migration `20261025120000_vehicles_v3_documents`)
 

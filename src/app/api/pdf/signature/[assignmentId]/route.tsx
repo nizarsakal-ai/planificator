@@ -168,7 +168,7 @@ export async function GET(
   if (!assignment.signature) return new NextResponse("Aucune signature pour cette affectation", { status: 404 })
 
   const sig = assignment.signature
-  // Signature OVH (chemin /api/fichiers/…) : octets lus côté serveur ; adresse Cloudinary : inchangée.
+  // Signature OVH (chemin /api/fichiers/…) : octets lus côté serveur.
   let signatureImage: Awaited<ReturnType<typeof resolveServerImageSource>> = null
   try {
     signatureImage = await resolveServerImageSource(sig.signatureUrl, companyId)

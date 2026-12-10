@@ -288,7 +288,7 @@ describe("attachment-download.service", () => {
           fetchAttachment: async () => ({ data: PDF_BUFFER, sizeBytes: PDF_BUFFER.length }),
         }),
         storage: mockStorage({
-          store: async () => ({ storageUrl: "https://cloudinary.test/file", storagePublicId: "pid", created: true }),
+          store: async () => ({ storageUrl: "https://storage.test/file", storagePublicId: "pid", created: true }),
         }),
         log: () => {},
       }

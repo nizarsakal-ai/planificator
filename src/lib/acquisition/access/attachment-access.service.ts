@@ -9,7 +9,7 @@ import type {
 } from "@/lib/acquisition/access/attachment-access.port"
 import { attachmentAccessAuditRepository } from "@/lib/acquisition/access/attachment-access-audit.repository"
 import { attachmentAccessRepository } from "@/lib/acquisition/access/attachment-access.repository"
-import { defaultAttachmentUrlSigner } from "@/lib/acquisition/access/attachment-url-signer"
+import { ATTACHMENT_FILE_UNAVAILABLE, defaultAttachmentUrlSigner } from "@/lib/acquisition/access/attachment-url-signer"
 import type {
   AttachmentAccessAuditEntry,
   AttachmentAccessContext,
@@ -159,7 +159,11 @@ export async function accessAcquisitionAttachment(
       expiresAt,
     })
     signedUrl = signed.url
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && error.message === ATTACHMENT_FILE_UNAVAILABLE) {
+      log("FILE_UNAVAILABLE", { attachmentId: attachment.id })
+      return failure("NOT_FOUND", "ATTACHMENT_ACCESS_NOT_FOUND")
+    }
     log("SIGN_FAILED", { attachmentId: attachment.id })
     return failure("BAD_GATEWAY", "ATTACHMENT_ACCESS_SIGN_FAILED")
   }

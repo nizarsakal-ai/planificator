@@ -61,7 +61,7 @@ function isTimeBudgetExceeded(startedAt: Date, now: Date, maxDurationMs: number)
 
 /**
  * Orchestrateur cron download PJ — sélection + batch uniquement.
- * Aucun reclaim / retry FAILED (PLAN-ACQ-004D). Aucun I/O Gmail/Cloudinary direct.
+ * Aucun reclaim / retry FAILED (PLAN-ACQ-004D). Aucun I/O Gmail/stockage direct.
  */
 export async function runAcquisitionAttachmentDownloadOrchestrator(
   input: RunAttachmentDownloadOrchestratorInput

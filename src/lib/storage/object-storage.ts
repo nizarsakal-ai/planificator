@@ -1,10 +1,10 @@
 /**
  * Stockage d'objets privé (OVH Object Storage, compatible S3) — contrat commun et aiguillage.
  *
- * - `FILE_STORAGE_PROVIDER` choisit où vont les NOUVEAUX fichiers : "cloudinary" (défaut, variable absente) ou "ovh".
- * - Les LECTURES ne dépendent jamais de ce réglage : chaque enregistrement dit lui-même où se trouve son fichier
- *   (préfixe `ovh-s3:`, chemin `/api/fichiers/…`, colonne `storageProvider`). Les fichiers Cloudinary existants
- *   restent donc lisibles quel que soit le réglage.
+ * - OVH est le seul stockage de fichiers de l'application : toutes les écritures y vont.
+ * - Chaque enregistrement désigne son fichier par une référence OVH (préfixe `ovh-s3:`, chemin `/api/fichiers/…`,
+ *   colonne `storageProvider` = 'ovh-s3'). Une ancienne référence d'un autre hébergeur est traitée comme
+ *   « fichier indisponible ».
  * - Aucune valeur secrète n'est journalisée ni renvoyée.
  */
 import { S3ObjectStorage } from "./s3-object-storage"
@@ -34,15 +34,6 @@ export interface ObjectStorage {
   delete(key: string): Promise<void>
   /** Lien de lecture signé et bref, à usage serveur uniquement (jamais journalisé ni renvoyé au navigateur). */
   signedGetUrl(key: string, expiresInSeconds: number): Promise<string>
-}
-
-export type FileStorageProvider = "cloudinary" | "ovh"
-
-export const FILE_STORAGE_PROVIDER_ENV = "FILE_STORAGE_PROVIDER" as const
-
-/** Fournisseur des nouvelles écritures. Toute valeur autre que "ovh" garde Cloudinary (comportement actuel). */
-export function getFileStorageProvider(env: Record<string, string | undefined> = process.env): FileStorageProvider {
-  return env[FILE_STORAGE_PROVIDER_ENV]?.trim().toLowerCase() === "ovh" ? "ovh" : "cloudinary"
 }
 
 export interface ObjectStorageConfig {
@@ -104,7 +95,7 @@ export function isObjectStorageNotConfigured(error: unknown): error is ObjectSto
 
 /**
  * Préfixe des identifiants enregistrés pour un objet OVH (`storagePublicId`, `storageId`…).
- * Les identifiants Cloudinary existants ne contiennent jamais « : » : aucune ambiguïté possible.
+ * Une référence sans ce préfixe n'est pas lue (fichier indisponible).
  */
 export const OVH_S3_REF_PREFIX = "ovh-s3:"
 
@@ -112,7 +103,7 @@ export function toObjectStorageRef(key: string): string {
   return `${OVH_S3_REF_PREFIX}${key}`
 }
 
-/** Clé de l'objet si la référence désigne OVH, sinon `null` (référence Cloudinary). */
+/** Clé de l'objet si la référence désigne OVH, sinon `null` (référence inconnue : fichier indisponible). */
 export function parseObjectStorageRef(ref: string | null | undefined): string | null {
   if (!ref || !ref.startsWith(OVH_S3_REF_PREFIX)) return null
   const key = ref.slice(OVH_S3_REF_PREFIX.length)

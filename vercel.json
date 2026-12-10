@@ -61,10 +61,6 @@
     {
       "path": "/api/cron/hr-deadline-reminders",
       "schedule": "20 6 * * *"
-    },
-    {
-      "path": "/api/cron/file-storage-backfill",
-      "schedule": "*/10 * * * *"
     }
   ]
 }

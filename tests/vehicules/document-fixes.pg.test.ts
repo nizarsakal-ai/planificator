@@ -15,7 +15,7 @@ const body = { category: "INSURANCE", title: "Assurance", validFrom: "2020-01-01
 const clock = () => new Date("2020-01-15T12:00:00Z")
 function storageFixture() {
  const objects = new Map<string, Uint8Array>(), destroyed: string[] = []
- const storage: DocumentStoragePort = { provider: "cloudinary", async store(location, content) { const key = `private-${location.versionId}`; objects.set(key, content); return { storageKey: key, created: true } }, async destroy(key) { destroyed.push(key); objects.delete(key) }, async createSignedUrl(key) { return `https://private.invalid/${key}` } }
+ const storage: DocumentStoragePort = { provider: "ovh-s3", async store(location, content) { const key = `private-${location.versionId}`; objects.set(key, content); return { storageKey: key, created: true } }, async destroy(key) { destroyed.push(key); objects.delete(key) }, async createSignedUrl(key) { return `https://private.invalid/${key}` } }
  const fetchSigned: DocumentServiceDeps["fetchSigned"] = async signed => { const content = objects.get(new URL(signed).pathname.slice(1))!; return { ok: !!content, status: content ? 200 : 404, contentLength: content?.length ?? null, body: content ? new ReadableStream({ start(c) { c.enqueue(content); c.close() } }) : null } }
  return { storage, objects, destroyed, fetchSigned }
 }

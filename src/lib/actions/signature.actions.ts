@@ -3,8 +3,6 @@
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
-import { v2 as cloudinary } from "cloudinary"
-import { getFileStorageProvider } from "@/lib/storage/object-storage"
 import { deleteLegacyFileByUrl, storeLegacyFile } from "@/lib/storage/legacy-files"
 
 const PNG_DATA_URL = /^data:image\/png;base64,([A-Za-z0-9+/=]+)$/
@@ -32,30 +30,19 @@ export async function saveSignature(assignmentId: string, signatureDataUrl: stri
   })
   if (!assignment) return { error: "Affectation introuvable" }
 
-  let signatureUrl: string
-  if (getFileStorageProvider() === "ovh") {
-    // OVH (conteneur privé) : image PNG décodée côté serveur, chemin /api/fichiers/… en base.
-    const match = PNG_DATA_URL.exec(signatureDataUrl)
-    const bytes = match ? Buffer.from(match[1], "base64") : null
-    if (!bytes || bytes.byteLength === 0 || bytes.byteLength > MAX_SIGNATURE_BYTES) {
-      return { error: "Signature invalide" }
-    }
-    signatureUrl = (await storeLegacyFile({
-      companyId: session.user.companyId!,
-      kind: "signatures",
-      bytes,
-      contentType: "image/png",
-      extension: "png",
-    })).url
-  } else {
-    // Upload la signature (base64 PNG) vers Cloudinary
-    const uploadResult = await cloudinary.uploader.upload(signatureDataUrl, {
-      folder: `planificator/signatures`,
-      resource_type: "image",
-      access_mode: "public",
-    })
-    signatureUrl = uploadResult.secure_url
+  // OVH (conteneur privé) : image PNG décodée côté serveur, chemin /api/fichiers/… en base.
+  const match = PNG_DATA_URL.exec(signatureDataUrl)
+  const bytes = match ? Buffer.from(match[1], "base64") : null
+  if (!bytes || bytes.byteLength === 0 || bytes.byteLength > MAX_SIGNATURE_BYTES) {
+    return { error: "Signature invalide" }
   }
+  const { url: signatureUrl } = await storeLegacyFile({
+    companyId: session.user.companyId!,
+    kind: "signatures",
+    bytes,
+    contentType: "image/png",
+    extension: "png",
+  })
 
   await prisma.signature.upsert({
     where: { assignmentId },
@@ -71,7 +58,7 @@ export async function saveSignature(assignmentId: string, signatureDataUrl: stri
     },
   })
 
-  // Signature remplacée : l'ancienne image OVH n'est plus référencée (sans effet pour une adresse Cloudinary).
+  // Signature remplacée : l'ancienne image OVH n'est plus référencée.
   const previous = assignment.signature?.signatureUrl
   if (previous && previous !== signatureUrl) {
     await deleteLegacyFileByUrl(previous).catch(() => undefined)

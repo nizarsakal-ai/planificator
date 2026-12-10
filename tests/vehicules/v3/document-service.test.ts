@@ -24,7 +24,7 @@ describe("V3 documents — ajout, idempotence et isolation", () => {
     assert.equal(first.receipt.versionNumber, 1)
     assert.equal(first.receipt.revision, 1)
     assert.equal(storage.stored.length, 1)
-    assert.match(storage.stored[0], new RegExp(`^test/${COMPANY}/vehicles/${TRUCK}/documents/${first.receipt.documentId}/${first.receipt.versionId}-[0-9a-f]{16}\\.pdf$`))
+    assert.match(storage.stored[0], new RegExp(`^planificator/${COMPANY}/vehicles/${TRUCK}/documents/${first.receipt.documentId}/${first.receipt.versionId}-[0-9a-f]{16}\\.pdf$`))
     const version = db.state.vehicleDocumentVersion[0]
     assert.equal(version.storageDeliveryType, "authenticated")
     assert.equal(version.storageResourceType, "raw")

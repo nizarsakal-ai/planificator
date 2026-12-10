@@ -1,5 +1,5 @@
 /**
- * Recette fournisseurs réels Véhicules V3 — stockage privé Cloudinary et OCR Anthropic.
+ * Recette fournisseurs réels Véhicules V3 — stockage privé OVH (compatible S3) et OCR Anthropic.
  *
  * Exécution (environnement épuré : uniquement les variables du service testé) :
  *   npx tsx scripts/verification/vehicle-v3-real-providers.ts --mode fixtures --dump <dir>
@@ -15,21 +15,20 @@
  *   - fichiers entièrement synthétiques générés localement ;
  *   - suppression uniquement des objets exacts créés pendant l'exécution (aucune liste/suppression de dossier) ;
  *   - OCR : 2 appels réels maximum, plafond appliqué localement avant tout envoi ;
- *   - sortie JSON sans clé, sans URL signée, sans nom de cloud, sans message fournisseur brut.
+ *   - sortie JSON sans clé, sans URL signée, sans nom de conteneur, sans message fournisseur brut.
  * Code de sortie : 0 PASS, 1 FAIL, 2 REFUSED.
  */
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs"
 import { dirname, join, resolve, sep } from "node:path"
 import { randomBytes } from "node:crypto"
-import { v2 as cloudinary } from "cloudinary"
-import { CloudinaryDocumentStorageAdapter, buildDocumentStorageKey, type DocumentStorageLocation } from "@/lib/vehicules/v3/document-storage.port"
+import { S3DocumentStorageAdapter, buildDocumentStorageKey, type DocumentStorageLocation } from "@/lib/vehicules/v3/document-storage.port"
 import { defaultFetchSigned, readVerifiedDocumentBytes } from "@/lib/vehicules/v3/document-service"
-import { readImportSource, storeImportSource } from "@/lib/vehicules/import-storage"
+import { deleteImportSource, readImportSource, storeImportSource } from "@/lib/vehicules/import-storage"
 import { extractImport } from "@/lib/vehicules/import-extraction"
 import { validateReview, verifyBytes, type ImportCandidate } from "@/lib/vehicules/import-domain"
 import { createAnthropicExtractionClient } from "@/lib/acquisition/extraction/anthropic-extraction.client"
 import { readAnthropicApiKey, resolveAnthropicExtractionModel } from "@/lib/acquisition/extraction/anthropic-extraction.config"
-import { resolveCloudinaryConfigSource } from "@/lib/vehicules/cloudinary-config"
+import { ensureObjectStorageConfigured, parseObjectStorageRef } from "@/lib/storage/object-storage"
 import { MileageDomainError } from "@/lib/vehicules/mileage-domain"
 import { buildSyntheticFixtures, KNOWN_ADDRESSES, knownAddressFromText, readPngDimensions, type KnownAddress, type SyntheticFixtures } from "./vehicle-v3-real-providers.fixtures"
 import {
@@ -90,8 +89,7 @@ function loadFixturePng(path: string): Buffer {
 
 async function runStorage(args: ParsedArgs, report: RunReport, fixtures: SyntheticFixtures, recordPlan?: (plan: Record<string, unknown>) => Promise<void>) {
   const prefix = args.prefix!
-  process.env.VEHICLE_DOCUMENT_CLOUDINARY_FOLDER_PREFIX = prefix
-  const adapter = new CloudinaryDocumentStorageAdapter()
+  const adapter = new S3DocumentStorageAdapter()
   const created: string[] = [], destroyed: string[] = []
   const imports: string[] = []
   report.cleanup = { created, destroyed, leftovers: [] }
@@ -99,10 +97,11 @@ async function runStorage(args: ParsedArgs, report: RunReport, fixtures: Synthet
   const scope = { companyId: `${prefix}-co-${suffix}`, truckId: `${prefix}-truck-${suffix}`, documentId: `doc-${suffix}` }
   const v1: DocumentStorageLocation = { ...scope, versionId: `v1-${suffix}`, sha256: fixtures.sha256.textPdf, extension: ".pdf" }
   const v2: DocumentStorageLocation = { ...scope, versionId: `v2-${suffix}`, sha256: fixtures.sha256.png, extension: ".png" }
-  const plan = { scope, configurationPresent: { cloudinaryUrl: !!process.env.CLOUDINARY_URL, cloudinaryTriplet: ["CLOUDINARY_CLOUD_NAME","CLOUDINARY_API_KEY","CLOUDINARY_API_SECRET"].every(k => !!process.env[k]) }, expectedDocumentKeys: [buildDocumentStorageKey(v1), buildDocumentStorageKey(v2)] }
+  const plan = { scope, configurationPresent: { ovhS3: ["OVH_S3_ENDPOINT","OVH_S3_REGION","OVH_S3_BUCKET","OVH_S3_ACCESS_KEY_ID","OVH_S3_SECRET_ACCESS_KEY"].every(k => !!process.env[k]) }, expectedDocumentKeys: [buildDocumentStorageKey(v1), buildDocumentStorageKey(v2)] }
   report.steps.push({ id: "storage.plan", status: "PASS", assertions: 0, detail: plan })
   if (recordPlan) await recordPlan(plan) // persist before any remote object is created
   const ttl = () => new Date(Date.now() + 5 * 60_000)
+  const keyRoot = `planificator/${scope.companyId}/`
 
   const readSigned = async (storageKey: string, expected: { sizeBytes: number; sha256: string }) => {
     const url = await adapter.createSignedUrl(storageKey, ttl())
@@ -110,7 +109,9 @@ async function runStorage(args: ParsedArgs, report: RunReport, fixtures: Synthet
     return { status: fetched.status, bytes: fetched.ok ? await readVerifiedDocumentBytes(fetched, expected, 4 * 1024 * 1024) : null }
   }
   const unsignedStatus = async (storageKey: string) => {
-    const url = cloudinary.url(storageKey, { resource_type: "raw", type: "authenticated", secure: true, sign_url: false })
+    // Adresse de type chemin, sans signature : le conteneur privé doit la refuser.
+    const config = ensureObjectStorageConfigured(process.env)
+    const url = `${config.endpoint.replace(/\/+$/, "")}/${encodeURIComponent(config.bucket)}/${storageKey.split("/").map(encodeURIComponent).join("/")}`
     const response = await fetch(url, { cache: "no-store", redirect: "manual", signal: AbortSignal.timeout(15_000) })
     const body = response.status === 200 ? Buffer.from(await response.arrayBuffer()) : null
     return { status: response.status, leaked: body !== null && (sha256Hex(body) === fixtures.sha256.textPdf || sha256Hex(body) === fixtures.sha256.png) }
@@ -118,13 +119,11 @@ async function runStorage(args: ParsedArgs, report: RunReport, fixtures: Synthet
 
   try {
     const configured = await runStep(report, "storage.config", async expect => {
-      const source = resolveCloudinaryConfigSource(process.env)
-      expect(source !== "missing", "CLOUDINARY_CONFIG_MISSING")
-      await adapter.createSignedUrl(`${prefix}/probe`, ttl()) // configure + signature locale, aucun appel réseau
-      const config = cloudinary.config()
-      expect(!config.upload_prefix || config.upload_prefix === "https://api.cloudinary.com", "CLOUDINARY_CUSTOM_ENDPOINT_REFUSED")
-      expect(!config.api_proxy, "CLOUDINARY_PROXY_REFUSED")
-      return { source }
+      let endpointProtocol = ""
+      try { endpointProtocol = new URL(ensureObjectStorageConfigured(process.env).endpoint).protocol } catch { /* refusé ci-dessous */ }
+      expect(endpointProtocol === "https:", "OVH_S3_CONFIG_MISSING")
+      await adapter.createSignedUrl(`${keyRoot}probe`, ttl()) // signature locale, aucun appel réseau
+      return { configured: true }
     })
     if (!configured) return
 
@@ -132,7 +131,7 @@ async function runStorage(args: ParsedArgs, report: RunReport, fixtures: Synthet
     const stored = await runStep(report, "storage.store-v1", async expect => {
       const result = await adapter.store(v1, fixtures.textPdf)
       expect(result.created === true, "STORE_NOT_CREATED")
-      expect(result.storageKey.startsWith(`${prefix}/`), "STORE_KEY_OUTSIDE_PREFIX")
+      expect(result.storageKey.startsWith(keyRoot), "STORE_KEY_OUTSIDE_PREFIX")
       expect(result.storageKey.endsWith(`${v1.versionId}-${v1.sha256.slice(0, 16)}.pdf`), "STORE_KEY_SHAPE")
       keyV1 = result.storageKey; created.push(keyV1)
       return { storageKey: keyV1 }
@@ -155,7 +154,9 @@ async function runStorage(args: ParsedArgs, report: RunReport, fixtures: Synthet
     })
 
     await runStep(report, "storage.expired-signature-refused", async expect => {
-      const expired = await adapter.createSignedUrl(keyV1, new Date(Date.now() - 120_000))
+      // Lien d'une seconde (durée minimale), utilisé après son expiration.
+      const expired = await adapter.createSignedUrl(keyV1, new Date(Date.now() + 1_000))
+      await new Promise(resolveWait => setTimeout(resolveWait, 2_500))
       const response = await defaultFetchSigned(expired)
       await response.body?.cancel().catch(() => undefined)
       expect(response.status >= 400 && response.status < 500, "EXPIRED_SIGNATURE_ACCEPTED", { status: response.status })
@@ -181,7 +182,7 @@ async function runStorage(args: ParsedArgs, report: RunReport, fixtures: Synthet
     await runStep(report, "storage.store-v2-replacement", async expect => {
       const result = await adapter.store(v2, fixtures.png)
       expect(result.created === true, "V2_NOT_CREATED")
-      expect(result.storageKey !== keyV1 && result.storageKey.startsWith(`${prefix}/`), "V2_KEY_INVALID")
+      expect(result.storageKey !== keyV1 && result.storageKey.startsWith(keyRoot), "V2_KEY_INVALID")
       keyV2 = result.storageKey; created.push(keyV2)
       const readV2 = await readSigned(keyV2, { sizeBytes: fixtures.png.length, sha256: fixtures.sha256.png })
       expect(readV2.bytes !== null && sha256Hex(readV2.bytes) === fixtures.sha256.png, "V2_BYTES_DIFFER")
@@ -205,28 +206,27 @@ async function runStorage(args: ParsedArgs, report: RunReport, fixtures: Synthet
     await runStep(report, "import-storage.roundtrip", async expect => {
       const id = await storeImportSource(fixtures.png, scope.companyId, scope.truckId)
       imports.push(id); created.push(id)
-      expect(/^vehicle-imports\/[a-f0-9]{24}\/[a-f0-9]{24}\/[a-z0-9-]{36}$/.test(id), "IMPORT_ID_SHAPE")
+      const key = parseObjectStorageRef(id) ?? ""
+      expect(/^vehicle-imports\/[a-f0-9]{24}\/[a-f0-9]{24}\/[a-z0-9-]{36}$/.test(key), "IMPORT_ID_SHAPE")
       const bytes = await readImportSource(id)
       expect(sha256Hex(bytes) === fixtures.sha256.png, "IMPORT_BYTES_DIFFER")
-      const unsigned = await unsignedStatus(id)
+      const unsigned = await unsignedStatus(key)
       expect(unsigned.leaked === false && unsigned.status !== 200, "IMPORT_UNSIGNED_URL_OPEN", { status: unsigned.status })
-      const result = await cloudinary.uploader.destroy(id, { resource_type: "raw", type: "authenticated", invalidate: true })
-      expect(result.result === "ok", "IMPORT_DESTROY_FAILED")
+      await deleteImportSource(id)
       destroyed.push(id)
       await readImportSource(id).then(() => expect(false, "IMPORT_STILL_READABLE"), error => expect(error instanceof MileageDomainError && error.code === "SOURCE_UNAVAILABLE", "IMPORT_ABSENCE_CODE"))
-      return { storageId: id, note: "import-storage utilise un préfixe fixe vehicle-imports/<hash entreprise>/<hash camion>, hors VEHICLE_DOCUMENT_CLOUDINARY_FOLDER_PREFIX" }
+      return { storageId: id, note: "import-storage utilise un préfixe fixe vehicle-imports/<hash entreprise>/<hash camion>, hors du dossier des pièces véhicule" }
     })
   } finally {
     // Compensation stricte : uniquement les clés exactes créées pendant cette exécution.
     for (const key of created) {
       if (destroyed.includes(key)) continue
       try {
-        if (imports.includes(key)) { const r = await cloudinary.uploader.destroy(key, { resource_type: "raw", type: "authenticated", invalidate: true }); if (r.result === "ok" || r.result === "not found") destroyed.push(key) }
+        if (imports.includes(key)) { await deleteImportSource(key); destroyed.push(key) }
         else { await adapter.destroy(key); destroyed.push(key) }
       } catch { /* consigné dans leftovers ci-dessous */ }
     }
     report.cleanup!.leftovers = created.filter(key => !destroyed.includes(key))
-    delete process.env.VEHICLE_DOCUMENT_CLOUDINARY_FOLDER_PREFIX
   }
 }
 
