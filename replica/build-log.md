@@ -903,3 +903,27 @@ devient « faite » : elle restait partielle parce que la page relisait la conve
 - Migration `20261225090000_hr_signature_attestation` : une valeur `ATTESTATION` ajoutée à l'énumération, et l'index « une demande en attente » remplacé par deux. Additive : aucune ligne modifiée.
 - Contrôles : 475 tests purs, 4 tests sur base jetable (lot 27) et les 15 du lot 10 ; types et compilation OK. Démo locale : envoi du modèle « Règlement intérieur », contrat passé de 35 h à 39 h, signature par la salariée, PDF lu (pas de section « Termes »).
 - Reste partiel : pas de certificat de signature qualifiée.
+
+## Lot 28 : page des signatures (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. La ligne « Signature électronique » reste partielle : il manque
+toujours un certificat qualifié ou un prestataire de signature. Ce lot reprend l'écran S17 et le parcours F08 de la
+recon (choisir le modèle et le salarié, envoyer, suivre le refus, relancer).
+
+- Nouvel onglet « Signatures » du planning horaire (`/planning-horaire/signatures`), réservé aux administrateurs du
+  module : toutes les demandes de signature de la société (contrats, avenants, attestations), 500 au plus, les plus
+  récentes d'abord ; filtres Toutes / En attente / Signées / Refusées / Retirées avec leurs compteurs.
+- Envoi depuis la page : salarié actif (contrat en cours, sinon le plus récent), nature, modèle d'attestation rempli
+  avec la fiche ; même action et mêmes contrôles que depuis la fiche du salarié.
+- Relance d'une demande en attente : notification « Rappel : document à signer » au salarié (sans contenu du document),
+  trace au journal ; une relance au plus par 24 heures et par document (ligne verrouillée) ; refusée pour un salarié
+  inactif, une autre société ou un document adressé à soi-même.
+- Suivi : « en attente depuis N jours », signalé à partir de 7 jours ; date de la dernière relance ; signature, refus
+  et motif, retrait ; PDF du document signé ; lien vers la fiche.
+- Le responsable prévenu d'une signature ou d'un refus arrive désormais sur cette page (avant : page Contrats).
+- Pas de modification de la base : la dernière relance est lue dans le journal (HistoryLog).
+- Vérifié : 486 tests sur 486 ; sur base jetable 6 tests pour ce lot, plus les suites des lots 27 (4) et 10 (15) ;
+  types ; compilation ; démo locale (relance, signalement à 9 jours, envoi d'une attestation à un autre salarié,
+  notifications en base).
+- Limites dites : relance dans l'application seulement, sans e-mail ; pas de date limite de signature (document
+  « expiré ») : seulement le signalement après 7 jours.

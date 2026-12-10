@@ -24,6 +24,8 @@ export const STAFF_ERRORS = {
   department: "Service introuvable.",
   departmentEmployee: "Salarié introuvable.",
   tooManyDepartments: "Vous avez atteint le nombre maximal de services (100).",
+  reminderTooSoon: "Le salarié a déjà été relancé il y a moins de 24 heures pour ce document.",
+  reminderSelf: "Ce document vous est adressé : ouvrez « Mon contrat » pour le signer.",
 } as const
 
 export const SIGNATURE_KINDS = ["CONTRACT", "AMENDMENT", "ATTESTATION"] as const
@@ -127,3 +129,35 @@ export function planDepartmentName(raw: string): Plan<string> {
 }
 /** Deux noms de service sont les mêmes sans tenir compte des accents ni de la casse. */
 export const sameDepartmentName = (a: string, b: string) => fold(a) === fold(b)
+
+// ───────────────────────────── lot 28 : page des signatures ─────────────────────────────
+
+/** Filtres de la page des signatures (paramètre « etat » de l'adresse). */
+export const SIGNATURE_FILTERS = [
+  { key: "toutes", label: "Toutes", status: null },
+  { key: "attente", label: "En attente", status: "PENDING" },
+  { key: "signees", label: "Signées", status: "SIGNED" },
+  { key: "refusees", label: "Refusées", status: "DECLINED" },
+  { key: "retirees", label: "Retirées", status: "WITHDRAWN" },
+] as const
+export type SignatureFilter = (typeof SIGNATURE_FILTERS)[number]
+/** Filtre lu de l'adresse ; toute valeur inconnue revient à « toutes ». */
+export function parseSignatureFilter(raw: unknown): SignatureFilter {
+  return SIGNATURE_FILTERS.find((f) => f.key === raw) ?? SIGNATURE_FILTERS[0]
+}
+/** Une relance au plus toutes les 24 heures pour un même document. */
+export const REMINDER_COOLDOWN_MS = 24 * 3600 * 1000
+export const REMINDER_DETAIL = "Relance envoyée au salarié pour un document à signer."
+export const reminderAllowed = (last: Date | null, now: Date) => last === null || now.getTime() - last.getTime() >= REMINDER_COOLDOWN_MS
+/** Jours entiers écoulés depuis la demande (jamais négatif). */
+export const daysWaiting = (requestedAt: Date, now: Date) => Math.max(0, Math.floor((now.getTime() - requestedAt.getTime()) / 86400000))
+/** Au-delà de 7 jours sans réponse, la demande est signalée : c'est le moment de relancer. */
+export const WAITING_ALERT_DAYS = 7
+export const waitingLabel = (days: number) => (days === 0 ? "envoyé aujourd'hui" : days === 1 ? "en attente depuis 1 jour" : `en attente depuis ${days} jours`)
+/** Contrat proposé pour un envoi depuis la page : celui en cours aujourd'hui, sinon le plus récent. */
+export function pickSignatureContract<C extends { startDate: Date; endDate: Date | null }>(contracts: readonly C[], today: Date): C | null {
+  const t = today.getTime()
+  const current = contracts.find((c) => c.startDate.getTime() <= t && (c.endDate === null || c.endDate.getTime() >= t))
+  if (current) return current
+  return [...contracts].sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0] ?? null
+}

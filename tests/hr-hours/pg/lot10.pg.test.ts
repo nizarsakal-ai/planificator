@@ -99,7 +99,7 @@ describe("réponse du salarié", () => {
     const row = await db.employeeContractSignature.findUniqueOrThrow({ where: { id: first } })
     assert.deepEqual([row.status, row.signerUserId, row.signerName, row.respondedAt?.toISOString(), row.declineReason], ["SIGNED", "uL", "petit léo", NOW.toISOString(), null])
     const note = await db.notification.findMany({ where: { userId: "uA" }, select: { title: true, message: true, link: true } })
-    assert.deepEqual(note.map((n) => [n.title, n.link]), [["Document signé", "/planning-horaire/contrats"]])
+    assert.deepEqual(note.map((n) => [n.title, n.link]), [["Document signé", "/planning-horaire/signatures"]])
     assert.doesNotMatch(note[0].message, /Léo|Petit/)
     refused(await svc.signMine(db, LEO, first, { name: "Léo Petit", accept: true }, NOW), STAFF_ERRORS.notPending)
     refused(await svc.declineMine(db, LEO, first, "", NOW), STAFF_ERRORS.notPending)
