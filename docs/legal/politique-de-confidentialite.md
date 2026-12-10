@@ -23,7 +23,7 @@ Deux cas se présentent.
 - **Vous créez un compte société ou vous nous contactez.** L'éditeur est alors responsable du traitement de vos données de compte et de contact.
 
 **Éditeur :** [À COMPLÉTER : raison sociale, adresse du siège, SIREN].
-**Contact pour les données personnelles :** [À COMPLÉTER : e-mail].
+**Contact pour les données personnelles :** rgpd@planificatorpro.fr.
 **Délégué à la protection des données (DPO) :** [À COMPLÉTER : nom et contact, ou « aucun DPO désigné ; le contact ci-dessus répond à vos demandes »].
 
 ## 3. Quelles données, pourquoi, et sur quelle base légale
@@ -129,7 +129,7 @@ Vous pouvez demander :
 Vous pouvez aussi retirer votre accord pour l'IA à tout moment.
 
 - **Supprimer votre compte :** depuis l'appli (Mon profil, puis « Supprimer mon compte ») ou depuis la page [Suppression de compte](/suppression-compte), accessible sans l'application.
-- **Autres demandes :** [À COMPLÉTER : e-mail de contact]. Réponse sous un mois.
+- **Autres demandes :** rgpd@planificatorpro.fr. Réponse sous un mois.
 - **Réclamation :** vous pouvez saisir la CNIL (www.cnil.fr, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07).
 
 ## 9. Cookies et traceurs

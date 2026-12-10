@@ -7,7 +7,7 @@ Il y a deux registres :
 - **Partie B**, pour l'Éditeur, en tant que **sous-traitant** des sociétés extérieures (art. 30.2).
 
 **Responsable :** [À COMPLÉTER : raison sociale, adresse, SIREN, représentant légal]
-**Contact données personnelles :** [À COMPLÉTER]
+**Contact données personnelles :** rgpd@planificatorpro.fr
 **DPO :** [À COMPLÉTER : nom, ou « non désigné »]
 
 Les durées marquées « *proposée* » sont à valider avec le juriste.
