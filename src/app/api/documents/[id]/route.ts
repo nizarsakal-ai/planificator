@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { v2 as cloudinary } from "cloudinary"
-import { resolveWorksiteViewer, worksiteAccessWhere } from "@/lib/chantiers/worksite-access"
+import { documentWorksiteScope } from "@/lib/chantiers/document-access"
 import { accessAcquisitionAttachment } from "@/lib/acquisition/access/attachment-access.service"
 import { attachmentAccessResponse } from "@/lib/acquisition/access/attachment-access.handler"
 import { isLegacyFileUrl } from "@/lib/storage/legacy-files"
@@ -66,8 +66,9 @@ export async function GET(
   const { id } = await params
   const forceDownload = new URL(req.url).searchParams.get("dl") === "1"
 
-  // Même règle que la fiche chantier : un document ne s'ouvre que si son chantier s'ouvre pour cet utilisateur.
-  const scope = worksiteAccessWhere(await resolveWorksiteViewer(prisma, session.user))
+  // Même règle que la fiche chantier (équipe interne) ou que le portail client (compte CLIENT) : un document ne
+  // s'ouvre que si son chantier s'ouvre pour cet utilisateur.
+  const scope = await documentWorksiteScope(prisma, session.user)
   if (!scope) return new NextResponse("Document introuvable", { status: 404 })
 
   const doc = await prisma.document.findFirst({
