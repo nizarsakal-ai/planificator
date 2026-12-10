@@ -8,7 +8,8 @@
  *   (exigence Apple 5.1.2, politique de confidentialité §4). Vaut pour tout ce qu'un utilisateur déclenche lui-même.
  *   Exception : si un ADMIN a enregistré l'accord collectif de la société pour la version courante du texte
  *   (`company_settings.aiConsentOnBehalfAt`), les utilisateurs de la société n'ont plus à accepter un par un.
- *   Cet accord est absent par défaut : tant qu'il n'est pas enregistré, rien ne change.
+ *   Cet accord est absent par défaut : tant qu'il n'est pas enregistré, rien ne change. Un utilisateur qui a retiré
+ *   explicitement son accord (`users.aiOptOutAt`) reste exclu, même si la société a donné son accord collectif.
  */
 import type { PrismaClient } from "@prisma/client"
 
@@ -34,8 +35,9 @@ export function hasCompanyAiConsent(settings: { aiConsentOnBehalfAt?: Date | nul
  * Règle pure : la société d'abord (sans réglage enregistré, l'IA est permise), puis l'accord de l'utilisateur s'il y en a un,
  * sauf si la société a donné son accord collectif.
  */
-export function decideAiAccess(input: { companyAiEnabled: boolean | null; companyConsentOnBehalf?: boolean; userConsentAt?: Date | null; requireUserConsent: boolean }): AiAccess {
+export function decideAiAccess(input: { companyAiEnabled: boolean | null; companyConsentOnBehalf?: boolean; userConsentAt?: Date | null; userOptedOut?: boolean; requireUserConsent: boolean }): AiAccess {
   if (input.companyAiEnabled === false) return deny("AI_DISABLED_FOR_COMPANY")
+  if (input.requireUserConsent && input.userOptedOut) return deny("AI_CONSENT_REQUIRED")
   if (input.requireUserConsent && !input.companyConsentOnBehalf && !input.userConsentAt) return deny("AI_CONSENT_REQUIRED")
   return { ok: true }
 }
@@ -59,12 +61,13 @@ export async function checkAiAccess(db: Db, input: { companyId: string; userId?:
       where: { companyId: input.companyId },
       select: { aiEnabled: true, aiConsentOnBehalfAt: true, aiConsentOnBehalfVersion: true },
     }),
-    input.userId ? db.user.findUnique({ where: { id: input.userId }, select: { aiConsentAt: true } }) : Promise.resolve(null),
+    input.userId ? db.user.findUnique({ where: { id: input.userId }, select: { aiConsentAt: true, aiOptOutAt: true } }) : Promise.resolve(null),
   ])
   return decideAiAccess({
     companyAiEnabled: settings?.aiEnabled ?? null,
     companyConsentOnBehalf: hasCompanyAiConsent(settings),
     userConsentAt: user?.aiConsentAt ?? null,
+    userOptedOut: Boolean(user?.aiOptOutAt),
     requireUserConsent: Boolean(input.userId),
   })
 }

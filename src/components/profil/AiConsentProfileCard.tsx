@@ -13,9 +13,12 @@ export function AiConsentProfileCard({ consented, companyAiEnabled, companyConse
           <p className="text-sm text-amber-700 dark:text-amber-300">Votre société a coupé les fonctions d&apos;intelligence artificielle : elles restent inaccessibles, même avec votre accord.</p>
         )}
         {companyAiEnabled && companyConsent && (
-          <p className="text-sm text-emerald-700 dark:text-emerald-300">Votre société a donné son accord : vous n&apos;avez rien à accepter pour utiliser l&apos;IA.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Votre société a donné son accord : vous n&apos;avez rien à accepter pour utiliser l&apos;IA. Vous pouvez néanmoins le refuser
+            pour vous-même ci-dessous ; votre choix prime sur celui de la société.
+          </p>
         )}
-        {!companyConsent && <AiConsentControls consented={consented} />}
+        <AiConsentControls consented={consented} />
       </CardContent>
     </Card>
   )

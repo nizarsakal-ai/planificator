@@ -4,7 +4,7 @@ import { useState, useTransition } from "react"
 import { Button } from "@/components/ui/button"
 import { setCompanyAiConsentOnBehalf, setCompanyAiEnabled } from "@/lib/actions/ai-consent.actions"
 
-export function CompanyAiSwitchCard({ enabled, consentOnBehalf }: { enabled: boolean; consentOnBehalf: boolean }) {
+export function CompanyAiSwitchCard({ enabled, consentOnBehalf, consentStale }: { enabled: boolean; consentOnBehalf: boolean; consentStale: boolean }) {
   const [state, setState] = useState(enabled)
   const [collective, setCollective] = useState(consentOnBehalf)
   const [error, setError] = useState("")
@@ -52,8 +52,14 @@ export function CompanyAiSwitchCard({ enabled, consentOnBehalf }: { enabled: boo
           de la société, vous acceptez, en tant qu&apos;administrateur, que les données des utilisateurs de la société soient envoyées au
           service d&apos;IA Anthropic : ils n&apos;ont alors plus à accepter un par un. Cet accord est daté et tracé à votre nom.
         </p>
+        {!collective && consentStale && (
+          <p className="text-amber-700 dark:text-amber-300" role="status">
+            L&apos;accord collectif précédent ne vaut plus : le texte d&apos;information a changé. Renouvelez-le pour que les utilisateurs
+            puissent de nouveau utiliser l&apos;IA sans accepter un par un.
+          </p>
+        )}
         <p className="font-medium">{collective ? "Accord collectif enregistré." : "Aucun accord collectif : chaque utilisateur accepte pour lui-même."}</p>
-        <Button type="button" variant={collective ? "outline" : "default"} disabled={pending || !state} onClick={() => applyCollective(!collective)}>
+        <Button type="button" variant={collective ? "outline" : "default"} disabled={pending || (!state && !collective)} onClick={() => applyCollective(!collective)}>
           {collective ? "Retirer l'accord collectif" : "Donner l'accord de la société"}
         </Button>
       </div>

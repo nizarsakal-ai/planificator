@@ -64,18 +64,19 @@ describe("accord collectif de la société", () => {
     const stale = fakeDb({ aiEnabled: true, consentAt: null, onBehalf: { at: new Date(), version: "2020-01-01" } })
     assert.equal((await checkAiAccess(stale.db, { companyId: "c1", userId: "u1" })).ok, false)
   })
-  it("seul un ADMIN peut l'enregistrer, et l'action est tracée", () => {
-    const src = readFileSync("src/lib/actions/ai-consent.actions.ts", "utf8")
-    const fn = src.slice(src.indexOf("export async function setCompanyAiConsentOnBehalf"))
-    assert.match(fn, /user\.role !== "ADMIN" && user\.role !== "SUPER_ADMIN"/)
-    assert.match(fn, /historyLog\.create/)
+  it("retrait explicite de l'utilisateur : il reste exclu malgré l'accord collectif", () => {
+    const r = decideAiAccess({ companyAiEnabled: true, companyConsentOnBehalf: true, userConsentAt: null, userOptedOut: true, requireUserConsent: true })
+    assert.equal(r.ok, false)
+    if (!r.ok) assert.equal(r.code, "AI_CONSENT_REQUIRED")
+    assert.deepEqual(decideAiAccess({ companyAiEnabled: true, companyConsentOnBehalf: true, userOptedOut: true, requireUserConsent: false }), { ok: true })
   })
-  it("migration additive : trois colonnes facultatives sans valeur par défaut", () => {
+  it("migration additive : colonnes facultatives sans valeur par défaut", () => {
     const sql = readFileSync("prisma/migrations/20261222090000_ai_consent_on_behalf/migration.sql", "utf8").split("\n").filter((l) => !l.startsWith("--")).join("\n")
     assert.doesNotMatch(sql, /\bDROP\b|\bUPDATE\b|\bDELETE\b|\bRENAME\b|DEFAULT/i)
     assert.match(sql, /ADD COLUMN "aiConsentOnBehalfAt" TIMESTAMP\(3\);/)
     assert.match(sql, /ADD COLUMN "aiConsentOnBehalfBy" TEXT;/)
     assert.match(sql, /ADD COLUMN "aiConsentOnBehalfVersion" TEXT;/)
+    assert.match(sql, /ALTER TABLE "users" ADD COLUMN "aiOptOutAt" TIMESTAMP\(3\);/)
   })
 })
 

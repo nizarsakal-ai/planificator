@@ -21,7 +21,7 @@ export default async function ProfilPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true, companyId: true, aiConsentAt: true },
+    select: { id: true, name: true, email: true, role: true, companyId: true, aiConsentAt: true, aiOptOutAt: true },
   })
 
   if (!user) redirect("/login")
@@ -56,7 +56,7 @@ export default async function ProfilPage() {
         </Card>
       )}
 
-      <AiConsentProfileCard consented={Boolean(user.aiConsentAt)} companyAiEnabled={companySettings?.aiEnabled ?? true} companyConsent={hasCompanyAiConsent(companySettings)} />
+      <AiConsentProfileCard consented={hasCompanyAiConsent(companySettings) ? !user.aiOptOutAt : Boolean(user.aiConsentAt)} companyAiEnabled={companySettings?.aiEnabled ?? true} companyConsent={hasCompanyAiConsent(companySettings)} />
 
       {/* Lot 2b juridique : export des données et suppression du compte (le super-admin n'a pas de suppression). */}
       {session.user.role !== "SUPER_ADMIN" && <AccountDataCard />}

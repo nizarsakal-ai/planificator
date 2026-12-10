@@ -1005,6 +1005,8 @@ model User {
   // Accord de l'utilisateur avant tout envoi de ses données à l'IA (Apple 5.1.2, politique de confidentialité §4).
   aiConsentAt      DateTime?
   aiConsentVersion String?
+  // Retrait explicite de l'accord : prime sur l'accord collectif de la société (« retirer à tout moment dans Mon profil »).
+  aiOptOutAt       DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

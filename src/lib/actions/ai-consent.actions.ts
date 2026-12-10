@@ -22,7 +22,9 @@ export async function setOwnAiConsent(accept: boolean): Promise<Result> {
   await prisma.$transaction(async (tx) => {
     await tx.user.update({
       where: { id: user.id },
-      data: accept ? { aiConsentAt: now, aiConsentVersion: AI_CONSENT_VERSION } : { aiConsentAt: null, aiConsentVersion: null },
+      data: accept
+        ? { aiConsentAt: now, aiConsentVersion: AI_CONSENT_VERSION, aiOptOutAt: null }
+        : { aiConsentAt: null, aiConsentVersion: null, aiOptOutAt: now },
     })
     if (user.companyId) {
       await tx.historyLog.create({
@@ -68,13 +70,14 @@ export async function setCompanyAiEnabled(enabled: boolean): Promise<Result> {
 
 /**
  * Accord collectif : un ADMIN accepte, au nom de la société, l'utilisation de l'IA par ses utilisateurs (ou retire cet accord).
- * Réservé aux administrateurs, tracé dans l'historique (auteur, date, version). Les accords individuels déjà donnés restent valables.
+ * Réservé aux administrateurs, tracé dans l'historique (auteur, date, version). Un utilisateur qui a retiré son propre accord reste exclu (son choix prime).
  */
 export async function setCompanyAiConsentOnBehalf(accept: boolean): Promise<Result> {
   const session = await auth()
   const user = session?.user
-  if (!user?.id || !user.companyId) return { ok: false, error: "Connexion requise." }
+  if (!user?.id) return { ok: false, error: "Connexion requise." }
   if (user.role !== "ADMIN" && user.role !== "SUPER_ADMIN") return { ok: false, error: "Réservé aux administrateurs." }
+  if (!user.companyId) return { ok: false, error: "Aucune société associée à ce compte." }
   const companyId = user.companyId
   const now = new Date()
   const data = accept

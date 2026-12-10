@@ -148,7 +148,7 @@ export default async function ParametresPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <CompanyAiSwitchCard enabled={company.settings?.aiEnabled ?? true} consentOnBehalf={hasCompanyAiConsent(company.settings)} />
+            <CompanyAiSwitchCard enabled={company.settings?.aiEnabled ?? true} consentOnBehalf={hasCompanyAiConsent(company.settings)} consentStale={Boolean(company.settings?.aiConsentOnBehalfAt) && !hasCompanyAiConsent(company.settings)} />
           </CardContent>
         </Card>
 

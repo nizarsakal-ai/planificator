@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node scripts/build-vehicle-ocr-worker.mjs && next dev",
     "build": "node scripts/migrate-on-production-build.mjs && prisma generate && node scripts/build-vehicle-ocr-worker.mjs && next build",
+    "test:ai": "node --import tsx --experimental-test-module-mocks --test tests/ai/ai-access.test.ts tests/ai/ai-consent-actions.test.ts",
     "test:seo": "node --import tsx --test tests/seo/seo.test.ts",
     "test:build:migrations": "node --import tsx --test tests/build/migrate-on-production-build.test.ts",
     "build:vehicle-ocr-worker": "node scripts/build-vehicle-ocr-worker.mjs",
