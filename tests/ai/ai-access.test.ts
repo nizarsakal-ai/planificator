@@ -71,7 +71,7 @@ describe("accord collectif de la société", () => {
     assert.deepEqual(decideAiAccess({ companyAiEnabled: true, companyConsentOnBehalf: true, userOptedOut: true, requireUserConsent: false }), { ok: true })
   })
   it("migration additive : colonnes facultatives sans valeur par défaut", () => {
-    const sql = readFileSync("prisma/migrations/20261222090000_ai_consent_on_behalf/migration.sql", "utf8").split("\n").filter((l) => !l.startsWith("--")).join("\n")
+    const sql = readFileSync("prisma/migrations/20261225090000_ai_consent_on_behalf/migration.sql", "utf8").split("\n").filter((l) => !l.startsWith("--")).join("\n")
     assert.doesNotMatch(sql, /\bDROP\b|\bUPDATE\b|\bDELETE\b|\bRENAME\b|DEFAULT/i)
     assert.match(sql, /ADD COLUMN "aiConsentOnBehalfAt" TIMESTAMP\(3\);/)
     assert.match(sql, /ADD COLUMN "aiConsentOnBehalfBy" TEXT;/)
