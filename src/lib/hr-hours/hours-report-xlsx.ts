@@ -12,11 +12,11 @@ export async function hoursReportWorkbook(input: { rows: readonly ReportRow[]; m
   wb.creator = "Planificator"
   const ws = wb.addWorksheet("Heures", { views: [{ state: "frozen", xSplit: 2, ySplit: 3 }] })
   ws.addRow([safeCell(input.companyName), `Rapport d'heures du ${formatDay(input.from)} au ${formatDay(input.to)}`])
-  ws.addRow(["Heures en décimal (7 h 30 = 7,5). Heures complémentaires (temps partiel) : au-delà du contrat, jusqu'à 35 h. Heures supplémentaires : au-delà du contrat et de 35 h. Semaines entières terminées dans la période. Nuit : 21 h – 6 h. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans les heures prévues. À contrôler avant la paie."])
+  ws.addRow(["Heures en décimal (7 h 30 = 7,5). Heures complémentaires (temps partiel) : au-delà du contrat, jusqu'à 35 h ; majorées de 10 % jusqu'au dixième du contrat, de 25 % au-delà (colonne « dont à 25 % ») ; plafond légal : un dixième, un tiers au plus si la convention le prévoit. Heures supplémentaires : au-delà du contrat et de 35 h. Semaines entières terminées dans la période. Nuit : 21 h – 6 h. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans les heures prévues. À contrôler avant la paie."])
   const header = [
     "Nom", "Prénom", "Poste", "Contrat", "Heures / semaine", "Taux horaire (€)", "Base mensuelle (€)",
     ...input.mondays.map((m) => `Sem. du ${m}`),
-    "Heures prévues", "Heures normales", "Heures complémentaires", "Heures supplémentaires", "Heures de nuit", "Heures un jour férié", "Jours prévus", "Heures pointées", "Écart pointé − prévu",
+    "Heures prévues", "Heures normales", "Heures complémentaires", "dont complémentaires à 25 %", "Semaines au-delà du dixième", "Heures supplémentaires", "Heures de nuit", "Heures un jour férié", "Jours prévus", "Heures pointées", "Écart pointé − prévu",
   ]
   ws.addRow(header).font = { bold: true }
   for (const r of input.rows) {
@@ -25,12 +25,13 @@ export async function hoursReportWorkbook(input: { rows: readonly ReportRow[]; m
       r.contract ? CONTRACT_TYPE_LABEL[r.contract.type] : "", r.contract ? hours(r.contract.weeklyMinutes) : null,
       r.contract?.hourlyRateCents != null ? r.contract.hourlyRateCents / 100 : null, r.contract?.monthlyBaseCents != null ? r.contract.monthlyBaseCents / 100 : null,
       ...r.weeks.map((w) => hours(w.plannedMinutes)),
-      hours(r.plannedMinutes), hours(r.normalMinutes), hours(r.complementaryMinutes), hours(r.overtimeMinutes), hours(r.nightMinutes), hours(r.holidayMinutes), r.plannedDays, hours(r.workedMinutes),
+      hours(r.plannedMinutes), hours(r.normalMinutes), hours(r.complementaryMinutes), hours(r.complementary25Minutes), r.complementaryOverTenthWeeks, hours(r.overtimeMinutes), hours(r.nightMinutes), hours(r.holidayMinutes), r.plannedDays, hours(r.workedMinutes),
       r.gapMinutes === null ? null : hours(r.gapMinutes),
     ])
   }
   ws.columns.forEach((c, i) => { c.width = i < 3 ? 22 : 16; if (i >= 4) c.numFmt = "0.00" })
   ws.getColumn(header.indexOf("Jours prévus") + 1).numFmt = "0"
+  ws.getColumn(header.indexOf("Semaines au-delà du dixième") + 1).numFmt = "0"
   ws.getRow(1).font = { bold: true }
   return Buffer.from(await wb.xlsx.writeBuffer())
 }

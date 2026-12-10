@@ -84,7 +84,16 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
                   {r.weeks.map((w, i) => <td key={w.monday} className={`px-2 py-2 text-right tabular-nums text-slate-600 ${i === 0 ? "border-l" : ""}`}>{fmtMinutes(w.plannedMinutes)}</td>)}
                   <td className="border-l px-3 py-2 text-right font-medium tabular-nums text-slate-900">{fmtMinutes(r.plannedMinutes)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(r.normalMinutes)}</td>
-                  <td className={`px-3 py-2 text-right tabular-nums ${r.complementaryMinutes > 0 ? "font-medium text-amber-700" : ""}`}>{fmtMinutes(r.complementaryMinutes)}</td>
+                  <td className={`px-3 py-2 text-right tabular-nums ${r.complementaryMinutes > 0 ? "font-medium text-amber-700" : ""}`}>
+                    {fmtMinutes(r.complementaryMinutes)}
+                    {/* Lot 22 : part majorée à 25 % et semaines au-delà du plafond légal (dixième, tiers au plus). */}
+                    {r.complementary25Minutes > 0 && <span className="block text-xs font-normal text-slate-500">dont {fmtMinutes(r.complementary25Minutes)} à 25 %</span>}
+                    {r.complementaryOverTenthWeeks > 0 && (
+                      <span className={`mt-0.5 block whitespace-nowrap text-xs font-semibold ${r.complementaryOverThirdWeeks > 0 ? "text-red-700" : "text-amber-800"}`}>
+                        {r.complementaryOverThirdWeeks > 0 ? `Au-delà du tiers : ${r.complementaryOverThirdWeeks} sem.` : `Au-delà du dixième : ${r.complementaryOverTenthWeeks} sem.`}
+                      </span>
+                    )}
+                  </td>
                   <td className={`px-3 py-2 text-right tabular-nums ${r.overtimeMinutes > 0 ? "font-medium text-amber-700" : ""}`}>{fmtMinutes(r.overtimeMinutes)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(r.nightMinutes)}</td>
                   <td className="px-3 py-2 text-right tabular-nums">{fmtMinutes(r.holidayMinutes)}</td>
@@ -112,7 +121,7 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
       )}
       {rows.length > 0 && !hasData && <p className="text-sm text-slate-500">Aucun créneau ni pointage sur ce mois. Les heures apparaîtront dès qu&apos;un créneau sera posé dans le planning.</p>}
       <p className="text-xs text-slate-500">
-        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans le total. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
+        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires ; les complémentaires sont majorées de 10 % jusqu&apos;au dixième de la durée du contrat, de 25 % au-delà ; une semaine au-delà du dixième est signalée (permis jusqu&apos;au tiers seulement si votre convention le prévoit), au-delà du tiers en rouge. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans le total. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
         Ces règles sont les valeurs légales par défaut ; votre convention collective peut en prévoir d&apos;autres. À contrôler avant la paie.
       </p>
     </div>

@@ -787,3 +787,25 @@ Vérifié : 406 tests (`test:hr-hours`), tests de navigation, de connexion et ju
 En local : création de « Filiale Sud » depuis la page, bascule automatique, les deux entreprises listées et le
 sélecteur affiché.
 
+## Lot 22 : majoration et plafond des heures complémentaires (10/12/2026)
+
+Score inchangé (89,1/100) : la ligne « Rapport d'activité » reste « partielle » (conventions collectives non traitées),
+mais une de ses limites dites tombe. Une migration additive (liste fermée des éléments d'export élargie de
+`COMPLEMENTARY_25`), à appliquer à la main sur Neon avant la fusion.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Majoration | fait | Par semaine : 10 % jusqu'au dixième de la durée du contrat, 25 % au-delà (`splitComplementaryWeek`) |
+| Plafond | fait | Semaine au-delà du dixième signalée ; au-delà du tiers en rouge (permis jusqu'au tiers seulement par convention) |
+| Rapport d'heures | fait | « dont … à 25 % » et alerte sous la colonne « Compl. » ; deux colonnes de plus dans Excel |
+| Pré-paie | fait | Même détail ; périodes d'avant ce lot inchangées (tout sur l'élément « à 10 % ») |
+| Export paie | fait | Deux éléments : « Heures complémentaires à 10 % » (code existant) et « … à 25 % » (nouveau code à saisir) |
+
+Règle légale par défaut (Code du travail L3123-20, -21, -28, -29), à faire valider par le cabinet ; une convention
+qui prévoit d'autres taux n'est pas prise en compte.
+
+Vérifié : 419 tests (`test:hr-hours`, dont 13 nouveaux ; 7 anciens tests adaptés : libellé de l'élément, rang des
+codes, colonnes Excel, liste des migrations) ; base jetable : `test:hr-lot22:pg` (2) ; script Neon essayé sur une
+base jetable dans l'état de la production (appliqué une fois, refusé au second passage et sur la mauvaise base) ;
+`tsc` et `npm run build`.
+

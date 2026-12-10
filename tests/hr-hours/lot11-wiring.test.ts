@@ -31,7 +31,7 @@ describe("base de données", () => {
   })
   it("liste fermée des éléments d'export : celle du code, et toutes les anciennes valeurs y sont encore", () => {
     const list: string[] | undefined = /"element" IN \(([^)]+)\)/.exec(statements)?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
-    assert.deepEqual(list, PAYROLL_ELEMENTS.filter((e) => e !== "HOLIDAY_HOURS"), "HOLIDAY_HOURS arrive au lot 15, par sa propre migration")
+    assert.deepEqual(list, PAYROLL_ELEMENTS.filter((e) => e !== "HOLIDAY_HOURS" && e !== "COMPLEMENTARY_25"), "HOLIDAY_HOURS (lot 15) et COMPLEMENTARY_25 (lot 22) arrivent par leur propre migration")
     const before = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261211090000_hr_payroll_advances_export/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, "")) ?? []
     assert.equal(before.length, 12)
     for (const e of before) assert.ok((list as readonly string[] | undefined)?.includes(e), e)
@@ -109,8 +109,8 @@ describe("rapport d'heures : heures complémentaires et filtre par service", () 
     assert.match(view, /fmtMinutes\(total\(\(r\) => r\.complementaryMinutes\)\)/)
     assert.match(view, /colSpan=\{6\} className="border-l px-3 py-1 text-center">Total prévu/)
     const xlsx = read("src/lib/hr-hours/hours-report-xlsx.ts")
-    assert.match(xlsx, /"Heures normales", "Heures complémentaires", "Heures supplémentaires"/)
-    assert.match(xlsx, /hours\(r\.normalMinutes\), hours\(r\.complementaryMinutes\), hours\(r\.overtimeMinutes\)/)
+    assert.match(xlsx, /"Heures normales", "Heures complémentaires", "dont complémentaires à 25 %", "Semaines au-delà du dixième", "Heures supplémentaires"/) // lot 22
+    assert.match(xlsx, /hours\(r\.normalMinutes\), hours\(r\.complementaryMinutes\), hours\(r\.complementary25Minutes\), r\.complementaryOverTenthWeeks, hours\(r\.overtimeMinutes\)/)
   })
   it("pré-paie : colonne « Compl. » et règle dite", () => {
     const page = read("src/app/(dashboard)/pre-paie/[periodId]/page.tsx")
