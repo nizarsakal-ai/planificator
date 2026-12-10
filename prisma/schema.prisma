@@ -5766,6 +5766,7 @@ model EmployeeContract {
 enum ContractSignatureKind {
   CONTRACT
   AMENDMENT
+  ATTESTATION // lot 27 : attestation ou document à signer (texte seul, sans les termes du contrat)
 }
 
 enum ContractSignatureStatus {

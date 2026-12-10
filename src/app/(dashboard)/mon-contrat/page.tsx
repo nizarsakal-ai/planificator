@@ -8,7 +8,7 @@ import { serverNow } from "@/lib/billing/clock"
 import { hrSelfContractPageAccess } from "@/lib/hr-hours/access"
 import { localParts, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
-import { SIGNATURE_KIND_LABEL, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
+import { SIGNATURE_KIND_LABEL, isContractKind, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
 import { getMyContractView } from "@/lib/hr-hours/staff.service"
 import { declineMyContractAction, signMyContractAction } from "@/lib/actions/hr-staff.actions"
 import { Button } from "@/components/ui/button"
@@ -54,14 +54,15 @@ export default async function MyContractPage({ searchParams }: { searchParams: P
         <h2 className="text-sm font-semibold text-slate-900">À signer</h2>
         {pending.length === 0 && <p className="text-sm text-slate-400">Aucun document n&apos;attend votre signature.</p>}
         {pending.map((s) => {
-          const changed = termsOf.get(s.contractId) !== s.terms
+          // Lot 27 : une attestation ne porte pas les termes du contrat : elle reste signable si le contrat change.
+          const changed = isContractKind(s.kind) && termsOf.get(s.contractId) !== s.terms
           return (
             <section key={s.id} aria-label={s.title} className="space-y-3 rounded-md border border-slate-200 p-3">
               <div>
                 <p className="text-xs font-medium text-slate-500">{SIGNATURE_KIND_LABEL[s.kind]} · envoyé le {STAMP.format(s.requestedAt)}</p>
                 <h3 className="break-words text-base font-semibold text-slate-900">{s.title}</h3>
               </div>
-              <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-800"><span className="font-medium">Termes :</span> {s.terms}</p>
+              {s.terms && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-800"><span className="font-medium">Termes :</span> {s.terms}</p>}
               {s.body && <div className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 p-3 text-sm text-slate-800">{s.body}</div>}
               <p className="text-xs text-slate-500">Empreinte du document : <span className="font-mono">{shortHash(s.contentHash)}</span></p>
               {changed ? (
@@ -100,7 +101,7 @@ export default async function MyContractPage({ searchParams }: { searchParams: P
                     <p className="min-w-0 break-words text-sm font-medium text-slate-900">{s.title}</p>
                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${SIGNATURE_STATE_BADGE[state]}`}>{SIGNATURE_STATE_LABEL[state]}</span>
                   </div>
-                  <p className="text-sm text-slate-600">{s.terms}</p>
+                  {s.terms && <p className="text-sm text-slate-600">{s.terms}</p>}
                   <p className="text-xs text-slate-500">
                     {s.status === "SIGNED" ? `Signé le ${STAMP.format(s.respondedAt ?? s.requestedAt)} par ${s.signerName ?? ""}` : `Refusé le ${STAMP.format(s.respondedAt ?? s.requestedAt)}${s.declineReason ? ` : ${s.declineReason}` : ""}`}
                     {" · "}empreinte <span className="font-mono">{shortHash(s.contentHash)}</span>

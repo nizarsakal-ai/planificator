@@ -94,7 +94,7 @@ describe("écrans du responsable", () => {
   it("liens « Mon contrat » sous le drapeau du module ; journal : deux types de plus, avec leur libellé", () => {
     for (const f of ["src/app/(dashboard)/mes-absences/page.tsx", "src/app/(dashboard)/planning/moi/page.tsx"]) assert.match(code(read(f)), /\{isHrHoursEnabled\(\) && \(\s*<p[^>]*>\s*<a href="\/mon-contrat"/)
     for (const t of ["EmployeeContractSignature", "HrDepartment"]) assert.ok(ALL_JOURNAL_TYPES.includes(t), t)
-    assert.equal(entityLabel("EmployeeContractSignature"), "Signature de contrat")
+    assert.equal(entityLabel("EmployeeContractSignature"), "Signature (contrat, avenant ou attestation)") // libellé élargi au lot 27
     assert.equal(entityLabel("HrDepartment"), "Service")
   })
 })

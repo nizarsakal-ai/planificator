@@ -15,7 +15,7 @@ export const JOURNAL_GROUP_KEYS = Object.keys(JOURNAL_GROUPS) as JournalGroup[]
 export const ALL_JOURNAL_TYPES: readonly string[] = JOURNAL_GROUP_KEYS.flatMap((k) => [...JOURNAL_GROUPS[k].types])
 
 export const ENTITY_LABEL: Record<string, string> = {
-  WorkShift: "Créneau", ShiftOffer: "Proposition de remplacement", EmployeeContract: "Contrat", EmployeeContractSignature: "Signature de contrat",
+  WorkShift: "Créneau", ShiftOffer: "Proposition de remplacement", EmployeeContract: "Contrat", EmployeeContractSignature: "Signature (contrat, avenant ou attestation)",
   LeavePolicy: "Règle de congés", LeaveAdjustment: "Ajustement de solde",
   AttendanceDay: "Journée de présence", TimeclockEvent: "Pointage", KioskDevice: "Tablette", EmployeeKioskPin: "Code de pointage", EmployeeDeviceBadge: "Badge",
   PayrollPeriod: "Période de paie", SalaryAdvance: "Acompte",

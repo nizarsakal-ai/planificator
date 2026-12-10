@@ -145,7 +145,7 @@ describe("câblage", () => {
     const i = dirs.indexOf(own)
     assert.ok(i > 0)
     assert.equal(dirs[i - 1], "20261221090000_hr_hours_convention_rules")
-    assert.ok(dirs.slice(i + 1).every((d) => !d.includes("_hr_"))) // après lui, aucune migration des heures RH (le lot 25 n'en a pas)
+    assert.deepEqual(dirs.slice(i + 1).filter((d) => d.includes("_hr_")), ["20261225090000_hr_signature_attestation"]) // lots 25 et 26 sans migration ; lot 27 ensuite
     const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.trim().startsWith("--")).join("\n")
     assert.deepEqual([...new Set([...sql.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))], ["hr_hours_rules"])
     assert.deepEqual([...sql.matchAll(/ADD COLUMN "([A-Za-z]+)" INTEGER;/g)].map((m) => m[1]), ["nightStartMinute", "nightEndMinute", "holidayMask"])
