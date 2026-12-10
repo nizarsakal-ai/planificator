@@ -207,6 +207,29 @@ describe("modes", () => {
     assert.equal(storage.objects.size, 0)
   })
 
+  it("check : écriture refusée par OVH → détail sûr (étape, nom d'erreur, statut) sans donnée sensible", async () => {
+    const storage = new MemoryObjectStorage()
+    const refused: ObjectStorage = Object.assign(Object.create(storage), {
+      put: async () => {
+        throw Object.assign(new Error("Access Denied for https://secret.example/bucket?X-Amz-Signature=abc"), {
+          name: "AccessDenied",
+          $metadata: { httpStatusCode: 403 },
+        })
+      },
+    })
+    let detail: unknown = null
+    assert.equal(await objectStorageHealthcheck(refused, d => { detail = d }), "TARGET_PUT_FAILED")
+    assert.deepEqual(detail, { step: "put", error: "AccessDenied", status: 403 })
+    assert.ok(!JSON.stringify(detail).includes("secret"))
+
+    const weird: ObjectStorage = Object.assign(Object.create(storage), {
+      put: async () => { throw { name: "https://leak.example/x y", $metadata: {} } },
+    })
+    let weirdDetail: unknown = null
+    await objectStorageHealthcheck(weird, d => { weirdDetail = d })
+    assert.deepEqual(weirdDetail, { step: "put", error: "Unknown", status: null })
+  })
+
   it("dry-run : télécharge et contrôle chaque fichier, n'écrit rien (ni OVH ni base)", async () => {
     const f = fixture()
     const summary = await run(f, "dry-run")
