@@ -2,7 +2,8 @@
 // additionner ; textes écrits comme des chaînes (jamais comme des formules).
 import ExcelJS from "exceljs"
 import { CONTRACT_TYPE_LABEL, formatDay, type ReportRow } from "@/lib/hr-hours/hr-hours.core"
-import { LEGAL_HOURS_RULES, rulesSentence, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
+import { LEGAL_HOURS_RULES, rulesSentence, timeRulesSentence, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
+import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
 
 const hours = (minutes: number) => Math.round((minutes / 60) * 100) / 100
 /** Texte sûr pour une cellule : une valeur qui commence comme une formule est préfixée d'une apostrophe. */
@@ -16,7 +17,7 @@ export async function hoursReportWorkbook(input: { rows: readonly ReportRow[]; m
   const ws = wb.addWorksheet("Heures", { views: [{ state: "frozen", xSplit: 2, ySplit: 3 }] })
   ws.addRow([safeCell(input.companyName), `Rapport d'heures du ${formatDay(input.from)} au ${formatDay(input.to)}`])
   // Lot 23 : la note dit les règles appliquées (règle légale ou celles de la convention réglées en pré-paie).
-  ws.addRow([`Heures en décimal (7 h 30 = 7,5). Heures complémentaires (temps partiel) : au-delà du contrat, jusqu'à 35 h. Heures supplémentaires : au-delà du contrat et de 35 h. ${rulesSentence(rules)} Semaines entières terminées dans la période. Nuit : 21 h – 6 h. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans les heures prévues. À contrôler avant la paie.`])
+  ws.addRow([`Heures en décimal (7 h 30 = 7,5). Heures complémentaires (temps partiel) : au-delà du contrat, jusqu'à 35 h. Heures supplémentaires : au-delà du contrat et de 35 h. ${rulesSentence(rules)} Semaines entières terminées dans la période. ${timeRulesSentence(rules, PUBLIC_HOLIDAY_NAMES)} Heures de jour férié : créneaux qui commencent un de ces jours, déjà comptées dans les heures prévues. À contrôler avant la paie.`])
   const header = [
     "Nom", "Prénom", "Poste", "Contrat", "Heures / semaine", "Taux horaire (€)", "Base mensuelle (€)",
     ...input.mondays.map((m) => `Sem. du ${m}`),

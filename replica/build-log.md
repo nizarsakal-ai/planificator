@@ -829,3 +829,30 @@ tiers », plafond selon la convention, liste des actions et des migrations) ; ba
 script Neon essayé sur une base jetable dans l'état de la production ; démo locale (réglage enregistré, rapport de
 décembre recalculé) ; `tsc` et `npm run build`.
 
+
+## Lot 24 : plage de nuit et jours fériés de la convention collective (10/12/2026)
+
+Score inchangé (89,1/100) : la ligne « Rapport d'activité » reste « partielle ». Il manque encore le format Silae validé
+et le calcul des majorations, que fait le cabinet. Une migration additive : trois colonnes facultatives sur
+`hr_hours_rules`, vides au départ, donc plage légale 21 h – 6 h et les 11 jours fériés. Elle est à appliquer à la main
+sur Neon avant la fusion.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Réglage | fait | Réglages de la pré-paie : début (20 h à minuit) et fin (5 h à 7 h) de la plage de nuit ; cases des 11 jours fériés (décocher ceux que la convention ne majore pas) |
+| Rapport d'heures | fait | Heures de nuit selon la plage (une plage qui commence à minuit ne déborde pas sur la veille) ; heures « férié » sur les seuls jours retenus ; règles dites sous le tableau et dans Excel |
+| Pré-paie | fait | Même calcul sur les heures pointées ; règles gardées avec la période (une période d'avant ce lot garde la règle légale) |
+| Export paie | fait | Libellés « Heures de nuit (minuit – 6 h, votre convention) » et « jours retenus par votre convention » |
+
+Exemple : la convention 3252 (création et événement) majore de 25 % les heures entre minuit et 6 h (article 5.8) et de
+100 % les heures du 1er janvier, du 1er mai et du 25 décembre (article 6.2.2).
+
+Le test sur base jetable a trouvé un défaut, corrigé avant la PR : sans `IS NOT NULL` explicites, la contrainte laissait
+passer un début de nuit sans fin (une comparaison avec NULL donne NULL, et PostgreSQL l'accepte).
+
+Vérifié :
+- 448 tests (`test:hr-hours`), dont 15 nouveaux ; 5 anciens fichiers adaptés : textes de la règle dite, liste des migrations, valeurs par défaut des règles ;
+- base jetable : `test:hr-lot24:pg` (2) et `test:hr-lot23:pg` (3) ;
+- script Neon essayé sur une base jetable dans l'état de la production : appliqué une fois, refusé à la 2e fois et sur la mauvaise base ;
+- démo locale : plage de minuit à 6 h, trois jours fériés ; nuit de décembre recalculée de 5 h à 2 h ;
+- `tsc` et `npm run build`.

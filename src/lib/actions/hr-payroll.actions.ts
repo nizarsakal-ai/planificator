@@ -130,7 +130,10 @@ export async function saveHoursRulesAction(a: RetourAction | FormData, b?: FormD
   const form = formulaireDe(a, b)
   return run("pre-paie", async (ctx) => {
     const cap = champ(form, "complementaryCap", 10), complementaryRate = champ(form, "complementaryRatePct", 10), overtimeRate = champ(form, "overtimeRatePct", 10)
-    const plan = planHoursRules({ cap: cap ?? "", complementaryRate: complementaryRate ?? "x", overtimeRate: overtimeRate ?? "x" })
+    // Lot 24 : plage de nuit et jours fériés cochés (sans la liste dans le formulaire : les 11 jours légaux).
+    const nightStart = champ(form, "nightStartMinute", 5) ?? undefined, nightEnd = champ(form, "nightEndMinute", 5) ?? undefined
+    const holidays = form.get("holidaysShown") === "1" ? form.getAll("holiday").filter((v): v is string => typeof v === "string").slice(0, 11) : undefined
+    const plan = planHoursRules({ cap: cap ?? "", complementaryRate: complementaryRate ?? "x", overtimeRate: overtimeRate ?? "x", nightStart, nightEnd, holidays })
     if (!plan.ok) return plan
     const r = await svc.saveHoursRules(prisma, ctx, plan.value)
     return r.ok ? { ok: true, okMessage: "Règles de la convention enregistrées. Elles s'appliquent aux prochains calculs (rapport d'heures, périodes de pré-paie non clôturées)." } : r

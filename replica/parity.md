@@ -1,4 +1,4 @@
-# Parité avec l'application d'origine (10/12/2026, après le lot 23)
+# Parité avec l'application d'origine (10/12/2026, après le lot 24)
 
 Comparaison des fonctions RH de Planificator (lots 1 à 23 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
