@@ -1,6 +1,6 @@
 feature,area,priority,original,clone,notes
 Inscription par e-mail avec essai gratuit 14 jours,démarrage,must,yes,partial,Planificator : inscription d'une société par e-mail (« Créer mon entreprise ») ; ni essai gratuit ni forfait (hors chantier)
-Inscription et connexion Google,démarrage,should,yes,partial,lot 19 : « Continuer avec Google » pour un compte qui existe déjà (adresse vérifiée par Google ; mêmes contrôles que le mot de passe ; rien de Google gardé) ; éteinte par défaut (GOOGLE_SIGNIN_ENABLED) ; pas d'inscription d'une société avec Google
+Inscription et connexion Google,démarrage,should,yes,yes,"lot 19 : « Continuer avec Google » pour un compte qui existe déjà (adresse vérifiée par Google ; mêmes contrôles que le mot de passe ; rien de Google gardé) ; lot 20 : créer son entreprise avec Google (nom de l'entreprise et CGU saisis avant, cookie signé 10 min) ; éteinte par défaut (GOOGLE_SIGNIN_ENABLED)"
 Connexion par organisation + e-mail + mot de passe,démarrage,must,yes,yes,Planificator : connexion par e-mail et mot de passe ; la société vient du compte (pas de champ organisation)
 Données séparées par organisation,sécurité,must,yes,yes,Planificator : toutes les tables portent la société ; isolation testée sur base réelle pour chaque lot
 Rôles RH / responsable / salarié,sécurité,must,yes,yes,"Planificator : administrateur ; chef d'équipe ; salarié ; les écrans RH sont réservés aux administrateurs, sauf les présences, ouvertes au chef d'équipe pour son équipe (lot 7)"

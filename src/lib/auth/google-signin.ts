@@ -24,7 +24,7 @@ export function isGoogleSignInEnabled(env: Env = process.env): boolean {
   return env[GOOGLE_SIGNIN_FLAG_NAME] === "true" && Boolean(env.GOOGLE_CLIENT_ID?.trim()) && Boolean(env.GOOGLE_CLIENT_SECRET?.trim())
 }
 
-export type GoogleRefusal = "GOOGLE_EMAIL_UNVERIFIED" | "GOOGLE_NO_EMAIL"
+export type GoogleRefusal = "GOOGLE_EMAIL_UNVERIFIED" | "GOOGLE_NO_EMAIL" | "GOOGLE_SIGNUP_FAILED"
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,255}$/
 
 /** Adresse prouvée par Google : présente, bien formée, et vérifiée par Google (`email_verified` vaut exactement true). */

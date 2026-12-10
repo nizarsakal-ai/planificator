@@ -45,11 +45,13 @@ describe("câblage", () => {
   const session = read("src/lib/auth/session-user.ts")
   it("Google ne crée aucun compte : adresse vérifiée, compte existant et actif, puis mêmes contrôles que le mot de passe", () => {
     const profile = /async profile\(googleProfile\) \{[\s\S]*?\n      \},/.exec(auth)?.[0] ?? ""
-    assert.match(profile, /googleSessionUser\(prisma, googleProfile, logLoginRefusal\)/)
+    assert.match(profile, /googleSignInOrSignup\(prisma, googleProfile, await takeGoogleSignupIntent\(\), logLoginRefusal\)/)
     assert.doesNotMatch(profile, /\.create\(|upsert|password/)
-    const google = /export async function googleSessionUser[\s\S]*?\n\}/.exec(session)?.[0] ?? ""
+    const google = /export async function googleSignInOrSignup[\s\S]*?\n\}/.exec(session)?.[0] ?? ""
     assert.match(google, /planGoogleEmail\(googleProfile\)[\s\S]*sessionUserFor\(db, plan\.email, log\)[\s\S]*presentUser\(db, user, log\)/)
-    assert.doesNotMatch(session, /\.create\(|upsert|password/)
+    // Lot 20 : seule création possible, l'entreprise d'une intention d'inscription signée, si l'adresse est libre.
+    assert.match(google, /if \(intent\) \{[\s\S]*if \(!exists\) \{[\s\S]*createCompanyWithAdmin\(/)
+    assert.equal((session.match(/\.create\(|upsert/g) ?? []).length, 0)
     assert.doesNotMatch(auth, /PrismaAdapter|access_token|refresh_token/)
   })
   it("la connexion par mot de passe passe par les mêmes contrôles (compte actif, société active)", () => {
