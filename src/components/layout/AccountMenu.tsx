@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { signOut } from "next-auth/react"
-import { ChevronDown, LogOut, User } from "@/components/icons/icones"
+import { Building2, ChevronDown, LogOut, User } from "@/components/icons/icones"
 import { getInitials } from "@/lib/utils"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import {
@@ -59,6 +59,12 @@ export function AccountMenu({ user }: { user: AccountMenuUser }) {
         <DropdownMenuItem asChild className="cursor-pointer gap-2.5 rounded-[10px] px-2.5 py-2 text-sm">
           <Link href="/profil"><User className="h-4 w-4 text-pf-muted" aria-hidden="true" />Mon profil</Link>
         </DropdownMenuItem>
+        {/* Lot 21 : entreprises du compte (bascule, création d'une autre). */}
+        {user.role !== "CLIENT" && user.role !== "SUPER_ADMIN" && (
+          <DropdownMenuItem asChild className="cursor-pointer gap-2.5 rounded-[10px] px-2.5 py-2 text-sm">
+            <Link href="/mes-entreprises"><Building2 className="h-4 w-4 text-pf-muted" aria-hidden="true" />Mes entreprises</Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem
           onSelect={() => { void signOut({ callbackUrl: "/login" }) }}
           className="cursor-pointer gap-2.5 rounded-[10px] px-2.5 py-2 text-sm"

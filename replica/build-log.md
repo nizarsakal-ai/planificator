@@ -765,3 +765,25 @@ Vérifié : 399 tests (`test:hr-hours`), tests de connexion et juridiques (dont 
 (création complète, adresse déjà prise, sans intention ou adresse non vérifiée) et les 3 du lot 19 ; `tsc` et
 `npm run build`. En local avec un client Google fictif : bloc affiché, envoi du formulaire puis départ vers Google.
 
+## Lot 21 : plusieurs entreprises sur un même compte (10/12/2026)
+
+La ligne « Plusieurs organisations sur un même compte » passe de « absente » à « faite » : 89,1/100 (88,0 avant).
+Le relevé était en retard : un compte pouvait déjà avoir une fiche dans plusieurs entreprises (invitation d'un compte
+existant) et changer d'entreprise active par le sélecteur de la barre du haut. Il manquait la page et la création.
+Aucune migration.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Page « Mes entreprises » | fait | Menu du compte (sauf client et super-administrateur) : entreprises du compte, rôle, entreprise active, bouton « Ouvrir » |
+| Créer une autre entreprise | fait | Administrateur seulement ; nom et CGU ; il devient administrateur par une fiche dans la nouvelle entreprise ; bascule directe vers elle |
+| Entreprise d'origine | fait | Inchangée (le compte garde son entreprise principale et son rôle) |
+| Plafond | fait | 10 entreprises au plus par compte |
+| CGU | fait | Acceptation tracée dans l'historique de la nouvelle entreprise (`via: account`) |
+
+Choix : la règle du nom et des CGU est partagée avec l'inscription avec Google (`planCompanyForm`).
+
+Vérifié : 406 tests (`test:hr-hours`), tests de navigation, de connexion et juridiques ; sur base jetable, 2 tests
+(création complète, accès administrateur aux deux entreprises) et ceux des lots 19 et 20 ; `tsc` et `npm run build`.
+En local : création de « Filiale Sud » depuis la page, bascule automatique, les deux entreprises listées et le
+sélecteur affiché.
+

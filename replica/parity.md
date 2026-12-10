@@ -1,13 +1,13 @@
-# Parité avec l'application d'origine (10/12/2026, après le lot 20)
+# Parité avec l'application d'origine (10/12/2026, après le lot 21)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 20 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 21 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 88,0 sur 100** (87,0 avant le lot 20 : inscription avec Google, la ligne devient « faite » ; 85,9 avant le lot 19 : connexion Google passée de « absente » à « partielle » ; inchangé au lot 18 ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 89,1 sur 100** (88,0 avant le lot 21 : plusieurs entreprises sur un même compte, la ligne devient « faite » ; 87,0 avant le lot 20 : inscription avec Google, la ligne devient « faite » ; 85,9 avant le lot 19 : connexion Google passée de « absente » à « partielle » ; inchangé au lot 18 ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 20 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 21 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
@@ -26,13 +26,13 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | --- | --- | --- |
 | facturation | 0.0 | 1 |
 | vente | 25.0 | 2 |
-| structure | 66.7 | 2 |
 | rapports | 66.7 | 3 |
 | communication | 80.0 | 2 |
 | démarrage | 81.2 | 3 |
 | documents | 85.7 | 3 |
 | pointage | 92.9 | 3 |
 | sécurité | 100.0 | 3 |
+| structure | 100.0 | 2 |
 | tableau de bord | 100.0 | 2 |
 | salariés | 100.0 | 4 |
 | planning | 100.0 | 3 |
