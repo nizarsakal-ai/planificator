@@ -9,6 +9,10 @@ import { importDraftReadRepository } from "@/lib/acquisition/review/import-draft
 import { consultationSummaryConfig } from "@/lib/acquisition/assistant/consultation-summary"
 import { ConsultationDetail } from "@/components/consultations/ConsultationDetail"
 import { Card, CardContent } from "@/components/ui/card"
+import { HousingSuggestionsCard } from "@/components/logements/HousingSuggestionsCard"
+import { suggestHousingPlaces, type HousingSuggestionsResult } from "@/lib/housing/housing-suggestions"
+import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
+import { housingGeocoder } from "@/lib/housing/housing-geocode"
 
 export const metadata: Metadata = { title: "Consultation" }
 
@@ -62,6 +66,19 @@ export default async function ConsultationDetailPage({
         })
       : []
 
+  // Logements proposés : jamais bloquant pour l'affichage de la consultation.
+  const { draft } = bundle
+  const target = { address: draft.proposedAddress, zipCode: draft.proposedPostalCode, city: draft.proposedCity }
+  let housing: HousingSuggestionsResult | null = null
+  try {
+    await syncHousingPlacesSafely(prisma, session.user.companyId)
+    housing = await suggestHousingPlaces(prisma, session.user.companyId, target, housingGeocoder)
+  } catch (e) {
+    console.error("[carnet-logements] propositions impossibles", e instanceof Error ? e.message : "erreur inconnue")
+  }
+  const bookingDestination =
+    [draft.proposedPostalCode, draft.proposedCity].filter(Boolean).join(" ") || housing?.targetLabel || ""
+
   return (
     <div className="p-6">
       <ConsultationDetail
@@ -70,6 +87,16 @@ export default async function ConsultationDetailPage({
         conversionEnabled={isAcquisitionConversionFullyEnabled()}
         clients={clients}
         summaryEnabled={Boolean(consultationSummaryConfig(session.user.companyId))}
+        housingSlot={
+          housing && bookingDestination ? (
+            <HousingSuggestionsCard
+              result={housing}
+              bookingDestination={bookingDestination}
+              checkin={draft.proposedStartDate?.toISOString() ?? null}
+              checkout={draft.proposedEndDate?.toISOString() ?? null}
+            />
+          ) : null
+        }
       />
     </div>
   )

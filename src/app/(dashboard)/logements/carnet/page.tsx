@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { ArrowLeft, BedDouble, MapPin, Phone, Search, Truck, Wifi } from "@/components/icons/icones"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 import { simplifyText } from "@/lib/housing/housing-place-key"
+import { bedsSummary } from "@/lib/housing/housing-geo"
 import { HOUSING_PLACE_KIND_LABELS } from "@/lib/validations/housing-place"
 import { RatingStars } from "@/components/logements/RatingStars"
 
@@ -110,6 +111,7 @@ export default async function CarnetLogementsPage({ searchParams }: { searchPara
                       <span>{p._count.accommodations} séjour{p._count.accommodations > 1 ? "s" : ""}</span>
                       {last && <span>Dernier : {formatDate(last.startDate)} · {last.team.name}</span>}
                       {p.beds !== null && <span><BedDouble className="inline h-3.5 w-3.5 mr-0.5 text-slate-400" />{p.beds} couchage{p.beds > 1 ? "s" : ""}</span>}
+                      {bedsSummary(p.singleBeds, p.doubleBeds) && <span>{bedsSummary(p.singleBeds, p.doubleBeds)}</span>}
                       {p.nightlyPriceCents !== null && <span>{(p.nightlyPriceCents / 100).toFixed(2).replace(".", ",")} € / nuit</span>}
                       {p.truckParking && <span><Truck className="inline h-3.5 w-3.5 mr-0.5 text-slate-400" />Parking utilitaire</span>}
                       {p.wifi && <span><Wifi className="inline h-3.5 w-3.5 mr-0.5 text-slate-400" />Wi-Fi</span>}

@@ -85,3 +85,20 @@ export function splitFrenchAddress(input: HousingAddressInput): { street: string
   const after = raw.slice(m.index + m[1].length).replace(/^[\s,;-]+/, "").replace(/[\s,;-]*france$/i, "").trim()
   return { street: street || raw, zipCode: resolveZipCode(input), city: ownCity ?? (after || null) }
 }
+
+const SENTENCE_RE = /\b(confirm[ée]e?s?|r[ée]servation|booking|votre|merci)\b/i
+
+/**
+ * Nom d'établissement exploitable pour le carnet, ou null.
+ * Écarte les bouts de phrase des e-mails Booking (« …ement à Arles est confirmé. ») et les noms qui ne font
+ * que répéter l'adresse (« 72 Rue Bayard »).
+ */
+export function cleanPropertyName(name: string | null | undefined, address: string | null | undefined): string | null {
+  const n = name?.trim().replace(/\s+/g, " ")
+  if (!n || n.length < 2 || n.length > 160) return null
+  if (SENTENCE_RE.test(simplifyText(n))) return null
+  if (/^[a-zà-ÿ]/.test(n) && /[.!]$/.test(n)) return null
+  const street = simplifyText((address ?? "").split(/,|\b\d{5}\b/)[0] ?? "")
+  if (street && simplifyText(n) === street) return null
+  return n
+}

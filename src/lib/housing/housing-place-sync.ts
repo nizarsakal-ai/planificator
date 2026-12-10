@@ -6,7 +6,7 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Prisma, type PrismaClient } from "@prisma/client"
-import { buildHousingMatchKey, splitFrenchAddress } from "./housing-place-key"
+import { buildHousingMatchKey, cleanPropertyName, splitFrenchAddress } from "./housing-place-key"
 
 /** Nombre maximal de séjours rangés par appel (borne le travail fait à l'ouverture d'une page). */
 export const HOUSING_SYNC_BATCH = 200
@@ -22,6 +22,16 @@ export interface HousingSyncResult {
 
 const clean = (v: string | null | undefined): string | null => (v && v.trim() ? v.trim() : null)
 
+/** Efface les noms enregistrés avant le filtre (bouts de phrase des e-mails Booking, simple répétition de l'adresse). */
+async function clearBadPlaceNames(db: Db, companyId: string) {
+  const named = await db.housingPlace.findMany({
+    where: { companyId, name: { not: null } },
+    select: { id: true, name: true, address: true },
+  })
+  const bad = named.filter((p) => cleanPropertyName(p.name, p.address) === null).map((p) => p.id)
+  if (bad.length) await db.housingPlace.updateMany({ where: { companyId, id: { in: bad } }, data: { name: null } })
+}
+
 export async function syncHousingPlaces(
   db: Db,
   companyId: string,
@@ -36,6 +46,7 @@ export async function syncHousingPlaces(
   const remaining = stays.length > limit
   const batch = stays.slice(0, limit)
   const result: HousingSyncResult = { linked: 0, createdPlaces: 0, skipped: 0, remaining }
+  await clearBadPlaceNames(db, companyId)
   if (batch.length === 0) return result
 
   // Nom de l'établissement connu par la réservation Booking confirmée (une seule requête pour le lot).
@@ -49,7 +60,7 @@ export async function syncHousingPlaces(
     const matchKey = buildHousingMatchKey(stay)
     if (!matchKey) { result.skipped++; continue }
 
-    const name = propertyNameByStay.get(stay.id) ?? null
+    const name = cleanPropertyName(propertyNameByStay.get(stay.id), stay.address)
     const parts = splitFrenchAddress(stay)
     const { place, created } = await findOrCreatePlace(db, companyId, matchKey, {
       name,

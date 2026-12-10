@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
-import { updateHousingPlaceSchema } from "@/lib/validations/housing-place"
+import { resolveBeds, updateHousingPlaceSchema } from "@/lib/validations/housing-place"
 
 async function requireCarnetAdmin() {
   const session = await auth()
@@ -14,7 +14,7 @@ async function requireCarnetAdmin() {
 }
 
 const FIELDS = [
-  "name", "kind", "address", "city", "zipCode", "beds", "bedrooms", "truckParking", "kitchen", "wifi",
+  "name", "kind", "address", "city", "zipCode", "beds", "bedrooms", "singleBeds", "doubleBeds", "truckParking", "kitchen", "wifi",
   "nightlyPrice", "bookingUrl", "hostName", "hostPhone", "hostEmail", "supplierId", "rating", "ratingComment", "notes",
 ] as const
 
@@ -38,7 +38,7 @@ export async function updateHousingPlace(id: string, formData: FormData) {
 
   await prisma.housingPlace.updateMany({
     where: { id, companyId },
-    data: { ...data, nightlyPriceCents: nightlyPrice, supplierId },
+    data: { ...data, beds: resolveBeds(data.beds, data.singleBeds, data.doubleBeds), nightlyPriceCents: nightlyPrice, supplierId },
   })
 
   revalidatePath("/logements/carnet")
