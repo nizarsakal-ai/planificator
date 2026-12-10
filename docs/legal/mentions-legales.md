@@ -4,17 +4,17 @@
 
 ## Éditeur du service
 
-Le service **Planificator**, accessible à l'adresse https://www.galyaevents.fr et par ses applications mobiles, est édité par :
+Le service **Planificator**, accessible à l'adresse https://www.planificatorpro.fr et par ses applications mobiles, est édité par :
 
-- **Raison sociale :** [À COMPLÉTER]
-- **Forme juridique et capital :** [À COMPLÉTER : par exemple SAS au capital de … €]
-- **Immatriculation :** RCS [À COMPLÉTER : ville] n° [À COMPLÉTER : SIREN]
-- **Numéro de TVA intracommunautaire :** [À COMPLÉTER]
-- **Siège social :** [À COMPLÉTER : adresse complète]
-- **Téléphone :** [À COMPLÉTER]
-- **E-mail :** [À COMPLÉTER]
+- **Raison sociale :** GALYA EVENTS
+- **Forme juridique et capital :** SASU (société par actions simplifiée unipersonnelle) au capital de 1 000 €
+- **Immatriculation :** RCS Bobigny n° 992 885 251
+- **Numéro de TVA intracommunautaire :** FR38992885251
+- **Siège social :** 17 place du Général de Gaulle, 93100 Montreuil
+- **Téléphone :** +33 6 15 41 24 24
+- **E-mail :** assistance@planificatorpro.fr
 
-**Directeur de la publication :** [À COMPLÉTER : prénom, nom, qualité (gérant, président…)]
+**Directeur de la publication :** Maher Sakal, président
 
 ## Hébergement
 
