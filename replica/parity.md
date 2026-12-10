@@ -1,19 +1,19 @@
-# Parité avec l'application d'origine (10/12/2026, après le lot 24)
+# Parité avec l'application d'origine (10/12/2026, après le lot 25)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 23 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 25 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 89,1 sur 100** (inchangé aux lots 22 et 23 : le rapport d'activité reste « partiel » ; plage de nuit et jours fériés propres à chaque convention non traités ; 88,0 avant le lot 21 : plusieurs entreprises sur un même compte, la ligne devient « faite » ; 87,0 avant le lot 20 : inscription avec Google, la ligne devient « faite » ; 85,9 avant le lot 19 : connexion Google passée de « absente » à « partielle » ; inchangé au lot 18 ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 90,6 sur 100** (89,1 avant le lot 25 : base mensuelle et pauses ajoutées au rapport d'activité, la ligne devient « faite » ; inchangé aux lots 22 à 24 ; 88,0 avant le lot 21 : plusieurs entreprises sur un même compte, la ligne devient « faite » ; 87,0 avant le lot 20 : inscription avec Google, la ligne devient « faite » ; 85,9 avant le lot 19 : connexion Google passée de « absente » à « partielle » ; inchangé au lot 18 ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 23 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 20 faites sur 22** (19 avant le lot 25, inchangé aux lots 9 à 24 ; 18 avant le lot 8, 14 avant le lot 7). Les 2 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
 
 **Verdict : pas encore au niveau de l'original** selon la règle du barème (toutes les fonctions indispensables
-complètes et 80 points) : les 80 points sont passés au lot 9, il reste les 3 fonctions indispensables partielles. Aucune anomalie bloquante ouverte. Ce verdict mesure l'équivalence avec l'original ; il ne dit
+complètes et 80 points) : les 80 points sont passés au lot 9, il reste les 2 fonctions indispensables partielles. Aucune anomalie bloquante ouverte. Ce verdict mesure l'équivalence avec l'original ; il ne dit
 pas que les fonctions livrées sont inutilisables : elles sont en production et testées.
 
 Correction faite pendant ce relevé : la matrice notait « non » des fonctions que Planificator avait déjà. Chacune a été
@@ -26,9 +26,9 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | --- | --- | --- |
 | facturation | 0.0 | 1 |
 | vente | 25.0 | 2 |
-| rapports | 66.7 | 3 |
 | communication | 80.0 | 2 |
 | démarrage | 81.2 | 3 |
+| rapports | 83.3 | 3 |
 | documents | 85.7 | 3 |
 | pointage | 92.9 | 3 |
 | sécurité | 100.0 | 3 |
@@ -46,9 +46,11 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 
 Indispensables, aujourd'hui partielles :
 
-1. **Rapport d'activité** — temps partiel et conventions collectives non traités ; règle par défaut à faire contrôler.
-2. **Export Silae** — format générique ; le modèle réel du cabinet n'a pas été reçu, donc non validé dans Silae.
-3. **Inscription avec essai gratuit** — inscription sans essai ni forfait (hors chantier).
+1. **Export Silae** — format générique ; le modèle réel du cabinet n'a pas été reçu, donc non validé dans Silae.
+2. **Inscription avec essai gratuit** — inscription sans essai ni forfait (hors chantier).
+
+Fait au lot 25 : le rapport d'activité a toutes les colonnes de l'original (base mensuelle et pauses ajoutées) ; temps
+partiel (lots 11 et 22) et règles de convention (lots 23 et 24) traités ; les majorations restent calculées par le cabinet.
 
 Faites au lot 7 : planning par créneaux (modifier, copier une semaine, prévenir le salarié), fiche salarié (contrat
 visible et modifiable), présences (chefs d'équipe, pour leur équipe), tableau de bord (ce qui attend une décision).

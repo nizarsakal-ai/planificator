@@ -107,7 +107,7 @@ describe("rapport d'heures : heures complémentaires et filtre par service", () 
     assert.match(view, /title="Heures complémentaires \(temps partiel\)"/)
     assert.match(view, /fmtMinutes\(r\.complementaryMinutes\)/)
     assert.match(view, /fmtMinutes\(total\(\(r\) => r\.complementaryMinutes\)\)/)
-    assert.match(view, /colSpan=\{6\} className="border-l px-3 py-1 text-center">Total prévu/)
+    assert.match(view, /colSpan=\{7\} className="border-l px-3 py-1 text-center">Total prévu/)
     const xlsx = read("src/lib/hr-hours/hours-report-xlsx.ts")
     assert.match(xlsx, /"Heures normales", "Heures complémentaires", "dont complémentaires à 25 %", capLabel, "Heures supplémentaires"/) // lot 22 ; lot 23 : plafond selon la convention
     assert.match(xlsx, /hours\(r\.normalMinutes\), hours\(r\.complementaryMinutes\), hours\(r\.complementary25Minutes\), rules\.complementaryCap === "THIRD" \? r\.complementaryOverThirdWeeks : r\.complementaryOverTenthWeeks, hours\(r\.overtimeMinutes\)/)

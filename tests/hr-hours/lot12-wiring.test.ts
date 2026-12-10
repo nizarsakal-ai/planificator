@@ -26,7 +26,7 @@ describe("jours fériés", () => {
     assert.match(view, /<abbr title="Heures prévues un jour férié" className="no-underline">Férié<\/abbr>/)
     assert.match(view, /fmtMinutes\(r\.holidayMinutes\)/)
     assert.match(view, /fmtMinutes\(total\(\(r\) => r\.holidayMinutes\)\)/)
-    assert.match(view, /colSpan=\{6\} className="border-l px-3 py-1 text-center">Total prévu/)
+    assert.match(view, /colSpan=\{7\} className="border-l px-3 py-1 text-center">Total prévu/)
     assert.match(view, /déjà comptées dans le total/)
     const xlsx = read("src/lib/hr-hours/hours-report-xlsx.ts")
     assert.match(xlsx, /"Heures de nuit", "Heures un jour férié", "Jours prévus"/)

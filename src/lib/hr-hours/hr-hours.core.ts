@@ -241,6 +241,8 @@ export interface ReportRow {
   weeks: ReportWeek[]
   plannedMinutes: number
   plannedDays: number
+  /** Lot 25 — pauses des créneaux de la période, déjà retirées des heures prévues. */
+  breakMinutes: number
   nightMinutes: number
   /** Heures supplémentaires (au-delà du contrat, et de 35 h pour un temps partiel), semaines entières qui se TERMINENT dans la période. */
   overtimeMinutes: number
@@ -295,7 +297,7 @@ export function buildHoursReport(input: {
     const contract = contractAt(contracts, to) ?? contractAt(contracts, from) ?? contracts.filter((c) => c.startDate.getTime() <= to.getTime()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0] ?? null
     const wholeWeek = new Map<string, number>(), periodWeek = new Map<string, number>()
     const days = new Set<string>()
-    let plannedMinutes = 0, night = 0, holidayMinutes = 0
+    let plannedMinutes = 0, night = 0, holidayMinutes = 0, breakMinutes = 0
     for (const s of input.shifts) {
       if (s.employeeId !== employee.id) continue
       const day = parseDay(localParts(s.startAt, timeZone).day) as Date
@@ -305,6 +307,7 @@ export function buildHoursReport(input: {
       periodWeek.set(monday, (periodWeek.get(monday) ?? 0) + minutes)
       days.add(formatDay(day))
       plannedMinutes += minutes
+      breakMinutes += s.breakMinutes
       night += nightMinutes(s, timeZone, window)
       if (input.isHoliday?.(formatDay(day))) holidayMinutes += minutes
     }
@@ -335,13 +338,19 @@ export function buildHoursReport(input: {
     return {
       employee, contract,
       weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
-      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
+      plannedMinutes, plannedDays: days.size, breakMinutes, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
       complementary25Minutes, complementaryOverTenthWeeks, complementaryOverThirdWeeks,
       normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes - complementaryMinutes), workedMinutes,
       gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
     }
   })
 }
+
+/**
+ * Lot 25 — base mensuelle en minutes d'un contrat : durée hebdomadaire × 52 semaines ÷ 12 mois, arrondie à la minute
+ * (35 h → 151 h 40, soit 151,67 h).
+ */
+export const monthlyBaseMinutes = (weeklyMinutes: number) => Math.round((weeklyMinutes * 52) / 12)
 
 // ───────────────────────────── affichage ─────────────────────────────
 

@@ -142,8 +142,10 @@ describe("câblage", () => {
   it("migration : trois colonnes facultatives après le lot 23, bornes en base, rien d'autre modifié", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
     const own = "20261222090000_hr_hours_night_holidays"
-    assert.equal(dirs.at(-1), own)
-    assert.equal(dirs.at(-2), "20261221090000_hr_hours_convention_rules")
+    const i = dirs.indexOf(own)
+    assert.ok(i > 0)
+    assert.equal(dirs[i - 1], "20261221090000_hr_hours_convention_rules")
+    assert.ok(dirs.slice(i + 1).every((d) => !d.includes("_hr_"))) // après lui, aucune migration des heures RH (le lot 25 n'en a pas)
     const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.trim().startsWith("--")).join("\n")
     assert.deepEqual([...new Set([...sql.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))], ["hr_hours_rules"])
     assert.deepEqual([...sql.matchAll(/ADD COLUMN "([A-Za-z]+)" INTEGER;/g)].map((m) => m[1]), ["nightStartMinute", "nightEndMinute", "holidayMask"])

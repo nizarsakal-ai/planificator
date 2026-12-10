@@ -856,3 +856,21 @@ Vérifié :
 - script Neon essayé sur une base jetable dans l'état de la production : appliqué une fois, refusé à la 2e fois et sur la mauvaise base ;
 - démo locale : plage de minuit à 6 h, trois jours fériés ; nuit de décembre recalculée de 5 h à 2 h ;
 - `tsc` et `npm run build`.
+
+## Lot 25 : base mensuelle et pauses dans le rapport d'activité (10/12/2026)
+
+Score : 90,6/100 (89,1 avant) ; indispensables 20 sur 22. La ligne « Rapport d'activité » devient « faite » : le
+rapport d'activité de l'original montre type de contrat, durée hebdo, taux horaire, base mensuelle, pauses, heures par
+semaine, travaillées, normales, nuit, supplémentaires. Il manquait la base mensuelle et les pauses.
+
+- Base mensuelle : durée hebdomadaire × 52 ÷ 12, à la minute (35 h = 151h40), avec le salaire de base du contrat
+  sous elle s'il est saisi. Écran : colonne « Base mens. » dans le groupe Contrat ; Excel : « Base mensuelle (heures) »
+  à côté de « Base mensuelle (€) » qui existait.
+- Pauses : somme des pauses saisies sur les créneaux du mois (déjà retirées des heures prévues depuis le lot 1).
+  Écran : colonne « Pauses » après le total prévu, et au total ; Excel : « Pauses déduites ».
+- Aucune migration : les deux valeurs se calculent avec ce qui est déjà en base (durée hebdo, salaire de base, pause
+  des créneaux). Rien à appliquer sur Neon.
+- Tests d'ordre des migrations des lots 17, 23 et 24 rendus indépendants des migrations ajoutées après eux (la
+  migration du stockage OVH, fusionnée entre-temps, les faisait échouer).
+- Vérifié : 455 tests sur 455 ; types ; compilation ; démo locale sur une base jetable (Oda, 4 créneaux de 9 h avec
+  1 h de pause : 32h00 prévues, 4h00 de pauses, base 151h40 et 1900,00 € ; export Excel 151,67 h, 1 900 €, 4 h).
