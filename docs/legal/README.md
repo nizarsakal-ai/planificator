@@ -48,6 +48,18 @@ Les textes promettent certaines choses ; l'appli devra les faire avant la mise e
 - ~~Ajouter la case d'acceptation des CGU à l'inscription, et les liens vers les pages légales~~ : fait au lot 2a.
 - ~~Retirer de l'appli iOS la demande de position « toujours »~~ : fait au lot 2a.
 
+## Réponses de Nizar du 10/12/2026
+
+- **Éditeur :** GALYA EVENTS (SASU, capital 1 000 €, RCS Bobigny 992 885 251, TVA FR38992885251, 17 place du Général de Gaulle, 93100 Montreuil), reprise des informations enregistrées dans Planificator.
+- **Directeur de la publication :** Maher Sakal, président.
+- **Assistance :** assistance@planificatorpro.fr (redirection OVH vers la boîte de GALYA EVENTS), lundi-vendredi 9 h-18 h.
+- **Prix :** abonnement mensuel par société, proposé par Claude le 10/12/2026 : Essentiel 49 € HT (jusqu'à 10 salariés), Pro 99 € HT (jusqu'à 30), Entreprise sur devis ; essai gratuit 30 jours ; sans engagement.
+- **Tribunal :** tribunal de commerce de Bobigny.
+- **Paie :** faite par l'entreprise cliente (son service paie ou son expert-comptable), éventuellement avec le module de pré-paie de Planificator.
+- **Pointage :** chaque entreprise cliente est responsable de ses propres salariés (CSE, information, registre) : la note aux salariés reste un modèle à compléter par chaque société.
+- **CSE :** un CSE ne se « crée » pas par l'éditeur : il est élu par les salariés, et obligatoire dès 11 salariés pendant 12 mois consécutifs (Code du travail L2311-2). Chaque société cliente coche l'une des deux phrases de la note.
+- **Juriste :** pas encore désigné. Questions prêtes pour Ordalie dans les Livrables (2026-12-10-planificator-questions-ordalie).
+
 ## Nouveaux points de la V2 à faire valider (09/12/2026)
 
 - **Signatures :** le PV de réception et le Document Studio enregistrent une signature dessinée ; le contrat de travail est accepté par le nom retapé et la date. C'est une signature électronique simple : vérifier qu'elle suffit pour chaque usage.

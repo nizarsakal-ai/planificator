@@ -49,7 +49,7 @@ La position n'est **pas** utilisée pour vous sanctionner pour un écart de quel
 ## Qui y a accès
 
 - Votre responsable et la direction : [À COMPLÉTER : fonctions].
-- Le service paie, ou l'expert-comptable [À COMPLÉTER : nom du cabinet].
+- Le service paie de la société ou son expert-comptable [À COMPLÉTER : nom du cabinet, le cas échéant], qui peut préparer la paie avec le module de pré-paie de Planificator.
 - L'inspection du travail, si elle le demande.
 - Les prestataires techniques de Planificator (hébergement à Francfort, en Allemagne), tenus par contrat à la confidentialité.
 

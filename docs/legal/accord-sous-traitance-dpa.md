@@ -4,7 +4,7 @@
 
 **Entre :**
 - le Client, société qui utilise Planificator, **responsable du traitement** ;
-- et l'Éditeur, [À COMPLÉTER : raison sociale, siège, SIREN], **sous-traitant**.
+- et l'Éditeur, GALYA EVENTS, SASU au capital de 1 000 €, immatriculée au RCS de Bobigny sous le n° 992 885 251, siège social 17 place du Général de Gaulle, 93100 Montreuil, **sous-traitant**.
 
 ## 1. Objet
 

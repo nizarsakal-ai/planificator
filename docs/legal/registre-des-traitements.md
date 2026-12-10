@@ -8,7 +8,7 @@ Il y a deux registres :
 
 **Responsable :** [À COMPLÉTER : raison sociale, adresse, SIREN, représentant légal]
 **Contact données personnelles :** rgpd@planificatorpro.fr
-**DPO :** [À COMPLÉTER : nom, ou « non désigné »]
+**DPO :** non désigné (contact : rgpd@planificatorpro.fr)
 
 Les durées marquées « *proposée* » sont à valider avec le juriste.
 
@@ -174,7 +174,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 
 ## Partie B : registre de l'Éditeur, sous-traitant (art. 30.2)
 
-- **Sous-traitant :** [À COMPLÉTER : Éditeur]
+- **Sous-traitant :** GALYA EVENTS, SASU au capital de 1 000 €, immatriculée au RCS de Bobigny sous le n° 992 885 251, siège social 17 place du Général de Gaulle, 93100 Montreuil
 - **Responsables pour le compte desquels il agit :** chaque société cliente inscrite. La liste est tenue dans l'espace super-administrateur.
 - **Catégories de traitements :** A1 à A18 ci-dessus, effectués pour le compte des clients.
 - **Sous-traitants ultérieurs et transferts :** annexe ci-dessous.

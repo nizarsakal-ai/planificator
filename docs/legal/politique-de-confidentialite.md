@@ -2,7 +2,7 @@
 
 *Brouillon du 25/11/2026, mis à jour le 09/12/2026 pour les fonctions de la V2, à relire par un juriste. Base : règlement (UE) 2016/679 (RGPD), articles 12 à 14, et loi Informatique et Libertés.*
 
-Dernière mise à jour : [À COMPLÉTER : date de mise en ligne]
+Dernière mise à jour : 10 décembre 2026
 
 ## 1. À qui s'adresse cette politique
 
@@ -22,9 +22,9 @@ Deux cas se présentent.
 - **Vous êtes salarié, client ou contact d'une société qui utilise Planificator.** C'est cette société, votre employeur ou votre fournisseur, qui décide de l'usage de vos données. Elle est **responsable du traitement**. L'éditeur de Planificator agit pour son compte, comme **sous-traitant**, selon un contrat conforme à l'article 28 du RGPD. Pour exercer vos droits, adressez-vous d'abord à cette société. Vous pouvez aussi nous écrire : nous lui transmettrons votre demande.
 - **Vous créez un compte société ou vous nous contactez.** L'éditeur est alors responsable du traitement de vos données de compte et de contact.
 
-**Éditeur :** [À COMPLÉTER : raison sociale, adresse du siège, SIREN].
+**Éditeur :** GALYA EVENTS, SASU, 17 place du Général de Gaulle, 93100 Montreuil, SIREN 992 885 251.
 **Contact pour les données personnelles :** rgpd@planificatorpro.fr.
-**Délégué à la protection des données (DPO) :** [À COMPLÉTER : nom et contact, ou « aucun DPO désigné ; le contact ci-dessus répond à vos demandes »].
+**Délégué à la protection des données (DPO) :** aucun DPO désigné ; le contact ci-dessus répond à vos demandes.
 
 ## 3. Quelles données, pourquoi, et sur quelle base légale
 
@@ -94,13 +94,13 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Bulletins de paie et documents de paie | 5 ans (Code du travail L3243-4) ; plus longtemps si l'employeur choisit de les garder pour le salarié |
 | Copies de titres de travail et pièces d'identité | Durée du contrat de travail, puis suppression [À VÉRIFIER avec le juriste] |
 | Factures, devis acceptés, notes de frais, pièces comptables | 10 ans (Code de commerce L123-22) |
-| E-mails importés et non transformés en chantier | [À COMPLÉTER : par exemple 12 mois] |
+| E-mails importés et non transformés en chantier | 12 mois (durée proposée, à confirmer) |
 | Prospects sans réponse | 3 ans après le dernier contact |
 | Messages de la messagerie interne et leurs pièces jointes | 1 an après l'envoi, puis suppression automatique |
 | Propositions de remplacement terminées | 1 an après la fin du créneau, puis suppression automatique |
 | Disponibilités indiquées par le salarié | Tant qu'il les maintient ; il peut les retirer à tout moment |
 | Données reçues des outils connectés | Supprimées si elles ne sont pas resynchronisées pendant 365 jours ; clés d'accès détruites 90 jours après leur révocation |
-| Procès-verbaux de réception et réserves | [À COMPLÉTER : par exemple 10 ans après la réception, garantie décennale] |
+| Procès-verbaux de réception et réserves | 10 ans après la réception, durée de la garantie décennale (durée proposée, à confirmer) |
 | Journaux de connexion et de sécurité | 1 an |
 | Sauvegardes de la base | Historique de restauration de 7 jours ; une copie de sauvegarde par jour, gardée 14 jours puis supprimée automatiquement |
 

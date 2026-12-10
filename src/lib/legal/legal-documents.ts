@@ -24,7 +24,7 @@ export const LEGAL_DOCUMENTS: readonly LegalDocument[] = [
  * Version des CGU et de l'accord de sous-traitance acceptés à l'inscription. À changer à chaque modification
  * importante des textes : la trace d'acceptation garde la version acceptée.
  */
-export const LEGAL_TERMS_VERSION = "2026-11-25"
+export const LEGAL_TERMS_VERSION = "2026-12-10"
 
 export function legalDocument(key: LegalDocumentKey): LegalDocument {
   const doc = LEGAL_DOCUMENTS.find((d) => d.key === key)
