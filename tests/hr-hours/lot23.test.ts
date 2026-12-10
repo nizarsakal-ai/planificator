@@ -125,9 +125,10 @@ describe("câblage", () => {
   it("migration : une table neuve après celle du lot 22, bornes en base, rien d'existant modifié", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
     const own = "20261221090000_hr_hours_convention_rules"
-    assert.equal(dirs.at(-1), "20261222090000_hr_hours_night_holidays") // lot 24 la suit
-    assert.equal(dirs.at(-2), own)
-    assert.equal(dirs.at(-3), "20261220090000_hr_payroll_complementary_25")
+    const i = dirs.indexOf(own)
+    assert.ok(i > 0)
+    assert.equal(dirs[i + 1], "20261222090000_hr_hours_night_holidays") // lot 24 la suit
+    assert.equal(dirs[i - 1], "20261220090000_hr_payroll_complementary_25")
     const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.trim().startsWith("--")).join("\n")
     assert.deepEqual([...sql.matchAll(/CREATE TABLE "([a-z_]+)"/g)].map((m) => m[1]), ["hr_hours_rules"])
     assert.deepEqual([...new Set([...sql.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))], ["hr_hours_rules"])
