@@ -1,13 +1,13 @@
-# Parité avec l'application d'origine (10/12/2026, après le lot 18)
+# Parité avec l'application d'origine (10/12/2026, après le lot 19)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 18 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 19 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 85,9 sur 100** (inchangé au lot 18 : la messagerie reste partielle faute de vrai temps réel ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 87,0 sur 100** (85,9 avant le lot 19 : connexion Google passée de « absente » à « partielle » ; inchangé au lot 18 ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
-- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 18 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
+- **Fonctions indispensables : 19 faites sur 22** (inchangé aux lots 9 à 19 ; 18 avant le lot 8, 14 avant le lot 7). Les 3 autres existent mais sont partielles ;
   aucune n'est absente.
 - Laissées de côté exprès, hors score : bulletins de paie complets, déclarations d'embauche, assistance humaine 24 h/24,
   marque et visuels de l'original.
@@ -26,9 +26,9 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | --- | --- | --- |
 | facturation | 0.0 | 1 |
 | vente | 25.0 | 2 |
-| démarrage | 56.2 | 3 |
 | structure | 66.7 | 2 |
 | rapports | 66.7 | 3 |
+| démarrage | 68.8 | 3 |
 | communication | 80.0 | 2 |
 | documents | 85.7 | 3 |
 | pointage | 92.9 | 3 |
@@ -62,7 +62,7 @@ jour dans la pré-paie.
 Faites au lot 10 : signature du contrat ou d'un avenant par le salarié (signature électronique simple, sur les termes
 et le texte saisis), services de l'entreprise.
 
-Utiles : signature des contrats sans certificat qualifié (le PDF du document signé est fait au lot 13) ; connexion Google (absente) ; forfaits payants
+Utiles : signature des contrats sans certificat qualifié (le PDF du document signé est fait au lot 13) ; connexion Google partielle (compte existant seulement, lot 19 ; pas d'inscription avec Google) ; forfaits payants
 (absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe. L'import Excel est complet au lot 17
 (contrats, équipes et chefs d'équipe).
 

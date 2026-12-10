@@ -30,7 +30,7 @@ Deux cas se présentent.
 
 | Usage | Données | Base légale (RGPD art. 6) |
 |---|---|---|
-| Créer et gérer les comptes | Nom, e-mail, mot de passe (enregistré seulement sous forme chiffrée irréversible), rôle, société, journaux de connexion | Exécution du contrat |
+| Créer et gérer les comptes | Nom, e-mail, mot de passe (enregistré seulement sous forme chiffrée irréversible), rôle, société, journaux de connexion ; avec « Continuer avec Google », Google nous confirme seulement votre adresse e-mail (rien d'autre n'est gardé) | Exécution du contrat |
 | Planning des chantiers et des équipes | Nom, poste, téléphone, photo de profil, affectations, équipes, chantiers | Intérêt légitime de l'employeur à organiser le travail ; exécution du contrat de travail |
 | Pointage d'arrivée et de départ | Heures de chaque arrivée et de chaque départ, chantier, **position GPS au seul moment d'un pointage par téléphone** (distance au chantier calculée pour le responsable), commentaire ; sur tablette partagée : code personnel chiffré, sans position ; pointeuse : numéro de badge | Obligation légale de décompte du temps de travail (Code du travail L3171-2 et suivants) ; intérêt légitime (preuve de l'intervention) |
 | Absences et congés | Dates (demi-journées possibles), type d'absence, statut, motif facultatif, soldes et reports | Exécution du contrat de travail ; obligation légale |

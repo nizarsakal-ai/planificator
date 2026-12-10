@@ -709,3 +709,36 @@ local : image et PDF envoyés, vignette et lien affichés, PDF ouvert dans le na
 type, fichier trop lourd refusé avant l'envoi, faux PDF (page web renommée) refusé, suppression qui efface le fichier
 en base.
 
+## Lot 19 : connexion avec Google pour un compte existant (10/12/2026)
+
+Une ligne du relevé de parité passe d'« absente » à « partielle » (inscription et connexion Google) : 87,0/100 (85,9
+avant). Aucune migration. Nouveau drapeau `GOOGLE_SIGNIN_ENABLED`, éteint par défaut.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Bouton « Continuer avec Google » | fait | Page de connexion, sous le formulaire ; affiché seulement si la connexion Google est allumée |
+| Adresse prouvée par Google | fait | `email_verified` doit valoir exactement vrai ; adresse comparée sans tenir compte des majuscules |
+| Compte existant seulement | fait | Google ne crée jamais de compte ; compte actif et accès à une société active exigés, comme avec le mot de passe |
+| Refus | fait | Retour sur la page de connexion avec un message générique ; motif précis journalisé côté serveur, sans adresse |
+| Rien de Google gardé | fait | Ni jeton, ni photo, ni identifiant Google ; portée « openid email profile » ; choix du compte à chaque fois |
+
+Choix : les contrôles du compte (actif, société active, date de dernière connexion, droits délégués) sont sortis dans
+`src/lib/auth/session-user.ts`, partagés par le mot de passe et par Google, pour qu'aucune des deux voies ne puisse
+en oublier un. Le client OAuth Google déjà utilisé par l'application (Gmail, Drive) sert aussi à la connexion.
+
+Pour l'allumer (à faire par l'administrateur du projet Google Cloud) :
+- ajouter l'adresse de retour `https://www.planificatorpro.fr/api/auth/callback/google` (et celle de la préproduction)
+  au client OAuth existant ;
+- mettre `GOOGLE_SIGNIN_ENABLED=true` dans Vercel.
+
+Limites dites :
+- pas d'inscription d'une société avec Google : on crée d'abord son entreprise par e-mail ;
+- une personne dont l'adresse Google diffère de celle de son compte ne peut pas se connecter avec Google ;
+- pas de liaison d'un compte à une autre adresse Google.
+
+Vérifié : 391 tests unitaires et de câblage, plus les 28 tests de la connexion et les 7 tests de rendu de la page ; sur
+base jetable, 3 tests (compte actif, adresse non vérifiée, compte absent, inactif ou société fermée, aucun compte
+créé) ; `tsc` et `npm run build`. En local, avec un client Google fictif : bouton affiché, message de refus, adresse
+de redirection vers Google correcte (portée minimale, choix du compte, retour `/api/auth/callback/google`) ;
+connexion par mot de passe et son refus inchangés.
+

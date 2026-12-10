@@ -1,19 +1,22 @@
 import { resolveCompanyAccess } from "@/lib/company-access"
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
+import Google from "next-auth/providers/google"
 import bcrypt from "bcryptjs"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { authConfig, edgeSessionCallback } from "@/auth.config"
 import { loadModuleGrants } from "@/lib/access/module-grants"
 import { currentRoute, presentSessionForRoute } from "@/lib/access/module-session"
+import { GOOGLE_REFUSED_ID, GOOGLE_SIGNIN_ERROR_PARAM, isGoogleSignInEnabled, type GoogleRefusal } from "@/lib/auth/google-signin"
+import { googleSessionUser, presentUser as presentUserWith, sessionUserFor as sessionUserWith } from "@/lib/auth/session-user"
 
 /**
  * Motif d'un refus de connexion, journalisé côté serveur uniquement (jamais renvoyé au navigateur, qui reçoit toujours
  * le même message générique) : aucune adresse, aucun identifiant, aucune valeur saisie. Permet de distinguer un compte
  * jamais activé (invitation non acceptée, fiche RH à compléter) d'un mot de passe erroné.
  */
-export type LoginRefusal = "INVALID_INPUT" | "USER_NOT_FOUND" | "USER_INACTIVE" | "BAD_PASSWORD" | "NO_ACTIVE_COMPANY_ACCESS"
+export type LoginRefusal = "INVALID_INPUT" | "USER_NOT_FOUND" | "USER_INACTIVE" | "BAD_PASSWORD" | "NO_ACTIVE_COMPANY_ACCESS" | GoogleRefusal
 export function logLoginRefusal(reason: LoginRefusal, log: (msg: string, data: { reason: LoginRefusal }) => void = console.warn) {
   log("[auth] LOGIN_REFUSED", { reason })
 }
@@ -24,9 +27,27 @@ const credentialsSchema = z.object({
   password: z.string().min(1),
 })
 
+/**
+ * Lot 19 : connexion avec Google (éteinte par défaut, voir google-signin.ts). Google prouve l'adresse ; le compte doit
+ * déjà exister. Un refus renvoie un utilisateur marqué, que le rappel `signIn` transforme en retour sur /login.
+ */
+const googleProvider = isGoogleSignInEnabled()
+  ? [Google({
+      clientId: process.env.GOOGLE_CLIENT_ID,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+      authorization: { params: { scope: "openid email profile", prompt: "select_account" } },
+      async profile(googleProfile) {
+        // Refus : aucun accès (rôle le plus restreint, aucune société) ; bloqué par `signIn`, puis par `jwt` en garde.
+        const refused = { id: GOOGLE_REFUSED_ID, email: null, name: null, image: null, role: "CLIENT" as const, companyId: null, moduleGrants: [] }
+        return (await googleSessionUser(prisma, googleProfile, logLoginRefusal)) ?? refused
+      },
+    })]
+  : []
+
 const nextAuth = NextAuth({
   ...authConfig,
   providers: [
+    ...googleProvider,
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },
@@ -39,42 +60,15 @@ const nextAuth = NextAuth({
 
         const { email, password } = parsed.data
 
-        // Recherche de l'utilisateur avec son profil employé
-        const user = await prisma.user.findFirst({
-          where: { email: { equals: email, mode: "insensitive" } },
-          include: {
-            company: { select: { active: true } },
-            employeeProfiles: { include: { company: { select: { active: true } } } },
-          },
-        })
-
-        // Vérifications de sécurité
-        if (!user) { logLoginRefusal("USER_NOT_FOUND"); return null }
-        if (!user.active) { logLoginRefusal("USER_INACTIVE"); return null }
+        // Recherche de l'utilisateur avec son profil employé, compte actif
+        const user = await sessionUserWith(prisma, email, logLoginRefusal)
+        if (!user) return null
 
         const isValid = await bcrypt.compare(password, user.password)
         if (!isValid) { logLoginRefusal("BAD_PASSWORD"); return null }
 
-        // Mise à jour de la date de dernière connexion
-        await prisma.user.update({
-          where: { id: user.id },
-          data: { lastLoginAt: new Date() },
-        })
-
-        const access = resolveCompanyAccess(user, user.companyId)
-        if (!access) { logLoginRefusal("NO_ACTIVE_COMPANY_ACCESS"); return null }
-        const profile = user.employeeProfiles.find(p => p.companyId === access.companyId)
-        const displayName = profile ? `${profile.firstName} ${profile.lastName}` : user.email
-
-        return {
-          id: user.id,
-          email: user.email,
-          name: displayName,
-          image: profile?.avatarUrl ?? null,
-          role: access.role as typeof user.role,
-          companyId: access.companyId,
-          moduleGrants: await loadModuleGrants(prisma, profile, access),
-        }
+        // Accès à une société active, date de dernière connexion, utilisateur de session
+        return presentUserWith(prisma, user, logLoginRefusal)
       },
     }),
   ],
@@ -82,10 +76,16 @@ const nextAuth = NextAuth({
   // (sinon `authorized` / jwt Edge seraient perdus côté config partagée).
   callbacks: {
     ...authConfig.callbacks,
+    // Lot 19 : un refus de la connexion Google revient sur la page de connexion avec un message générique.
+    async signIn({ user, account }) {
+      if (account?.provider === "google" && (!user?.id || user.id === GOOGLE_REFUSED_ID)) return `/login?erreur=${GOOGLE_SIGNIN_ERROR_PARAM}`
+      return true
+    },
     // Node uniquement : relit Prisma pour garder role/companyId à jour.
     // Le middleware Edge continue d'utiliser edgeJwtCallback (sans Prisma).
     async jwt({ token, user, trigger, session }) {
       if (user) {
+        if (user.id === GOOGLE_REFUSED_ID) return null
         token.id = user.id as string
         token.role = (user as { role: typeof token.role }).role
         token.companyId =
