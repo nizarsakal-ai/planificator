@@ -5,14 +5,16 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { prepayPageAccess } from "@/lib/payroll-prep/access"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
-import { ELEMENT_LABEL, PAYROLL_ELEMENTS } from "@/lib/payroll-prep/payroll-detail.core"
+import { PAYROLL_ELEMENTS, elementLabel } from "@/lib/payroll-prep/payroll-detail.core"
+import { COMPLEMENTARY_CAPS, COMPLEMENTARY_CAP_LABEL, MAX_CONVENTION_RATE_PCT, MIN_CONVENTION_RATE_PCT, rulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { getExportSettings } from "@/lib/payroll-prep/payroll-detail.service"
-import { saveExportCodesAction, savePayrollNumbersAction } from "@/lib/actions/hr-payroll.actions"
+import { saveExportCodesAction, saveHoursRulesAction, savePayrollNumbersAction } from "@/lib/actions/hr-payroll.actions"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { StockFlash } from "@/components/stock/StockFlash"
+import { SELECT_CLASS, StockFlash } from "@/components/stock/StockFlash"
 import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"
 
 export const metadata: Metadata = { title: "Réglages de l'export de paie" }
@@ -23,7 +25,7 @@ export default async function PayrollExportSettingsPage({ searchParams }: { sear
   const ctx = await prepayPageAccess()
   if (!ctx) return <AdminOnlyNotice />
   const sp = await searchParams
-  const v = await getExportSettings(prisma, ctx.companyId)
+  const [v, rules] = await Promise.all([getExportSettings(prisma, ctx.companyId), getHoursRules(prisma, ctx.companyId)])
   const withNumber = v.employees.filter((e) => e.payrollNumber).length
   return (
     <ZoneRetour rendu={Date.now()}>
@@ -38,12 +40,42 @@ export default async function PayrollExportSettingsPage({ searchParams }: { sear
       </div>
       <MessageRetour><StockFlash params={sp} /></MessageRetour>
 
+      {/* Lot 23 : règles de la convention collective appliquées au rapport d'heures et à la pré-paie. */}
+      <Card><CardContent className="space-y-3 p-4">
+        <h2 className="text-sm font-semibold text-slate-900">Règles de votre convention collective</h2>
+        <p className="text-sm text-slate-500">
+          Sans réglage, Planificator applique le Code du travail. Si votre convention collective ou un accord d&apos;entreprise prévoit autre chose, indiquez-le ici.
+          Vérifiez les valeurs avec votre cabinet comptable : elles ne sont pas contrôlées contre le texte de la convention.
+        </p>
+        <p className="text-sm text-slate-700">{rulesSentence(rules)}</p>
+        <FormulaireRetour action={saveHoursRulesAction} className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Plafond des heures complémentaires
+              <select name="complementaryCap" defaultValue={rules.complementaryCap} className={SELECT_CLASS}>
+                {COMPLEMENTARY_CAPS.map((c) => <option key={c} value={c}>{COMPLEMENTARY_CAP_LABEL[c]}</option>)}
+              </select>
+            </label>
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Taux unique des heures complémentaires (%)
+              <Input name="complementaryRatePct" type="number" inputMode="numeric" min={MIN_CONVENTION_RATE_PCT} max={MAX_CONVENTION_RATE_PCT} step={1} defaultValue={rules.complementaryRatePct ?? ""} placeholder="Vide : 10 % puis 25 %" />
+            </label>
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Taux unique des heures supplémentaires (%)
+              <Input name="overtimeRatePct" type="number" inputMode="numeric" min={MIN_CONVENTION_RATE_PCT} max={MAX_CONVENTION_RATE_PCT} step={1} defaultValue={rules.overtimeRatePct ?? ""} placeholder="Vide : 25 % puis 50 %" />
+            </label>
+          </div>
+          <p className="text-xs text-slate-500">
+            Taux unique : de {MIN_CONVENTION_RATE_PCT} à {MAX_CONVENTION_RATE_PCT} %, appliqué à chaque heure ; toutes les heures passent alors sur le premier élément de l&apos;export.
+            Les périodes de pré-paie déjà clôturées ne changent pas.
+          </p>
+          <Button type="submit">Enregistrer les règles</Button>
+        </FormulaireRetour>
+      </CardContent></Card>
+
       <Card><CardContent className="space-y-3 p-4">
         <h2 className="text-sm font-semibold text-slate-900">Codes des éléments</h2>
         <FormulaireRetour action={saveExportCodesAction} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {PAYROLL_ELEMENTS.map((e) => (
-              <label key={e} className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">{ELEMENT_LABEL[e]}
+              <label key={e} className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">{elementLabel(e, rules)}
                 <Input name={`code_${e}`} defaultValue={v.codes[e] ?? ""} maxLength={20} pattern={CODE_PATTERN} placeholder="Code du cabinet" autoComplete="off" />
               </label>
             ))}

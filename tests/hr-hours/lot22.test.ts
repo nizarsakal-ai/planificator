@@ -27,14 +27,14 @@ const report = (weeklyHours: number, total: number) => buildHoursReport({
 
 describe("règle d'une semaine", () => {
   it("contrat de 24 h : dixième 2 h 24, tiers 8 h", () => {
-    assert.deepEqual(splitComplementaryWeek(h(2), h(24)), { at10Minutes: h(2), at25Minutes: 0, overTenth: false, overThird: false })
-    assert.deepEqual(splitComplementaryWeek(144, h(24)), { at10Minutes: 144, at25Minutes: 0, overTenth: false, overThird: false })
-    assert.deepEqual(splitComplementaryWeek(h(5), h(24)), { at10Minutes: 144, at25Minutes: h(5) - 144, overTenth: true, overThird: false })
-    assert.deepEqual(splitComplementaryWeek(h(9), h(24)), { at10Minutes: 144, at25Minutes: h(9) - 144, overTenth: true, overThird: true })
+    assert.deepEqual(splitComplementaryWeek(h(2), h(24)), { at10Minutes: h(2), at25Minutes: 0, overTenth: false, overThird: false, overCap: false })
+    assert.deepEqual(splitComplementaryWeek(144, h(24)), { at10Minutes: 144, at25Minutes: 0, overTenth: false, overThird: false, overCap: false })
+    assert.deepEqual(splitComplementaryWeek(h(5), h(24)), { at10Minutes: 144, at25Minutes: h(5) - 144, overTenth: true, overThird: false, overCap: true })
+    assert.deepEqual(splitComplementaryWeek(h(9), h(24)), { at10Minutes: 144, at25Minutes: h(9) - 144, overTenth: true, overThird: true, overCap: true })
   })
   it("rien à découper : zéro ; jamais de valeur négative", () => {
-    assert.deepEqual(splitComplementaryWeek(0, h(20)), { at10Minutes: 0, at25Minutes: 0, overTenth: false, overThird: false })
-    assert.deepEqual(splitComplementaryWeek(-30, h(20)), { at10Minutes: 0, at25Minutes: 0, overTenth: false, overThird: false })
+    assert.deepEqual(splitComplementaryWeek(0, h(20)), { at10Minutes: 0, at25Minutes: 0, overTenth: false, overThird: false, overCap: false })
+    assert.deepEqual(splitComplementaryWeek(-30, h(20)), { at10Minutes: 0, at25Minutes: 0, overTenth: false, overThird: false, overCap: false })
   })
   it("le total se retrouve toujours", () => {
     for (const weekly of [h(10), h(20), h(24), h(30), h(34)]) for (const c of [0, 1, 59, 120, 600, 1000]) {
@@ -93,7 +93,7 @@ describe("câblage", () => {
     const view = read("src/components/hr-hours/HoursReportView.tsx")
     assert.match(view, /dont \{fmtMinutes\(r\.complementary25Minutes\)\} à 25 %/)
     assert.match(view, /Au-delà du tiers : \$\{r\.complementaryOverThirdWeeks\} sem\.[\s\S]*Au-delà du dixième : \$\{r\.complementaryOverTenthWeeks\} sem\./)
-    assert.match(view, /majorées de 10 % jusqu&apos;au dixième de la durée du contrat, de 25 % au-delà/)
+    assert.match(view, /\{rulesSentence\(rules\)\}/) // lot 23 : la règle dite dépend de la convention
   })
   it("pré-paie : part à 25 % et alerte ; règle dite", () => {
     const page = read("src/app/(dashboard)/pre-paie/[periodId]/page.tsx")
@@ -104,8 +104,7 @@ describe("câblage", () => {
   it("migration : elle suit celle du lot 18 ; une seule contrainte élargie ; liste en base = liste du code", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
     const own = "20261220090000_hr_payroll_complementary_25"
-    assert.equal(dirs.at(-1), own)
-    assert.equal(dirs.at(-2), "20261219090000_hr_staff_message_attachments")
+    assert.equal(dirs[dirs.indexOf(own) - 1], "20261219090000_hr_staff_message_attachments")
     const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.startsWith("--")).join("\n")
     assert.deepEqual([...new Set([...sql.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))], ["payroll_export_codes"])
     assert.doesNotMatch(sql, /CREATE TABLE|DROP TABLE|ADD COLUMN|DROP COLUMN|ALTER COLUMN|RENAME|TRUNCATE|\bINSERT\b|DELETE FROM|\bUPDATE "/)

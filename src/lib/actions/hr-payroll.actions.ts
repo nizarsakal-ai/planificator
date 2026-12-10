@@ -14,6 +14,7 @@ import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { PrepayAccessError, prepayAccessMessage, requirePrepayAdmin } from "@/lib/payroll-prep/access"
 import { PAYROLL_DETAIL_ERRORS, PAYROLL_ELEMENTS } from "@/lib/payroll-prep/payroll-detail.core"
 import * as svc from "@/lib/payroll-prep/payroll-detail.service"
+import { planHoursRules } from "@/lib/hr-hours/hours-rules.core"
 import { formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -122,6 +123,17 @@ export async function saveExportCodesAction(a: RetourAction | FormData, b?: Form
     }
     const r = await svc.saveExportCodes(prisma, ctx, raw)
     return r.ok ? { ok: true, okMessage: `Codes enregistrés (${r.value.set} sur ${PAYROLL_ELEMENTS.length}).` } : r
+  })
+}
+/** Lot 23 : règles de la convention collective pour le calcul des heures (plafond et taux uniques). */
+export async function saveHoursRulesAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run("pre-paie", async (ctx) => {
+    const cap = champ(form, "complementaryCap", 10), complementaryRate = champ(form, "complementaryRatePct", 10), overtimeRate = champ(form, "overtimeRatePct", 10)
+    const plan = planHoursRules({ cap: cap ?? "", complementaryRate: complementaryRate ?? "x", overtimeRate: overtimeRate ?? "x" })
+    if (!plan.ok) return plan
+    const r = await svc.saveHoursRules(prisma, ctx, plan.value)
+    return r.ok ? { ok: true, okMessage: "Règles de la convention enregistrées. Elles s'appliquent aux prochains calculs (rapport d'heures, périodes de pré-paie non clôturées)." } : r
   })
 }
 export async function savePayrollNumbersAction(a: RetourAction | FormData, b?: FormData) {

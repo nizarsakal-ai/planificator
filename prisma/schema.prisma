@@ -519,6 +519,7 @@ model Company {
   leavePolicies              LeavePolicy[]
   kioskDevices               KioskDevice[]
   payrollExportCodes         PayrollExportCode[]
+  hrHoursRules               HrHoursRules?
 
   @@map("companies")
 }
@@ -6085,6 +6086,23 @@ model PayrollExportCode {
 
   @@unique([companyId, element])
   @@map("payroll_export_codes")
+}
+
+/// Heures RH, lot 23 — règles de la convention collective pour le calcul des heures (une ligne par société au plus ;
+/// absente : règle légale). Taux unique de 10 à 100 % ou vide (règle légale) ; bornes contrôlées en base.
+model HrHoursRules {
+  id                   String   @id @default(cuid())
+  companyId            String   @unique
+  complementaryCap     String   @default("TENTH") // TENTH (dixième, règle légale) ou THIRD (tiers, par convention ou accord)
+  complementaryRatePct Int? // taux unique de chaque heure complémentaire ; vide : 10 % jusqu'au dixième, 25 % au-delà
+  overtimeRatePct      Int? // taux unique de chaque heure supplémentaire ; vide : 25 % les 8 premières, 50 % au-delà
+  updatedById          String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("hr_hours_rules")
 }
 
 model EmployeePayrollNumber {

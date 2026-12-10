@@ -29,10 +29,11 @@ import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag
 import { addDays, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
 import { NO_HOURS, computeHoursDetail, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
-type Reader = Pick<Tx, "employee" | "timeclock" | "absence" | "payrollManualVariable" | "timeclockEvent" | "employeeContract" | "salaryAdvance" | "companySettings">
+type Reader = Pick<Tx, "employee" | "timeclock" | "absence" | "payrollManualVariable" | "timeclockEvent" | "employeeContract" | "salaryAdvance" | "companySettings" | "hrHoursRules">
 export interface PrepayContext { companyId: string; userId: string }
 export type PrepayResultT<T = undefined> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -153,7 +154,8 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const settings = await db.companySettings.findFirst({ where: { companyId }, select: { timezone: true } })
   const contracts = await db.employeeContract.findMany({ where: { companyId, startDate: { lt: end } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true, weeklyMinutes: true } })
   const segments: WorkedSegment[] = pointed.flatMap((t) => (t.checkInAt && t.checkOutAt ? [{ employeeId: t.employeeId, day: formatDay(t.date), startAt: t.checkInAt, endAt: t.checkOutAt }] : []))
-  const details = computeHoursDetail(period.year, period.month, segments, contracts, safeTimeZone(settings?.timezone))
+  // Lot 23 : règles de la convention collective de la société (absentes : règle légale).
+  const details = computeHoursDetail(period.year, period.month, segments, contracts, safeTimeZone(settings?.timezone), await getHoursRules(db, companyId))
   const granted = new Map<string, bigint>()
   const firstDay = formatDay(start)
   for (const a of advances) {
