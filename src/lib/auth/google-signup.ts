@@ -5,21 +5,15 @@
  */
 import { createHmac, timingSafeEqual } from "node:crypto"
 import { LEGAL_TERMS_VERSION } from "@/lib/legal/legal-documents"
+import { planCompanyForm } from "@/lib/auth/company-signup"
 
 export const GOOGLE_SIGNUP_COOKIE = "pf_google_signup"
 export const GOOGLE_SIGNUP_TTL_SECONDS = 600
-export const COMPANY_NAME_MAX = 120
 
 export type GoogleSignupIntent = { companyName: string; termsVersion: string; exp: number }
 
-export function planGoogleSignupForm(companyName: unknown, acceptTerms: unknown):
-  { ok: true; companyName: string } | { ok: false; error: string } {
-  const name = typeof companyName === "string" ? companyName.replace(/\s+/g, " ").trim() : ""
-  if (name.length < 2) return { ok: false, error: "Nom de l'entreprise requis (2 caractères min.)" }
-  if (name.length > COMPANY_NAME_MAX) return { ok: false, error: `Nom de l'entreprise trop long (${COMPANY_NAME_MAX} caractères au plus).` }
-  if (acceptTerms !== "on") return { ok: false, error: "Vous devez accepter les conditions générales d'utilisation pour créer votre espace." }
-  return { ok: true, companyName: name }
-}
+/** Même règle que toute création d'entreprise (lot 21 : partagée). */
+export const planGoogleSignupForm = planCompanyForm
 
 const mac = (body: string, secret: string) => createHmac("sha256", secret).update(`google-signup.${body}`).digest("base64url")
 
