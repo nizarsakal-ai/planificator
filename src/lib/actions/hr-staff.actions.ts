@@ -9,6 +9,9 @@ import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin, resolveH
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { MAX_SIGNATURE_BODY, STAFF_ERRORS } from "@/lib/hr-hours/staff.core"
 import * as svc from "@/lib/hr-hours/staff.service"
+import { withMailNote, type SignatureMailKind, type SignatureMailOutcome } from "@/lib/hr-hours/signature-mail.core"
+import { sendSignatureMail } from "@/lib/hr-hours/signature-mail.service"
+import { signatureMailDeps } from "@/lib/hr-hours/signature-mail.runtime"
 import { formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -52,6 +55,16 @@ async function runSelf(fn: (self: HrSelfContext) => Promise<Outcome>): Promise<R
 
 // ───────────────────────────── signature : responsable ─────────────────────────────
 
+/** Lot 30 : e-mail au salarié après la demande ou la relance validée ; jamais bloquant. */
+async function mailAfter(ctx: HrHoursContext, signatureId: string, kind: SignatureMailKind): Promise<SignatureMailOutcome> {
+  try {
+    return await sendSignatureMail(prisma, ctx, signatureId, kind, serverNow(), signatureMailDeps())
+  } catch {
+    console.error("[heures-rh] e-mail de signature en échec")
+    return "FAILED"
+  }
+}
+
 export async function requestSignatureAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
@@ -60,7 +73,8 @@ export async function requestSignatureAction(a: RetourAction | FormData, b?: For
     if (title === null) return { ok: false, error: STAFF_ERRORS.title }
     if (body === null) return { ok: false, error: STAFF_ERRORS.body }
     const r = await svc.requestSignature(prisma, ctx, reqId(form, "contractId"), { kind, title, body })
-    return r.ok ? { ok: true, okMessage: "Demande envoyée : le salarié la trouvera dans « Mon contrat »." } : r
+    if (!r.ok) return r
+    return { ok: true, okMessage: withMailNote("Demande envoyée : le salarié la trouvera dans « Mon contrat ».", await mailAfter(ctx, r.value.id, "REQUEST")) }
   })
 }
 export async function withdrawSignatureAction(a: RetourAction | FormData, b?: FormData) {
@@ -75,8 +89,10 @@ export async function withdrawSignatureAction(a: RetourAction | FormData, b?: Fo
 export async function remindSignatureAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
-    const r = await svc.remindSignature(prisma, ctx, reqId(form, "signatureId"), serverNow())
-    return r.ok ? { ok: true, okMessage: "Relance envoyée : le salarié a reçu une notification." } : r
+    const id = reqId(form, "signatureId")
+    const r = await svc.remindSignature(prisma, ctx, id, serverNow())
+    if (!r.ok) return r
+    return { ok: true, okMessage: withMailNote("Relance envoyée : le salarié a reçu une notification.", await mailAfter(ctx, id, "REMINDER")) }
   })
 }
 
