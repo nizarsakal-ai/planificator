@@ -3,7 +3,7 @@
  * Échec non fatal — retourne null.
  */
 
-import { cloudinaryAttachmentUrlSigner } from "@/lib/acquisition/access/attachment-url-signer"
+import { defaultAttachmentUrlSigner } from "@/lib/acquisition/access/attachment-url-signer"
 
 export type AttachmentBytesRef = {
   filename: string
@@ -22,7 +22,7 @@ export const defaultAttachmentBytesLoader: AttachmentBytesLoader = async (att) =
   if (att.status !== "STORED" || !att.storagePublicId) return null
   try {
     const expiresAt = new Date(Date.now() + 60_000)
-    const signed = await cloudinaryAttachmentUrlSigner.createSignedUrl({
+    const signed = await defaultAttachmentUrlSigner.createSignedUrl({
       storagePublicId: att.storagePublicId,
       expiresAt,
     })

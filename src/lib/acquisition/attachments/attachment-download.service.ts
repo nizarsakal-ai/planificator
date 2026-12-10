@@ -11,7 +11,7 @@ import {
   validateAttachmentContent,
 } from "@/lib/acquisition/attachments/attachment-policy"
 import type { AttachmentStoragePort } from "@/lib/acquisition/attachments/attachment-storage.port"
-import { cloudinaryAttachmentStorage } from "@/lib/acquisition/attachments/attachment-storage.port"
+import { defaultAttachmentStorage } from "@/lib/acquisition/attachments/attachment-storage.s3"
 import type { AttachmentSourcePort } from "@/lib/acquisition/attachments/attachment-source.port"
 import { resolveMailArtifactProvider } from "@/lib/acquisition/artifacts/resolve-mail-artifact-provider"
 import { getAttachmentRecoveryCronConfig } from "@/lib/acquisition/attachments/attachment-recovery-cron-feature-flag"
@@ -207,7 +207,7 @@ export async function downloadAcquisitionAttachment(
 ): Promise<AttachmentDownloadResult> {
   const db = deps.db ?? prisma
   const repository = deps.repository ?? acquisitionAttachmentRepository
-  const storage: AttachmentStoragePort = deps.storage ?? cloudinaryAttachmentStorage
+  const storage: AttachmentStoragePort = deps.storage ?? defaultAttachmentStorage
   const log = deps.log ?? defaultLog
   const now = input.now ?? (() => new Date())
   const random = input.random ?? Math.random
