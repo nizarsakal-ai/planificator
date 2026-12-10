@@ -21,12 +21,16 @@ describe("purge des messages de la messagerie interne", () => {
     assert.equal(isStaffMessagesPurgeEnabled({ STAFF_MESSAGES_PURGE_ENABLED: "yes" }), false)
     assert.equal(isStaffMessagesPurgeEnabled({ STAFF_MESSAGES_PURGE_ENABLED: "true" }), true)
   })
-  it("ne supprime que les messages, au-delà d'un an, âge calculé par la base", async () => {
+  it("ne supprime que les messages de plus d'un an et leurs pièces jointes, âge calculé par la base", async () => {
     const { db, sql } = fakeDb()
     assert.deepEqual(await purgeExpiredStaffMessages(db), { messagesDeleted: 4 })
     assert.equal(STAFF_MESSAGE_RETENTION_DAYS, 365)
     assert.equal(sql.length, 1)
-    assert.match(sql[0], /^\s*DELETE FROM "staff_messages"\s+WHERE "createdAt" < \(now\(\) AT TIME ZONE 'UTC'\) - make_interval\(days => \?::int\)$/)
+    // Depuis le lot 18 : les messages expirés et le contenu de leurs pièces jointes partent dans la même instruction.
+    const q = sql[0].replace(/\s+/g, " ").trim()
+    assert.match(q, /SELECT "id" FROM "staff_messages" WHERE "createdAt" < \(now\(\) AT TIME ZONE 'UTC'\) - make_interval\(days => \?::int\)/)
+    assert.match(q, /DELETE FROM "staff_message_files" WHERE "messageId" IN \(SELECT "id" FROM "expired"\)/)
+    assert.match(q, /DELETE FROM "staff_messages" WHERE "id" IN \(SELECT "id" FROM "expired"\)$/)
     assert.doesNotMatch(sql[0], /staff_conversations|staff_participants/)
   })
   it("route : refus sans secret, rien si éteint, compteurs si allumé", async () => {
