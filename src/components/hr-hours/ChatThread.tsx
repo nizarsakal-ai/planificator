@@ -3,11 +3,14 @@
 // les nouveaux messages toutes les 5 secondes tant que l'onglet est visible, et juste après un envoi. Entrée envoie,
 // Maj + Entrée passe à la ligne. Lot 16 : l'auteur peut modifier ou supprimer son message pendant 15 minutes ; les
 // autres participants voient le changement à la relève suivante. Lot 18 : un message peut porter une pièce jointe
-// (PDF ou image, 3 Mo au plus) ; les images s'affichent en vignette, les PDF en lien.
+// (PDF ou image, 3 Mo au plus) ; les images s'affichent en vignette, les PDF en lien. Lot 26 : temps réel. Le fil
+// reçoit les nouveautés par un flux poussé par le serveur (2 s au plus) ; la relève toutes les 5 s ne sert plus que
+// lorsque le flux est coupé ou absent.
 import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { deleteMessageAction, editMessageAction, sendMessageAction, type ChangeState, type SendState } from "@/lib/actions/hr-messaging.actions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { STREAM_RETRY_MS } from "@/lib/hr-hours/chat-stream.core"
 
 export interface ChatAttachment { name: string; type: string; size: number }
 export interface ChatMessage { id: string; author: string; mine: boolean; body: string; at: string; edited?: boolean; deleted?: boolean; changeableUntil?: string | null; attachment?: ChatAttachment | null }
@@ -41,26 +44,55 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
   const [fileError, setFileError] = useState("")
   const clearFile = () => { if (fileInput.current) fileInput.current.value = ""; setPicked(null); setFileError("") }
 
+  // Ajoute les nouveaux messages et remplace ceux qui ont été modifiés ou supprimés (relève comme flux).
+  const apply = useCallback((data: { messages?: ChatMessage[]; changed?: ChatMessage[] }) => {
+    const fresh = Array.isArray(data.messages) ? data.messages : []
+    const changed = new Map((Array.isArray(data.changed) ? data.changed : []).map((m) => [m.id, m]))
+    setOffline(false)
+    setNow(Date.now())
+    if (fresh.length === 0 && changed.size === 0) return
+    if (fresh.length > 0) latest.current = fresh[fresh.length - 1].at
+    setMessages((current) => { const seen = new Set(current.map((m) => m.id)); return [...current.map((m) => changed.get(m.id) ?? m), ...fresh.filter((m) => !seen.has(m.id)).map((m) => changed.get(m.id) ?? m)] })
+  }, [])
+
   const poll = useCallback(async () => {
     if (busy.current) return
     busy.current = true
     try {
       const response = await fetch(`/messagerie/${conversationId}/messages?after=${encodeURIComponent(latest.current)}`, { cache: "no-store", credentials: "same-origin" })
       if (!response.ok) { setOffline(true); return }
-      const data = (await response.json()) as { messages?: ChatMessage[]; changed?: ChatMessage[] }
-      const fresh = Array.isArray(data.messages) ? data.messages : []
-      const changed = new Map((Array.isArray(data.changed) ? data.changed : []).map((m) => [m.id, m]))
-      setOffline(false)
-      setNow(Date.now())
-      if (fresh.length === 0 && changed.size === 0) return
-      if (fresh.length > 0) latest.current = fresh[fresh.length - 1].at
-      setMessages((current) => { const seen = new Set(current.map((m) => m.id)); return [...current.map((m) => changed.get(m.id) ?? m), ...fresh.filter((m) => !seen.has(m.id)).map((m) => changed.get(m.id) ?? m)] })
+      apply((await response.json()) as { messages?: ChatMessage[]; changed?: ChatMessage[] })
     } catch { setOffline(true) } finally { busy.current = false }
-  }, [conversationId])
+  }, [conversationId, apply])
+
+  // Lot 26 : flux en temps réel tant que l'onglet est visible. Fermé par le serveur au bout de 50 s, il est rouvert
+  // aussitôt au dernier message reçu ; coupé (réseau), il est rouvert 30 s plus tard et la relève prend le relais.
+  const live = useRef(false)
+  useEffect(() => {
+    if (typeof window.EventSource !== "function") return
+    let source: EventSource | null = null
+    let retry: number | undefined
+    let stopped = false
+    const close = () => { source?.close(); source = null; live.current = false }
+    const open = () => {
+      if (stopped || source || document.visibilityState !== "visible") return
+      const s = new EventSource(`/messagerie/${conversationId}/flux?after=${encodeURIComponent(latest.current)}`, { withCredentials: true })
+      source = s
+      s.addEventListener("open", () => { live.current = true; setOffline(false) })
+      s.addEventListener("messages", (e) => { try { apply(JSON.parse((e as MessageEvent<string>).data)) } catch { /* message illisible ignoré */ } })
+      s.addEventListener("end", () => { close(); open() })
+      s.addEventListener("gone", () => { close(); stopped = true })
+      s.addEventListener("error", () => { if (source !== s) return; close(); void poll(); window.clearTimeout(retry); retry = window.setTimeout(open, STREAM_RETRY_MS) })
+    }
+    const onVisible = () => { if (document.visibilityState === "visible") open(); else close() }
+    open()
+    document.addEventListener("visibilitychange", onVisible)
+    return () => { stopped = true; window.clearTimeout(retry); close(); document.removeEventListener("visibilitychange", onVisible) }
+  }, [conversationId, apply, poll])
 
   useEffect(() => {
-    const timer = window.setInterval(() => { if (document.visibilityState === "visible") void poll() }, POLL_MS)
-    const onVisible = () => { if (document.visibilityState === "visible") void poll() }
+    const timer = window.setInterval(() => { if (document.visibilityState === "visible" && !live.current) void poll() }, POLL_MS)
+    const onVisible = () => { if (document.visibilityState === "visible" && !live.current) void poll() }
     document.addEventListener("visibilitychange", onVisible)
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", onVisible) }
   }, [poll])
