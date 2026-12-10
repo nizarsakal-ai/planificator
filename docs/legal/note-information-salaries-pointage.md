@@ -66,7 +66,7 @@ Vous pouvez :
 - faire corriger une erreur ;
 - vous opposer au traitement pour un motif tenant à votre situation particulière. En cas d'opposition à la prise de position, un autre moyen de pointage vous sera proposé [À COMPLÉTER : par exemple pointage sans position validé par le chef d'équipe].
 
-Contact : [À COMPLÉTER : nom ou service, e-mail].
+Contact : [À COMPLÉTER : nom ou service], rgpd@planificatorpro.fr.
 Réponse sous un mois.
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la **CNIL** : www.cnil.fr, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.

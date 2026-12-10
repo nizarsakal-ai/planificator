@@ -18,7 +18,7 @@ Ces textes décrivent ce que fait l'application au 25/11/2026, mis à jour le 09
 
 1. Pour chaque société concernée : raison sociale exacte, forme (SARL, SAS…), capital, SIREN/RCS et ville du greffe, adresse du siège, numéro de TVA.
 2. Nom du directeur de la publication (en général le gérant ou le président).
-3. Une adresse e-mail de contact pour les questions de données personnelles (par exemple `rgpd@galyaevents.fr`) et un téléphone.
+3. ~~Une adresse e-mail de contact pour les questions de données personnelles~~ : **rgpd@planificatorpro.fr** (choisie par Nizar le 10/12/2026). Reste : un téléphone, et vérifier que la boîte existe chez OVH (le domaine reçoit ses e-mails chez OVH).
 4. L'éditeur du service : quelle société « vend » ou met à disposition Planificator aux autres sociétés ?
 5. Le prix du service, s'il est payant (sinon les CGU disent « gratuit pour l'instant »).
 6. La ville du tribunal compétent (en général celle du siège).

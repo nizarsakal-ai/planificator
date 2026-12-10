@@ -27,7 +27,7 @@ L'application et ses données sont hébergées par :
 
 L'utilisation des données personnelles est décrite dans la [politique de confidentialité](/confidentialite).
 
-Pour toute question ou pour exercer vos droits : [À COMPLÉTER : e-mail de contact données personnelles].
+Pour toute question ou pour exercer vos droits : rgpd@planificatorpro.fr.
 
 ## Cookies
 
