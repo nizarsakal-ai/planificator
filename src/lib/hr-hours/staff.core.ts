@@ -1,7 +1,7 @@
 // Heures RH, lot 10 : signature du contrat par le salarié et services de l'entreprise — logique pure (aucune base, aucune
 // session). Signature électronique SIMPLE : le compte connecté, le nom retapé et la case d'accord. Ce qui est signé est figé
 // à la demande (termes du contrat et texte saisi) ; un contrat modifié ensuite rend la signature « à refaire ».
-import { CONTRACT_TYPE_LABEL, fmtCents, fmtWeekly, longDay, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
+import { CONTRACT_TYPE_LABEL, addDays, fmtCents, fmtWeekly, formatDay, longDay, parseDay, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
 
 export const STAFF_ERRORS = {
   contract: "Contrat introuvable.",
@@ -26,6 +26,9 @@ export const STAFF_ERRORS = {
   tooManyDepartments: "Vous avez atteint le nombre maximal de services (100).",
   reminderTooSoon: "Le salarié a déjà été relancé il y a moins de 24 heures pour ce document.",
   reminderSelf: "Ce document vous est adressé : ouvrez « Mon contrat » pour le signer.",
+  dueDate: "La date limite de signature doit être comprise entre aujourd'hui et un an plus tard.",
+  expired: "Le délai pour signer ce document est dépassé. Demandez à votre responsable de vous le renvoyer.",
+  expiredReminder: "Le délai de signature est dépassé : renvoyez le document au lieu de relancer.",
 } as const
 
 export const SIGNATURE_KINDS = ["CONTRACT", "AMENDMENT", "ATTESTATION"] as const
@@ -75,12 +78,35 @@ export function planDecline(reason: string): Plan<string> {
   return r.length > 300 ? { ok: false, error: STAFF_ERRORS.reason } : { ok: true, value: r }
 }
 
-export type SignatureState = "PENDING" | "SIGNED" | "OUTDATED" | "DECLINED" | "WITHDRAWN"
-/** État montré à l'écran : une signature dont les termes ne sont plus ceux du contrat est « à refaire ». */
-export function signatureState(s: { status: SignatureStatus; terms: string; kind?: string }, currentTerms: string): SignatureState {
+export type SignatureState = "PENDING" | "SIGNED" | "OUTDATED" | "DECLINED" | "WITHDRAWN" | "EXPIRED"
+/**
+ * État montré à l'écran : une signature dont les termes ne sont plus ceux du contrat est « à refaire ». Lot 29 : avec le
+ * jour de la société (`todayKey`), une demande en attente dont la date limite est passée est « délai dépassé ».
+ */
+export function signatureState(s: { status: SignatureStatus; terms: string; kind?: string; dueDate?: Date | null }, currentTerms: string, todayKey?: string): SignatureState {
+  if (todayKey !== undefined && isExpired(s, todayKey)) return "EXPIRED"
   // Lot 27 : une attestation ne dépend pas des termes du contrat : elle reste signée si le contrat change.
   return s.status === "SIGNED" && (s.kind === undefined || isContractKind(s.kind)) && s.terms !== currentTerms ? "OUTDATED" : s.status
 }
+
+// ───────────────────────────── lot 29 : date limite de signature ─────────────────────────────
+
+/** Une date limite au plus un an après aujourd'hui. */
+export const MAX_DUE_DAYS = 365
+/** Date limite saisie (AAAA-MM-JJ) : vide = sans date limite ; sinon entre aujourd'hui et un an plus tard (jour de la société). */
+export function planDueDate(raw: string, todayKey: string): Plan<string | null> {
+  const v = raw.trim()
+  if (v === "") return { ok: true, value: null }
+  const day = parseDay(v), today = parseDay(todayKey)
+  if (!day || !today || formatDay(day) !== v) return { ok: false, error: STAFF_ERRORS.dueDate }
+  if (v < todayKey || v > formatDay(addDays(today, MAX_DUE_DAYS))) return { ok: false, error: STAFF_ERRORS.dueDate }
+  return { ok: true, value: v }
+}
+/** Le dernier jour pour signer est inclus : la demande expire le lendemain. */
+export const isExpired = (s: { status: SignatureStatus; dueDate?: Date | null }, todayKey: string) =>
+  s.status === "PENDING" && !!s.dueDate && formatDay(s.dueDate) < todayKey
+/** « à signer avant le 31 décembre 2026 inclus ». */
+export const dueLabel = (dueDate: Date) => `à signer au plus tard le ${longDay(dueDate)}`
 
 // ───────────────────────────── lot 27 : modèles d'attestation ─────────────────────────────
 
@@ -115,9 +141,11 @@ export function fillAttestation(text: string, v: AttestationVars): string {
 }
 export const SIGNATURE_STATE_LABEL: Record<SignatureState, string> = {
   PENDING: "En attente de signature", SIGNED: "Signé", OUTDATED: "Signé avant modification : à refaire signer", DECLINED: "Refusé par le salarié", WITHDRAWN: "Demande retirée",
+  EXPIRED: "Délai dépassé",
 }
 export const SIGNATURE_STATE_BADGE: Record<SignatureState, string> = {
   PENDING: "bg-amber-100 text-amber-800", SIGNED: "bg-emerald-100 text-emerald-800", OUTDATED: "bg-amber-100 text-amber-800", DECLINED: "bg-rose-100 text-rose-800", WITHDRAWN: "bg-slate-100 text-slate-600",
+  EXPIRED: "bg-rose-100 text-rose-800",
 }
 /** Empreinte abrégée affichée aux deux parties (les 12 premiers caractères suffisent à comparer). */
 export const shortHash = (hash: string) => hash.slice(0, 12)

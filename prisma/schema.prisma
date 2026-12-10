@@ -5793,6 +5793,7 @@ model EmployeeContractSignature {
   signerUserId  String?
   signerName    String? // nom retapé par le salarié au moment de signer
   declineReason String?
+  dueDate       DateTime?               @db.Date // lot 29 : dernier jour pour signer (inclus) ; vide = sans limite
 
   contract EmployeeContract @relation(fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   employee Employee         @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)

@@ -13,7 +13,7 @@ import { FormulaireRetour } from "@/components/crm/RetourFormulaire"
 const LABEL = "grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700"
 export interface SignatureRecipient { contractId: string; name: string; jobTitle: string }
 
-export function SignatureSendForm({ recipients, company, date }: { recipients: SignatureRecipient[]; company: string; date: string }) {
+export function SignatureSendForm({ recipients, company, date, today, maxDue }: { recipients: SignatureRecipient[]; company: string; date: string; today: string; maxDue: string }) {
   const first = ATTESTATION_TEMPLATES[0]
   const [contractId, setContractId] = useState(recipients[0]?.contractId ?? "")
   const [kind, setKind] = useState("ATTESTATION")
@@ -66,7 +66,8 @@ export function SignatureSendForm({ recipients, company, date }: { recipients: S
           </select>
         </label>
       ) : <span className="hidden lg:block" />}
-      <label className={`${LABEL} sm:col-span-2 lg:col-span-3`}>Titre{attestation ? "" : " (facultatif)"}
+      <label className={LABEL}>À signer au plus tard le (facultatif)<Input name="dueDate" type="date" min={today} max={maxDue} /></label>
+      <label className={`${LABEL} sm:col-span-1 lg:col-span-2`}>Titre{attestation ? "" : " (facultatif)"}
         <Input name="title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={attestation ? "Attestation de remise de matériel" : "Avenant : passage à 39 h"} />
       </label>
       <label className={`${LABEL} sm:col-span-2 lg:col-span-3`}>{attestation ? "Texte que le salarié lit et signe" : "Texte du contrat ou de l'avenant (facultatif)"}

@@ -2,11 +2,11 @@
 // vérifie le rôle et le drapeau avant de rendre cette carte, et chaque action revérifie tout côté serveur).
 import { prisma } from "@/lib/prisma"
 import { serverNow } from "@/lib/billing/clock"
-import { CONTRACT_TYPES, CONTRACT_TYPE_LABEL, fmtCents, fmtWeekly, formatDay, localParts, longDay, parseDay, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
+import { CONTRACT_TYPES, CONTRACT_TYPE_LABEL, addDays, fmtCents, fmtWeekly, formatDay, localParts, longDay, parseDay, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
 import { createContractAction, deleteContractAction, updateContractAction } from "@/lib/actions/hr-hours.actions"
 import { requestSignatureAction, withdrawSignatureAction } from "@/lib/actions/hr-staff.actions"
-import { CONTRACT_KINDS, MAX_SIGNATURE_BODY, SIGNATURE_KIND_LABEL, isContractKind, type AttestationVars, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
+import { CONTRACT_KINDS, MAX_DUE_DAYS, MAX_SIGNATURE_BODY, SIGNATURE_KIND_LABEL, dueLabel, isContractKind, isExpired, type AttestationVars, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
 import { departmentOfEmployee, listEmployeeSignatures } from "@/lib/hr-hours/staff.service"
 import { Button } from "@/components/ui/button"
 import { AttestationRequestForm } from "@/components/hr-hours/AttestationRequestForm"
@@ -39,23 +39,24 @@ function Fields({ c, today }: { c?: ContractLike; today: string }) {
 const STAMP = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
 type SignatureRows = Awaited<ReturnType<typeof listEmployeeSignatures>>
 
-function ContractSignatures({ contractId, terms, rows, active, vars }: { contractId: string; terms: string; rows: SignatureRows; active: boolean; vars: AttestationVars }) {
+function ContractSignatures({ contractId, terms, rows, active, vars, today, maxDue }: { contractId: string; terms: string; rows: SignatureRows; active: boolean; vars: AttestationVars; today: string; maxDue: string }) {
   // Lot 27 : une demande en attente au plus pour le contrat ou un avenant, et une au plus pour une attestation.
-  const pending = rows.some((r) => r.status === "PENDING" && isContractKind(r.kind))
-  const pendingAttestation = rows.some((r) => r.status === "PENDING" && r.kind === "ATTESTATION")
+  // Lot 29 : une demande au délai dépassé ne bloque pas un nouvel envoi (elle sera retirée à l'envoi).
+  const pending = rows.some((r) => r.status === "PENDING" && isContractKind(r.kind) && !isExpired(r, today))
+  const pendingAttestation = rows.some((r) => r.status === "PENDING" && r.kind === "ATTESTATION" && !isExpired(r, today))
   return (
     <div className="mt-2 space-y-2 rounded-md bg-slate-50 p-2">
       <p className="text-xs font-semibold text-slate-700">Signatures du salarié (contrat, avenants, attestations)</p>
       {rows.length === 0 && <p className="text-xs text-slate-500">Aucune signature demandée pour ce contrat.</p>}
       <ul className="space-y-1.5">
         {rows.slice(0, 6).map((r) => {
-          const state = signatureState(r, terms)
+          const state = signatureState(r, terms, today)
           return (
             <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
               <span className={`rounded-full px-2 py-0.5 font-medium ${SIGNATURE_STATE_BADGE[state]}`}>{SIGNATURE_STATE_LABEL[state]}</span>
               <span className="min-w-0 break-words">{r.title}{r.kind === "ATTESTATION" && <span className="text-slate-500"> (attestation)</span>}</span>
               <span>
-                {r.status === "SIGNED" ? `· signé le ${STAMP.format(r.respondedAt ?? r.requestedAt)} par ${r.signerName ?? ""}` : r.status === "DECLINED" ? `· refusé le ${STAMP.format(r.respondedAt ?? r.requestedAt)}${r.declineReason ? ` : ${r.declineReason}` : ""}` : `· envoyé le ${STAMP.format(r.requestedAt)}`}
+                {r.status === "SIGNED" ? `· signé le ${STAMP.format(r.respondedAt ?? r.requestedAt)} par ${r.signerName ?? ""}` : r.status === "DECLINED" ? `· refusé le ${STAMP.format(r.respondedAt ?? r.requestedAt)}${r.declineReason ? ` : ${r.declineReason}` : ""}` : `· envoyé le ${STAMP.format(r.requestedAt)}${r.dueDate ? ` · ${dueLabel(r.dueDate)}` : ""}`}
                 {" · "}empreinte <span className="font-mono">{shortHash(r.contentHash)}</span>
                 {r.status === "SIGNED" && <>{" · "}<a href={`/api/pdf/contrat-signe/${r.id}`} className="font-medium text-slate-900 underline">Télécharger le PDF</a></>}
               </span>
@@ -75,6 +76,7 @@ function ContractSignatures({ contractId, terms, rows, active, vars }: { contrac
               <select name="kind" required defaultValue="CONTRACT" className={SELECT_CLASS}>{CONTRACT_KINDS.map((k) => <option key={k} value={k}>{SIGNATURE_KIND_LABEL[k]}</option>)}</select>
             </label>
             <label className={LABEL}>Titre (facultatif)<Input name="title" maxLength={120} placeholder="Avenant : passage à 39 h" /></label>
+            <label className={LABEL}>À signer au plus tard le (facultatif)<Input name="dueDate" type="date" min={today} max={maxDue} /></label>
             <label className={`${LABEL} sm:col-span-2`}>Texte du contrat ou de l&apos;avenant (facultatif)
               <textarea name="body" rows={6} maxLength={MAX_SIGNATURE_BODY} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900" placeholder="Collez ici le texte que le salarié doit lire. Les termes ci-dessous sont toujours joints." />
             </label>
@@ -86,7 +88,7 @@ function ContractSignatures({ contractId, terms, rows, active, vars }: { contrac
       {active && !pendingAttestation && (
         <details>
           <summary className="cursor-pointer text-xs font-medium text-pf-primary-ink underline">Faire signer une attestation</summary>
-          <AttestationRequestForm contractId={contractId} vars={vars} />
+          <AttestationRequestForm contractId={contractId} vars={vars} today={today} maxDue={maxDue} />
         </details>
       )}
     </div>
@@ -129,7 +131,7 @@ export async function EmployeeContractCard({ companyId, employeeId, active, para
                 {c.hourlyRateCents !== null ? ` · ${fmtCents(c.hourlyRateCents)} € de l'heure` : ""}{c.monthlyBaseCents !== null ? ` · ${fmtCents(c.monthlyBaseCents)} € par mois` : ""}
               </p>
               {/* Lot 10 : signature du contrat ou d'un avenant par le salarié ; lot 27 : attestations. */}
-              <ContractSignatures contractId={c.id} terms={contractTerms(c)} rows={signatures.filter((x) => x.contractId === c.id)} active={active} vars={vars} />
+              <ContractSignatures contractId={c.id} terms={contractTerms(c)} rows={signatures.filter((x) => x.contractId === c.id)} active={active} vars={vars} today={todayKey} maxDue={formatDay(addDays(today, MAX_DUE_DAYS))} />
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs font-medium text-pf-primary-ink underline">Modifier ce contrat</summary>
                 <FormulaireRetour action={updateContractAction} className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">

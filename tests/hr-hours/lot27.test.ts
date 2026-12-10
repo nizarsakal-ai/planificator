@@ -61,14 +61,14 @@ describe("câblage", () => {
   it("service : termes vides pour une attestation ; une demande en attente par groupe ; signature sans contrôle des termes", () => {
     const svc = read("src/lib/hr-hours/staff.service.ts")
     assert.match(svc, /const terms = attestation \? "" : contractTerms\(contract\)/)
-    assert.match(svc, /kind: attestation \? "ATTESTATION" : \{ in: \["CONTRACT", "AMENDMENT"\] \}/)
+    assert.match(svc, /const group = attestation \? \("ATTESTATION" as const\) : \{ in: \["CONTRACT" as const, "AMENDMENT" as const\] \}/)
     assert.match(svc, /fail\(attestation \? STAFF_ERRORS\.pendingAttestation : STAFF_ERRORS\.pending\)/)
     assert.match(svc, /if \(isContractKind\(s\.kind\) && contractTerms\(contract\) !== s\.terms\) fail\(STAFF_ERRORS\.changed\)/)
     assert.match(svc, /status: \{ not: "WITHDRAWN" \}, kind: \{ in: \["CONTRACT", "AMENDMENT"\] \}/)
   })
   it("fiche : formulaire d'attestation avec modèles, nature fixée côté formulaire, revérifiée par le serveur", () => {
     const card = read("src/components/hr-hours/EmployeeContractCard.tsx")
-    assert.match(card, /<AttestationRequestForm contractId=\{contractId\} vars=\{vars\} \/>/)
+    assert.match(card, /<AttestationRequestForm contractId=\{contractId\} vars=\{vars\} today=\{today\} maxDue=\{maxDue\} \/>/)
     assert.match(card, /CONTRACT_KINDS\.map/)
     assert.match(card, /active && !pendingAttestation/)
     const form = read("src/components/hr-hours/AttestationRequestForm.tsx")

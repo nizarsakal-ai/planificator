@@ -55,11 +55,12 @@ async function runSelf(fn: (self: HrSelfContext) => Promise<Outcome>): Promise<R
 export async function requestSignatureAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
-    const kind = champ(form, "kind", 20), title = champ(form, "title", 120), body = champ(form, "body", MAX_SIGNATURE_BODY)
+    const kind = champ(form, "kind", 20), title = champ(form, "title", 120), body = champ(form, "body", MAX_SIGNATURE_BODY), dueDate = champ(form, "dueDate", 10)
     if (kind === null) return { ok: false, error: TOO_LONG }
     if (title === null) return { ok: false, error: STAFF_ERRORS.title }
     if (body === null) return { ok: false, error: STAFF_ERRORS.body }
-    const r = await svc.requestSignature(prisma, ctx, reqId(form, "contractId"), { kind, title, body })
+    if (dueDate === null) return { ok: false, error: STAFF_ERRORS.dueDate }
+    const r = await svc.requestSignature(prisma, ctx, reqId(form, "contractId"), { kind, title, body, dueDate }, serverNow())
     return r.ok ? { ok: true, okMessage: "Demande envoyée : le salarié la trouvera dans « Mon contrat »." } : r
   })
 }

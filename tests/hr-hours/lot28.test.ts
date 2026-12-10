@@ -59,7 +59,7 @@ describe("câblage", () => {
   const actions = read("src/lib/actions/hr-staff.actions.ts")
   it("page réservée aux administrateurs du module, bornée à la société de la session", () => {
     assert.match(page, /const ctx = await hrHoursPageAccess\(\)\s*\n\s*if \(!ctx\) return <AdminOnlyNotice \/>/)
-    assert.match(page, /listCompanySignatures\(prisma, ctx\.companyId, filter\.status\)/)
+    assert.match(page, /listCompanySignatures\(prisma, ctx\.companyId, filter\.status, now\)/)
     assert.match(page, /where: \{ companyId: ctx\.companyId, active: true \}/)
     assert.match(page, /<HrHoursTabs active="signatures" \/>/)
     assert.match(page, /remindSignatureAction/)

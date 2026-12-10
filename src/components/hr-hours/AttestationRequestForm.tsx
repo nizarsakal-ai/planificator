@@ -12,7 +12,7 @@ import { FormulaireRetour } from "@/components/crm/RetourFormulaire"
 
 const LABEL = "grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700"
 
-export function AttestationRequestForm({ contractId, vars }: { contractId: string; vars: AttestationVars }) {
+export function AttestationRequestForm({ contractId, vars, today, maxDue }: { contractId: string; vars: AttestationVars; today: string; maxDue: string }) {
   const first = ATTESTATION_TEMPLATES[0]
   const [title, setTitle] = useState(first.title)
   const [body, setBody] = useState(fillAttestation(first.text, vars))
@@ -31,6 +31,7 @@ export function AttestationRequestForm({ contractId, vars }: { contractId: strin
         </select>
       </label>
       <label className={LABEL}>Titre<Input name="title" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Attestation de remise de matériel" /></label>
+<label className={LABEL}>À signer au plus tard le (facultatif)<Input name="dueDate" type="date" min={today} max={maxDue} /></label>
       <label className={`${LABEL} sm:col-span-2`}>Texte que le salarié lit et signe
         <textarea name="body" rows={8} required maxLength={MAX_SIGNATURE_BODY} value={body} onChange={(e) => setBody(e.target.value)} className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm font-normal text-slate-900" />
       </label>
