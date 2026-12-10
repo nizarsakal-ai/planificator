@@ -509,6 +509,8 @@ export async function addEmployeeToBlock(
       findEmployee: (where) => prisma.employee.findFirst({ where, select: { id: true } }),
       findAssignments: (where) => prisma.assignment.findMany({ where, select: { id: true, date: true } }),
       createEmployeeAssignment: (data) => prisma.employeeAssignment.create({ data }),
+      findTakenDates: async (employeeId, dates) =>
+        (await prisma.employeeAssignment.findMany({ where: { employeeId, date: { in: dates } }, select: { date: true } })).map((r) => r.date),
       findConflicts: (where) =>
         prisma.employeeAssignment.findMany({
           where,
