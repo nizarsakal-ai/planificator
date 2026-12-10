@@ -1,0 +1,95 @@
+import { test } from "node:test"
+import assert from "node:assert/strict"
+import { syncHousingPlaces } from "../../src/lib/housing/housing-place-sync"
+
+type Stay = { id: string; companyId: string; address: string; city: string | null; zipCode: string | null; contactName: string | null; contactPhone: string | null; housingPlaceId: string | null; createdAt: Date }
+type Place = { id: string; companyId: string; matchKey: string; name: string | null; hostName: string | null; hostPhone: string | null; [k: string]: unknown }
+
+function fakeDb(stays: Stay[], pendings: { companyId: string; accommodationId: string; propertyName: string | null }[] = [], places: Place[] = []) {
+  let n = places.length
+  const db = {
+    accommodation: {
+      findMany: async ({ where, take }: any) =>
+        stays.filter((s) => s.companyId === where.companyId && s.housingPlaceId === null)
+          .sort((a, b) => +a.createdAt - +b.createdAt).slice(0, take),
+      updateMany: async ({ where, data }: any) => {
+        const s = stays.find((x) => x.id === where.id && x.companyId === where.companyId && x.housingPlaceId === null)
+        if (!s) return { count: 0 }
+        s.housingPlaceId = data.housingPlaceId
+        return { count: 1 }
+      },
+    },
+    pendingAccommodation: {
+      findMany: async ({ where }: any) => pendings.filter((p) => p.companyId === where.companyId && where.accommodationId.in.includes(p.accommodationId)),
+    },
+    housingPlace: {
+      findUnique: async ({ where }: any) => places.find((p) => p.companyId === where.companyId_matchKey.companyId && p.matchKey === where.companyId_matchKey.matchKey) ?? null,
+      create: async ({ data }: any) => { const p = { id: `place${++n}`, ...data }; places.push(p); return p },
+      findUniqueOrThrow: async () => { throw new Error("inattendu") },
+      update: async ({ where, data }: any) => { const p = places.find((x) => x.id === where.id)!; Object.assign(p, data); return p },
+    },
+  }
+  return { db: db as any, places, stays }
+}
+
+const stay = (id: string, address: string, extra: Partial<Stay> = {}): Stay => ({
+  id, companyId: "c1", address, city: null, zipCode: null, contactName: null, contactPhone: null, housingPlaceId: null,
+  createdAt: new Date(2026, 0, Number(id.replace(/\D/g, "")) || 1), ...extra,
+})
+
+test("deux séjours à la même adresse saisie différemment → un seul lieu", async () => {
+  const { db, places, stays } = fakeDb([
+    stay("s1", "12 av. Jean-Jaurès, 76000 Rouen", { contactPhone: "0600000000" }),
+    stay("s2", "12 avenue Jean Jaures", { zipCode: "76000", city: "Rouen" }),
+  ], [{ companyId: "c1", accommodationId: "s1", propertyName: "Hôtel du Port" }])
+  const r = await syncHousingPlaces(db, "c1")
+  assert.equal(r.linked, 2)
+  assert.equal(r.createdPlaces, 1)
+  assert.equal(places.length, 1)
+  assert.equal(places[0].name, "Hôtel du Port")
+  assert.equal(places[0].hostPhone, "0600000000")
+  assert.equal(places[0].zipCode, "76000")
+  assert.equal(places[0].address, "12 av. Jean-Jaurès")
+  assert.equal(places[0].city, "Rouen")
+  assert.ok(stays.every((s) => s.housingPlaceId === places[0].id))
+})
+
+test("n'écrase jamais une fiche complétée à la main, complète seulement les vides", async () => {
+  const existing: Place = { id: "p1", companyId: "c1", matchKey: "5 rue verte|75011", name: "Résidence Nizar", hostName: null, hostPhone: "0111111111" }
+  const { db, places } = fakeDb([stay("s1", "5 rue Verte", { zipCode: "75011", contactName: "M. Martin", contactPhone: "0699999999" })],
+    [{ companyId: "c1", accommodationId: "s1", propertyName: "Autre nom" }], [existing])
+  const r = await syncHousingPlaces(db, "c1")
+  assert.equal(r.createdPlaces, 0)
+  assert.equal(places[0].name, "Résidence Nizar")
+  assert.equal(places[0].hostPhone, "0111111111")
+  assert.equal(places[0].hostName, "M. Martin")
+})
+
+test("ne touche pas aux séjours d'une autre entreprise ni aux séjours déjà rangés", async () => {
+  const { db, places, stays } = fakeDb([
+    stay("s1", "1 rue A", { zipCode: "13001", companyId: "c2" }),
+    stay("s2", "1 rue A", { zipCode: "13001", housingPlaceId: "deja" }),
+  ])
+  const r = await syncHousingPlaces(db, "c1")
+  assert.equal(r.linked, 0)
+  assert.equal(places.length, 0)
+  assert.equal(stays[0].housingPlaceId, null)
+  assert.equal(stays[1].housingPlaceId, "deja")
+})
+
+test("lot borné : signale qu'il en reste", async () => {
+  const { db } = fakeDb([stay("s1", "1 rue A", { zipCode: "13001" }), stay("s2", "2 rue A", { zipCode: "13001" }), stay("s3", "3 rue A", { zipCode: "13001" })])
+  const r = await syncHousingPlaces(db, "c1", { limit: 2 })
+  assert.equal(r.linked, 2)
+  assert.equal(r.remaining, true)
+  const r2 = await syncHousingPlaces(db, "c1", { limit: 2 })
+  assert.equal(r2.linked, 1)
+  assert.equal(r2.remaining, false)
+})
+
+test("adresse inexploitable → séjour laissé de côté", async () => {
+  const { db } = fakeDb([stay("s1", " , ")])
+  const r = await syncHousingPlaces(db, "c1")
+  assert.equal(r.skipped, 1)
+  assert.equal(r.linked, 0)
+})

@@ -6,6 +6,7 @@ import { checkAiAccess } from "@/lib/ai/ai-access"
 import { auth } from "@/auth"
 import { createLogementSchema } from "@/lib/validations/logement"
 import { sendLogementCreatedEmail } from "@/lib/email"
+import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 
 async function requireAdmin() {
   const session = await auth()
@@ -188,6 +189,9 @@ export async function createLogement(formData: FormData) {
   }
 
   void accommodation
+
+  // Ranger le nouveau séjour dans le carnet des logements (sans bloquer la création en cas d'erreur).
+  await syncHousingPlacesSafely(prisma, user.companyId!)
 
   revalidatePath("/logements")
   revalidatePath("/planning/moi")
