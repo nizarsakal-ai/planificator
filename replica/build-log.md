@@ -742,3 +742,26 @@ créé) ; `tsc` et `npm run build`. En local, avec un client Google fictif : bou
 de redirection vers Google correcte (portée minimale, choix du compte, retour `/api/auth/callback/google`) ;
 connexion par mot de passe et son refus inchangés.
 
+## Lot 20 : créer son entreprise avec Google (10/12/2026)
+
+La ligne « Inscription et connexion Google » passe de « partielle » à « faite » : 88,0/100 (87,0 avant). Aucune
+migration. Même drapeau que le lot 19 (`GOOGLE_SIGNIN_ENABLED`, éteint par défaut).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Bloc « Ou créer mon entreprise avec Google » | fait | Page d'inscription, sous le formulaire ; affiché seulement si la connexion Google est allumée |
+| Nom de l'entreprise et CGU avant Google | fait | Vérifiés par le serveur, puis gardés 10 minutes dans un cookie signé (HMAC, secret de session), lu une seule fois au retour |
+| Création | fait | Entreprise, réglages, administrateur et trace d'acceptation des CGU dans la même transaction que l'inscription par e-mail (module `company-signup` partagé) |
+| Pas de mot de passe | fait | Mot de passe aléatoire inconnu de tous ; « Mot de passe oublié » permet d'en choisir un |
+| Adresse déjà prise | fait | Connexion au compte existant, rien n'est créé |
+
+Choix : le cookie porte la version des CGU acceptée ; s'il a changé de version entre-temps, il est refusé. Sans
+cookie valide, la règle du lot 19 tient : Google ne crée jamais de compte.
+
+Limites dites : le nom de l'administrateur vient de Google (modifiable ensuite dans son profil) ; une erreur pendant
+la création renvoie sur la page de connexion avec le message générique.
+
+Vérifié : 399 tests (`test:hr-hours`), tests de connexion et juridiques (dont 13 nouveaux) ; sur base jetable, 3 tests
+(création complète, adresse déjà prise, sans intention ou adresse non vérifiée) et les 3 du lot 19 ; `tsc` et
+`npm run build`. En local avec un client Google fictif : bloc affiché, envoi du formulaire puis départ vers Google.
+

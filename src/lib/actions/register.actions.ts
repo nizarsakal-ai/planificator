@@ -7,33 +7,9 @@ import { sendInvitationEmail } from "@/lib/email"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
 import { z } from "zod"
-import { LEGAL_TERMS_VERSION } from "@/lib/legal/legal-documents"
-
-// ─── Utilitaire slug ─────────────────────────────────────────────────────────
-
-function toSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40)
-}
-
-async function uniqueSlug(base: string): Promise<string> {
-  let slug = base
-  let i = 1
-  while (await prisma.company.findUnique({ where: { slug } })) {
-    slug = `${base}-${i++}`
-  }
-  return slug
-}
+import { createCompanyWithAdmin, toSlug, uniqueSlug } from "@/lib/auth/company-signup"
 
 // ─── Inscription publique ─────────────────────────────────────────────────────
-
-/** Type d'entité de l'historique qui trace l'acceptation des CGU à l'inscription. */
-const TERMS_ACCEPTANCE_ENTITY = "TermsAcceptance"
 
 const registerSchema = z.object({
   companyName: z.string().min(2, "Nom de l'entreprise requis (2 caractères min.)"),
@@ -60,37 +36,12 @@ export async function registerCompany(formData: FormData) {
   const existingUser = await prisma.user.findUnique({ where: { email: parsed.data.email } })
   if (existingUser) return { error: "Cet email est déjà utilisé." }
 
-  const slug   = await uniqueSlug(toSlug(parsed.data.companyName))
   const hashed = await bcrypt.hash(parsed.data.password, 12)
-
-  await prisma.$transaction(async (tx) => {
-    const company = await tx.company.create({
-      data: { name: parsed.data.companyName, slug },
-    })
-    await tx.companySettings.create({
-      data: { companyId: company.id, defaultDailyHours: 8 },
-    })
-    const user = await tx.user.create({
-      data: {
-        email:     parsed.data.email,
-        name:      parsed.data.adminName,
-        password:  hashed,
-        role:      "ADMIN",
-        companyId: company.id,
-      },
-    })
-    // Preuve d'acceptation (version, date) dans l'historique existant : aucune migration de schéma.
-    await tx.historyLog.create({
-      data: {
-        companyId:  company.id,
-        actorId:    user.id,
-        action:     "CREATED",
-        entityType: TERMS_ACCEPTANCE_ENTITY,
-        entityId:   user.id,
-        detail:     `Acceptation des CGU et de l'accord de sous-traitance (version ${LEGAL_TERMS_VERSION})`,
-        newValue:   { version: LEGAL_TERMS_VERSION, acceptedAt: new Date().toISOString() },
-      },
-    })
+  await createCompanyWithAdmin(prisma, {
+    companyName: parsed.data.companyName,
+    adminName: parsed.data.adminName,
+    email: parsed.data.email,
+    passwordHash: hashed,
   })
 
   return { success: true }
@@ -117,7 +68,7 @@ export async function createCompanyAsAdmin(formData: FormData) {
   const parsed = createCompanySchema.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.errors[0].message }
 
-  const slug = await uniqueSlug(toSlug(parsed.data.companyName))
+  const slug = await uniqueSlug(prisma, toSlug(parsed.data.companyName))
 
   const company = await prisma.$transaction(async (tx) => {
     const c = await tx.company.create({

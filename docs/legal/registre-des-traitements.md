@@ -20,7 +20,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Finalité :** donner accès à l'application selon le rôle.
 - **Base légale :** exécution du contrat de travail ou du contrat commercial ; intérêt légitime (sécurité).
 - **Personnes :** salariés, dirigeants, clients ayant un espace client.
-- **Données :** nom, e-mail, empreinte du mot de passe, rôle, société, invitations, demandes de réinitialisation, journaux de connexion. Connexion avec Google (si la société l'utilise) : Google confirme l'adresse e-mail d'un compte qui existe déjà ; aucun jeton, aucune photo ni aucun identifiant Google n'est gardé.
+- **Données :** nom, e-mail, empreinte du mot de passe, rôle, société, invitations, demandes de réinitialisation, journaux de connexion. Connexion avec Google (si la société l'utilise) : Google confirme l'adresse e-mail d'un compte qui existe déjà ; à l'inscription avec Google, l'adresse et le nom affichés par Google servent à créer le compte de l'administrateur ; aucun jeton, aucune photo ni aucun identifiant Google n'est gardé.
 - **Destinataires :** administrateurs de la société ; prestataires techniques (annexe).
 - **Durée :** compte actif, puis 30 jours ; journaux 1 an.
 - **Transferts hors UE :** voir l'annexe.

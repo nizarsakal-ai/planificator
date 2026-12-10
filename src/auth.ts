@@ -9,7 +9,19 @@ import { authConfig, edgeSessionCallback } from "@/auth.config"
 import { loadModuleGrants } from "@/lib/access/module-grants"
 import { currentRoute, presentSessionForRoute } from "@/lib/access/module-session"
 import { GOOGLE_REFUSED_ID, GOOGLE_SIGNIN_ERROR_PARAM, isGoogleSignInEnabled, type GoogleRefusal } from "@/lib/auth/google-signin"
-import { googleSessionUser, presentUser as presentUserWith, sessionUserFor as sessionUserWith } from "@/lib/auth/session-user"
+import { googleSignInOrSignup, presentUser as presentUserWith, sessionUserFor as sessionUserWith } from "@/lib/auth/session-user"
+import { cookies } from "next/headers"
+import { GOOGLE_SIGNUP_COOKIE, readGoogleSignupIntent, sessionSecret } from "@/lib/auth/google-signup"
+
+/** Lot 20 : intention d'inscription avec Google (cookie signé), lue une seule fois puis effacée. */
+async function takeGoogleSignupIntent() {
+  try {
+    const jar = await cookies()
+    const token = jar.get(GOOGLE_SIGNUP_COOKIE)?.value
+    if (token) jar.delete(GOOGLE_SIGNUP_COOKIE)
+    return readGoogleSignupIntent(token, sessionSecret())
+  } catch { return null }
+}
 
 /**
  * Motif d'un refus de connexion, journalisé côté serveur uniquement (jamais renvoyé au navigateur, qui reçoit toujours
@@ -39,7 +51,7 @@ const googleProvider = isGoogleSignInEnabled()
       async profile(googleProfile) {
         // Refus : aucun accès (rôle le plus restreint, aucune société) ; bloqué par `signIn`, puis par `jwt` en garde.
         const refused = { id: GOOGLE_REFUSED_ID, email: null, name: null, image: null, role: "CLIENT" as const, companyId: null, moduleGrants: [] }
-        return (await googleSessionUser(prisma, googleProfile, logLoginRefusal)) ?? refused
+        return (await googleSignInOrSignup(prisma, googleProfile, await takeGoogleSignupIntent(), logLoginRefusal)) ?? refused
       },
     })]
   : []
