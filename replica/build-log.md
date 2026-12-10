@@ -945,3 +945,22 @@ expiré. La ligne « Signature électronique » reste partielle (pas de certific
   suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation ; démo locale (côté salarié : signature masquée après
   le délai ; côté responsable : badge, relance masquée, renvoi qui retire l'ancienne demande).
 - Limites dites : aucun rappel automatique avant l'échéance ; pas d'e-mail.
+## Lot 30 : e-mail pour un document à signer (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Comble la limite dite aux lots 28 et 29 (« relance dans
+l'application seulement, sans e-mail »). Branche partie de main : indépendante du lot 29.
+
+- Quand le responsable envoie un document à signer ou relance le salarié, celui-ci reçoit aussi un e-mail, en plus de
+  la notification dans l'application. Le message donne le nom de la société et le lien vers « Mon contrat » ; il ne
+  contient ni le document, ni son titre, ni le nom du salarié.
+- Envoi par le compte Resend existant, avec l'expéditeur vérifié de Planificator et une clé d'idempotence (une par
+  demande, une par relance). L'envoi a lieu après l'enregistrement : un échec n'annule rien, le responsable voit
+  « L'e-mail n'a pas pu partir : la notification dans l'application reste. »
+- Jamais d'e-mail au responsable lui-même, à un salarié inactif, pour une demande close ou d'une autre société. Lien
+  https exigé. Un envoi réussi est tracé au journal sans donnée personnelle.
+- Interrupteur `HR_SIGNATURE_MAIL_ENABLED`, éteint par défaut : rien ne change en production tant qu'il n'est pas mis
+  à `true` sur Vercel. Pas de migration.
+- Vérifié : 495 tests sur 495 ; sur base jetable 4 tests pour ce lot (transport factice, aucun envoi réel), plus les
+  suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation.
+- Limites dites : pas de démo d'un vrai e-mail (impossible en local) ; pas d'e-mail pour un document signé ou refusé
+  côté responsable ; pas de rappel automatique avant une date limite.

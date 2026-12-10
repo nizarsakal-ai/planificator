@@ -89,7 +89,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Base légale :** intérêt légitime ; exécution du contrat (réception des travaux).
 - **Personnes :** salariés (auteurs) ; intervenants ; signataires côté client et côté société ; éventuellement des personnes visibles sur les photos.
 - **Données :** photos, date, chantier, auteur, destinataires des envois. Réserves : titre, description, emplacement, nom de l'intervenant, photos du constat et de la levée (stockées dans la base). Procès-verbal : noms des deux signataires, présents, remarques, **image de la signature dessinée sur l'appareil** et son empreinte, état figé du PV.
-- **Destinataires :** encadrement, client du chantier si partage ; stockage Cloudinary ou Google Drive pour les photos de chantier, base de données pour les réserves et le PV.
+- **Destinataires :** encadrement, client du chantier si partage ; stockage OVH (France) ou Google Drive pour les photos de chantier, base de données pour les réserves et le PV.
 - **Durée :** *proposée* 10 ans après réception des travaux (garantie décennale).
 
 ### A9. Clients, devis, factures, comptabilité, banque
@@ -190,7 +190,7 @@ L'Éditeur est aussi **responsable** d'un traitement propre : la gestion des com
 |---|---|---|---|---|---|
 | Vercel Inc. | Hébergement | Toutes (en transit) | Francfort ; société US | DPF | DPA intégré aux conditions |
 | Databricks, Inc. (Neon) | Base de données | Toutes | Francfort (AWS eu-central-1) ; société US | DPF | DPA intégré au contrat |
-| Cloudinary Inc. | Fichiers | Photos, justificatifs, pièces jointes, logos | États-Unis (UE seulement en offre Enterprise) | DPF | ⚠️ Non : pas de DPA pour un compte en libre-service (réponse Cloudinary du 10/12/2026) ; DPA seulement en Enterprise |
+| OVH SAS | Fichiers | Photos, justificatifs, pièces jointes, documents | Gravelines (France) | Aucun transfert hors UE | DPA intégré aux conditions OVHcloud |
 | Anthropic PBC | IA | A9, A11, A12 | États-Unis | Clauses contractuelles types | DPA intégré aux conditions commerciales |
 | Plus Five Five, Inc. (Resend) | E-mails | Destinataires et contenu des e-mails envoyés | États-Unis | DPF (active ; renouvellement en cours d'examen, vérifié le 09/12/2026) | DPA automatique |
 | Google Cloud France / Google LLC | Gmail, Agenda, Drive | A6, A8, A11 | Comptes Gmail grand public (pas de Workspace, vérifié le 10/12/2026) | DPF (Google LLC) | Pas d'avenant CDPA : conditions grand public de Google. Passage à Workspace à étudier |

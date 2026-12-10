@@ -81,7 +81,7 @@ describe("câblage", () => {
   })
   it("action : administrateur, identifiant contrôlé, heure du serveur", () => {
     const fn = actions.slice(actions.indexOf("export async function remindSignatureAction"))
-    assert.match(fn.slice(0, 400), /return run\(async \(ctx\) => \{\s*const r = await svc\.remindSignature\(prisma, ctx, reqId\(form, "signatureId"\), serverNow\(\)\)/)
+    assert.match(fn.slice(0, 400), /return run\(async \(ctx\) => \{\s*const id = reqId\(form, "signatureId"\)\s*const r = await svc\.remindSignature\(prisma, ctx, id, serverNow\(\)\)/)
   })
   it("liste : société de la session ; 500 lignes au plus", () => {
     const fn = svc.slice(svc.indexOf("export async function listCompanySignatures"), svc.indexOf("export async function remindSignature"))

@@ -74,7 +74,7 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 |---|---|---|---|
 | Vercel Inc. | Hébergement de l'application | Serveurs à Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) |
 | Databricks, Inc. (service Neon) | Base de données | Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) |
-| Cloudinary Inc. | Stockage des photos, justificatifs et pièces jointes | États-Unis | Data Privacy Framework (certification active) |
+| OVH SAS | Stockage des photos, justificatifs et pièces jointes | Gravelines (France) | Aucun transfert hors de l'Union européenne |
 | Anthropic PBC | Intelligence artificielle | États-Unis | Clauses contractuelles types de la Commission européenne |
 | Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework (certification active, renouvellement en cours d'examen au 09/12/2026) |
 | Google | Gmail, Google Agenda et Google Drive, **seulement si la société les connecte** ; les documents RH sont stockés sur le Google Drive de la société | Selon le contrat Google de la société | Contrat Google de la société |

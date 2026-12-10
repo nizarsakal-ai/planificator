@@ -10,6 +10,9 @@ import { NouveauLogementDialog } from "@/components/logements/NouveauLogementDia
 import { LogementDeleteButton } from "@/components/logements/LogementDeleteButton"
 import { PendingBookingsBanner } from "@/components/logements/PendingBookingsBanner"
 import { toBookingUiEmailPreview } from "@/lib/booking/booking-pending-merge"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 
 export const metadata: Metadata = { title: "Logements" }
 
@@ -31,6 +34,9 @@ export default async function LogementsPage() {
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
+
+  // Range dans le carnet les séjours créés depuis la dernière visite (Booking, agent, n8n compris).
+  await syncHousingPlacesSafely(prisma, session.user.companyId!)
 
   const [accommodations, teams, pendingAccommodations] = await Promise.all([
     prisma.accommodation.findMany({
@@ -104,7 +110,10 @@ export default async function LogementsPage() {
     <div className="space-y-6">
       {/* En-tête */}
       <PageBanner theme="logements" title="Logements" subtitle={<>{upcoming} à venir · {active} en cours · {completed} terminé{completed > 1 ? "s" : ""}</>} />
-      <div className="flex items-center justify-end">
+      <div className="flex items-center justify-end gap-2">
+        <Button asChild variant="outline">
+          <Link href="/logements/carnet"><BedDouble className="h-4 w-4" /> Carnet des logements</Link>
+        </Button>
         <NouveauLogementDialog teams={teams} />
       </div>
 
