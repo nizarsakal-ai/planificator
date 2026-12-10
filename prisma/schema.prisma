@@ -143,6 +143,16 @@ enum AccommodationStatus {
   CANCELLED // Annulé
 }
 
+/// Type d'hébergement du carnet des logements.
+enum HousingPlaceKind {
+  UNKNOWN
+  HOTEL
+  APARTMENT
+  HOUSE
+  GITE
+  OTHER
+}
+
 enum ExpenseCategory {
   TRANSPORT // Transport / carburant / péage
   REPAS // Repas / restauration
@@ -389,6 +399,7 @@ model Company {
   timeclocks                      Timeclock[]
   settings                        CompanySettings?
   accommodations                  Accommodation[]
+  housingPlaces                   HousingPlace[]
   gmailConnection                 GmailConnection?
   processedGmailMessages          ProcessedGmailMessage[]
   pendingAccommodations           PendingAccommodation[]
@@ -526,15 +537,15 @@ model Company {
 
 // Paramètres de l'entreprise — extensible sans toucher au schéma principal
 model CompanySettings {
-  id                    String  @id @default(cuid())
-  companyId             String  @unique
-  defaultDailyHours     Float   @default(10) // heures travaillées par journée
-  archiveDelayHours     Int     @default(48) // délai avant archivage auto après COMPLETED
-  invitationExpiryHours Int     @default(24) // durée de validité des liens d'invitation
-  timezone              String  @default("Europe/Paris")
-  primaryColor          String  @default("#0f3460")
+  id                       String    @id @default(cuid())
+  companyId                String    @unique
+  defaultDailyHours        Float     @default(10) // heures travaillées par journée
+  archiveDelayHours        Int       @default(48) // délai avant archivage auto après COMPLETED
+  invitationExpiryHours    Int       @default(24) // durée de validité des liens d'invitation
+  timezone                 String    @default("Europe/Paris")
+  primaryColor             String    @default("#0f3460")
   // La société peut couper toutes les fonctions d'IA (accord de sous-traitance) : assistant, lectures automatiques, extraction.
-  aiEnabled             Boolean @default(true)
+  aiEnabled                Boolean   @default(true)
   // Accord collectif : un ADMIN accepte, au nom de la société, l'utilisation de l'IA ; les utilisateurs n'ont alors plus à
   // l'accepter un par un. Désactivé tant qu'un ADMIN ne l'a pas enregistré (auteur, date et version du texte conservés).
   aiConsentOnBehalfAt      DateTime?
@@ -1688,12 +1699,16 @@ model Accommodation {
   gmailSourceMessageId String?
   source               String? @default("manual") // "manual" | "gmail-scan" | "n8n" | "agent"
 
+  /// Lieu du carnet des logements auquel ce séjour est rattaché (null = pas encore rangé).
+  housingPlaceId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  team    Team    @relation(fields: [teamId], references: [id])
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  team         Team          @relation(fields: [teamId], references: [id])
+  housingPlace HousingPlace? @relation(fields: [housingPlaceId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, bookingReference])
   @@unique([companyId, gmailSourceMessageId])
@@ -1702,7 +1717,59 @@ model Accommodation {
   @@index([startDate])
   @@index([bookingReference])
   @@index([status])
+  @@index([housingPlaceId])
   @@map("accommodations")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARNET DES LOGEMENTS — un lieu réutilisable d'un chantier à l'autre
+// Chaque séjour (Accommodation) est rangé dans un lieu, retrouvé par son adresse normalisée.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model HousingPlace {
+  id        String           @id @default(cuid())
+  companyId String
+  name      String?
+  kind      HousingPlaceKind @default(UNKNOWN)
+
+  address  String
+  city     String?
+  zipCode  String?
+  /// Clé de rapprochement : adresse + code postal sans accents, ponctuation ni abréviations.
+  matchKey String
+
+  latitude  Float?
+  longitude Float?
+
+  beds              Int?
+  bedrooms          Int?
+  truckParking      Boolean?
+  kitchen           Boolean?
+  wifi              Boolean?
+  nightlyPriceCents Int?
+  bookingUrl        String?
+
+  hostName   String?
+  hostPhone  String?
+  hostEmail  String?
+  supplierId String?
+
+  /// Note de l'équipe, de 1 à 5.
+  rating        Int?
+  ratingComment String?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier       Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  accommodations Accommodation[]
+
+  @@unique([companyId, matchKey])
+  @@index([companyId])
+  @@index([supplierId])
+  @@map("housing_places")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3488,6 +3555,7 @@ model Supplier {
   purchaseOrders        PurchaseOrder[]
   equipmentRentals      EquipmentRentalContract[]
   equipmentMaintenances EquipmentMaintenance[]
+  housingPlaces         HousingPlace[]
 
   @@unique([companyId, id])
   @@unique([companyId, siret])
