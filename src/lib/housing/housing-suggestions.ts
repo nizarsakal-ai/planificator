@@ -34,6 +34,8 @@ export interface HousingSuggestion {
   city: string | null
   rating: number | null
   beds: number | null
+  singleBeds: number | null
+  doubleBeds: number | null
   nightlyPriceCents: number | null
   truckParking: boolean | null
   hostPhone: string | null
@@ -69,7 +71,7 @@ export async function suggestHousingPlaces(
   const places = await db.housingPlace.findMany({
     where: { companyId },
     select: {
-      id: true, name: true, address: true, zipCode: true, city: true, rating: true, beds: true,
+      id: true, name: true, address: true, zipCode: true, city: true, rating: true, beds: true, singleBeds: true, doubleBeds: true,
       nightlyPriceCents: true, truckParking: true, hostPhone: true, latitude: true, longitude: true,
       _count: { select: { accommodations: true } },
     },
@@ -103,7 +105,7 @@ export async function suggestHousingPlaces(
     }
     scored.push({
       id: p.id, name: p.name, address: p.address, zipCode: p.zipCode, city: p.city, rating: p.rating,
-      beds: p.beds, nightlyPriceCents: p.nightlyPriceCents, truckParking: p.truckParking, hostPhone: p.hostPhone,
+      beds: p.beds, singleBeds: p.singleBeds, doubleBeds: p.doubleBeds, nightlyPriceCents: p.nightlyPriceCents, truckParking: p.truckParking, hostPhone: p.hostPhone,
       stays: p._count.accommodations, distanceKm: km === null ? null : Math.round(km * 10) / 10,
     })
   }

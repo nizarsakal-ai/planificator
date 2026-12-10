@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { BedDouble, MapPin, Phone, Truck } from "@/components/icons/icones"
 import { RatingStars } from "@/components/logements/RatingStars"
 import { BookingSearchLink } from "@/components/logements/BookingSearchLink"
-import { HOUSING_SUGGESTION_RADIUS_KM } from "@/lib/housing/housing-geo"
+import { HOUSING_SUGGESTION_RADIUS_KM, bedsSummary } from "@/lib/housing/housing-geo"
 import type { HousingSuggestionsResult } from "@/lib/housing/housing-suggestions"
 
 const euros = (cents: number) => `${(cents / 100).toFixed(2).replace(".", ",")} €`
@@ -57,6 +57,7 @@ export function HousingSuggestionsCard({
                     <p className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-500">
                       <span>{s.stays} séjour{s.stays > 1 ? "s" : ""}</span>
                       {s.beds !== null && <span><BedDouble className="mr-0.5 inline h-3.5 w-3.5 text-slate-400" />{s.beds} couchage{s.beds > 1 ? "s" : ""}</span>}
+                      {bedsSummary(s.singleBeds, s.doubleBeds) && <span>{bedsSummary(s.singleBeds, s.doubleBeds)}</span>}
                       {s.nightlyPriceCents !== null && <span>{euros(s.nightlyPriceCents)} / nuit</span>}
                       {s.truckParking && <span><Truck className="mr-0.5 inline h-3.5 w-3.5 text-slate-400" />Parking utilitaire</span>}
                       {s.hostPhone && <span><Phone className="mr-0.5 inline h-3.5 w-3.5 text-slate-400" />{s.hostPhone}</span>}

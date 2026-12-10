@@ -61,3 +61,11 @@ export function buildBookingSearchUrl(input: BookingSearchInput): string {
   url.searchParams.set("group_children", "0")
   return url.toString()
 }
+
+/** « 4 lits séparés · 1 lit double », ou null si rien n'est renseigné. */
+export function bedsSummary(singleBeds: number | null, doubleBeds: number | null): string | null {
+  const parts: string[] = []
+  if (singleBeds) parts.push(`${singleBeds} lit${singleBeds > 1 ? "s" : ""} séparé${singleBeds > 1 ? "s" : ""}`)
+  if (doubleBeds) parts.push(`${doubleBeds} lit${doubleBeds > 1 ? "s" : ""} double${doubleBeds > 1 ? "s" : ""}`)
+  return parts.length ? parts.join(" · ") : null
+}

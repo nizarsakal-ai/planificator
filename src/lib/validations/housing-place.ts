@@ -53,6 +53,8 @@ export const updateHousingPlaceSchema = z.object({
   zipCode: text(10),
   beds: optionalInt(0, 500, "Couchages"),
   bedrooms: optionalInt(0, 200, "Chambres"),
+  singleBeds: optionalInt(0, 200, "Lits séparés"),
+  doubleBeds: optionalInt(0, 200, "Lits doubles"),
   truckParking: triState,
   kitchen: triState,
   wifi: triState,
@@ -66,5 +68,12 @@ export const updateHousingPlaceSchema = z.object({
   ratingComment: text(1000),
   notes: text(2000),
 })
+
+/** Couchages : la valeur saisie, sinon lits séparés + 2 × lits doubles quand l'un des deux est connu. */
+export function resolveBeds(beds: number | null, singleBeds: number | null, doubleBeds: number | null): number | null {
+  if (beds !== null) return beds
+  if (singleBeds === null && doubleBeds === null) return null
+  return (singleBeds ?? 0) + 2 * (doubleBeds ?? 0)
+}
 
 export type UpdateHousingPlaceInput = z.infer<typeof updateHousingPlaceSchema>
