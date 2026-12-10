@@ -21,6 +21,7 @@ import { StockFlash } from "@/components/stock/StockFlash"
 import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"
 import { HrHoursTabs } from "@/components/hr-hours/HrHoursTabs"
 import { SignatureSendForm, type SignatureRecipient } from "@/components/hr-hours/SignatureSendForm"
+import { signatureMailEnabled } from "@/lib/hr-hours/signature-mail.core"
 
 export const metadata: Metadata = { title: "Signatures" }
 const STAMP = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -61,7 +62,7 @@ export default async function HrSignaturesPage({ searchParams }: { searchParams:
       <MessageRetour><StockFlash params={params} /></MessageRetour>
       <p className="text-sm text-slate-500">
         Tous les documents envoyés à la signature des salariés : contrats, avenants et attestations. Le salarié signe dans « Mon contrat »,
-        avec son compte, en retapant son nom. Relancez une demande restée sans réponse : il reçoit une notification dans l&apos;application.
+        avec son compte, en retapant son nom. Relancez une demande restée sans réponse : il reçoit une notification dans l&apos;application{signatureMailEnabled() ? " et un e-mail" : ""}.
       </p>
 
       <Card><CardContent className="p-4">
