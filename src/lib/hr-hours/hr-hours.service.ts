@@ -5,6 +5,8 @@
  * consultatif par salarié (deux saisies simultanées pour le même salarié passent l'une après l'autre).
  * Aucun calcul de salaire ni de cotisation.
  */
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
+import type { HoursRules } from "@/lib/hr-hours/hours-rules.core"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { coversWholeDay, isPublicHoliday } from "@/lib/hr-hours/leave.core"
 import {
@@ -311,7 +313,7 @@ export async function listMyUpcomingShifts(db: Db, companyId: string, employeeId
 
 /** Rapport d'heures de [from, to] (jours civils inclus). Salariés actifs, plus ceux qui ont un créneau dans la période. */
 /** `departmentId` (lot 11) : ne garde que les salariés rangés dans ce service ; un identifiant inconnu ne renvoie personne. */
-export async function getHoursReport(db: Db, companyId: string, from: Date, to: Date, opts: { departmentId?: string | null } = {}): Promise<{ rows: ReportRow[]; mondays: string[]; timeZone: string }> {
+export async function getHoursReport(db: Db, companyId: string, from: Date, to: Date, opts: { departmentId?: string | null } = {}): Promise<{ rows: ReportRow[]; mondays: string[]; timeZone: string; rules: HoursRules }> {
   const timeZone = await companyTimeZone(db, companyId)
   const mondays = weeksOf(from, to)
   const wideFrom = localToUtc(mondays[0], 0, timeZone), wideTo = localToUtc(addDays(mondays[mondays.length - 1], 7), 0, timeZone)
@@ -329,6 +331,8 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500,
     select: { id: true, firstName: true, lastName: true, jobTitle: true },
   })
-  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isPublicHoliday(d) } })
-  return { rows, mondays: mondays.map(formatDay), timeZone }
+  // Lot 23 : règles de la convention collective (plafond et taux des complémentaires) ; absentes : règle légale.
+  const rules = await getHoursRules(db, companyId)
+  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isPublicHoliday(d) }, rules })
+  return { rows, mondays: mondays.map(formatDay), timeZone, rules }
 }

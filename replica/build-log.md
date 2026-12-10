@@ -809,3 +809,23 @@ codes, colonnes Excel, liste des migrations) ; base jetable : `test:hr-lot22:pg`
 base jetable dans l'état de la production (appliqué une fois, refusé au second passage et sur la mauvaise base) ;
 `tsc` et `npm run build`.
 
+## Lot 23 : règles de la convention collective pour les heures (10/12/2026)
+
+Score inchangé (89,1/100) : la ligne « Rapport d'activité » reste « partielle » (plage de nuit et majoration des jours
+fériés propres à chaque convention non traitées). Une migration additive (table neuve `hr_hours_rules`, vide au
+départ : toutes les sociétés gardent la règle légale), à appliquer à la main sur Neon avant la fusion.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Réglage | fait | Réglages de la pré-paie : plafond des complémentaires (dixième ou tiers), taux unique des complémentaires, taux unique des supplémentaires (10 à 100 %, vide = règle légale) |
+| Rapport d'heures | fait | Plafond au tiers : seul le dépassement du tiers est signalé ; taux unique : plus de part « à 25 % » ; règles dites sous le tableau et dans Excel |
+| Pré-paie | fait | Calcul selon les règles, gardées avec la période ; taux unique des supplémentaires : tout sur le premier élément ; colonne « Supp. X % » |
+| Export paie | fait | Libellés des éléments selon les règles (« non utilisé » pour le second élément d'un taux unique) |
+
+Les taux saisis ne sont pas contrôlés contre le texte de la convention (Code du travail L3123-20, L3123-21, L3121-33).
+
+Vérifié : 433 tests (`test:hr-hours`, dont 14 nouveaux ; 6 anciens tests adaptés : nouveau compteur « au-delà du
+tiers », plafond selon la convention, liste des actions et des migrations) ; base jetable : `test:hr-lot23:pg` (3) ;
+script Neon essayé sur une base jetable dans l'état de la production ; démo locale (réglage enregistré, rapport de
+décembre recalculé) ; `tsc` et `npm run build`.
+

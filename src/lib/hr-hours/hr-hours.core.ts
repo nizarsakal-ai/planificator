@@ -1,6 +1,7 @@
 // Heures RH, lot 1 : logique pure (aucune base, aucune session) du contrat, du planning à l'heure et du rapport d'heures.
 // Durées en minutes entières ; montants en centimes entiers ; instants en UTC, jours civils dans le fuseau de la société.
 // Aucun calcul de paie : le rapport compte des heures, il ne produit ni salaire ni cotisation.
+import { LEGAL_HOURS_RULES, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 
 export const MINUTE_MS = 60_000
 export const DAY_MS = 86_400_000
@@ -214,12 +215,15 @@ export function splitWeekExtra(totalMinutes: number, weeklyMinutes: number): { c
  * la durée du contrat (L3123-28), porté au tiers au plus par convention ou accord (L3123-20) ; majoration de 10 %
  * jusqu'au dixième (L3123-29), de 25 % au-delà (L3123-21). Les conventions qui prévoient autre chose sont à régler
  * par le cabinet. Au-delà du tiers, l'heure reste comptée à 25 % mais la semaine est signalée.
+ * Lot 23 : avec un taux unique de la convention, toutes les heures vont sur la première part (`at10Minutes`, alors
+ * « au taux de la convention ») ; `overCap` dit si la semaine dépasse le plafond réglé (dixième ou tiers).
  */
-export function splitComplementaryWeek(complementaryMinutes: number, weeklyMinutes: number): { at10Minutes: number; at25Minutes: number; overTenth: boolean; overThird: boolean } {
+export function splitComplementaryWeek(complementaryMinutes: number, weeklyMinutes: number, rules: HoursRules = LEGAL_HOURS_RULES): { at10Minutes: number; at25Minutes: number; overTenth: boolean; overThird: boolean; overCap: boolean } {
   const c = Math.max(0, complementaryMinutes)
   const tenth = Math.floor(weeklyMinutes / 10), third = Math.floor(weeklyMinutes / 3)
-  const at10Minutes = Math.min(c, tenth)
-  return { at10Minutes, at25Minutes: c - at10Minutes, overTenth: c > tenth, overThird: c > third }
+  const at10Minutes = rules.complementaryRatePct === null ? Math.min(c, tenth) : c
+  const overTenth = c > tenth, overThird = c > third
+  return { at10Minutes, at25Minutes: c - at10Minutes, overTenth, overThird, overCap: rules.complementaryCap === "THIRD" ? overThird : overTenth }
 }
 
 export interface ReportEmployee { id: string; firstName: string; lastName: string; jobTitle: string | null }
@@ -274,6 +278,8 @@ export function buildHoursReport(input: {
   from: Date; to: Date; timeZone: string
   /** Lot 12 — dit si un jour civil « AAAA-MM-JJ » est férié ; sans lui, aucune heure n'est comptée comme fériée. */
   isHoliday?: (day: string) => boolean
+  /** Lot 23 — règles de la convention collective ; sans elles, règle légale. */
+  rules?: HoursRules
 }): ReportRow[] {
   const { from, to, timeZone } = input
   const mondays = weeksOf(from, to)
@@ -306,7 +312,7 @@ export function buildHoursReport(input: {
       overtimeMinutes += extra.overtimeMinutes
       complementaryMinutes += extra.complementaryMinutes
       if (extra.complementaryMinutes > 0) {
-        const tiers = splitComplementaryWeek(extra.complementaryMinutes, weekly)
+        const tiers = splitComplementaryWeek(extra.complementaryMinutes, weekly, input.rules)
         complementary25Minutes += tiers.at25Minutes
         if (tiers.overTenth) complementaryOverTenthWeeks++
         if (tiers.overThird) complementaryOverThirdWeeks++

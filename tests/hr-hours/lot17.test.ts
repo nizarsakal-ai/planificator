@@ -99,6 +99,6 @@ describe("câblage", () => {
     const all = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
     const from = all.indexOf("20261218090000_hr_staff_message_edit_delete")
     assert.ok(from >= 0)
-    assert.deepEqual(all.slice(from + 1).filter((d) => !d.endsWith("_hr_staff_message_attachments") && !d.endsWith("_hr_payroll_complementary_25")), [])
+    assert.deepEqual(all.slice(from + 1).filter((d) => !d.endsWith("_hr_staff_message_attachments") && !d.endsWith("_hr_payroll_complementary_25") && !d.endsWith("_hr_hours_convention_rules")), [])
   })
 })

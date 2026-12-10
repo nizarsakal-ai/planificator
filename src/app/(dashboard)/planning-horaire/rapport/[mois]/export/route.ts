@@ -24,7 +24,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ mois
     getHoursReport(prisma, companyId, period.from, period.to, { departmentId: department?.id }),
     prisma.company.findUnique({ where: { id: companyId }, select: { name: true } }),
   ])
-  const body = await hoursReportWorkbook({ rows: report.rows, mondays: report.mondays, from: period.from, to: period.to, companyName: company?.name ?? "" })
+  const body = await hoursReportWorkbook({ rows: report.rows, mondays: report.mondays, from: period.from, to: period.to, companyName: company?.name ?? "", rules: report.rules })
   return new NextResponse(new Uint8Array(body), {
     status: 200,
     headers: {

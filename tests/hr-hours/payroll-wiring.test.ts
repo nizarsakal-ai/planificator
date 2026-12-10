@@ -89,7 +89,7 @@ describe("drapeau et gardes", () => {
     assert.match(src, /^"use server"/)
     assert.match(src, /if \(!isHrPayrollEnabled\(\)\) throw new HrHoursAccessError\("MODULE_DISABLED"\)\s+result = await fn\(authority === "heures" \? await requireHrHoursAdmin\(\) : await requirePrepayAdmin\(\)\)/)
     assert.doesNotMatch(src, /form\.get\("companyId"\)|champ\(form, "companyId"/)
-    const expected = { createAdvanceAction: "heures", decideAdvanceAction: "heures", deleteAdvanceAction: "heures", saveExportCodesAction: "pre-paie", savePayrollNumbersAction: "pre-paie" }
+    const expected = { createAdvanceAction: "heures", decideAdvanceAction: "heures", deleteAdvanceAction: "heures", saveExportCodesAction: "pre-paie", savePayrollNumbersAction: "pre-paie", saveHoursRulesAction: "pre-paie" } // lot 23 : règles de la convention
     for (const [name, authority] of Object.entries(expected)) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return run\\("${authority}", `), name)
     // Lot 9 : deux actions du salarié pour lui-même (runSelf), sans droit d'administrateur ; rien d'autre n'est exporté.
     const self = ["requestMyAdvanceAction", "cancelMyAdvanceAction"]

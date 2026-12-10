@@ -16,6 +16,7 @@
  */
 import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
 import { isPublicHoliday } from "@/lib/hr-hours/leave.core"
+import { LEGAL_HOURS_RULES, isLegalRules, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 import {
   ABSENCE_KINDS, MAX_WORK_MINUTES_PER_DAY, csvCell, daysPlain, eurosPlain, hoursDecimal, monthBounds, parseAmount,
   type AbsenceKind, type HoursDetail, type PrepayLine,
@@ -53,7 +54,7 @@ export interface WeeklyContract { employeeId: string; startDate: Date; endDate: 
  * pour que les semaines à cheval sur le mois précédent soient entières. Les allers-retours incohérents (durée nulle,
  * négative ou de plus de 16 h) sont ignorés ici : la pré-paie les signale déjà comme contrôles bloquants.
  */
-export function computeHoursDetail(year: number, month: number, segments: readonly WorkedSegment[], contracts: readonly WeeklyContract[], timeZone: string): Map<string, HoursDetail> {
+export function computeHoursDetail(year: number, month: number, segments: readonly WorkedSegment[], contracts: readonly WeeklyContract[], timeZone: string, rules: HoursRules = LEGAL_HOURS_RULES): Map<string, HoursDetail> {
   const { start, end } = monthBounds(year, month)
   const inMonth = (d: Date) => d.getTime() >= start.getTime() && d.getTime() < end.getTime()
   const acc = new Map<string, { month: number; night: number; holiday: number; weeks: Map<string, number> }>()
@@ -75,7 +76,7 @@ export function computeHoursDetail(year: number, month: number, segments: readon
   const out = new Map<string, HoursDetail>()
   for (const [employeeId, a] of acc) {
     const own = contracts.filter((c) => c.employeeId === employeeId)
-    let o25 = 0, o50 = 0, complementary = 0, complementary25 = 0, overTenthWeeks = 0
+    let o25 = 0, o50 = 0, complementary = 0, complementary25 = 0, overTenthWeeks = 0, overThirdWeeks = 0
     for (const [mondayKey, total] of a.weeks) {
       const monday = parseDay(mondayKey) as Date, sunday = addDays(monday, 6)
       if (!inMonth(sunday)) continue
@@ -86,15 +87,17 @@ export function computeHoursDetail(year: number, month: number, segments: readon
       complementary += split.complementaryMinutes
       // Lot 22 : au-delà du dixième du contrat, les complémentaires sont majorées à 25 % (10 % en deçà).
       if (split.complementaryMinutes > 0) {
-        const tiers = splitComplementaryWeek(split.complementaryMinutes, weekly)
+        const tiers = splitComplementaryWeek(split.complementaryMinutes, weekly, rules)
         complementary25 += tiers.at25Minutes
         if (tiers.overTenth) overTenthWeeks++
+        if (tiers.overThird) overThirdWeeks++
       }
-      const first = Math.min(extra, OVERTIME_FIRST_TIER_MINUTES)
+      // Lot 23 : un taux unique de la convention met toutes les heures supplémentaires sur la première part.
+      const first = rules.overtimeRatePct === null ? Math.min(extra, OVERTIME_FIRST_TIER_MINUTES) : extra
       o25 += first
       o50 += extra - first
     }
-    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary, holidayMinutes: a.holiday, ...(complementary > 0 ? { complementary25Minutes: complementary25, complementaryOverTenthWeeks: overTenthWeeks } : {}) })
+    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary, holidayMinutes: a.holiday, ...(complementary > 0 ? { complementary25Minutes: complementary25, complementaryOverTenthWeeks: overTenthWeeks, ...(overThirdWeeks > 0 ? { complementaryOverThirdWeeks: overThirdWeeks } : {}) } : {}), ...(isLegalRules(rules) ? {} : { rules: { ...rules } }) })
   }
   return out
 }
@@ -139,6 +142,21 @@ export const ELEMENT_LABEL: Record<PayrollElement, string> = {
   NORMAL_HOURS: "Heures normales", COMPLEMENTARY_HOURS: "Heures complémentaires à 10 % (temps partiel)", COMPLEMENTARY_25: "Heures complémentaires à 25 % (au-delà du dixième du contrat)", OVERTIME_25: "Heures supplémentaires à 25 %", OVERTIME_50: "Heures supplémentaires à 50 %", NIGHT_HOURS: "Heures de nuit", HOLIDAY_HOURS: "Heures travaillées un jour férié",
   ABS_VACATION: "Congés payés (jours)", ABS_SICK: "Maladie (jours)", ABS_UNPAID: "Sans solde (jours)", ABS_TRAINING: "Formation (jours)", ABS_OTHER: "Autres absences, RTT et repos compensateur (jours)",
   BONUS: "Primes (€)", EXPENSE: "Frais (€)", ADVANCE: "Acomptes (€)",
+}
+/**
+ * Lot 23 — libellé d'un élément selon les règles de la convention : avec un taux unique, les heures complémentaires
+ * (ou supplémentaires) vont toutes sur le premier élément, et le second n'est plus utilisé.
+ */
+export function elementLabel(element: PayrollElement, rules: HoursRules = LEGAL_HOURS_RULES): string {
+  if (rules.complementaryRatePct !== null) {
+    if (element === "COMPLEMENTARY_HOURS") return `Heures complémentaires à ${rules.complementaryRatePct} % (taux unique de la convention)`
+    if (element === "COMPLEMENTARY_25") return "Heures complémentaires à 25 % (non utilisé : taux unique de la convention)"
+  }
+  if (rules.overtimeRatePct !== null) {
+    if (element === "OVERTIME_25") return `Heures supplémentaires à ${rules.overtimeRatePct} % (taux unique de la convention)`
+    if (element === "OVERTIME_50") return "Heures supplémentaires à 50 % (non utilisé : taux unique de la convention)"
+  }
+  return ELEMENT_LABEL[element]
 }
 const CODE = /^[A-Za-z0-9_.-]{1,20}$/
 export const isPayrollElement = (v: string): v is PayrollElement => (PAYROLL_ELEMENTS as readonly string[]).includes(v)

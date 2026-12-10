@@ -1,5 +1,6 @@
 // Heures RH, lot 1 : rapport d'heures d'un mois (prévu par semaine, nuit, heures supplémentaires, pointé). Lecture seule.
 // Lot 11 : heures complémentaires des temps partiels, et filtre par service (paramètre d'adresse « service »).
+import { rulesSentence } from "@/lib/hr-hours/hours-rules.core"
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
@@ -16,7 +17,7 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
   const departments = await prisma.hrDepartment.findMany({ where: { companyId: ctx.companyId }, orderBy: [{ name: "asc" }], take: 100, select: { id: true, name: true } })
   // Un identifiant absent de la liste de la société est ignoré : le rapport complet s'affiche.
   const department = departments.find((d) => d.id === service) ?? null
-  const { rows, mondays } = await getHoursReport(prisma, ctx.companyId, from, to, { departmentId: department?.id })
+  const { rows, mondays, rules } = await getHoursReport(prisma, ctx.companyId, from, to, { departmentId: department?.id })
   const month = formatMonth(from)
   const query = department ? `?service=${encodeURIComponent(department.id)}` : ""
   const total = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((n, r) => n + pick(r), 0)
@@ -88,7 +89,8 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
                     {fmtMinutes(r.complementaryMinutes)}
                     {/* Lot 22 : part majorée à 25 % et semaines au-delà du plafond légal (dixième, tiers au plus). */}
                     {r.complementary25Minutes > 0 && <span className="block text-xs font-normal text-slate-500">dont {fmtMinutes(r.complementary25Minutes)} à 25 %</span>}
-                    {r.complementaryOverTenthWeeks > 0 && (
+                    {/* Lot 23 : plafond porté au tiers par la convention : seul le dépassement du tiers est signalé. */}
+                    {(r.complementaryOverThirdWeeks > 0 || (rules.complementaryCap === "TENTH" && r.complementaryOverTenthWeeks > 0)) && (
                       <span className={`mt-0.5 block whitespace-nowrap text-xs font-semibold ${r.complementaryOverThirdWeeks > 0 ? "text-red-700" : "text-amber-800"}`}>
                         {r.complementaryOverThirdWeeks > 0 ? `Au-delà du tiers : ${r.complementaryOverThirdWeeks} sem.` : `Au-delà du dixième : ${r.complementaryOverTenthWeeks} sem.`}
                       </span>
@@ -121,8 +123,8 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
       )}
       {rows.length > 0 && !hasData && <p className="text-sm text-slate-500">Aucun créneau ni pointage sur ce mois. Les heures apparaîtront dès qu&apos;un créneau sera posé dans le planning.</p>}
       <p className="text-xs text-slate-500">
-        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires ; les complémentaires sont majorées de 10 % jusqu&apos;au dixième de la durée du contrat, de 25 % au-delà ; une semaine au-delà du dixième est signalée (permis jusqu&apos;au tiers seulement si votre convention le prévoit), au-delà du tiers en rouge. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans le total. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
-        Ces règles sont les valeurs légales par défaut ; votre convention collective peut en prévoir d&apos;autres. À contrôler avant la paie.
+        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires ; une semaine au-delà du plafond est signalée, au-delà du tiers (maximum même avec une convention) en rouge. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans le total. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
+        {" "}{rulesSentence(rules)} Les règles de votre convention collective (plafond au tiers, taux uniques) se règlent dans les réglages de la pré-paie. À contrôler avant la paie.
       </p>
     </div>
   )
