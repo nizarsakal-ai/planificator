@@ -96,7 +96,7 @@ Chaque partie répond de ses propres manquements au RGPD, dans les limites prév
 |---|---|---|---|
 | Vercel Inc. (États-Unis) | Hébergement de l'application | Francfort (Allemagne) | Data Privacy Framework |
 | Databricks, Inc. (service Neon, États-Unis) | Base de données | Francfort (Allemagne) | Data Privacy Framework |
-| Cloudinary Inc. (États-Unis) | Stockage de fichiers (photos, justificatifs, pièces jointes, logos) | États-Unis | Data Privacy Framework [À VÉRIFIER : DPA applicable à un compte sans bon de commande] |
+| Cloudinary Inc. (États-Unis) | Stockage de fichiers (photos, justificatifs, pièces jointes, logos) | États-Unis | Data Privacy Framework ; pas de DPA Cloudinary pour un compte en libre-service (réponse du 10/12/2026), point en cours de régularisation |
 | Anthropic PBC (États-Unis) | Intelligence artificielle | États-Unis | Clauses contractuelles types |
 | Plus Five Five, Inc. (Resend, États-Unis) | Envoi d'e-mails | États-Unis | Data Privacy Framework (certification active, vérifiée le 09/12/2026) |
 | Google (Google Cloud France pour une facturation en France ; Google LLC) | Gmail, Agenda, Drive, seulement si le Client les connecte à son propre compte Google | Selon le contrat Google du Client | Contrat Google du Client ; Google LLC certifiée Data Privacy Framework |
