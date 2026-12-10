@@ -5,15 +5,15 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
-import { AI_DENIAL_MESSAGES, AiAccessDeniedError, assertAiAccess, checkAiAccess, decideAiAccess, isCompanyAiEnabled } from "@/lib/ai/ai-access"
+import { AI_CONSENT_VERSION, AI_DENIAL_MESSAGES, AiAccessDeniedError, assertAiAccess, checkAiAccess, decideAiAccess, hasCompanyAiConsent, isCompanyAiEnabled } from "@/lib/ai/ai-access"
 
-function fakeDb(opts: { aiEnabled?: boolean | null; consentAt?: Date | null }) {
+function fakeDb(opts: { aiEnabled?: boolean | null; consentAt?: Date | null; onBehalf?: { at: Date | null; version: string | null } }) {
   const calls: string[] = []
   return {
     calls,
     db: {
       companySettings: {
-        findUnique: async () => { calls.push("settings"); return opts.aiEnabled === null || opts.aiEnabled === undefined ? null : { aiEnabled: opts.aiEnabled } },
+        findUnique: async () => { calls.push("settings"); return opts.aiEnabled === null || opts.aiEnabled === undefined ? null : { aiEnabled: opts.aiEnabled, aiConsentOnBehalfAt: opts.onBehalf?.at ?? null, aiConsentOnBehalfVersion: opts.onBehalf?.version ?? null } },
       },
       user: {
         findUnique: async () => { calls.push("user"); return { aiConsentAt: opts.consentAt ?? null } },
@@ -37,6 +37,45 @@ describe("règle d'accès à l'IA", () => {
   })
   it("utilisateur avec accord et société autorisée : permis", () => {
     assert.deepEqual(decideAiAccess({ companyAiEnabled: true, userConsentAt: new Date(), requireUserConsent: true }), { ok: true })
+  })
+})
+
+describe("accord collectif de la société", () => {
+  it("absent par défaut : l'accord de l'utilisateur reste exigé", () => {
+    assert.equal(decideAiAccess({ companyAiEnabled: true, userConsentAt: null, requireUserConsent: true }).ok, false)
+    assert.equal(hasCompanyAiConsent(null), false)
+    assert.equal(hasCompanyAiConsent({ aiConsentOnBehalfAt: null, aiConsentOnBehalfVersion: null }), false)
+  })
+  it("enregistré pour la version courante : l'utilisateur n'a rien à accepter", () => {
+    assert.deepEqual(decideAiAccess({ companyAiEnabled: true, companyConsentOnBehalf: true, userConsentAt: null, requireUserConsent: true }), { ok: true })
+  })
+  it("l'accord collectif ne rouvre pas une IA coupée par la société", () => {
+    const r = decideAiAccess({ companyAiEnabled: false, companyConsentOnBehalf: true, userConsentAt: null, requireUserConsent: true })
+    assert.equal(r.ok, false)
+    if (!r.ok) assert.equal(r.code, "AI_DISABLED_FOR_COMPANY")
+  })
+  it("un accord donné pour une ancienne version du texte ne vaut plus", () => {
+    assert.equal(hasCompanyAiConsent({ aiConsentOnBehalfAt: new Date(), aiConsentOnBehalfVersion: "2020-01-01" }), false)
+    assert.equal(hasCompanyAiConsent({ aiConsentOnBehalfAt: new Date(), aiConsentOnBehalfVersion: AI_CONSENT_VERSION }), true)
+  })
+  it("contrôle en base : accord collectif valide, utilisateur sans accord individuel", async () => {
+    const ok = fakeDb({ aiEnabled: true, consentAt: null, onBehalf: { at: new Date(), version: AI_CONSENT_VERSION } })
+    assert.equal((await checkAiAccess(ok.db, { companyId: "c1", userId: "u1" })).ok, true)
+    const stale = fakeDb({ aiEnabled: true, consentAt: null, onBehalf: { at: new Date(), version: "2020-01-01" } })
+    assert.equal((await checkAiAccess(stale.db, { companyId: "c1", userId: "u1" })).ok, false)
+  })
+  it("seul un ADMIN peut l'enregistrer, et l'action est tracée", () => {
+    const src = readFileSync("src/lib/actions/ai-consent.actions.ts", "utf8")
+    const fn = src.slice(src.indexOf("export async function setCompanyAiConsentOnBehalf"))
+    assert.match(fn, /user\.role !== "ADMIN" && user\.role !== "SUPER_ADMIN"/)
+    assert.match(fn, /historyLog\.create/)
+  })
+  it("migration additive : trois colonnes facultatives sans valeur par défaut", () => {
+    const sql = readFileSync("prisma/migrations/20261222090000_ai_consent_on_behalf/migration.sql", "utf8").split("\n").filter((l) => !l.startsWith("--")).join("\n")
+    assert.doesNotMatch(sql, /\bDROP\b|\bUPDATE\b|\bDELETE\b|\bRENAME\b|DEFAULT/i)
+    assert.match(sql, /ADD COLUMN "aiConsentOnBehalfAt" TIMESTAMP\(3\);/)
+    assert.match(sql, /ADD COLUMN "aiConsentOnBehalfBy" TEXT;/)
+    assert.match(sql, /ADD COLUMN "aiConsentOnBehalfVersion" TEXT;/)
   })
 })
 
