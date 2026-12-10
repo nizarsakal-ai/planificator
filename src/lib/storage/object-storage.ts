@@ -41,7 +41,7 @@ export type FileStorageProvider = "cloudinary" | "ovh"
 export const FILE_STORAGE_PROVIDER_ENV = "FILE_STORAGE_PROVIDER" as const
 
 /** Fournisseur des nouvelles écritures. Toute valeur autre que "ovh" garde Cloudinary (comportement actuel). */
-export function getFileStorageProvider(env: NodeJS.ProcessEnv = process.env): FileStorageProvider {
+export function getFileStorageProvider(env: Record<string, string | undefined> = process.env): FileStorageProvider {
   return env[FILE_STORAGE_PROVIDER_ENV]?.trim().toLowerCase() === "ovh" ? "ovh" : "cloudinary"
 }
 
@@ -74,7 +74,7 @@ const REQUIRED_ENV = {
 } as const
 
 /** Lit la configuration OVH ; jette une erreur 503 qui nomme les variables manquantes (jamais leurs valeurs). */
-export function ensureObjectStorageConfigured(env: NodeJS.ProcessEnv = process.env): ObjectStorageConfig {
+export function ensureObjectStorageConfigured(env: Record<string, string | undefined> = process.env): ObjectStorageConfig {
   const missing: string[] = []
   const values = {} as Record<keyof ObjectStorageConfig, string>
   for (const [field, name] of Object.entries(REQUIRED_ENV) as [keyof ObjectStorageConfig, string][]) {
@@ -92,7 +92,7 @@ export function ensureObjectStorageConfigured(env: NodeJS.ProcessEnv = process.e
 }
 
 /** Origine (https://hôte) des liens signés OVH, pour les contrôles d'origine. `null` si non configuré. */
-export function objectStorageOrigin(env: NodeJS.ProcessEnv = process.env): string | null {
+export function objectStorageOrigin(env: Record<string, string | undefined> = process.env): string | null {
   try { return new URL(ensureObjectStorageConfigured(env).endpoint).origin } catch { return null }
 }
 

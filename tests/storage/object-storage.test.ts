@@ -34,7 +34,7 @@ const FULL_ENV = {
   OVH_S3_BUCKET: "planificator-fichiers",
   OVH_S3_ACCESS_KEY_ID: "test-access",
   OVH_S3_SECRET_ACCESS_KEY: "test-secret",
-} as NodeJS.ProcessEnv
+} as Record<string, string | undefined>
 
 describe("aiguillage FILE_STORAGE_PROVIDER", () => {
   it("Cloudinary par défaut (variable absente, vide ou inconnue) ; OVH seulement pour « ovh »", () => {

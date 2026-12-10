@@ -139,7 +139,7 @@ describe("FILE_STORAGE_PROVIDER=ovh — actions historiques", () => {
     state.responses["employee.findFirst"] = { id: "e1", avatarUrl: `/api/fichiers/${oldKey}` }
     const source = await sharp({ create: { width: 800, height: 500, channels: 3, background: { r: 200, g: 30, b: 30 } } }).png().toBuffer()
     const form = new FormData()
-    form.set("file", new File([source], "moi.png", { type: "image/png" }))
+    form.set("file", new File([new Uint8Array(source)], "moi.png", { type: "image/png" }))
     const result = await updateEmployeAvatar("e1", form) as { success: boolean; avatarUrl: string }
     assert.equal(result.success, true)
     assert.match(result.avatarUrl, FICHIER)
