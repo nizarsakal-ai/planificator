@@ -6,10 +6,12 @@ import { CONTRACT_TYPE_LABEL, fmtCents, fmtWeekly, longDay, type ContractLike } 
 export const STAFF_ERRORS = {
   contract: "Contrat introuvable.",
   employee: "Ce salarié n'a pas de fiche active : la signature ne peut pas lui être demandée.",
-  kind: "Choisissez « contrat » ou « avenant ».",
+  kind: "Choisissez « contrat », « avenant » ou « attestation ».",
+  attestationBody: "Écrivez le texte de l'attestation : c'est lui que le salarié lit et signe.",
   title: "Le titre ne doit pas dépasser 120 caractères.",
   body: "Le texte ne doit pas dépasser 20 000 caractères.",
   pending: "Une demande de signature attend déjà une réponse pour ce contrat. Retirez-la avant d'en faire une autre.",
+  pendingAttestation: "Une attestation attend déjà la signature de ce salarié. Retirez-la avant d'en envoyer une autre.",
   request: "Demande de signature introuvable.",
   notPending: "Cette demande n'attend plus de réponse.",
   changed: "Le contrat a été modifié depuis la demande. Demandez à votre responsable de vous renvoyer la signature.",
@@ -24,9 +26,12 @@ export const STAFF_ERRORS = {
   tooManyDepartments: "Vous avez atteint le nombre maximal de services (100).",
 } as const
 
-export const SIGNATURE_KINDS = ["CONTRACT", "AMENDMENT"] as const
+export const SIGNATURE_KINDS = ["CONTRACT", "AMENDMENT", "ATTESTATION"] as const
 export type SignatureKind = (typeof SIGNATURE_KINDS)[number]
-export const SIGNATURE_KIND_LABEL: Record<SignatureKind, string> = { CONTRACT: "Contrat de travail", AMENDMENT: "Avenant au contrat" }
+export const SIGNATURE_KIND_LABEL: Record<SignatureKind, string> = { CONTRACT: "Contrat de travail", AMENDMENT: "Avenant au contrat", ATTESTATION: "Attestation ou document à signer" }
+/** Lot 27 : natures qui engagent les termes du contrat (figés, comparés ensuite) ; une attestation porte seulement son texte. */
+export const CONTRACT_KINDS = ["CONTRACT", "AMENDMENT"] as const
+export const isContractKind = (kind: string) => kind === "CONTRACT" || kind === "AMENDMENT"
 export type SignatureStatus = "PENDING" | "SIGNED" | "DECLINED" | "WITHDRAWN"
 export const MAX_SIGNATURE_BODY = 20000
 export const MAX_DEPARTMENTS = 100
@@ -50,6 +55,8 @@ export function planSignatureRequest(input: { kind: string; title: string; body:
   if (title.length > 120) return { ok: false, error: STAFF_ERRORS.title }
   const body = input.body.replace(/\r\n?/g, "\n").trim()
   if (body.length > MAX_SIGNATURE_BODY) return { ok: false, error: STAFF_ERRORS.body }
+  // Lot 27 : une attestation n'a pas de termes de contrat joints : son texte est obligatoire.
+  if (kind === "ATTESTATION" && body.length === 0) return { ok: false, error: STAFF_ERRORS.attestationBody }
   return { ok: true, value: { kind, title: title || SIGNATURE_KIND_LABEL[kind], body } }
 }
 /** Ce qui est soumis à signature, sous une forme stable : sert à calculer l'empreinte. */
@@ -68,8 +75,41 @@ export function planDecline(reason: string): Plan<string> {
 
 export type SignatureState = "PENDING" | "SIGNED" | "OUTDATED" | "DECLINED" | "WITHDRAWN"
 /** État montré à l'écran : une signature dont les termes ne sont plus ceux du contrat est « à refaire ». */
-export function signatureState(s: { status: SignatureStatus; terms: string }, currentTerms: string): SignatureState {
-  return s.status === "SIGNED" && s.terms !== currentTerms ? "OUTDATED" : s.status
+export function signatureState(s: { status: SignatureStatus; terms: string; kind?: string }, currentTerms: string): SignatureState {
+  // Lot 27 : une attestation ne dépend pas des termes du contrat : elle reste signée si le contrat change.
+  return s.status === "SIGNED" && (s.kind === undefined || isContractKind(s.kind)) && s.terms !== currentTerms ? "OUTDATED" : s.status
+}
+
+// ───────────────────────────── lot 27 : modèles d'attestation ─────────────────────────────
+
+export interface AttestationVars { employee: string; jobTitle: string; company: string; date: string }
+export interface AttestationTemplate { key: string; label: string; title: string; text: string }
+/**
+ * Modèles proposés au responsable, rédigés pour Planificator. Les mots entre accolades sont remplacés par la fiche ;
+ * les crochets signalent ce que le responsable doit compléter avant l'envoi. Le texte reste modifiable.
+ */
+export const ATTESTATION_TEMPLATES: readonly AttestationTemplate[] = [
+  {
+    key: "materiel", label: "Remise de matériel", title: "Attestation de remise de matériel",
+    text: "Je soussigné(e) {salarié}, {poste}, reconnais avoir reçu de {entreprise}, le {date}, le matériel suivant :\n- [matériel, marque, numéro de série]\n\nJe m'engage à l'utiliser pour mon travail, à en prendre soin et à le rendre en bon état à la demande de l'entreprise ou à mon départ.",
+  },
+  {
+    key: "reglement", label: "Règlement intérieur", title: "Accusé de lecture du règlement intérieur",
+    text: "Je soussigné(e) {salarié}, {poste}, reconnais avoir reçu et lu le règlement intérieur de {entreprise} dans sa version du [date de la version].\n\nJ'ai pu poser mes questions et je m'engage à le respecter.",
+  },
+  {
+    key: "securite", label: "Consignes de sécurité", title: "Attestation de prise de connaissance des consignes de sécurité",
+    text: "Je soussigné(e) {salarié}, {poste}, atteste avoir reçu le {date} les consignes de sécurité de mon poste chez {entreprise} :\n- [consignes ou formation suivie]\n\nJe m'engage à les appliquer et à porter les équipements de protection fournis.",
+  },
+  {
+    key: "informatique", label: "Charte informatique", title: "Engagement à respecter la charte informatique",
+    text: "Je soussigné(e) {salarié}, {poste}, reconnais avoir pris connaissance de la charte d'utilisation des outils informatiques et des téléphones de {entreprise}.\n\nJe m'engage à en respecter les règles, notamment la confidentialité de mes identifiants.",
+  },
+  { key: "libre", label: "Texte libre", title: "", text: "" },
+]
+/** Remplit un modèle : {salarié}, {poste}, {entreprise}, {date}. Un poste absent devient « salarié(e) ». */
+export function fillAttestation(text: string, v: AttestationVars): string {
+  return text.replace(/\{salarié\}/g, v.employee).replace(/\{poste\}/g, v.jobTitle || "salarié(e)").replace(/\{entreprise\}/g, v.company).replace(/\{date\}/g, v.date)
 }
 export const SIGNATURE_STATE_LABEL: Record<SignatureState, string> = {
   PENDING: "En attente de signature", SIGNED: "Signé", OUTDATED: "Signé avant modification : à refaire signer", DECLINED: "Refusé par le salarié", WITHDRAWN: "Demande retirée",

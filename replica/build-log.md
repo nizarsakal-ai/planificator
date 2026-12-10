@@ -892,3 +892,14 @@ devient « faite » : elle restait partielle parce que la page relisait la conve
 - Vérifié : 465 tests sur 465 (10 nouveaux, boucle testée avec un faux temps) ; types ; compilation ; démo locale sur
   base jetable : message ajouté en base reçu par le flux (curl), puis affiché dans la page ouverte en moins de 3 s
   sans relève, et une modification affichée avec « modifié ».
+
+## Lot 27 : attestations et documents à signer (10/12/2026)
+
+- L'original fait signer « contrats, avenants, attestations » à partir de modèles. Planificator signait déjà le contrat et les avenants (lots 10 et 13) ; il fait maintenant signer aussi des attestations.
+- Fiche salarié, carte « Contrat de travail » : nouveau lien « Faire signer une attestation ». Le responsable choisit un modèle (remise de matériel, règlement intérieur, consignes de sécurité, charte informatique, texte libre). Le titre et le texte se remplissent avec le nom, le poste, l'entreprise et la date du jour ; ce qui est entre crochets est à compléter. Tout reste modifiable avant l'envoi. Les modèles sont rédigés pour Planificator.
+- Une attestation porte son texte seul, sans les termes du contrat. Elle reste signable, puis signée, même si le contrat change ensuite. Le contrat et les avenants deviennent toujours « à refaire » dans ce cas.
+- Une demande en attente au plus pour le contrat ou un avenant, et une au plus pour une attestation, par contrat. C'est vérifié par le service et par deux index uniques en base.
+- « Mon contrat » et le PDF signé n'affichent pas de section « Termes » pour une attestation. Le journal parle de « Signature (contrat, avenant ou attestation) ».
+- Migration `20261225090000_hr_signature_attestation` : une valeur `ATTESTATION` ajoutée à l'énumération, et l'index « une demande en attente » remplacé par deux. Additive : aucune ligne modifiée.
+- Contrôles : 475 tests purs, 4 tests sur base jetable (lot 27) et les 15 du lot 10 ; types et compilation OK. Démo locale : envoi du modèle « Règlement intérieur », contrat passé de 35 h à 39 h, signature par la salariée, PDF lu (pas de section « Termes »).
+- Reste partiel : pas de certificat de signature qualifiée.

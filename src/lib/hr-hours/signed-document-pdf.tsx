@@ -26,8 +26,9 @@ export function SignedPdf({ d }: { d: SignedDocument }) {
         <Text style={S.company}>{d.companyName}</Text>
         <Text style={S.title}>{d.title}</Text>
         <Text style={S.kind}>{SIGNATURE_KIND_LABEL[d.kind]} · {d.employeeName}</Text>
-        <Text style={S.h2}>Termes du contrat</Text>
-        <Text style={S.para}>{d.terms}</Text>
+        {/* Lot 27 : une attestation n'a pas de termes de contrat joints. */}
+        {d.terms !== "" && <Text style={S.h2}>Termes du contrat</Text>}
+        {d.terms !== "" && <Text style={S.para}>{d.terms}</Text>}
         {paragraphs.length > 0 && <Text style={S.h2}>Texte soumis à la signature</Text>}
         {paragraphs.map((p, i) => <Text key={i} style={S.para}>{p}</Text>)}
         <View style={S.box} wrap={false}>

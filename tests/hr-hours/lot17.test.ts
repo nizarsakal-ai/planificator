@@ -99,6 +99,6 @@ describe("câblage", () => {
     const all = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
     const from = all.indexOf("20261218090000_hr_staff_message_edit_delete")
     assert.ok(from >= 0)
-    assert.deepEqual(all.slice(from + 1).filter((d) => !d.endsWith("_hr_staff_message_attachments") && !d.endsWith("_hr_payroll_complementary_25") && !d.endsWith("_hr_hours_convention_rules") && !d.endsWith("_hr_hours_night_holidays") && !d.startsWith("20261223090000_")), []) // 23/12 : stockage OVH, hors heures RH
+    assert.deepEqual(all.slice(from + 1).filter((d) => !d.endsWith("_hr_staff_message_attachments") && !d.endsWith("_hr_payroll_complementary_25") && !d.endsWith("_hr_hours_convention_rules") && !d.endsWith("_hr_hours_night_holidays") && !d.endsWith("_hr_signature_attestation") && /_hr_/.test(d)), []) // les migrations hors heures RH (stockage OVH…) ne comptent pas
   })
 })

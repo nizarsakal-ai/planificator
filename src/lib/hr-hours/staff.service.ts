@@ -8,7 +8,7 @@ import { createHash } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import type { ContractLike } from "@/lib/hr-hours/hr-hours.core"
 import {
-  MAX_DEPARTMENTS, STAFF_ERRORS, contractTerms, nameMatches, planDecline, planDepartmentName, planSignatureRequest, sameDepartmentName, signatureContent,
+  MAX_DEPARTMENTS, STAFF_ERRORS, contractTerms, isContractKind, nameMatches, planDecline, planDepartmentName, planSignatureRequest, sameDepartmentName, signatureContent,
   type SignatureKind, type SignatureStatus,
 } from "@/lib/hr-hours/staff.core"
 
@@ -54,14 +54,17 @@ export async function requestSignature(db: Db, ctx: StaffCtx, contractId: string
     const contract = await lockContract(tx, ctx.companyId, contractId)
     const employee = await tx.employee.findFirst({ where: { id: contract.employeeId, companyId: ctx.companyId, active: true }, select: { id: true, userId: true } })
     const e = employee ?? fail(STAFF_ERRORS.employee)
-    const pending = await tx.employeeContractSignature.count({ where: { companyId: ctx.companyId, contractId: contract.id, status: "PENDING" } })
-    if (pending > 0) fail(STAFF_ERRORS.pending)
-    const terms = contractTerms(contract)
+    // Lot 27 : une demande en attente au plus pour le contrat ou un avenant, et une au plus pour une attestation.
+    const attestation = d.kind === "ATTESTATION"
+    const pending = await tx.employeeContractSignature.count({ where: { companyId: ctx.companyId, contractId: contract.id, status: "PENDING", kind: attestation ? "ATTESTATION" : { in: ["CONTRACT", "AMENDMENT"] } } })
+    if (pending > 0) fail(attestation ? STAFF_ERRORS.pendingAttestation : STAFF_ERRORS.pending)
+    // Une attestation ne fige pas les termes du contrat : elle ne devient pas « à refaire » quand le contrat change.
+    const terms = attestation ? "" : contractTerms(contract)
     const created = await tx.employeeContractSignature.create({
       data: { companyId: ctx.companyId, contractId: contract.id, employeeId: e.id, kind: d.kind, title: d.title, body: d.body, terms, contentHash: hashOf({ ...d, terms }), requestedById: ctx.userId },
       select: { id: true },
     })
-    await audit(tx, ctx, "CREATED", "EmployeeContractSignature", created.id, d.kind === "AMENDMENT" ? "Signature d'un avenant demandée au salarié." : "Signature du contrat demandée au salarié.")
+    await audit(tx, ctx, "CREATED", "EmployeeContractSignature", created.id, d.kind === "AMENDMENT" ? "Signature d'un avenant demandée au salarié." : attestation ? "Signature d'une attestation demandée au salarié." : "Signature du contrat demandée au salarié.")
     if (e.userId !== ctx.userId) await tx.notification.create({ data: {
       userId: e.userId, companyId: ctx.companyId, type: "AUTOMATION",
       title: "Document à signer", message: "Votre responsable vous demande de lire et de signer un document de votre contrat.", link: "/mon-contrat",
@@ -100,7 +103,7 @@ export async function listEmployeeSignatures(db: Db, companyId: string, employee
 }
 /** Dernière demande de chaque contrat de la société (page Contrats) : état seulement, sans texte. */
 export async function latestSignatureByContract(db: Db, companyId: string): Promise<Map<string, { status: SignatureStatus; terms: string }>> {
-  const rows = await db.employeeContractSignature.findMany({ where: { companyId, status: { not: "WITHDRAWN" } }, orderBy: [{ requestedAt: "desc" }, { id: "desc" }], take: 5000, select: { contractId: true, status: true, terms: true } })
+  const rows = await db.employeeContractSignature.findMany({ where: { companyId, status: { not: "WITHDRAWN" }, kind: { in: ["CONTRACT", "AMENDMENT"] } }, orderBy: [{ requestedAt: "desc" }, { id: "desc" }], take: 5000, select: { contractId: true, status: true, terms: true } })
   const map = new Map<string, { status: SignatureStatus; terms: string }>()
   for (const r of rows) if (!map.has(r.contractId)) map.set(r.contractId, { status: r.status, terms: r.terms })
   return map
@@ -111,7 +114,7 @@ export async function latestSignatureByContract(db: Db, companyId: string): Prom
 async function lockMine(tx: Tx, self: StaffSelf, signatureId: string) {
   const locked = await tx.$queryRaw<{ id: string }[]>`SELECT "id" FROM "employee_contract_signatures" WHERE "id" = ${signatureId} AND "companyId" = ${self.companyId} AND "employeeId" = ${self.employeeId} FOR UPDATE`
   if (!locked[0]) fail(STAFF_ERRORS.request)
-  const s = await tx.employeeContractSignature.findFirst({ where: { id: signatureId, companyId: self.companyId, employeeId: self.employeeId }, select: { id: true, contractId: true, status: true, terms: true, requestedById: true } })
+  const s = await tx.employeeContractSignature.findFirst({ where: { id: signatureId, companyId: self.companyId, employeeId: self.employeeId }, select: { id: true, contractId: true, status: true, terms: true, requestedById: true, kind: true } })
   const row = s ?? fail(STAFF_ERRORS.request)
   if (row.status !== "PENDING") fail(STAFF_ERRORS.notPending)
   return row
@@ -131,7 +134,7 @@ export async function signMine(db: Db, self: StaffSelf, signatureId: string, inp
     const fiche = me ?? fail(STAFF_ERRORS.request)
     if (!nameMatches(input.name, fiche.firstName, fiche.lastName)) fail(STAFF_ERRORS.name)
     const contract = await lockContract(tx, self.companyId, s.contractId)
-    if (contractTerms(contract) !== s.terms) fail(STAFF_ERRORS.changed)
+    if (isContractKind(s.kind) && contractTerms(contract) !== s.terms) fail(STAFF_ERRORS.changed)
     const n = await tx.employeeContractSignature.updateMany({
       where: { id: s.id, companyId: self.companyId, employeeId: self.employeeId, status: "PENDING" },
       data: { status: "SIGNED", respondedAt: now, signerUserId: self.userId, signerName: input.name.replace(/\s+/g, " ").trim().slice(0, 120) },

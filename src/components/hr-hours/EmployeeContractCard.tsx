@@ -6,9 +6,10 @@ import { CONTRACT_TYPES, CONTRACT_TYPE_LABEL, fmtCents, fmtWeekly, formatDay, lo
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
 import { createContractAction, deleteContractAction, updateContractAction } from "@/lib/actions/hr-hours.actions"
 import { requestSignatureAction, withdrawSignatureAction } from "@/lib/actions/hr-staff.actions"
-import { MAX_SIGNATURE_BODY, SIGNATURE_KINDS, SIGNATURE_KIND_LABEL, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
+import { CONTRACT_KINDS, MAX_SIGNATURE_BODY, SIGNATURE_KIND_LABEL, isContractKind, type AttestationVars, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
 import { departmentOfEmployee, listEmployeeSignatures } from "@/lib/hr-hours/staff.service"
 import { Button } from "@/components/ui/button"
+import { AttestationRequestForm } from "@/components/hr-hours/AttestationRequestForm"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { SELECT_CLASS, StockFlash } from "@/components/stock/StockFlash"
@@ -38,11 +39,13 @@ function Fields({ c, today }: { c?: ContractLike; today: string }) {
 const STAMP = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
 type SignatureRows = Awaited<ReturnType<typeof listEmployeeSignatures>>
 
-function ContractSignatures({ contractId, terms, rows, active }: { contractId: string; terms: string; rows: SignatureRows; active: boolean }) {
-  const pending = rows.some((r) => r.status === "PENDING")
+function ContractSignatures({ contractId, terms, rows, active, vars }: { contractId: string; terms: string; rows: SignatureRows; active: boolean; vars: AttestationVars }) {
+  // Lot 27 : une demande en attente au plus pour le contrat ou un avenant, et une au plus pour une attestation.
+  const pending = rows.some((r) => r.status === "PENDING" && isContractKind(r.kind))
+  const pendingAttestation = rows.some((r) => r.status === "PENDING" && r.kind === "ATTESTATION")
   return (
     <div className="mt-2 space-y-2 rounded-md bg-slate-50 p-2">
-      <p className="text-xs font-semibold text-slate-700">Signature du salarié</p>
+      <p className="text-xs font-semibold text-slate-700">Signatures du salarié (contrat, avenants, attestations)</p>
       {rows.length === 0 && <p className="text-xs text-slate-500">Aucune signature demandée pour ce contrat.</p>}
       <ul className="space-y-1.5">
         {rows.slice(0, 6).map((r) => {
@@ -50,7 +53,7 @@ function ContractSignatures({ contractId, terms, rows, active }: { contractId: s
           return (
             <li key={r.id} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
               <span className={`rounded-full px-2 py-0.5 font-medium ${SIGNATURE_STATE_BADGE[state]}`}>{SIGNATURE_STATE_LABEL[state]}</span>
-              <span className="min-w-0 break-words">{r.title}</span>
+              <span className="min-w-0 break-words">{r.title}{r.kind === "ATTESTATION" && <span className="text-slate-500"> (attestation)</span>}</span>
               <span>
                 {r.status === "SIGNED" ? `· signé le ${STAMP.format(r.respondedAt ?? r.requestedAt)} par ${r.signerName ?? ""}` : r.status === "DECLINED" ? `· refusé le ${STAMP.format(r.respondedAt ?? r.requestedAt)}${r.declineReason ? ` : ${r.declineReason}` : ""}` : `· envoyé le ${STAMP.format(r.requestedAt)}`}
                 {" · "}empreinte <span className="font-mono">{shortHash(r.contentHash)}</span>
@@ -69,7 +72,7 @@ function ContractSignatures({ contractId, terms, rows, active }: { contractId: s
           <FormulaireRetour action={requestSignatureAction} className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
             <input type="hidden" name="contractId" value={contractId} />
             <label className={LABEL}>Nature
-              <select name="kind" required defaultValue="CONTRACT" className={SELECT_CLASS}>{SIGNATURE_KINDS.map((k) => <option key={k} value={k}>{SIGNATURE_KIND_LABEL[k]}</option>)}</select>
+              <select name="kind" required defaultValue="CONTRACT" className={SELECT_CLASS}>{CONTRACT_KINDS.map((k) => <option key={k} value={k}>{SIGNATURE_KIND_LABEL[k]}</option>)}</select>
             </label>
             <label className={LABEL}>Titre (facultatif)<Input name="title" maxLength={120} placeholder="Avenant : passage à 39 h" /></label>
             <label className={`${LABEL} sm:col-span-2`}>Texte du contrat ou de l&apos;avenant (facultatif)
@@ -80,20 +83,29 @@ function ContractSignatures({ contractId, terms, rows, active }: { contractId: s
           </FormulaireRetour>
         </details>
       )}
+      {active && !pendingAttestation && (
+        <details>
+          <summary className="cursor-pointer text-xs font-medium text-pf-primary-ink underline">Faire signer une attestation</summary>
+          <AttestationRequestForm contractId={contractId} vars={vars} />
+        </details>
+      )}
     </div>
   )
 }
 
 export async function EmployeeContractCard({ companyId, employeeId, active, params }: { companyId: string; employeeId: string; active: boolean; params: Record<string, string | string[] | undefined> }) {
-  const [rows, timeZone, signatures, department] = await Promise.all([
+  const [rows, timeZone, signatures, department, who] = await Promise.all([
     prisma.employeeContract.findMany({ where: { companyId, employeeId }, orderBy: [{ startDate: "desc" }], take: 50, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
     companyTimeZone(prisma, companyId),
     listEmployeeSignatures(prisma, companyId, employeeId),
     departmentOfEmployee(prisma, companyId, employeeId),
+    prisma.employee.findFirst({ where: { id: employeeId, companyId }, select: { firstName: true, lastName: true, jobTitle: true, company: { select: { name: true } } } }),
   ])
   const contracts = rows as ContractLike[]
   const todayKey = localParts(serverNow(), timeZone).day
   const today = parseDay(todayKey) as Date
+  // Lot 27 : ce qui remplit les modèles d'attestation.
+  const vars: AttestationVars = { employee: who ? `${who.firstName} ${who.lastName}`.trim() : "", jobTitle: who?.jobTitle ?? "", company: who?.company.name ?? "", date: longDay(today) }
   const state = (c: ContractLike) => (c.startDate.getTime() > today.getTime() ? "À venir" : !c.endDate || c.endDate.getTime() >= today.getTime() ? "En cours" : "Terminé")
   return (
     <ZoneRetour rendu={Date.now()}>
@@ -116,8 +128,8 @@ export async function EmployeeContractCard({ companyId, employeeId, active, para
                 Depuis le {longDay(c.startDate)}{c.endDate ? ` jusqu'au ${longDay(c.endDate)}` : ""} · {fmtWeekly(c.weeklyMinutes)}
                 {c.hourlyRateCents !== null ? ` · ${fmtCents(c.hourlyRateCents)} € de l'heure` : ""}{c.monthlyBaseCents !== null ? ` · ${fmtCents(c.monthlyBaseCents)} € par mois` : ""}
               </p>
-              {/* Lot 10 : signature du contrat ou d'un avenant par le salarié. */}
-              <ContractSignatures contractId={c.id} terms={contractTerms(c)} rows={signatures.filter((x) => x.contractId === c.id)} active={active} />
+              {/* Lot 10 : signature du contrat ou d'un avenant par le salarié ; lot 27 : attestations. */}
+              <ContractSignatures contractId={c.id} terms={contractTerms(c)} rows={signatures.filter((x) => x.contractId === c.id)} active={active} vars={vars} />
               <details className="mt-2">
                 <summary className="cursor-pointer text-xs font-medium text-pf-primary-ink underline">Modifier ce contrat</summary>
                 <FormulaireRetour action={updateContractAction} className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
