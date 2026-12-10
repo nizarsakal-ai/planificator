@@ -202,11 +202,24 @@ export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: 
 /**
  * Lot 11 — heures d'une semaine au-delà de la durée du contrat. Temps partiel (contrat sous 35 h) : les heures jusqu'à
  * 35 h sont complémentaires, celles au-delà supplémentaires. Contrat à 35 h ou plus : tout est supplémentaire, comme
- * avant ce lot. Règle légale par défaut ; plafond des heures complémentaires et majorations non contrôlés ici.
+ * avant ce lot. Règle légale par défaut ; majoration et plafond des complémentaires : `splitComplementaryWeek` (lot 22).
  */
 export function splitWeekExtra(totalMinutes: number, weeklyMinutes: number): { complementaryMinutes: number; overtimeMinutes: number } {
   const legal = Math.max(weeklyMinutes, LEGAL_WEEK_MINUTES)
   return { complementaryMinutes: Math.max(0, Math.min(totalMinutes, legal) - weeklyMinutes), overtimeMinutes: Math.max(0, totalMinutes - legal) }
+}
+
+/**
+ * Lot 22 — heures complémentaires d'une semaine, règle légale par défaut (Code du travail) : plafond d'un dixième de
+ * la durée du contrat (L3123-28), porté au tiers au plus par convention ou accord (L3123-20) ; majoration de 10 %
+ * jusqu'au dixième (L3123-29), de 25 % au-delà (L3123-21). Les conventions qui prévoient autre chose sont à régler
+ * par le cabinet. Au-delà du tiers, l'heure reste comptée à 25 % mais la semaine est signalée.
+ */
+export function splitComplementaryWeek(complementaryMinutes: number, weeklyMinutes: number): { at10Minutes: number; at25Minutes: number; overTenth: boolean; overThird: boolean } {
+  const c = Math.max(0, complementaryMinutes)
+  const tenth = Math.floor(weeklyMinutes / 10), third = Math.floor(weeklyMinutes / 3)
+  const at10Minutes = Math.min(c, tenth)
+  return { at10Minutes, at25Minutes: c - at10Minutes, overTenth: c > tenth, overThird: c > third }
 }
 
 export interface ReportEmployee { id: string; firstName: string; lastName: string; jobTitle: string | null }
@@ -224,6 +237,10 @@ export interface ReportRow {
   overtimeMinutes: number
   /** Lot 11 — heures complémentaires d'un temps partiel : au-delà du contrat, jusqu'à 35 h. Mêmes semaines. */
   complementaryMinutes: number
+  /** Lot 22 — part des complémentaires au-delà du dixième du contrat (majorée à 25 %), et semaines en dépassement. */
+  complementary25Minutes: number
+  complementaryOverTenthWeeks: number
+  complementaryOverThirdWeeks: number
   /** Lot 12 — minutes prévues un jour férié (créneaux qui COMMENCENT ce jour-là) ; déjà comptées dans le total prévu. */
   holidayMinutes: number
   normalMinutes: number
@@ -279,7 +296,7 @@ export function buildHoursReport(input: {
       night += nightMinutes(s, timeZone)
       if (input.isHoliday?.(formatDay(day))) holidayMinutes += minutes
     }
-    let overtimeMinutes = 0, complementaryMinutes = 0
+    let overtimeMinutes = 0, complementaryMinutes = 0, complementary25Minutes = 0, complementaryOverTenthWeeks = 0, complementaryOverThirdWeeks = 0
     for (const monday of mondays) {
       const sunday = addDays(monday, 6)
       if (!inPeriod(sunday)) continue
@@ -288,6 +305,12 @@ export function buildHoursReport(input: {
       const extra = splitWeekExtra(wholeWeek.get(formatDay(monday)) ?? 0, weekly)
       overtimeMinutes += extra.overtimeMinutes
       complementaryMinutes += extra.complementaryMinutes
+      if (extra.complementaryMinutes > 0) {
+        const tiers = splitComplementaryWeek(extra.complementaryMinutes, weekly)
+        complementary25Minutes += tiers.at25Minutes
+        if (tiers.overTenth) complementaryOverTenthWeeks++
+        if (tiers.overThird) complementaryOverThirdWeeks++
+      }
     }
     let workedMinutes = 0, complete = 0
     for (const t of input.timeclocks) {
@@ -301,6 +324,7 @@ export function buildHoursReport(input: {
       employee, contract,
       weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
       plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
+      complementary25Minutes, complementaryOverTenthWeeks, complementaryOverThirdWeeks,
       normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes - complementaryMinutes), workedMinutes,
       gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
     }

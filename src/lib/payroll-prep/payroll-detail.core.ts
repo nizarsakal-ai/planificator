@@ -14,7 +14,7 @@
  *   ou un salarié sans matricule n'est pas exporté, et il est signalé.
  * AUCUN calcul de salaire, de majoration en euros ni de cotisation.
  */
-import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
 import { isPublicHoliday } from "@/lib/hr-hours/leave.core"
 import {
   ABSENCE_KINDS, MAX_WORK_MINUTES_PER_DAY, csvCell, daysPlain, eurosPlain, hoursDecimal, monthBounds, parseAmount,
@@ -75,7 +75,7 @@ export function computeHoursDetail(year: number, month: number, segments: readon
   const out = new Map<string, HoursDetail>()
   for (const [employeeId, a] of acc) {
     const own = contracts.filter((c) => c.employeeId === employeeId)
-    let o25 = 0, o50 = 0, complementary = 0
+    let o25 = 0, o50 = 0, complementary = 0, complementary25 = 0, overTenthWeeks = 0
     for (const [mondayKey, total] of a.weeks) {
       const monday = parseDay(mondayKey) as Date, sunday = addDays(monday, 6)
       if (!inMonth(sunday)) continue
@@ -84,11 +84,17 @@ export function computeHoursDetail(year: number, month: number, segments: readon
       // Lot 11 : pour un temps partiel, les heures entre le contrat et 35 h sont complémentaires, pas supplémentaires.
       const split = splitWeekExtra(total, weekly), extra = split.overtimeMinutes
       complementary += split.complementaryMinutes
+      // Lot 22 : au-delà du dixième du contrat, les complémentaires sont majorées à 25 % (10 % en deçà).
+      if (split.complementaryMinutes > 0) {
+        const tiers = splitComplementaryWeek(split.complementaryMinutes, weekly)
+        complementary25 += tiers.at25Minutes
+        if (tiers.overTenth) overTenthWeeks++
+      }
       const first = Math.min(extra, OVERTIME_FIRST_TIER_MINUTES)
       o25 += first
       o50 += extra - first
     }
-    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary, holidayMinutes: a.holiday })
+    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary, holidayMinutes: a.holiday, ...(complementary > 0 ? { complementary25Minutes: complementary25, complementaryOverTenthWeeks: overTenthWeeks } : {}) })
   }
   return out
 }
@@ -127,10 +133,10 @@ export const MAX_PENDING_SELF_ADVANCES = 3
 
 // ───────────────────────────── export pour le logiciel de paie ─────────────────────────────
 
-export const PAYROLL_ELEMENTS = ["NORMAL_HOURS", "COMPLEMENTARY_HOURS", "OVERTIME_25", "OVERTIME_50", "NIGHT_HOURS", "HOLIDAY_HOURS", "ABS_VACATION", "ABS_SICK", "ABS_UNPAID", "ABS_TRAINING", "ABS_OTHER", "BONUS", "EXPENSE", "ADVANCE"] as const
+export const PAYROLL_ELEMENTS = ["NORMAL_HOURS", "COMPLEMENTARY_HOURS", "COMPLEMENTARY_25", "OVERTIME_25", "OVERTIME_50", "NIGHT_HOURS", "HOLIDAY_HOURS", "ABS_VACATION", "ABS_SICK", "ABS_UNPAID", "ABS_TRAINING", "ABS_OTHER", "BONUS", "EXPENSE", "ADVANCE"] as const
 export type PayrollElement = (typeof PAYROLL_ELEMENTS)[number]
 export const ELEMENT_LABEL: Record<PayrollElement, string> = {
-  NORMAL_HOURS: "Heures normales", COMPLEMENTARY_HOURS: "Heures complémentaires (temps partiel)", OVERTIME_25: "Heures supplémentaires à 25 %", OVERTIME_50: "Heures supplémentaires à 50 %", NIGHT_HOURS: "Heures de nuit", HOLIDAY_HOURS: "Heures travaillées un jour férié",
+  NORMAL_HOURS: "Heures normales", COMPLEMENTARY_HOURS: "Heures complémentaires à 10 % (temps partiel)", COMPLEMENTARY_25: "Heures complémentaires à 25 % (au-delà du dixième du contrat)", OVERTIME_25: "Heures supplémentaires à 25 %", OVERTIME_50: "Heures supplémentaires à 50 %", NIGHT_HOURS: "Heures de nuit", HOLIDAY_HOURS: "Heures travaillées un jour férié",
   ABS_VACATION: "Congés payés (jours)", ABS_SICK: "Maladie (jours)", ABS_UNPAID: "Sans solde (jours)", ABS_TRAINING: "Formation (jours)", ABS_OTHER: "Autres absences, RTT et repos compensateur (jours)",
   BONUS: "Primes (€)", EXPENSE: "Frais (€)", ADVANCE: "Acomptes (€)",
 }
@@ -149,7 +155,9 @@ export function elementValues(l: PrepayLine): { element: PayrollElement; value: 
   const out: { element: PayrollElement; value: string }[] = []
   const minutes = (element: PayrollElement, n: number) => { if (n > 0) out.push({ element, value: hoursDecimal(n) }) }
   if (l.hours) {
-    minutes("NORMAL_HOURS", l.hours.normalMinutes); minutes("COMPLEMENTARY_HOURS", l.hours.complementaryMinutes ?? 0); minutes("OVERTIME_25", l.hours.overtime25Minutes)
+    minutes("NORMAL_HOURS", l.hours.normalMinutes); // Lot 22 : périodes d'avant ce lot sans la part à 25 % : tout reste sur l'élément « complémentaires ».
+    const c25 = l.hours.complementary25Minutes ?? 0
+    minutes("COMPLEMENTARY_HOURS", (l.hours.complementaryMinutes ?? 0) - c25); minutes("COMPLEMENTARY_25", c25); minutes("OVERTIME_25", l.hours.overtime25Minutes)
     minutes("OVERTIME_50", l.hours.overtime50Minutes); minutes("NIGHT_HOURS", l.hours.nightMinutes); minutes("HOLIDAY_HOURS", l.hours.holidayMinutes ?? 0)
   }
   for (const k of ABSENCE_KINDS) if (l.absenceDays[k] > 0) out.push({ element: ABSENCE_ELEMENT[k], value: daysPlain(l.absenceDays[k]) })

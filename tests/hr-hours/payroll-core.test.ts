@@ -115,8 +115,9 @@ describe("export pour le logiciel de paie", () => {
     const out = buildPayrollExport({ year: 2026, month: 11, lines: [full], codes, numbers: new Map([["e1", "00042"]]) })
     assert.equal(out.csv, "﻿" + [
       "Matricule;Code;Valeur;Date de début;Date de fin",
-      "00042;R1;140,00;01/11/2026;30/11/2026", "00042;R2;1,00;01/11/2026;30/11/2026", "00042;R3;8,00;01/11/2026;30/11/2026", "00042;R4;3,67;01/11/2026;30/11/2026", "00042;R5;1,50;01/11/2026;30/11/2026",
-      "00042;R7;2;01/11/2026;30/11/2026", "00042;R11;1;01/11/2026;30/11/2026", "00042;R12;150,00;01/11/2026;30/11/2026", "00042;R14;300,00;01/11/2026;30/11/2026",
+      // Lot 22 : COMPLEMENTARY_25 s'insère en 3e position (codes R3) ; les éléments suivants sont décalés d'un rang.
+      "00042;R1;140,00;01/11/2026;30/11/2026", "00042;R2;1,00;01/11/2026;30/11/2026", "00042;R4;8,00;01/11/2026;30/11/2026", "00042;R5;3,67;01/11/2026;30/11/2026", "00042;R6;1,50;01/11/2026;30/11/2026",
+      "00042;R8;2;01/11/2026;30/11/2026", "00042;R12;1;01/11/2026;30/11/2026", "00042;R13;150,00;01/11/2026;30/11/2026", "00042;R15;300,00;01/11/2026;30/11/2026",
     ].join("\r\n") + "\r\n")
     assert.deepEqual([out.rows, out.missingNumbers, out.missingCodes, out.withoutHours], [9, [], [], false])
     assert.match(buildPayrollExport({ year: 2028, month: 2, lines: [full], codes, numbers: new Map([["e1", "7"]]) }).csv, /01\/02\/2028;29\/02\/2028/, "février bissextile")

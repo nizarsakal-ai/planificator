@@ -84,7 +84,7 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
               {detailed && v.lines.map((l) => (
                 <tr key={l.employeeId} className="border-t tabular-nums">
                   <td className="px-3 py-2">{l.name}</td>
-                  <td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.normalMinutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.complementaryMinutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.overtime25Minutes ?? 0)}</td>
+                  <td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.normalMinutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.complementaryMinutes ?? 0)}{(l.hours?.complementary25Minutes ?? 0) > 0 && <span className="block text-xs text-slate-500">dont {hoursDecimal(l.hours?.complementary25Minutes ?? 0)} à 25 %</span>}{(l.hours?.complementaryOverTenthWeeks ?? 0) > 0 && <span className="block whitespace-nowrap text-xs font-semibold text-amber-800">Au-delà du dixième : {l.hours?.complementaryOverTenthWeeks} sem.</span>}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.overtime25Minutes ?? 0)}</td>
                   <td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.overtime50Minutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.nightMinutes ?? 0)}</td><td className="px-3 py-2 text-right">{hoursDecimal(l.hours?.holidayMinutes ?? 0)}</td>
                   <td className="px-3 py-2 text-right">{eurosPlain(l.advanceCents ?? "0")}</td>
                 </tr>
@@ -93,7 +93,7 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
           </table>
           <p className="px-3 py-2 text-xs text-slate-500">
             Règle par défaut, à faire contrôler par votre cabinet comptable : heures supplémentaires comptées par semaine entière terminée dans le mois, au-delà de la durée du contrat (les 8 premières à 25 %, les suivantes à 50 %) ; nuit de 21 h à 6 h ; « Dont férié » : heures pointées un des 11 jours fériés légaux (métropole), déjà comptées dans les autres colonnes, sans majoration calculée.
-            Sans contrat, aucune heure supplémentaire n&apos;est calculée. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires (« Compl. »), sans contrôle de leur plafond ni de leur majoration. Conventions collectives non traitées. Aucun salaire ni cotisation n&apos;est calculé.
+            Sans contrat, aucune heure supplémentaire n&apos;est calculée. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires (« Compl. »), majorées de 10 % jusqu&apos;au dixième de la durée du contrat et de 25 % au-delà (exportées sur deux éléments) ; une semaine au-delà du dixième est signalée (autorisé jusqu&apos;au tiers seulement si la convention le prévoit). Conventions collectives non traitées. Aucun salaire ni cotisation n&apos;est calculé.
           </p>
         </CardContent></Card>
       )}

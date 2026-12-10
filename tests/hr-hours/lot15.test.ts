@@ -80,7 +80,7 @@ describe("câblage", () => {
     const list: string[] | undefined = /"element" IN \(([^)]+)\)/.exec(sql)?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
     const before = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261216090000_hr_deadline_documents_complementary_hours/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, "")) ?? []
     assert.ok(before.length === 13 && before.every((e) => (list ?? []).includes(e)), "toutes les anciennes valeurs restent acceptées")
-    assert.deepEqual(list, [...PAYROLL_ELEMENTS], "la liste en base est exactement celle du code")
+    assert.deepEqual(list, PAYROLL_ELEMENTS.filter((e) => e !== "COMPLEMENTARY_25"), "la liste en base est celle du code (COMPLEMENTARY_25 arrive au lot 22, par sa propre migration)")
   })
   it("aucun nouveau drapeau : la colonne suit le détail des heures existant (HR_PAYROLL_ENABLED)", () => {
     assert.doesNotMatch(read("src/lib/payroll-prep/payroll-detail.core.ts"), /process\.env/)
