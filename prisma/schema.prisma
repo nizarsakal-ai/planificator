@@ -535,6 +535,11 @@ model CompanySettings {
   primaryColor          String  @default("#0f3460")
   // La société peut couper toutes les fonctions d'IA (accord de sous-traitance) : assistant, lectures automatiques, extraction.
   aiEnabled             Boolean @default(true)
+  // Accord collectif : un ADMIN accepte, au nom de la société, l'utilisation de l'IA ; les utilisateurs n'ont alors plus à
+  // l'accepter un par un. Désactivé tant qu'un ADMIN ne l'a pas enregistré (auteur, date et version du texte conservés).
+  aiConsentOnBehalfAt      DateTime?
+  aiConsentOnBehalfBy      String?
+  aiConsentOnBehalfVersion String?
 
   // Relations
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -1000,6 +1005,8 @@ model User {
   // Accord de l'utilisateur avant tout envoi de ses données à l'IA (Apple 5.1.2, politique de confidentialité §4).
   aiConsentAt      DateTime?
   aiConsentVersion String?
+  // Retrait explicite de l'accord : prime sur l'accord collectif de la société (« retirer à tout moment dans Mon profil »).
+  aiOptOutAt       DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 

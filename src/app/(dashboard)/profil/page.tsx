@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { LegalLinks } from "@/components/legal/LegalDocumentView"
 import { AccountDataCard } from "@/components/profil/AccountDataCard"
 import { AiConsentProfileCard } from "@/components/profil/AiConsentProfileCard"
-import { isCompanyAiEnabled } from "@/lib/ai/ai-access"
+import { hasCompanyAiConsent } from "@/lib/ai/ai-access"
 
 export const metadata: Metadata = { title: "Mon profil" }
 
@@ -21,10 +21,14 @@ export default async function ProfilPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true, companyId: true, aiConsentAt: true },
+    select: { id: true, name: true, email: true, role: true, companyId: true, aiConsentAt: true, aiOptOutAt: true },
   })
 
   if (!user) redirect("/login")
+
+  const companySettings = user.companyId
+    ? await prisma.companySettings.findUnique({ where: { companyId: user.companyId }, select: { aiEnabled: true, aiConsentOnBehalfAt: true, aiConsentOnBehalfVersion: true } })
+    : null
 
   const canManageLogo = ["ADMIN", "SUPER_ADMIN"].includes(session.user.role)
   const company = canManageLogo && session.user.companyId
@@ -52,7 +56,7 @@ export default async function ProfilPage() {
         </Card>
       )}
 
-      <AiConsentProfileCard consented={Boolean(user.aiConsentAt)} companyAiEnabled={user.companyId ? await isCompanyAiEnabled(prisma, user.companyId) : true} />
+      <AiConsentProfileCard consented={hasCompanyAiConsent(companySettings) ? !user.aiOptOutAt : Boolean(user.aiConsentAt)} companyAiEnabled={companySettings?.aiEnabled ?? true} companyConsent={hasCompanyAiConsent(companySettings)} />
 
       {/* Lot 2b juridique : export des données et suppression du compte (le super-admin n'a pas de suppression). */}
       {session.user.role !== "SUPER_ADMIN" && <AccountDataCard />}
