@@ -9,8 +9,8 @@ import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin, resolveH
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { MAX_SIGNATURE_BODY, STAFF_ERRORS } from "@/lib/hr-hours/staff.core"
 import * as svc from "@/lib/hr-hours/staff.service"
-import { withMailNote, type SignatureMailKind, type SignatureMailOutcome } from "@/lib/hr-hours/signature-mail.core"
-import { sendSignatureMail } from "@/lib/hr-hours/signature-mail.service"
+import { withMailNote, type AnswerMailKind, type SignatureMailKind, type SignatureMailOutcome } from "@/lib/hr-hours/signature-mail.core"
+import { sendAnswerMail, sendSignatureMail } from "@/lib/hr-hours/signature-mail.service"
 import { signatureMailDeps } from "@/lib/hr-hours/signature-mail.runtime"
 import { formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
@@ -99,13 +99,25 @@ export async function remindSignatureAction(a: RetourAction | FormData, b?: Form
 
 // ───────────────────────────── signature : salarié ─────────────────────────────
 
+/** Lot 31 : e-mail au responsable après la réponse enregistrée ; jamais bloquant, sans effet sur le message du salarié. */
+async function answerMailAfter(self: HrSelfContext, signatureId: string, kind: AnswerMailKind): Promise<void> {
+  try {
+    await sendAnswerMail(prisma, self, signatureId, kind, serverNow(), signatureMailDeps())
+  } catch {
+    console.error("[heures-rh] e-mail de réponse à une signature en échec")
+  }
+}
+
 export async function signMyContractAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return runSelf(async (self) => {
     const name = champ(form, "signerName", 120)
     if (name === null) return { ok: false, error: STAFF_ERRORS.name }
-    const r = await svc.signMine(prisma, self, reqId(form, "signatureId"), { name, accept: form.get("accept") === "oui" }, serverNow())
-    return r.ok ? { ok: true, okMessage: "Document signé. Votre responsable est prévenu." } : r
+    const id = reqId(form, "signatureId")
+    const r = await svc.signMine(prisma, self, id, { name, accept: form.get("accept") === "oui" }, serverNow())
+    if (!r.ok) return r
+    await answerMailAfter(self, id, "SIGNED")
+    return { ok: true, okMessage: "Document signé. Votre responsable est prévenu." }
   })
 }
 export async function declineMyContractAction(a: RetourAction | FormData, b?: FormData) {
@@ -113,8 +125,11 @@ export async function declineMyContractAction(a: RetourAction | FormData, b?: Fo
   return runSelf(async (self) => {
     const reason = champ(form, "reason", 300)
     if (reason === null) return { ok: false, error: STAFF_ERRORS.reason }
-    const r = await svc.declineMine(prisma, self, reqId(form, "signatureId"), reason, serverNow())
-    return r.ok ? { ok: true, okMessage: "Refus enregistré. Votre responsable est prévenu." } : r
+    const id = reqId(form, "signatureId")
+    const r = await svc.declineMine(prisma, self, id, reason, serverNow())
+    if (!r.ok) return r
+    await answerMailAfter(self, id, "DECLINED")
+    return { ok: true, okMessage: "Refus enregistré. Votre responsable est prévenu." }
   })
 }
 

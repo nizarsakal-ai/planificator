@@ -27,6 +27,12 @@ function fakeDb(stays: Stay[], pendings: { companyId: string; accommodationId: s
       create: async ({ data }: any) => { const p = { id: `place${++n}`, ...data }; places.push(p); return p },
       findUniqueOrThrow: async () => { throw new Error("inattendu") },
       update: async ({ where, data }: any) => { const p = places.find((x) => x.id === where.id)!; Object.assign(p, data); return p },
+      findMany: async ({ where }: any) => places.filter((p) => p.companyId === where.companyId && p.name !== null),
+      updateMany: async ({ where, data }: any) => {
+        const hit = places.filter((p) => p.companyId === where.companyId && where.id.in.includes(p.id))
+        hit.forEach((p) => Object.assign(p, data))
+        return { count: hit.length }
+      },
     },
   }
   return { db: db as any, places, stays }
@@ -92,4 +98,14 @@ test("adresse inexploitable → séjour laissé de côté", async () => {
   const r = await syncHousingPlaces(db, "c1")
   assert.equal(r.skipped, 1)
   assert.equal(r.linked, 0)
+})
+
+test("efface les noms mal lus déjà enregistrés, garde les vrais noms", async () => {
+  const { db, places } = fakeDb([], [], [
+    { id: "a", companyId: "c1", matchKey: "a", name: "ement à Arles est confirmé.", hostName: null, hostPhone: null, address: "474 Chemin de la Prairie" },
+    { id: "b", companyId: "c1", matchKey: "b", name: "CASA JAUNE", hostName: null, hostPhone: null, address: "3 rue B" },
+    { id: "c", companyId: "c2", matchKey: "c", name: "de vacances à Alzonne est confirmée.", hostName: null, hostPhone: null, address: "x" },
+  ])
+  await syncHousingPlaces(db, "c1")
+  assert.deepEqual(places.map((p) => p.name), [null, "CASA JAUNE", "de vacances à Alzonne est confirmée."])
 })

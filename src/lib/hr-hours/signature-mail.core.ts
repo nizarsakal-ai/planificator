@@ -4,11 +4,17 @@
  * document, ni son titre, ni le nom du salarié : seulement le nom de la société et le lien vers « Mon contrat ».
  */
 export type SignatureMailKind = "REQUEST" | "REMINDER"
+/** Lot 31 : e-mail au responsable qui a envoyé le document, quand le salarié le signe ou le refuse. */
+export type AnswerMailKind = "SIGNED" | "DECLINED"
 export type SignatureMailOutcome = "DISABLED" | "SKIPPED" | "SENT" | "FAILED"
 
 export const SIGNATURE_MAIL_DETAIL: Record<SignatureMailKind, string> = {
   REQUEST: "E-mail envoyé au salarié pour un document à signer.",
   REMINDER: "E-mail de relance envoyé au salarié pour un document à signer.",
+}
+export const ANSWER_MAIL_DETAIL: Record<AnswerMailKind, string> = {
+  SIGNED: "E-mail envoyé au responsable : document signé.",
+  DECLINED: "E-mail envoyé au responsable : signature refusée.",
 }
 
 export function signatureMailEnabled(env: Record<string, string | undefined> = process.env): boolean {
@@ -17,10 +23,14 @@ export function signatureMailEnabled(env: Record<string, string | undefined> = p
 
 /** Lien absolu vers « Mon contrat » ; `null` si l'adresse de l'application n'est pas une adresse https sans identifiants. */
 export function myContractUrl(appUrl: string | undefined): string | null {
+  return appLink(appUrl, "/mon-contrat")
+}
+/** Lien absolu vers une page de l'application ; `null` si l'adresse n'est pas une adresse https sans identifiants. */
+export function appLink(appUrl: string | undefined, path: "/mon-contrat" | "/planning-horaire/signatures"): string | null {
   try {
     const u = new URL(appUrl ?? "")
     if (u.protocol !== "https:" || u.username || u.password) return null
-    return new URL("/mon-contrat", u.origin).toString()
+    return new URL(path, u.origin).toString()
   } catch {
     return null
   }
@@ -42,6 +52,17 @@ export function signatureMailContent(kind: SignatureMailKind, companyName: strin
     text: `Bonjour,\n\n${company} vous demande de lire et de signer un document. Connectez-vous à Planificator pour le consulter :\n${url}\n\nCe message ne contient pas le document.`,
   }
 }
+
+/** Lot 31 : message au responsable, sans le nom du salarié ni le document (il les voit dans l'application). */
+export function answerMailContent(kind: AnswerMailKind, companyName: string, url: string): { subject: string; text: string } {
+  const company = mailCompanyName(companyName)
+  const verb = kind === "SIGNED" ? "a signé" : "a refusé de signer"
+  return {
+    subject: kind === "SIGNED" ? `Document signé par un salarié (${company})` : `Signature refusée par un salarié (${company})`,
+    text: `Bonjour,\n\nUn salarié de ${company} ${verb} le document que vous lui aviez envoyé. Le détail est dans Planificator, page « Signatures » :\n${url}\n\nCe message ne contient pas le document.`,
+  }
+}
+export const answerMailKey = (signatureId: string) => `hr-signature-answer-${signatureId}`
 
 export function signatureMailKey(kind: SignatureMailKind, signatureId: string, at: Date): string {
   return kind === "REQUEST" ? `hr-signature-request-${signatureId}` : `hr-signature-reminder-${signatureId}-${at.getTime()}`

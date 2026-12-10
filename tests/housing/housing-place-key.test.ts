@@ -48,3 +48,15 @@ test("splitFrenchAddress sépare voie, code postal et ville", async () => {
   assert.deepEqual(splitFrenchAddress({ address: "4 rue du Port", zipCode: "76600", city: "Le Havre" }), { street: "4 rue du Port", zipCode: "76600", city: "Le Havre" })
   assert.deepEqual(splitFrenchAddress({ address: "1 rue A 13001", city: "Marseille" }), { street: "1 rue A", zipCode: "13001", city: "Marseille" })
 })
+
+test("cleanPropertyName écarte les bouts de phrase Booking et les noms qui répètent l'adresse", async () => {
+  const { cleanPropertyName } = await import("../../src/lib/housing/housing-place-key")
+  assert.equal(cleanPropertyName("ement à Arles est confirmé.", "474 Chemin de la Prairie"), null)
+  assert.equal(cleanPropertyName("de vacances à Montauban est confirmée.", "1265 Avenue Henry Dunant"), null)
+  assert.equal(cleanPropertyName("Votre réservation", "1 rue A"), null)
+  assert.equal(cleanPropertyName("72 Rue Bayard", "72 Rue Bayard, 31000 Toulouse"), null)
+  assert.equal(cleanPropertyName("CASA JAUNE", "3 rue B"), "CASA JAUNE")
+  assert.equal(cleanPropertyName("Vacancéole - Les Rives de Pont-Aven", "Rue C"), "Vacancéole - Les Rives de Pont-Aven")
+  assert.equal(cleanPropertyName("La Denais, Héric", "La Denais"), "La Denais, Héric")
+  assert.equal(cleanPropertyName("  ", "x"), null)
+})

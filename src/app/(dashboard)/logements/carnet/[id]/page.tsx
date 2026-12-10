@@ -89,6 +89,8 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
                 zipCode: place.zipCode,
                 beds: place.beds,
                 bedrooms: place.bedrooms,
+                singleBeds: place.singleBeds,
+                doubleBeds: place.doubleBeds,
                 truckParking: place.truckParking,
                 kitchen: place.kitchen,
                 wifi: place.wifi,

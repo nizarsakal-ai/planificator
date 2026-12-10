@@ -1743,6 +1743,9 @@ model HousingPlace {
 
   beds              Int?
   bedrooms          Int?
+  /// Lits pour une personne (lits séparés) et lits pour deux.
+  singleBeds        Int?
+  doubleBeds        Int?
   truckParking      Boolean?
   kitchen           Boolean?
   wifi              Boolean?
