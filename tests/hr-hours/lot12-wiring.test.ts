@@ -21,7 +21,7 @@ describe("base de données", () => {
 describe("jours fériés", () => {
   it("rapport : le calendrier légal est fourni par le service ; colonne à l'écran, au total et au classeur", () => {
     const svc = code(read("src/lib/hr-hours/hr-hours.service.ts"))
-    assert.match(body(svc, "getHoursReport"), /isHoliday: \(day\) => \{ const d = parseDay\(day\); return d !== null && isPublicHoliday\(d\) \}/)
+    assert.match(body(svc, "getHoursReport"), /isHoliday: \(day\) => \{ const d = parseDay\(day\); return d !== null && isRetainedHoliday\(d, rules\) \}/) // lot 24 : jours retenus par la convention
     const view = read("src/components/hr-hours/HoursReportView.tsx")
     assert.match(view, /<abbr title="Heures prévues un jour férié" className="no-underline">Férié<\/abbr>/)
     assert.match(view, /fmtMinutes\(r\.holidayMinutes\)/)

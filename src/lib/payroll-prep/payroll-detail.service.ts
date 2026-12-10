@@ -200,7 +200,7 @@ export async function saveExportCodes(db: Db, ctx: PayrollDetailCtx, raw: Record
 /** Lot 23 : enregistre les règles de la convention collective (taux et plafond déjà contrôlés par `planHoursRules`). */
 export async function saveHoursRules(db: Db, ctx: PayrollDetailCtx, rules: HoursRules): Promise<PayrollDetailResult<HoursRules>> {
   return inTx(db, async (tx) => {
-    const data = { complementaryCap: rules.complementaryCap, complementaryRatePct: rules.complementaryRatePct, overtimeRatePct: rules.overtimeRatePct, updatedById: ctx.userId }
+    const data = { complementaryCap: rules.complementaryCap, complementaryRatePct: rules.complementaryRatePct, overtimeRatePct: rules.overtimeRatePct, nightStartMinute: rules.nightStartMinute, nightEndMinute: rules.nightEndMinute, holidayMask: rules.holidayMask, updatedById: ctx.userId }
     await tx.hrHoursRules.upsert({ where: { companyId: ctx.companyId }, create: { companyId: ctx.companyId, ...data }, update: data })
     await audit(tx, ctx, "UPDATED", "PayrollExport", ctx.companyId, "Règles de la convention collective pour les heures mises à jour.")
     return rules

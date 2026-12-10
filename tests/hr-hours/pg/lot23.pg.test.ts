@@ -24,10 +24,10 @@ describe("règles de la convention collective", () => {
     assert.deepEqual(await getHoursRules(db, "coA"), LEGAL_HOURS_RULES)
   })
   it("enregistrées puis modifiées : une seule ligne, relue pour sa seule société", async () => {
-    const first = await saveHoursRules(db, { companyId: "coA", userId: "uA" }, { complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: null })
+    const first = await saveHoursRules(db, { companyId: "coA", userId: "uA" }, { ...LEGAL_HOURS_RULES, complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: null })
     assert.equal(first.ok, true)
-    await saveHoursRules(db, { companyId: "coA", userId: "uA" }, { complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 })
-    assert.deepEqual(await getHoursRules(db, "coA"), { complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 })
+    await saveHoursRules(db, { companyId: "coA", userId: "uA" }, { ...LEGAL_HOURS_RULES, complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 })
+    assert.deepEqual(await getHoursRules(db, "coA"), { ...LEGAL_HOURS_RULES, complementaryCap: "THIRD", complementaryRatePct: 15, overtimeRatePct: 10 })
     assert.equal(await db.hrHoursRules.count({ where: { companyId: "coA" } }), 1)
     assert.deepEqual(await getHoursRules(db, "coB"), LEGAL_HOURS_RULES)
   })

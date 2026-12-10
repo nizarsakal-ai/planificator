@@ -10,7 +10,8 @@ import { ABSENCE_KINDS, ABSENCE_LABEL, ANOMALY_LABEL, VARIABLE_LABEL, daysPlain,
 import { getPeriodView } from "@/lib/payroll-prep/queries"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { buildPayrollExport, elementLabel } from "@/lib/payroll-prep/payroll-detail.core"
-import { LEGAL_HOURS_RULES, rulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { rulesFromRow, rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
 import { getExportSettings } from "@/lib/payroll-prep/payroll-detail.service"
 import { addVariableAction, closePeriodAction, removeVariableAction } from "@/lib/actions/payroll-prep.actions"
 import { Button } from "@/components/ui/button"
@@ -38,6 +39,8 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
   const detailed = payroll && v.lines.some((l) => l.hours)
   // Lot 23 : règles de la convention appliquées au calcul de cette période (gardées avec elle) ; absentes : règle légale.
   const rates = v.lines.find((l) => l.hours?.rules)?.hours?.rules ?? null
+  // Lot 24 : règles complètes de la période (une période d'avant ce lot garde la plage de nuit et les jours fériés légaux).
+  const rules = rulesFromRow(rates)
   const settings = payroll ? await getExportSettings(prisma, ctx.companyId) : null
   const exportCheck = settings ? buildPayrollExport({ year: v.period.year, month: v.period.month, lines: v.lines, codes: settings.codes, numbers: settings.numbers }) : null
   const employees = open ? await prisma.employee.findMany({ where: { companyId: ctx.companyId, active: true }, orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500, select: { id: true, firstName: true, lastName: true } }) : []
@@ -95,8 +98,8 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
             </tbody>
           </table>
           <p className="px-3 py-2 text-xs text-slate-500">
-            Règle par défaut, à faire contrôler par votre cabinet comptable : heures supplémentaires comptées par semaine entière terminée dans le mois, au-delà de la durée du contrat (les 8 premières à 25 %, les suivantes à 50 %) ; nuit de 21 h à 6 h ; « Dont férié » : heures pointées un des 11 jours fériés légaux (métropole), déjà comptées dans les autres colonnes, sans majoration calculée.
-            Sans contrat, aucune heure supplémentaire n&apos;est calculée. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires (« Compl. ») ; une semaine au-delà du plafond est signalée. Calcul de cette période : {rulesSentence(rates ?? LEGAL_HOURS_RULES)} Aucun salaire ni cotisation n&apos;est calculé.
+            Règle par défaut, à faire contrôler par votre cabinet comptable : heures supplémentaires comptées par semaine entière terminée dans le mois, au-delà de la durée du contrat (les 8 premières à 25 %, les suivantes à 50 %). « Dont nuit » et « Dont férié » : heures pointées, déjà comptées dans les autres colonnes, sans majoration calculée. {timeRulesSentence(rules, PUBLIC_HOLIDAY_NAMES)}
+            Sans contrat, aucune heure supplémentaire n&apos;est calculée. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires (« Compl. ») ; une semaine au-delà du plafond est signalée. Calcul de cette période : {rulesSentence(rules)} Aucun salaire ni cotisation n&apos;est calculé.
           </p>
         </CardContent></Card>
       )}
@@ -104,7 +107,7 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
       {exportCheck && (exportCheck.missingCodes.length > 0 || exportCheck.missingNumbers.length > 0) && (
         <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
           <p className="font-medium">L&apos;export pour le logiciel de paie sera incomplet ({exportCheck.rows} ligne{exportCheck.rows > 1 ? "s" : ""} exportable{exportCheck.rows > 1 ? "s" : ""}).</p>
-          {exportCheck.missingCodes.length > 0 && <p>Éléments sans code : {exportCheck.missingCodes.map((e) => elementLabel(e, rates ?? LEGAL_HOURS_RULES)).join(" ; ")}.</p>}
+          {exportCheck.missingCodes.length > 0 && <p>Éléments sans code : {exportCheck.missingCodes.map((e) => elementLabel(e, rules)).join(" ; ")}.</p>}
           {exportCheck.missingNumbers.length > 0 && <p>Salariés sans matricule : {exportCheck.missingNumbers.slice(0, 20).join(" ; ")}{exportCheck.missingNumbers.length > 20 ? ` ; et ${exportCheck.missingNumbers.length - 20} autre(s)` : ""}.</p>}
           <p><a href="/pre-paie/reglages" className="underline">Compléter les réglages de l&apos;export</a></p>
         </div>

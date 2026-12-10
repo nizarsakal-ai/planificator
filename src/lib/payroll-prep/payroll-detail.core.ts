@@ -15,8 +15,8 @@
  * AUCUN calcul de salaire, de majoration en euros ni de cotisation.
  */
 import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
-import { isPublicHoliday } from "@/lib/hr-hours/leave.core"
-import { LEGAL_HOURS_RULES, isLegalRules, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
+import { isRetainedHoliday } from "@/lib/hr-hours/leave.core"
+import { LEGAL_HOURS_RULES, hourLabel, isLegalRules, nightWindow, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 import {
   ABSENCE_KINDS, MAX_WORK_MINUTES_PER_DAY, csvCell, daysPlain, eurosPlain, hoursDecimal, monthBounds, parseAmount,
   type AbsenceKind, type HoursDetail, type PrepayLine,
@@ -69,9 +69,10 @@ export function computeHoursDetail(year: number, month: number, segments: readon
     a.weeks.set(monday, (a.weeks.get(monday) ?? 0) + minutes)
     if (!inMonth(day)) continue
     a.month += minutes
-    a.night += nightMinutes(s, timeZone)
-    // Lot 15 : un aller-retour compte pour son jour de travail (celui de l'arrivée) ; 11 jours fériés légaux de métropole.
-    if (isPublicHoliday(day)) a.holiday += minutes
+    a.night += nightMinutes(s, timeZone, nightWindow(rules))
+    // Lot 15 : un aller-retour compte pour son jour de travail (celui de l'arrivée) ; 11 jours fériés légaux de métropole,
+    // lot 24 : ou les seuls jours retenus par la convention.
+    if (isRetainedHoliday(day, rules)) a.holiday += minutes
   }
   const out = new Map<string, HoursDetail>()
   for (const [employeeId, a] of acc) {
@@ -156,6 +157,12 @@ export function elementLabel(element: PayrollElement, rules: HoursRules = LEGAL_
     if (element === "OVERTIME_25") return `Heures supplémentaires à ${rules.overtimeRatePct} % (taux unique de la convention)`
     if (element === "OVERTIME_50") return "Heures supplémentaires à 50 % (non utilisé : taux unique de la convention)"
   }
+  // Lot 24 : plage de nuit et jours fériés retenus par la convention.
+  if (element === "NIGHT_HOURS" && (rules.nightStartMinute ?? null) !== null) {
+    const w = nightWindow(rules)
+    return `Heures de nuit (${hourLabel(w.startMinute)} – ${hourLabel(w.endMinute)}, votre convention)`
+  }
+  if (element === "HOLIDAY_HOURS" && (rules.holidayMask ?? null) !== null) return "Heures travaillées un jour férié (jours retenus par votre convention)"
   return ELEMENT_LABEL[element]
 }
 const CODE = /^[A-Za-z0-9_.-]{1,20}$/

@@ -1,6 +1,7 @@
 // Heures RH, lot 1 : rapport d'heures d'un mois (prévu par semaine, nuit, heures supplémentaires, pointé). Lecture seule.
 // Lot 11 : heures complémentaires des temps partiels, et filtre par service (paramètre d'adresse « service »).
-import { rulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
@@ -123,8 +124,9 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
       )}
       {rows.length > 0 && !hasData && <p className="text-sm text-slate-500">Aucun créneau ni pointage sur ce mois. Les heures apparaîtront dès qu&apos;un créneau sera posé dans le planning.</p>}
       <p className="text-xs text-slate-500">
-        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires ; une semaine au-delà du plafond est signalée, au-delà du tiers (maximum même avec une convention) en rouge. Jour férié : heures des créneaux qui commencent un des 11 jours fériés légaux (métropole), déjà comptées dans le total. Heures de nuit : entre 21 h et 6 h, pauses non déduites.
-        {" "}{rulesSentence(rules)} Les règles de votre convention collective (plafond au tiers, taux uniques) se règlent dans les réglages de la pré-paie. À contrôler avant la paie.
+        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires ; une semaine au-delà du plafond est signalée, au-delà du tiers (maximum même avec une convention) en rouge. Heures de jour férié : créneaux qui commencent un jour férié retenu, déjà comptées dans le total.
+        {" "}{timeRulesSentence(rules, PUBLIC_HOLIDAY_NAMES)}
+        {" "}{rulesSentence(rules)} Les règles de votre convention collective (plafond au tiers, taux uniques, plage de nuit, jours fériés retenus) se règlent dans les réglages de la pré-paie. À contrôler avant la paie.
       </p>
     </div>
   )
