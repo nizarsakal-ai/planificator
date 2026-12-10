@@ -1,11 +1,11 @@
-# Parité avec l'application d'origine (10/12/2026, après le lot 25)
+# Parité avec l'application d'origine (10/12/2026, après le lot 26)
 
-Comparaison des fonctions RH de Planificator (lots 1 à 25 et recette) avec la liste des
+Comparaison des fonctions RH de Planificator (lots 1 à 26 et recette) avec la liste des
 fonctions relevée au départ (`features.csv`). Parité veut dire « fait le même travail », pas « a le même aspect ».
 
 ## Résultat
 
-- **Score de fonctions : 90,6 sur 100** (89,1 avant le lot 25 : base mensuelle et pauses ajoutées au rapport d'activité, la ligne devient « faite » ; inchangé aux lots 22 à 24 ; 88,0 avant le lot 21 : plusieurs entreprises sur un même compte, la ligne devient « faite » ; 87,0 avant le lot 20 : inscription avec Google, la ligne devient « faite » ; 85,9 avant le lot 19 : connexion Google passée de « absente » à « partielle » ; inchangé au lot 18 ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
+- **Score de fonctions : 91,7 sur 100** (90,6 avant le lot 26 : messagerie en temps réel, la ligne devient « faite » ; 89,1 avant le lot 25 : base mensuelle et pauses ajoutées au rapport d'activité, la ligne devient « faite » ; inchangé aux lots 22 à 24 ; 88,0 avant le lot 21 : plusieurs entreprises sur un même compte, la ligne devient « faite » ; 87,0 avant le lot 20 : inscription avec Google, la ligne devient « faite » ; 85,9 avant le lot 19 : connexion Google passée de « absente » à « partielle » ; inchangé au lot 18 ; 84,9 avant le lot 17, 83,9 avant le lot 11, 81,8 avant le lot 10, 79,7 avant le lot 9, 76,0 avant le lot 8, 69,8 avant le lot 7 ; 40 fonctions comptées ; indispensables pesées 3, utiles 2, accessoires 1 ; une
   fonction partielle compte pour moitié).
 - **Fonctions indispensables : 20 faites sur 22** (19 avant le lot 25, inchangé aux lots 9 à 24 ; 18 avant le lot 8, 14 avant le lot 7). Les 2 autres existent mais sont partielles ;
   aucune n'est absente.
@@ -26,7 +26,6 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | --- | --- | --- |
 | facturation | 0.0 | 1 |
 | vente | 25.0 | 2 |
-| communication | 80.0 | 2 |
 | démarrage | 81.2 | 3 |
 | rapports | 83.3 | 3 |
 | documents | 85.7 | 3 |
@@ -41,6 +40,7 @@ signe les devis, pas les contrats des salariés ; la signature des contrats est 
 | rémunération | 100.0 | 2 |
 | salarié | 100.0 | 1 |
 | paie | 100.0 | 1 |
+| communication | 100.0 | 2 |
 
 ## Ce qui manque, dans l'ordre où le construire
 
@@ -65,7 +65,7 @@ Faites au lot 10 : signature du contrat ou d'un avenant par le salarié (signatu
 et le texte saisis), services de l'entreprise.
 
 Utiles : signature des contrats sans certificat qualifié (le PDF du document signé est fait au lot 13) ; forfaits payants
-(absents, hors chantier) ; messagerie sans vrai temps réel ni pièce jointe. L'import Excel est complet au lot 17
+(absents, hors chantier) ; la messagerie (temps réel au lot 26, pièce jointe au lot 18) est faite. L'import Excel est complet au lot 17
 (contrats, équipes et chefs d'équipe).
 
 Accessoires : plusieurs sociétés sur un compte, tarifs et demande de démo sur la page d'accueil,
@@ -86,7 +86,7 @@ Planificator suit de toute façon sa propre charte graphique, pas celle de l'ori
 | Pointer | zone autorisée autour du lieu de travail | position enregistrée ; distance au chantier montrée au responsable et repère au-delà de 300 m ; rien n'est refusé | signalé au lot 14 ; blocage à décider |
 | Congé | — | une demande n'est pas bloquée si le solde est insuffisant : le solde passe en rouge, le responsable décide | à garder (voulu) |
 | Clôturer le mois | export au format Silae | export générique à codes réglables ; clôture refusée tant qu'un pointage est incomplet | à valider avec le cabinet |
-| Messagerie | temps réel | jusqu'à 5 secondes de retard ; l'auteur modifie ou supprime son message pendant 15 minutes (lot 16) ; pièce jointe PDF ou image, 3 Mo au plus (lot 18) | à garder pour l'instant |
+| Messagerie | temps réel | 2 secondes de retard au plus, flux poussé par le serveur (lot 26) ; l'auteur modifie ou supprime son message pendant 15 minutes (lot 16) ; pièce jointe PDF ou image, 3 Mo au plus (lot 18) | fait |
 
 Le nombre de clics de l'original n'a pas pu être mesuré sans compte ; il n'est donc pas comparé.
 

@@ -874,3 +874,21 @@ semaine, travaillées, normales, nuit, supplémentaires. Il manquait la base men
   migration du stockage OVH, fusionnée entre-temps, les faisait échouer).
 - Vérifié : 455 tests sur 455 ; types ; compilation ; démo locale sur une base jetable (Oda, 4 créneaux de 9 h avec
   1 h de pause : 32h00 prévues, 4h00 de pauses, base 151h40 et 1900,00 € ; export Excel 151,67 h, 1 900 €, 4 h).
+
+## Lot 26 : messagerie interne en temps réel (10/12/2026)
+
+Score : 91,7/100 (90,6 avant) ; indispensables 20 sur 22 (inchangé). La ligne « Messagerie interne en temps réel »
+devient « faite » : elle restait partielle parce que la page relisait la conversation toutes les 5 secondes.
+
+- Flux poussé par le serveur (« server-sent events ») : route `/messagerie/[id]/flux`, mêmes contrôles que la relève
+  (drapeaux, personne connectée, participant, sinon 404). Le serveur regarde la base toutes les 2 s et envoie les
+  nouveaux messages, les modifications et les suppressions ; battement toutes les 15 s quand rien ne bouge ; fermeture
+  volontaire à 50 s (la fonction Vercel s'arrête à 60 s) avec le curseur, et la page rouvre aussitôt un flux.
+- La page n'ouvre le flux que si l'onglet est visible ; onglet caché, flux fermé. Flux coupé (réseau) : relève
+  toutes les 5 s comme avant et nouvel essai de flux 30 s plus tard. Navigateur sans flux : relève comme avant.
+- Les modifications sont cherchées depuis le regard précédent, pour ne pas renvoyer sans fin la même.
+- Coût : une fonction serveur ouverte par conversation affichée, deux lectures en base toutes les 2 s (la relève en
+  faisait autant toutes les 5 s, depuis le navigateur). Pas de service extérieur, aucune migration.
+- Vérifié : 465 tests sur 465 (10 nouveaux, boucle testée avec un faux temps) ; types ; compilation ; démo locale sur
+  base jetable : message ajouté en base reçu par le flux (curl), puis affiché dans la page ouverte en moins de 3 s
+  sans relève, et une modification affichée avec « modifié ».
