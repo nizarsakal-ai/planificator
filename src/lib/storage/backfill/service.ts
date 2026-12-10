@@ -75,24 +75,44 @@ function reasonOf(error: unknown): BackfillReason {
 }
 
 /** Test complet chez OVH avec un objet jetable : écriture sans écrasement, taille, relecture octet par octet, suppression. */
-export async function objectStorageHealthcheck(storage: ObjectStorage): Promise<"OK" | BackfillReason> {
+/** Détail sûr d'une erreur S3 (nom de l'erreur et statut HTTP seulement : jamais de clé, d'adresse ni de secret). */
+export type HealthcheckDetail = { step: "put" | "head" | "get" | "delete"; error: string; status: number | null }
+
+function describeStorageError(step: HealthcheckDetail["step"], error: unknown): HealthcheckDetail {
+  const e = error as { name?: unknown; Code?: unknown; $metadata?: { httpStatusCode?: unknown } } | null
+  const raw = typeof e?.Code === "string" ? e.Code : typeof e?.name === "string" ? e.name : "Unknown"
+  const safe = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/.test(raw) ? raw : "Unknown"
+  const status = typeof e?.$metadata?.httpStatusCode === "number" ? e.$metadata.httpStatusCode : null
+  return { step, error: safe, status }
+}
+
+export async function objectStorageHealthcheck(
+  storage: ObjectStorage,
+  onError?: (detail: HealthcheckDetail) => void,
+): Promise<"OK" | BackfillReason> {
   const key = `_healthcheck/file-storage-backfill-${randomUUID()}.txt`
   const body = new TextEncoder().encode(`planificator healthcheck ${randomUUID()}`)
   let written = false
+  let step: HealthcheckDetail["step"] = "put"
   try {
     const { created } = await storage.put(key, body, { contentType: "text/plain", ifNoneMatch: true })
     if (!created) return "TARGET_CONFLICT"
     written = true
+    step = "head"
     const head = await storage.head(key)
     if (!head || head.contentLength !== body.byteLength) return "TARGET_VERIFY_FAILED"
+    step = "get"
     const object = await storage.get(key)
     if (!object || Buffer.compare(Buffer.from(object.body), Buffer.from(body)) !== 0) return "TARGET_VERIFY_FAILED"
+    step = "delete"
     await storage.delete(key)
     written = false
     if (await storage.head(key)) return "TARGET_VERIFY_FAILED"
     return "OK"
   } catch (error) {
-    return isObjectStorageNotConfigured(error) ? "TARGET_NOT_CONFIGURED" : "TARGET_PUT_FAILED"
+    if (isObjectStorageNotConfigured(error)) return "TARGET_NOT_CONFIGURED"
+    onError?.(describeStorageError(step, error))
+    return step === "put" ? "TARGET_PUT_FAILED" : "TARGET_VERIFY_FAILED"
   } finally {
     if (written) await storage.delete(key).catch(() => undefined)
   }
@@ -182,7 +202,7 @@ export async function runFileStorageBackfill(deps: BackfillDeps): Promise<Backfi
   }
 
   if (deps.mode === "check") {
-    summary.healthcheck = await objectStorageHealthcheck(target!)
+    summary.healthcheck = await objectStorageHealthcheck(target!, (detail) => { summary.healthcheckDetail = detail })
     return finish()
   }
 

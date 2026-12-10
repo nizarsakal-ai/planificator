@@ -147,6 +147,8 @@ export interface BackfillSummary {
   status: "SKIPPED" | "DONE" | "FAILED"
   /** Présent en mode check : test d'écriture / lecture / suppression chez OVH. */
   healthcheck?: "OK" | BackfillReason
+  /** Nom de l'erreur S3 et statut HTTP du test de connexion en échec (aucune donnée sensible). */
+  healthcheckDetail?: { step: "put" | "head" | "get" | "delete"; error: string; status: number | null }
   /** Passage interrompu avant tout fichier (base illisible, OVH non configuré en mode copy). */
   error?: BackfillReason
   sourceConfigured?: boolean
