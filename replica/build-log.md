@@ -947,3 +947,19 @@ l'application seulement, sans e-mail »). Branche partie de main : indépendante
   suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation.
 - Limites dites : pas de démo d'un vrai e-mail (impossible en local) ; pas d'e-mail pour un document signé ou refusé
   côté responsable ; pas de rappel automatique avant une date limite.
+
+## Lot 31 : e-mail au responsable après la réponse du salarié (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Comble la limite dite au lot 30. Branche partie de main,
+indépendante du lot 29.
+
+- Quand le salarié signe ou refuse un document, le responsable qui l'a envoyé reçoit aussi un e-mail, en plus de la
+  notification dans l'application : nom de la société, issue (signé ou refusé) et lien vers la page « Signatures ».
+  Ni le nom du salarié, ni le document, ni le motif du refus.
+- Seulement pour la réponse du salarié de la session, et si le responsable est encore administrateur actif de la
+  société et n'est pas le salarié lui-même. Une clé d'idempotence par demande (une seule réponse possible).
+- Envoi après l'enregistrement de la réponse, jamais bloquant ; le message affiché au salarié ne change pas.
+- Même interrupteur que le lot 30 (`HR_SIGNATURE_MAIL_ENABLED`, éteint par défaut). Pas de migration.
+- Vérifié : 500 tests sur 500 ; sur base jetable 4 tests pour ce lot (transport factice), plus les lots 30 (4), 28 (6)
+  et 10 (15) ; types ; compilation.
+- Limites dites : pas de démo d'un vrai e-mail (impossible en local).
