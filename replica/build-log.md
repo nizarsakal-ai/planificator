@@ -940,7 +940,7 @@ expiré. La ligne « Signature électronique » reste partielle (pas de certific
 - Renvoyer le même type de document retire d'elle-même l'ancienne demande au délai dépassé, avec une trace au journal ;
   une demande encore dans les délais bloque toujours un nouvel envoi.
 - Date et état affichés sur la page des signatures, la fiche du salarié, la page Contrats et « Mon contrat ».
-- Migration additive `20261226090000_hr_signature_due_date` : une colonne `dueDate` (DATE) facultative, vide partout.
+- Migration additive `20261227090000_hr_signature_due_date` : une colonne `dueDate` (DATE) facultative, vide partout.
 - Vérifié : 493 tests sur 493 ; sur base jetable 4 tests pour ce lot (dont le passage de minuit à Paris), plus les
   suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation ; démo locale (côté salarié : signature masquée après
   le délai ; côté responsable : badge, relance masquée, renvoi qui retire l'ancienne demande).
