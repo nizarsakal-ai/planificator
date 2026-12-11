@@ -42,7 +42,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   const slots = comfort ? await availabilityByEmployee(prisma, ctx.companyId, v.employees.map((e) => e.id)) : new Map()
   const outside = new Set(v.shifts.filter((s) => outsideAvailability(slots.get(s.employeeId) ?? [], s.day, s.startMinute, s.workMinutes + s.breakMinutes)).map((s) => s.id))
   // Lot 34 : 10 h par jour, 48 h par semaine, 11 h de repos entre deux journées (information seule).
-  const legal = comfort ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, v.employees.map((e) => e.id), v.from, v.timeZone)) : legalAlerts([])
+  const legal = comfort ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, v.employees.map((e) => e.id), v.from, v.timeZone), { fromMs: v.from.getTime(), toMs: v.to.getTime() }) : legalAlerts([])
   const legalLabel = legalAlertsLabel(legal)
   return (
     <ZoneRetour rendu={Date.now()}>
@@ -187,6 +187,8 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                           ? <span className={`block text-xs ${over > 0 ? "font-medium text-amber-700" : "text-slate-500"}`}>sur {fmtWeekly(contract.weeklyMinutes)}{over > 0 ? ` (+${fmtMinutes(over)})` : ""}</span>
                           : <a href="/planning-horaire/contrats" className="block text-xs text-pf-primary-ink underline">Contrat à saisir</a>}
                         {legal.longWeek.has(e.id) && <span className="block text-xs font-semibold text-red-700">Plus de 48 h</span>}
+                        {legal.noWeeklyRest.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Aucune période de 35 h d'affilée sans travail entre lundi 0 h et dimanche minuit">Pas de repos de 35 h</span>}
+                        {legal.sevenDays.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Au plus 6 jours de travail par semaine">7 jours travaillés</span>}
                       </td>
                     </tr>
                   )

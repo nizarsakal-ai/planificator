@@ -286,7 +286,7 @@ export async function getWeekView(db: Db, companyId: string, monday: Date, opts:
   })
   const absentDays = new Set<string>(), halfAbsentDays = new Set<string>()
   for (const a of absences) for (let d = a.startDate.getTime() < monday.getTime() ? monday : a.startDate; d.getTime() <= Math.min(a.endDate.getTime(), sunday.getTime()); d = addDays(d, 1)) (coversWholeDay(a, d) ? absentDays : halfAbsentDays).add(`${a.employeeId}|${formatDay(d)}`)
-  return { timeZone, from, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, halfAbsentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
+  return { timeZone, from, to, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, halfAbsentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
 }
 
 export const MY_SHIFTS_DAYS = 28
