@@ -1,10 +1,11 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat, MapPin, Clock, Calendar, Users, CheckCircle2, XCircle, Clock3, FileText } from "lucide-react"
+import { HardHat, MapPin, Clock, Calendar, Users, CheckCircle2, XCircle, Clock3, FileText } from "@/components/icons/icones"
 import { AssignmentActions } from "@/components/planning/AssignmentActions"
 import { DailyReportDialog } from "@/components/planning/DailyReportDialog"
 import { SignaturePad } from "@/components/planning/SignaturePad"
@@ -42,7 +43,7 @@ export default async function PlanningEquipePage() {
   if (!team) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-slate-900">Planning équipe</h1>
+        <PageBanner theme="planningEquipe" title="Planning équipe" />
         <Card>
           <CardContent className="py-16 text-center">
             <Users className="h-10 w-10 text-slate-200 mx-auto mb-3" />
@@ -90,20 +91,13 @@ export default async function PlanningEquipePage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Planning — {team.name}</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {employee.firstName} {employee.lastName} · Chef d&apos;équipe
-        </p>
-      </div>
+      <PageBanner theme="planningEquipe" title={<>Planning — {team.name}</>} subtitle={<>{employee.firstName} {employee.lastName} · Chef d&apos;équipe</>} />
 
       {/* Stats rapides */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center">
-              <Clock3 className="h-4.5 w-4.5 text-amber-500 h-5 w-5" />
-            </div>
+            <Clock3 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{pendingCount}</p>
               <p className="text-xs text-slate-500">En attente</p>
@@ -112,9 +106,7 @@ export default async function PlanningEquipePage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center">
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
-            </div>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{confirmedCount}</p>
               <p className="text-xs text-slate-500">Confirmées</p>
@@ -123,9 +115,7 @@ export default async function PlanningEquipePage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center">
-              <Calendar className="h-5 w-5 text-slate-400" />
-            </div>
+            <Calendar className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{upcoming.length}</p>
               <p className="text-xs text-slate-500">À venir</p>
@@ -136,7 +126,7 @@ export default async function PlanningEquipePage() {
 
       {/* À venir */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-2">
+        <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
           Affectations à venir
           {pendingCount > 0 && (
             <span className="inline-flex items-center justify-center h-5 px-1.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold">
@@ -168,7 +158,7 @@ export default async function PlanningEquipePage() {
                   <div className="flex items-start justify-between gap-4">
                     <div className="space-y-1.5 flex-1">
                       <div className="flex items-center gap-2">
-                        <HardHat className="h-4 w-4 text-[#0f3460] shrink-0" />
+                        <HardHat className="h-4 w-4 text-pf-primary-ink shrink-0" />
                         <p className="font-semibold text-slate-800 text-sm">{a.worksite.name}</p>
                       </div>
                       <p className="text-xs text-slate-500 font-medium capitalize">{formatDay(a.date)}</p>
@@ -256,7 +246,7 @@ export default async function PlanningEquipePage() {
       {/* Historique */}
       {past.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Historique</h2>
+          <h2 className="text-sm font-semibold text-slate-400 ">Historique</h2>
           {[...past].reverse().map((a) => {
             const st = STATUS_STYLE[a.status] ?? { label: a.status, variant: "secondary" as const }
             return (

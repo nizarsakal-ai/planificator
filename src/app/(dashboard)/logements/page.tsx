@@ -1,14 +1,18 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { BedDouble, MapPin, KeyRound, Phone, User, CalendarDays, FileText } from "lucide-react"
+import { BedDouble, MapPin, KeyRound, Phone, User, CalendarDays, FileText } from "@/components/icons/icones"
 import { NouveauLogementDialog } from "@/components/logements/NouveauLogementDialog"
 import { LogementDeleteButton } from "@/components/logements/LogementDeleteButton"
 import { PendingBookingsBanner } from "@/components/logements/PendingBookingsBanner"
 import { toBookingUiEmailPreview } from "@/lib/booking/booking-pending-merge"
+import Link from "next/link"
+import { Button } from "@/components/ui/button"
+import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 
 export const metadata: Metadata = { title: "Logements" }
 
@@ -30,6 +34,9 @@ export default async function LogementsPage() {
 
   const today = new Date()
   today.setHours(0, 0, 0, 0)
+
+  // Range dans le carnet les séjours créés depuis la dernière visite (Booking, agent, n8n compris).
+  await syncHousingPlacesSafely(prisma, session.user.companyId!)
 
   const [accommodations, teams, pendingAccommodations] = await Promise.all([
     prisma.accommodation.findMany({
@@ -102,13 +109,11 @@ export default async function LogementsPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Logements</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {upcoming} à venir · {active} en cours · {completed} terminé{completed > 1 ? "s" : ""}
-          </p>
-        </div>
+      <PageBanner theme="logements" title="Logements" subtitle={<>{upcoming} à venir · {active} en cours · {completed} terminé{completed > 1 ? "s" : ""}</>} />
+      <div className="flex items-center justify-end gap-2">
+        <Button asChild variant="outline">
+          <Link href="/logements/carnet"><BedDouble className="h-4 w-4" /> Carnet des logements</Link>
+        </Button>
         <NouveauLogementDialog teams={teams} />
       </div>
 

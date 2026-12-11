@@ -19,8 +19,8 @@ import type {
   ConsultableAttachmentRecord,
 } from "@/lib/acquisition/access/attachment-access.types"
 import { getSignedUrlTtlSeconds } from "@/lib/acquisition/access/attachment-access.types"
-import { CloudinaryAttachmentUrlSigner } from "@/lib/acquisition/access/attachment-url-signer"
-import { v2 as cloudinary } from "cloudinary"
+import { S3AttachmentUrlSigner } from "@/lib/acquisition/access/attachment-url-signer"
+import { MemoryObjectStorage } from "@/lib/storage/memory-object-storage"
 
 const STORED: ConsultableAttachmentRecord = {
   id: "att-1",
@@ -171,31 +171,27 @@ describe("attachment-access.service", () => {
     assert.equal(r.kind, "NOT_FOUND")
   })
 
-  it("signature Cloudinary raw + authenticated + TTL", async () => {
-    const original = cloudinary.utils.private_download_url
-    const captured: {
-      publicId: string
-      format: string
-      options: Record<string, unknown>
-    }[] = []
-    cloudinary.utils.private_download_url = ((publicId, format, options) => {
-      captured.push({ publicId, format, options: options as Record<string, unknown> })
-      return "https://api.cloudinary.com/v1_1/demo/raw/authenticated/signed"
-    }) as typeof cloudinary.utils.private_download_url
+  it("signature OVH : lien pré-signé bref pour une référence ovh-s3:", async () => {
+    const storage = new MemoryObjectStorage()
+    const signer = new S3AttachmentUrlSigner(() => storage)
+    const expiresAt = new Date(Date.now() + 120_000)
+    const signed = await signer.createSignedUrl({ storagePublicId: "ovh-s3:companies/co-1/acquisition/msg/att/file.pdf", expiresAt })
+    assert.match(signed.url, /^memory:\/\/companies\/co-1\/acquisition\/msg\/att\/file\.pdf\?expires=(119|120)$/)
+  })
 
-    try {
-      const signer = new CloudinaryAttachmentUrlSigner()
-      const expiresAt = new Date("2026-07-19T00:00:00Z")
-      expiresAt.setSeconds(expiresAt.getSeconds() + 120)
-      await signer.createSignedUrl({ storagePublicId: "pid/file.pdf", expiresAt })
-      assert.equal(captured[0]?.publicId, "pid/file.pdf")
-      assert.equal(captured[0]?.format, "")
-      assert.equal(captured[0]?.options.resource_type, "raw")
-      assert.equal(captured[0]?.options.type, "authenticated")
-      assert.ok(captured[0]?.options.expires_at)
-    } finally {
-      cloudinary.utils.private_download_url = original
-    }
+  it("ancienne référence hors OVH → NOT_FOUND (fichier indisponible), sans lecture", async () => {
+    let fetched = 0
+    const r = await accessAcquisitionAttachment(
+      { context: adminContext(), attachmentId: "att-1", mode: "VIEW" },
+      {
+        ...depsWithStored(),
+        signer: new S3AttachmentUrlSigner(() => new MemoryObjectStorage()),
+        fetcher: { fetchSignedResource: async () => { fetched += 1; return { ok: false, status: 500, body: null, contentLength: null } } },
+      }
+    )
+    assert.equal(r.kind, "NOT_FOUND")
+    assert.equal(mapAccessResultToStatus(r), 404)
+    assert.equal(fetched, 0)
   })
 
   it("VIEW → inline Content-Disposition", async () => {
@@ -264,7 +260,7 @@ describe("attachment-access.service", () => {
     assert.equal(cancelCalls, 1)
   })
 
-  it("fetch Cloudinary échoué → BAD_GATEWAY", async () => {
+  it("lecture du stockage échouée → BAD_GATEWAY", async () => {
     const r = await accessAcquisitionAttachment(
       { context: adminContext(), attachmentId: "att-1", mode: "VIEW" },
       {
@@ -324,7 +320,7 @@ function mockRepo(impl: {
 
 function mockSigner(): AttachmentUrlSignerPort {
   return {
-    createSignedUrl: async () => ({ url: "https://api.cloudinary.com/signed" }),
+    createSignedUrl: async () => ({ url: "https://s3.example.test/signed" }),
   }
 }
 

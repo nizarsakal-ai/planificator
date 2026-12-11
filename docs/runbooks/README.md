@@ -64,4 +64,4 @@ Chaque runbook réel **DOIT** contenir :
 
 | ID / Fichier | Catégorie | Statut |
 |--------------|-----------|--------|
-| — | — | Aucun runbook pour l’instant |
+| [RB-PLAN-002-import-factures-pdf.md](./RB-PLAN-002-import-factures-pdf.md) | activation / rollback | Projet — à valider |

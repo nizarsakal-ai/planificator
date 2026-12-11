@@ -4,7 +4,7 @@
 // Intégration FGHI v2 (incident Chrome) : retour explicite par le mécanisme qualifié E4, comme les Connecteurs : écran
 // enveloppé par ZoneRetour, message par MessageRetour, les trois formulaires par FormulaireRetour ; refus d'accès rendu
 // avant la zone et avant toute lecture ; liens des sources inchangés (navigation native du document).
-import { Sparkles } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { assistantPageAccess } from "@/lib/assistant/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -33,11 +33,8 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Sparkles className="h-6 w-6 text-[#0f3460]" /> Propositions</h1>
-          <p className="mt-1 text-sm text-slate-500">Propositions avec leurs sources · rien n&apos;est fait sans votre approbation · journal des actions</p>
-        </div>
+      <PageBanner theme="assistant" title="Propositions" subtitle={<>Propositions avec leurs sources · rien n&apos;est fait sans votre approbation · journal des actions</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <FormulaireRetour action={analyseAction}><Button type="submit">Analyser maintenant</Button></FormulaireRetour>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
@@ -53,13 +50,13 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
           const sources = readSources(p.sources)
           return (
             <Card key={p.id} id={`proposition-${p.id}`} className="scroll-mt-24"><CardContent className="space-y-2 p-4">
-              <p className="text-xs uppercase text-slate-500">{ruleLabel(p.rule)} · {fmtInstant(p.createdAt)}</p>
+              <p className="text-xs text-slate-500">{ruleLabel(p.rule)} · {fmtInstant(p.createdAt)}</p>
               <p className="font-medium text-slate-900">{p.title}</p>
               <p className="text-sm text-slate-600">{p.rationale}</p>
               <div className="text-xs text-slate-600">Sources :
                 {/* Lien ordinaire (navigation native du document), comme les liens vers les fiches du pipeline commercial du
                     correctif E4 ; adresse interne seulement (readSources refuse tout lien externe). */}
-                <ul className="ml-4 list-disc">{sources.map((s) => <li key={`${s.type}:${s.id}`}><a href={s.href} className="text-[#0f3460] underline">{s.label}</a> — {s.fact}</li>)}</ul>
+                <ul className="ml-4 list-disc">{sources.map((s) => <li key={`${s.type}:${s.id}`}><a href={s.href} className="text-pf-primary-ink underline">{s.label}</a> — {s.fact}</li>)}</ul>
               </div>
               {payload && (
                 <FormulaireRetour action={approveProposalAction} className="grid gap-2 sm:grid-cols-2">
@@ -84,7 +81,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Décisions récentes</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Proposition</th><th scope="col" className="px-3 py-2">Décision</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Proposition</th><th scope="col" className="px-3 py-2">Décision</th></tr></thead>
           <tbody>
             {decided.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Aucune décision.</td></tr>}
             {decided.map((d) => <tr key={d.id} className="border-t"><td className="px-3 py-2 tabular-nums">{d.decidedAt ? fmtInstant(d.decidedAt) : "—"}</td><td className="px-3 py-2">{d.title} <span className="text-xs text-slate-500">({ruleLabel(d.rule)})</span></td><td className="px-3 py-2">{STATUS_LABEL[d.status] ?? d.status}{d.decisionNote ? ` · ${d.decisionNote}` : ""}</td></tr>)}
@@ -95,7 +92,7 @@ export default async function AssistantPage({ searchParams }: { searchParams: Pr
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Journal des actions</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Événement</th><th scope="col" className="px-3 py-2">Détail</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Événement</th><th scope="col" className="px-3 py-2">Détail</th></tr></thead>
           <tbody>
             {logs.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Journal vide.</td></tr>}
             {logs.map((l) => <tr key={l.id} className="border-t"><td className="px-3 py-2 tabular-nums">{fmtInstant(l.createdAt)}</td><td className="px-3 py-2">{EVENT_LABEL[l.event] ?? l.event}</td><td className="px-3 py-2">{l.detail}</td></tr>)}

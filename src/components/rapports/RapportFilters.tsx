@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Download, Filter } from "lucide-react"
+import { Download, Filter } from "@/components/icons/icones"
 
 interface Team     { id: string; name: string }
 interface Chantier { id: string; name: string }
@@ -101,7 +101,7 @@ export function RapportFilters({ teams, chantiers }: Props) {
         <Button
           onClick={handleExport}
           disabled={loading}
-          className="bg-[#0f3460] hover:bg-[#0f3460]/90 text-white"
+          className="bg-pf-primary hover:bg-pf-primary/90 text-white"
         >
           <Download className="h-4 w-4 mr-2" />
           {loading ? "Génération…" : "Exporter Excel"}

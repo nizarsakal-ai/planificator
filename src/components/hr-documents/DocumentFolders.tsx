@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { ChevronDown, Folder } from "lucide-react"
+import { ChevronDown, Folder } from "@/components/icons/icones"
 import { categoryDefinition } from "@/lib/hr-documents/catalog"
 
 const FOLDERS = [
@@ -56,14 +56,14 @@ export function DocumentFolders<T extends FolderEntry>({ documents, renderDocume
   return <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3" aria-label="Sous-dossiers RH">
     {FOLDERS.map(([key, label]) => {
       const entries = groups.get(key) ?? []
-      return <section key={key} className={`min-w-0 overflow-hidden rounded-xl border bg-white shadow-sm ${key === "pay" ? "border-blue-300" : "border-slate-200"}`}>
+      return <section key={key} className={`min-w-0 overflow-hidden rounded-xl border bg-white shadow-sm ${key === "pay" ? "border-pf-primary/40" : "border-slate-200"}`}>
         <h3 className="flex items-center gap-2.5 border-b border-slate-200 bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-900">
-          <Folder aria-hidden="true" className="size-5 shrink-0 text-blue-950" />{label}
+          <Folder aria-hidden="true" className="size-5 shrink-0 text-pf-primary-ink" />{label}
         </h3>
         {!entries.length ? <p className="px-4 py-5 text-sm text-slate-500">Aucun document affiché</p>
           : key === "pay" ? <div className="space-y-2 p-2.5">
             {[...years].map(([year, docs], index) => <details key={year} open={index === 0} className="group rounded-lg">
-              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-600 [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg bg-pf-primary-soft px-3 py-2 text-sm font-semibold text-pf-primary-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-pf-primary [&::-webkit-details-marker]:hidden">
                 <ChevronDown aria-hidden="true" className="size-4 -rotate-90 group-open:rotate-0" />
                 {year}<span className="ml-auto text-xs font-normal text-slate-600">{docs.length} PDF</span>
               </summary>

@@ -1,9 +1,10 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
-import { Library, Package } from "lucide-react"
+import { Package } from "@/components/icons/icones"
 import { ArticleDialog, type ArticleData } from "@/components/articles/ArticleDialog"
 import { ArticleDeleteButton } from "@/components/articles/ArticleDeleteButton"
 
@@ -35,16 +36,8 @@ export default async function ArticlesPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
-            <Library className="h-6 w-6 text-[#0f3460]" />
-            Bibliothèque d&apos;articles
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {articles.length} article{articles.length > 1 ? "s" : ""} · catalogue prix pour devis &amp; factures
-          </p>
-        </div>
+      <PageBanner theme="bibliotheque" title="Bibliothèque d&apos;articles" subtitle={<>{articles.length} article{articles.length > 1 ? "s" : ""} · catalogue prix pour devis &amp; factures</>} />
+      <div className="flex items-center justify-end">
         <ArticleDialog />
       </div>
 

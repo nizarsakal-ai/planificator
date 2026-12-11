@@ -6,9 +6,9 @@ export function ContractDocumentView({ doc, logo, companyName }: { doc: Contract
       <article data-print-document="" className="mx-auto max-w-[210mm] rounded-lg border border-slate-200 bg-white px-8 py-10 text-[13px] leading-relaxed text-slate-800 print:max-w-none print:rounded-none print:border-0 print:p-0">
         <header className="flex items-start justify-between gap-6 border-b border-slate-300 pb-4">
           <div>
-            <h1 className="text-xl font-bold uppercase tracking-wide text-slate-900">{doc.title}</h1>
+            <h1 className="text-xl font-bold text-slate-900">{doc.title}</h1>
             <p className="mt-1 text-slate-600">{doc.reference}</p>
-            {doc.statusNote && <p className="mt-2 inline-block rounded border border-red-300 px-2 py-0.5 text-xs font-semibold uppercase text-red-700">{doc.statusNote}</p>}
+            {doc.statusNote && <p className="mt-2 inline-block rounded border border-red-300 px-2 py-0.5 text-xs font-semibold text-red-700">{doc.statusNote}</p>}
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           {logo && <img src={logo} alt={companyName} className="max-h-16 max-w-[160px] object-contain" />}
@@ -19,7 +19,7 @@ export function ContractDocumentView({ doc, logo, companyName }: { doc: Contract
           <div className="mt-3 grid gap-4 sm:grid-cols-2 print:grid-cols-2">
             {[doc.lessor, doc.lessee].map((p) => (
               <div key={p.role} className="rounded border border-slate-300 p-3">
-                <p className="text-xs font-semibold uppercase text-slate-500">{p.role}</p>
+                <p className="text-xs font-semibold text-slate-500">{p.role}</p>
                 <p className="mt-1 font-semibold text-slate-900">{p.name}</p>
                 {p.lines.map((l) => <p key={l} className="text-slate-700">{l}</p>)}
               </div>

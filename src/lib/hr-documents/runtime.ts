@@ -1,5 +1,7 @@
 import { PrismaClient } from "@prisma/client"
 import { auth } from "@/auth"
+import { MODULE_DOCUMENTS_RH } from "@/lib/access/module-catalog"
+import { hasModuleGrant } from "@/lib/access/module-grants"
 import { serverlessDatasources } from "@/lib/database-url"
 import { getValidDriveAccessToken, type DriveConnectionDb } from "@/lib/worksite-photos/drive/drive-connection.client"
 import { capabilitiesFor, digest, HrError, requireCapability, type Identity,type Capability } from "./domain"
@@ -20,7 +22,8 @@ export async function hrIdentity():Promise<Identity>{
   const user=(await auth())?.user
   if(!user?.id||!user.companyId)throw new HrError("FORBIDDEN",403)
   const identity={userId:user.id,companyId:user.companyId}
-  if(!hrEmployeePortalEnabled()&&!capabilitiesFor(process.env.HR_DOCUMENT_OPERATORS,identity).length)throw new HrError("DISABLED",404)
+  if(!hrEmployeePortalEnabled()&&!capabilitiesFor(process.env.HR_DOCUMENT_OPERATORS,identity).length
+    &&!await hasModuleGrant(hrDb(),identity.userId,identity.companyId,[MODULE_DOCUMENTS_RH]))throw new HrError("DISABLED",404)
   return identity
 }
 export async function hrOperator(identity:Identity,capability:Capability){

@@ -1,7 +1,7 @@
 # Dossier juridique de Planificator (lot 1) : brouillons
 
 **Statut : brouillons à relire par un juriste ou un avocat avant toute mise en ligne.**
-Ces textes décrivent ce que fait l'application au 25/11/2026. Ils ont été écrits à partir du code. Ils ne sont pas encore publiés et ne remplacent pas un conseil juridique.
+Ces textes décrivent ce que fait l'application au 25/11/2026, mis à jour le 09/12/2026 pour les fonctions de la V2 (heures RH, réserves et procès-verbal, connecteurs réels, boutique, Document Studio, relevés bancaires). Ils ont été écrits à partir du code. Ils ne sont pas encore publiés et ne remplacent pas un conseil juridique.
 
 ## Les documents
 
@@ -18,7 +18,7 @@ Ces textes décrivent ce que fait l'application au 25/11/2026. Ils ont été éc
 
 1. Pour chaque société concernée : raison sociale exacte, forme (SARL, SAS…), capital, SIREN/RCS et ville du greffe, adresse du siège, numéro de TVA.
 2. Nom du directeur de la publication (en général le gérant ou le président).
-3. Une adresse e-mail de contact pour les questions de données personnelles (par exemple `rgpd@galyaevents.fr`) et un téléphone.
+3. ~~Une adresse e-mail de contact pour les questions de données personnelles~~ : **rgpd@planificatorpro.fr** (choisie par Nizar le 10/12/2026). Reste : un téléphone, et vérifier que la boîte existe chez OVH (le domaine reçoit ses e-mails chez OVH).
 4. L'éditeur du service : quelle société « vend » ou met à disposition Planificator aux autres sociétés ?
 5. Le prix du service, s'il est payant (sinon les CGU disent « gratuit pour l'instant »).
 6. La ville du tribunal compétent (en général celle du siège).
@@ -27,10 +27,10 @@ Ces textes décrivent ce que fait l'application au 25/11/2026. Ils ont été éc
 ## Fournisseurs : vérifiés le 25/11/2026 (détail dans les notes partagées)
 
 Les textes reprennent ces vérifications. Il reste quatre actions :
-- **Cloudinary** : les fichiers sont stockés aux États-Unis (l'Europe n'est possible qu'en offre Enterprise). Il faut confirmer avec Cloudinary que son contrat RGPD couvre un compte sans bon de commande.
-- **Google** : vérifier dans la console d'administration Google que l'avenant de traitement des données (CDPA) est accepté. Le cocontractant est Google Cloud France.
-- **Resend** : sa certification DPF est en cours de renouvellement ; à revérifier.
-- **Neon** : la restauration de la base n'est gardée que 1 jour par défaut sur les offres payantes (7 jours en Launch, 30 jours en Scale) ; vérifier l'offre souscrite.
+- ~~**Cloudinary**~~ : réglé. Cloudinary ne fournit pas de DPA pour un compte en libre-service (réponse du 10/12/2026, demande n° 400614). Le stockage des fichiers a donc été déplacé chez **OVH SAS** (Object Storage, conteneur privé à Gravelines, France), dont l'accord de traitement fait partie des conditions OVHcloud. Les fichiers existants ont été copiés chez OVH le 10/12/2026. Reste une décision de Nizar : fermer le compte Cloudinary `doknolw54` (les anciennes copies y sont encore).
+- **Google** : vérifié le 10/12/2026 : toutes les connexions Google de la production (Gmail des réservations, Gmail des consultations, Drive des photos) utilisent des comptes **Gmail grand public** (@gmail.com), pas Google Workspace. Il n'y a donc **ni console d'administration ni avenant CDPA** : ce sont les conditions grand public de Google qui s'appliquent. ⚠️ Point à faire trancher par le juriste : pour des données de salariés et de clients, passer ces boîtes sur Google Workspace (qui offre l'avenant RGPD) est recommandé.
+- ~~**Resend**~~ : vérifié le 09/12/2026 sur dataprivacyframework.gov : certification DPF **active** (UE et Royaume-Uni), renouvellement en cours d'examen, valable jusqu'au 03/03/2027. À revérifier avant cette date.
+- ~~**Neon**~~ : réglé le 10/12/2026 sur décision de Nizar : offre **Launch** (à l'usage, environ 13 à 15 $ par mois), restauration sur **7 jours**, copie de sauvegarde quotidienne à 00:00 UTC gardée **14 jours**. Avant : offre Build, 6 heures seulement.
 
 Anthropic n'est pas certifié DPF : le transfert repose sur les clauses contractuelles types de son contrat, ce qui est valable.
 
@@ -38,13 +38,34 @@ Anthropic n'est pas certifié DPF : le transfert repose sur les clauses contract
 
 Les textes promettent certaines choses ; l'appli devra les faire avant la mise en ligne :
 
-- Effacer automatiquement les coordonnées GPS des pointages au bout de **2 mois**, en gardant les heures. Le registre et la note salariés l'annoncent ; aucune purge n'existe aujourd'hui.
+- Effacer automatiquement les coordonnées GPS des pointages au bout de **2 mois**, en gardant les heures. Le registre et la note salariés l'annoncent ; **aucune purge n'existe encore (revérifié le 09/12/2026)**, ni sur les anciens pointages ni sur ceux des heures RH (plusieurs allers-retours).
+- Messagerie interne : suppression des messages au bout d'un an **codée, à activer** (`STAFF_MESSAGES_PURGE_ENABLED`). Propositions de remplacement terminées : suppression un an après le créneau **codée, à activer** (`SHIFT_OFFERS_PURGE_ENABLED`). Disponibilités : préférences en cours, sans purge par l'âge.
+- Fixer la durée de conservation des procès-verbaux de réception et des réserves (photos et signature stockées en base).
 - Afficher un écran d'information et recueillir l'accord avant d'utiliser l'assistant IA (exigence Apple 5.1.2).
 - Permettre à chaque société de désactiver les fonctions d'IA (le DPA le promet).
 - ~~Proposer la suppression du compte et l'export des données~~ : fait au lot 2b (Mon profil, page `/suppression-compte`). Reste à prévoir l'export des données d'une société pendant 30 jours après la fermeture de son espace.
 - Configurer la variable `NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL` sur Vercel : sans elle, la page de suppression affiche « Adresse de contact en cours de configuration ».
 - ~~Ajouter la case d'acceptation des CGU à l'inscription, et les liens vers les pages légales~~ : fait au lot 2a.
 - ~~Retirer de l'appli iOS la demande de position « toujours »~~ : fait au lot 2a.
+
+## Réponses de Nizar du 10/12/2026
+
+- **Éditeur :** GALYA EVENTS (SASU, capital 1 000 €, RCS Bobigny 992 885 251, TVA FR38992885251, 17 place du Général de Gaulle, 93100 Montreuil), reprise des informations enregistrées dans Planificator.
+- **Directeur de la publication :** Maher Sakal, président.
+- **Assistance :** assistance@planificatorpro.fr (redirection OVH vers la boîte de GALYA EVENTS), lundi-vendredi 9 h-18 h.
+- **Prix :** abonnement mensuel par société, proposé par Claude le 10/12/2026 : Essentiel 49 € HT (jusqu'à 10 salariés), Pro 99 € HT (jusqu'à 30), Entreprise sur devis ; essai gratuit 30 jours ; sans engagement.
+- **Tribunal :** tribunal de commerce de Bobigny.
+- **Paie :** faite par l'entreprise cliente (son service paie ou son expert-comptable), éventuellement avec le module de pré-paie de Planificator.
+- **Pointage :** chaque entreprise cliente est responsable de ses propres salariés (CSE, information, registre) : la note aux salariés reste un modèle à compléter par chaque société.
+- **CSE :** un CSE ne se « crée » pas par l'éditeur : il est élu par les salariés, et obligatoire dès 11 salariés pendant 12 mois consécutifs (Code du travail L2311-2). Chaque société cliente coche l'une des deux phrases de la note.
+- **Juriste :** pas encore désigné. Questions prêtes pour Ordalie dans les Livrables (2026-12-10-planificator-questions-ordalie).
+
+## Nouveaux points de la V2 à faire valider (09/12/2026)
+
+- **Signatures :** le PV de réception et le Document Studio enregistrent une signature dessinée ; le contrat de travail est accepté par le nom retapé et la date. C'est une signature électronique simple : vérifier qu'elle suffit pour chaque usage.
+- **Distance au chantier :** le responsable voit si un pointage a été fait à plus de 300 m du chantier. C'est un usage de la position à présenter au CSE et à mentionner dans la note aux salariés (fait).
+- **Connecteurs :** Shopify, Mailchimp, Slack et Google Agenda reçoivent l'accès de la société elle-même ; la société reste responsable des données de ses clients et abonnés.
+- **Annuaire des entreprises :** service public, aucune donnée de personne physique n'y est envoyée hors le nom d'un fournisseur.
 
 ## Points à trancher avec le juriste
 

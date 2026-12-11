@@ -40,7 +40,7 @@ let batchA = "", batchB = "", previewBatch = "", baseline = ""
 
 before(async () => {
   await db.$executeRawUnsafe(`INSERT INTO companies(id,name,slug,siret,"updatedAt") VALUES ('stA','GALYA ST','st-a','12345678900099',now()),('stB','Autre ST','st-b','98765432100099',now())`)
-  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt") VALUES ('stAdmA','st-a@example.test','x','ADMIN','stA',now()),('stAdmB','st-b@example.test','x','ADMIN','stB',now())`)
+  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt","aiConsentAt") VALUES ('stAdmA','st-a@example.test','x','ADMIN','stA',now(),now()),('stAdmB','st-b@example.test','x','ADMIN','stB',now(),now())`)
   await db.$executeRawUnsafe(`INSERT INTO clients(id,"companyId",name,"updatedAt") VALUES ('stClA','stA','JAULIN',now()),('stClA2','stA','Agasf',now()),('stClB','stB','JAULIN',now())`)
   await db.$executeRawUnsafe(`INSERT INTO worksites(id,"companyId","clientId","createdById",name,"updatedAt") VALUES ('stWA','stA','stClA','stAdmA','Salon',now())`)
   // Brouillon Planificator (PROV) : ne doit compter nulle part et ne doit pas bouger.

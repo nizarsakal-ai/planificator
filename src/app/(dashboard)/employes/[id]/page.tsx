@@ -4,7 +4,7 @@ import { redirect } from "next/navigation"
 import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
-import { ArrowLeft, Mail, Phone, Calendar, Users } from "lucide-react"
+import { ArrowLeft, Mail, Phone, Calendar, Users } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { getInitials } from "@/lib/utils"
@@ -13,12 +13,18 @@ import { EmployeActions } from "@/components/employes/EmployeActions"
 import { ResendEmployeeAccessButton } from "@/components/employes/ResendEmployeeAccessButton"
 import { EmployeeProfileTabs } from "@/components/employes/EmployeeProfileTabs"
 import { resolveEmployeeHrSpace, resolveHrDocumentNavigation } from "@/lib/hr-documents/navigation"
+import { ModuleAccessCard } from "@/components/employes/ModuleAccessCard"
+import { grantableKeysForRole } from "@/lib/access/module-catalog"
+import { moduleOptionsFor } from "@/lib/access/module-availability"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { EmployeeContractCard } from "@/components/hr-hours/EmployeeContractCard"
 
 export const metadata: Metadata = { title: "Profil employé" }
 
 const TYPE_LABELS: Record<string, string> = {
   VACATION: "Congé payé", SICK: "Maladie", UNPAID: "Congé sans solde",
-  TRAINING: "Formation", OTHER: "Autre",
+  TRAINING: "Formation", OTHER: "Autre", RTT: "RTT", COMP_REST: "Repos compensateur",
 }
 const STATUS_STYLE: Record<string, string> = {
   PENDING: "bg-amber-100 text-amber-700", APPROVED: "bg-green-100 text-green-700",
@@ -29,9 +35,10 @@ function fmt(d: Date) {
 }
 
 export default async function EmployeDetailPage({
-  params,
+  params, searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
@@ -93,6 +100,13 @@ export default async function EmployeDetailPage({
   const hrSpace=employee.active?await resolveEmployeeHrSpace():null
 
   const fullName      = `${employee.firstName} ${employee.lastName}`
+  // Accès délégués : carte réservée au SUPER_ADMIN (fiche active) ; l'action d'enregistrement revérifie tout.
+  const accessCard = session.user.role === "SUPER_ADMIN" && employee.active ? await (async () => {
+    const modules = moduleOptionsFor(session.user.companyId)
+    const togglable = grantableKeysForRole(employee.role)
+    const initial = await readEmployeeModuleGrants(prisma, employee.id, employee.companyId, employee.role)
+    return { modules, togglable, initial }
+  })() : null
   const team          = employee.teamMemberships[0]?.team
   const approvedDays  = employee.absences.filter(a => a.status === "APPROVED")
     .reduce((s, a) => s + Math.round((a.endDate.getTime() - a.startDate.getTime()) / 86_400_000) + 1, 0)
@@ -133,11 +147,11 @@ export default async function EmployeDetailPage({
             <p className="text-slate-500 text-sm mt-0.5">{employee.jobTitle}</p>
           )}
           <div className="flex flex-wrap gap-4 mt-3">
-            <a href={`mailto:${employee.user.email}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0f3460] transition-colors">
+            <a href={`mailto:${employee.user.email}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-pf-primary-ink transition-colors">
               <Mail className="h-3.5 w-3.5" /> {employee.user.email}
             </a>
             {employee.phone && (
-              <a href={`tel:${employee.phone}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-[#0f3460] transition-colors">
+              <a href={`tel:${employee.phone}`} className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-pf-primary-ink transition-colors">
                 <Phone className="h-3.5 w-3.5" /> {employee.phone}
               </a>
             )}
@@ -187,6 +201,16 @@ export default async function EmployeDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      {accessCard && (
+        <ModuleAccessCard employeeId={employee.id} employeeName={fullName} employeeRole={employee.role}
+          modules={accessCard.modules} togglable={accessCard.togglable} initial={accessCard.initial} />
+      )}
+
+      {/* Heures RH, lot 7 : contrat du salarié, réservé aux administrateurs et au drapeau du module. */}
+      {isAdmin && isHrHoursEnabled() && (
+        <EmployeeContractCard companyId={employee.companyId} employeeId={employee.id} active={employee.active} params={await searchParams} />
+      )}
 
       <EmployeeProfileTabs
         employeeId={employee.id}

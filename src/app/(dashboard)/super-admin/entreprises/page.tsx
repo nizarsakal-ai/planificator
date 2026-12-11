@@ -1,10 +1,11 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { Building2, Users, HardHat, Calendar, CheckCircle2, XCircle } from "lucide-react"
+import { Building2, Users, HardHat, Calendar, CheckCircle2, XCircle } from "@/components/icons/icones"
 import { CreateCompanyDialog } from "@/components/super-admin/CreateCompanyDialog"
 import { CompanyActions } from "@/components/super-admin/CompanyActions"
 import { InviteAdminForm } from "@/components/super-admin/InviteAdminForm"
@@ -44,13 +45,8 @@ export default async function SuperAdminEntreprisesPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Entreprises</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {actives} active{actives > 1 ? "s" : ""} · {totalUsr} utilisateur{totalUsr > 1 ? "s" : ""} au total
-          </p>
-        </div>
+      <PageBanner theme="entreprises" title="Entreprises" subtitle={<>{actives} active{actives > 1 ? "s" : ""} · {totalUsr} utilisateur{totalUsr > 1 ? "s" : ""} au total</>} />
+      <div className="flex items-center justify-end">
         <div className="flex items-center gap-3">
           <CreateCompanyDialog />
           <Badge className="bg-red-100 text-red-700 border-red-200 text-xs px-3 py-1">
@@ -63,9 +59,7 @@ export default async function SuperAdminEntreprisesPage() {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Building2 className="h-4 w-4 text-blue-600" />
-            </div>
+            <Building2 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{companies.length}</p>
               <p className="text-xs text-slate-500">Entreprises</p>
@@ -74,9 +68,7 @@ export default async function SuperAdminEntreprisesPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center">
-              <Users className="h-4 w-4 text-green-600" />
-            </div>
+            <Users className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalUsr}</p>
               <p className="text-xs text-slate-500">Utilisateurs</p>
@@ -85,9 +77,7 @@ export default async function SuperAdminEntreprisesPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center">
-              <HardHat className="h-4 w-4 text-orange-500" />
-            </div>
+            <HardHat className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">
                 {companies.reduce((sum, c) => sum + c._count.worksites, 0)}
@@ -113,7 +103,7 @@ export default async function SuperAdminEntreprisesPage() {
                 <div className="flex items-center justify-between">
                   {/* Identité */}
                   <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-xl bg-[#0f3460]/10 flex items-center justify-center font-bold text-[#0f3460] text-sm shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-pf-primary/10 flex items-center justify-center font-bold text-pf-primary-ink text-sm shrink-0">
                       {company.name.charAt(0).toUpperCase()}
                     </div>
                     <div>

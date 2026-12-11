@@ -19,7 +19,7 @@
  * navigateur (PDF.js, zones peintes en noir) et montre le résultat ; seul ce rendu remplace la page à l'enregistrement.
  */
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
-import { ArrowLeft, ArrowRight, Calendar, Check, Download, Eye, EyeOff, Highlighter, LayoutGrid, Minus, Move, PenLine, Plus, RotateCcw, RotateCw, Scissors, Signature, Square, StickyNote, Trash2, Type, Undo2, ZoomIn, ZoomOut } from "lucide-react"
+import { ArrowLeft, ArrowRight, Calendar, Check, Download, Eye, EyeOff, Highlighter, LayoutGrid, Minus, Move, PenLine, Plus, RotateCcw, RotateCw, Scissors, Signature, Square, StickyNote, Trash2, Type, Undo2, ZoomIn, ZoomOut } from "@/components/icons/icones"
 import { loadPdfDocument, type PdfDocument, type PdfLoadingTask, type PdfRenderTask } from "@/components/hr-documents/PdfCanvasPreview"
 import { StudioSignatureField } from "@/components/document-studio/StudioSignatureField"
 import { FormulaireRetour } from "@/components/crm/RetourFormulaire"
@@ -50,7 +50,7 @@ const MAX_PAGE_PIXELS = 8_000_000
 const LOAD_TIMEOUT_MS = 30_000
 const INK = "#0f2154"
 const TOOL_ICON: Record<OperationKind, typeof Type> = { text: Type, date: Calendar, check: Check, signature: Signature, highlight: Highlighter, box: Square, note: StickyNote }
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460] focus-visible:ring-offset-1"
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary focus-visible:ring-offset-1"
 
 type LoadState = { status: "loading" } | { status: "ready"; doc: PdfDocument } | { status: "error"; message: string }
 
@@ -375,7 +375,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
 
   const renderItem = (it: EditorItem, pg: WorkspacePage) => {
     const isSel = it.id === selected
-    const ring = isSel ? "ring-2 ring-[#0f3460]" : "ring-1 ring-[#0f3460]/40 hover:ring-[#0f3460]"
+    const ring = isSel ? "ring-2 ring-pf-primary" : "ring-1 ring-pf-primary/40 hover:ring-pf-primary"
     const pos = { left: `${(it.x / COORD_MAX) * 100}%`, top: `${(it.y / COORD_MAX) * 100}%` }
     // Taille de police en unités de conteneur : identique à l'échelle du rendu (1 pt PDF = 100/largeur % de la page).
     const fontSize = `calc(${it.size} * 100cqw / ${pg.width})`
@@ -387,7 +387,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
       const size = { width: `${(it.w / COORD_MAX) * 100}%`, height: `${(it.h / COORD_MAX) * 100}%` }
       return (
         <div key={it.id} {...common} onPointerDown={(e) => startDrag(e, it)} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
-          className={`absolute cursor-move touch-none ${it.kind === "highlight" ? "bg-yellow-300/40" : "border-2 border-[#c71a2b]"} ${isSel ? "ring-2 ring-[#0f3460] ring-offset-1" : ""} ${FOCUS}`} style={{ ...pos, ...size }} />
+          className={`absolute cursor-move touch-none ${it.kind === "highlight" ? "bg-yellow-300/40" : "border-2 border-[#c71a2b]"} ${isSel ? "ring-2 ring-pf-primary ring-offset-1" : ""} ${FOCUS}`} style={{ ...pos, ...size }} />
       )
     }
     if (it.kind === "text" || it.kind === "note") {
@@ -395,7 +395,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
       return (
         <div key={it.id} {...common} className={`absolute rounded-sm ${note ? "border border-yellow-600 bg-yellow-100 px-[0.35em] py-[0.17em]" : "bg-sky-100/40"} ${ring} ${FOCUS}`} style={{ ...pos, fontSize, lineHeight: 1 }}>
           <button type="button" aria-label="Déplacer" title="Déplacer" onPointerDown={(e) => startDrag(e, it)} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
-            className="absolute -left-5 top-0 flex h-4 w-4 cursor-move touch-none items-center justify-center rounded bg-[#0f3460] text-white"><Move aria-hidden="true" className="h-3 w-3" /></button>
+            className="absolute -left-5 top-0 flex h-4 w-4 cursor-move touch-none items-center justify-center rounded bg-pf-primary text-white"><Move aria-hidden="true" className="h-3 w-3" /></button>
           <input value={it.text} maxLength={PDF_LIMITS.maxTextLength} aria-label={`${note ? "Note" : "Texte"} page ${it.page}`} placeholder={note ? "Note…" : "Saisir…"}
             onChange={(e) => update(it.id, (x) => ({ ...x, text: e.target.value }))} onFocus={() => setSelected(it.id)}
             size={Math.max(6, it.text.length + 1)}
@@ -420,7 +420,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
     return (
       <div key={it.id} {...common} {...dragProps} className={`absolute cursor-move touch-none rounded-sm bg-sky-100/30 ${ring} ${FOCUS}`} style={{ ...pos, width: w, aspectRatio: signature ? `1 / ${signature.ratio}` : "3 / 1" }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        {signature ? <img src={signature.dataUrl} alt="" className="h-full w-full select-none" draggable={false} /> : <span className="flex h-full items-center justify-center text-[10px] text-[#0f3460]">Signature à tracer</span>}
+        {signature ? <img src={signature.dataUrl} alt="" className="h-full w-full select-none" draggable={false} /> : <span className="flex h-full items-center justify-center text-[10px] text-pf-primary-ink">Signature à tracer</span>}
       </div>
     )
   }
@@ -466,7 +466,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
           </select>
           <span aria-hidden="true">/ {p.pages.length}</span>
         </label>
-        <a href={p.downloadUrl} className={`ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-[#0f3460] hover:bg-slate-100 ${FOCUS}`}><Download aria-hidden="true" className="h-4 w-4" />Télécharger</a>
+        <a href={p.downloadUrl} className={`ml-auto inline-flex items-center gap-1 rounded-md px-2 py-1 text-sm font-medium text-pf-primary-ink hover:bg-slate-100 ${FOCUS}`}><Download aria-hidden="true" className="h-4 w-4" />Télécharger</a>
       </div>
       {!p.editable && p.editBlockedReason && <p className="text-xs text-slate-600">{p.editBlockedReason}</p>}
 
@@ -481,7 +481,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
             {p.pages.map((pg, i) => (
               <li key={i}>
                 <button type="button" onClick={() => goTo(i + 1)} aria-current={currentPage === i + 1 ? "page" : undefined} aria-label={`Page ${i + 1}`}
-                  className={`block w-full rounded-md p-1 text-center ${currentPage === i + 1 ? "bg-[#0f3460]/10 ring-2 ring-[#0f3460]" : "hover:bg-white"} ${FOCUS}`}>
+                  className={`block w-full rounded-md p-1 text-center ${currentPage === i + 1 ? "bg-pf-primary/10 ring-2 ring-pf-primary" : "hover:bg-white"} ${FOCUS}`}>
                   <span className="relative mx-auto block w-full bg-white shadow-sm" style={{ aspectRatio: `${pg.width} / ${pg.height}` }}>
                     <LazyCanvas doc={doc} n={i + 1} label="" />
                   </span>
@@ -496,7 +496,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
         <div ref={scroller} role="region" aria-label={`Document ${p.title}, version ${p.revisionNumber}`} aria-busy={load.status === "loading"}
           className="max-h-[78vh] min-w-0 overflow-auto rounded-xl border border-slate-200 bg-slate-100 p-3">
           {load.status === "loading" && <p role="status" className="mb-2 text-sm text-slate-600">Ouverture du PDF…</p>}
-          {load.status === "error" && <p role="status" className="mb-2 rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">{load.message}</p>}
+          {load.status === "error" && <p role="status" className="mb-2 rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink">{load.message}</p>}
           <div className="mx-auto max-w-[900px] space-y-4" style={{ width: zoom > 1 ? `${zoom * 100}%` : undefined, maxWidth: zoom > 1 ? `${900 * zoom}px` : undefined }}>
             {p.pages.map((pg, i) => {
               const n = i + 1
@@ -522,7 +522,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
                         </div>
                       ))}
                       {draft && draft.page === n && (
-                        <div aria-hidden="true" className={`pointer-events-none absolute border-2 border-dashed ${redacting ? "border-red-600 bg-black/60" : "border-[#0f3460] bg-[#0f3460]/10"}`}
+                        <div aria-hidden="true" className={`pointer-events-none absolute border-2 border-dashed ${redacting ? "border-red-600 bg-black/60" : "border-pf-primary bg-pf-primary/10"}`}
                           style={{ left: `${(draft.x / COORD_MAX) * 100}%`, top: `${(draft.y / COORD_MAX) * 100}%`, width: `${(draft.w / COORD_MAX) * 100}%`, height: `${(draft.h / COORD_MAX) * 100}%` }} />
                       )}
                     </div>
@@ -584,7 +584,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
                   const Icon = TOOL_ICON[k]
                   return (
                     <button key={k} type="button" aria-pressed={tool === k} onClick={() => setTool(tool === k ? null : k)}
-                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-sm ${tool === k ? "border-[#0f3460] bg-[#0f3460] text-white" : "border-slate-200 text-slate-800 hover:border-slate-300"} ${FOCUS}`}>
+                      className={`flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-sm ${tool === k ? "border-pf-primary bg-pf-primary text-white" : "border-slate-200 text-slate-800 hover:border-slate-300"} ${FOCUS}`}>
                       <Icon aria-hidden="true" className="h-4 w-4" />{OPERATION_LABEL[k]}
                     </button>
                   )
@@ -612,7 +612,7 @@ export function StudioPdfWorkspace(p: StudioPdfWorkspaceProps) {
             )}
 
             <div className="space-y-2">
-              <label className="grid gap-1 text-xs uppercase text-slate-500">Nom du signataire
+              <label className="grid gap-1 text-xs text-slate-500">Nom du signataire
                 <Input value={signerName} onChange={(e) => setSignerName(e.target.value)} maxLength={120} autoComplete="name" />
               </label>
               <StudioSignatureField name="signatureTrace" label="Signature" onChange={(v) => { void trimSignature(v).then(setSignature) }} />
@@ -710,7 +710,7 @@ function OrganizePanel({ doc, pages, pdfId, revisionId, revisionNumber, canSave,
             <li key={it.page}
               draggable onDragStart={(e) => { setDragFrom(i); e.dataTransfer.effectAllowed = "move" }} onDragEnd={() => setDragFrom(null)}
               onDragOver={(e) => { if (dragFrom !== null) e.preventDefault() }} onDrop={(e) => { e.preventDefault(); if (dragFrom !== null) move(dragFrom, i); setDragFrom(null) }}
-              className={`rounded-lg border p-2 ${it.removed ? "border-dashed border-slate-300 bg-slate-50 opacity-60" : it.selected ? "border-[#0f3460] bg-[#0f3460]/5 ring-1 ring-[#0f3460]" : "border-slate-200 bg-white"} ${dragFrom === i ? "opacity-40" : ""}`}>
+              className={`rounded-lg border p-2 ${it.removed ? "border-dashed border-slate-300 bg-slate-50 opacity-60" : it.selected ? "border-pf-primary bg-pf-primary/5 ring-1 ring-pf-primary" : "border-slate-200 bg-white"} ${dragFrom === i ? "opacity-40" : ""}`}>
               <div id={`${uid}-card-${i}`} tabIndex={0} role="group" onKeyDown={(e) => onKey(e, i)}
                 aria-label={`Position ${i + 1} : page ${it.page}${it.rotate ? `, pivotée de ${it.rotate} degrés` : ""}${it.removed ? ", retirée" : ""}${it.selected ? ", sélectionnée" : ""}`}
                 className={`cursor-grab rounded ${FOCUS}`}>

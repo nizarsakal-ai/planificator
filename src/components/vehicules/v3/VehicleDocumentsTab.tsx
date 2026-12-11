@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react"
 import { isExplicitSubmit, preventImplicitEnter } from "../explicit-submit"
-import { RefreshCw } from "lucide-react"
+import { RefreshCw } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import type { VehicleDocumentCategoryCode } from "@/lib/vehicules/v3/document-domain"
 import { VehicleDocumentCategorySection } from "./VehicleDocumentCategorySection"
@@ -14,7 +14,7 @@ import { applyRecognition, createLatestOnly, recognitionChecks, resetUntouched, 
 import type { RecognitionProposal } from "@/lib/vehicules/v3/document-recognition-domain"
 import { saveTicketDraft, ticketExpenseValues, withDocumentCorrections, type TicketValues } from "./expense-ticket-handoff"
 
-const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+const FIELD = "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm focus:ring-2 focus:ring-pf-primary/40"
 
 type Dialog = { mode: "add"; category: VehicleDocumentCategoryCode } | { mode: "replace" | "edit"; document: DocumentView } | null
 
@@ -277,7 +277,7 @@ export function VehicleDocumentsTab({ truckId, canManage, recognitionEnabled = f
         {fields.mileage && <p className="text-xs text-slate-500">Le kilométrage indiqué sur la pièce est conservé à titre d'information : le compteur du véhicule n'est jamais modifié.</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => setDialog(null)}>Annuler</Button>
-          <Button type="submit" data-explicit-submit="true" size="sm" className="bg-[#0f3460] hover:bg-[#0a2540]" disabled={busy}>{busy ? "Enregistrement…" : dialog.mode === "add" ? "Valider l’ajout" : "Valider les modifications"}</Button>
+          <Button type="submit" data-explicit-submit="true" size="sm" className="bg-pf-primary hover:bg-pf-primary/90" disabled={busy}>{busy ? "Enregistrement…" : dialog.mode === "add" ? "Valider l’ajout" : "Valider les modifications"}</Button>
         </div>
       </form>
     </div>}

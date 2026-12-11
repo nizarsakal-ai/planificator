@@ -6,13 +6,13 @@ import {
   getNavItems,
   getActiveNavHref,
   withHrDocumentNavItems, withAccountingNavItem,
-  withBillingNavItems, withSupplierIntakeNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withFuelTicketNavItem, withCrmAutomationNavItems,
+  withBillingNavItems, withSupplierIntakeNavItem, withInvoiceDepositNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withFuelTicketNavItem, withCrmAutomationNavItems,
   withAssistantConnectorNavItems, withDocumentStudioNavItem, withPayrollPrepNavItem, withMarketingShopNavItems,
   withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem,
 } from "@/lib/navigation/nav-config"
 import { getActiveNavCategoryId, groupNavItems } from "@/lib/navigation/nav-categories"
+import { withModuleAccessNavView } from "@/lib/access/module-nav"
 import { NavCategories } from "@/components/layout/NavCategories"
-import { NavFooter } from "@/components/layout/NavFooter"
 import type { Role } from "@prisma/client"
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -24,6 +24,8 @@ interface SidebarUser {
   image?: string | null
   role: Role
   companyId: string | null
+  /** Accès délégués : modules cochés et disponibles (calcul serveur) ; affichage seulement. */
+  moduleAccessKeys?: string[]
   /** Calculé côté serveur (flag + rôle + société) ; affichage seulement, pas une autorisation. */
   accountingNavVisible?: boolean
   imprimerieNavVisible?: boolean
@@ -32,6 +34,7 @@ interface SidebarUser {
   hrDocumentsNavVisible?: boolean
   hrDocumentsManageNavVisible?: boolean
   supplierIntakeNavVisible?: boolean
+  invoiceDepositNavVisible?: boolean
   /** Photos d'engins (SPEC-WORKSITE-PHOTOS-001) : drapeau serveur + rôle interne ; affichage seulement. */
   worksitePhotosNavVisible?: boolean
   fuelTicketNavVisible?: boolean
@@ -56,32 +59,31 @@ interface SidebarUser {
 
 // ─── Sidebar ─────────────────────────────────────────────────────────────────
 
-/** Barre latérale « verre givré » : carte flottante translucide (thème clair ou sombre selon Apparence), catégories, pied commun. */
+/** Barre latérale : colonne à plat séparée du contenu par un trait (Clair, Sombre ou Terre selon Apparence), catégories, pied commun. */
 
 export function Sidebar({ user }: { user: SidebarUser }) {
   const pathname = usePathname()
-  const navItems = withBudgetNavItem(withMarketingShopNavItems(withPayrollPrepNavItem(withDocumentStudioNavItem(withAssistantConnectorNavItems(withFuelTicketNavItem(withStockPurchasingNavItems(withProspectionNavItem(withHrDocumentNavItems(withEquipmentNavItem(withWorksitePhotosNavItem(withSupplierIntakeNavItem(withCrmAutomationNavItems(withBillingNavItems(withAccountingNavItem(withImprimerieNavItem(getNavItems(user.role), user.imprimerieNavVisible === true), user.accountingNavVisible === true), user.billingNavVisible === true), user.crmNavVisible === true, user.automationNavVisible === true), user.supplierIntakeNavVisible === true), user.worksitePhotosNavVisible === true), user.equipmentNavVisible === true), user.hrDocumentsNavVisible === true, user.hrDocumentsManageNavVisible === true), user.prospectionNavVisible === true), user.stockPurchasingNavVisible === true), user.fuelTicketNavVisible === true), user.assistantNavVisible === true && user.assistantMenuReplaced !== true, user.connectorsNavVisible === true), user.documentStudioNavVisible === true), user.payrollPrepNavVisible === true), user.marketingShopNavVisible === true), user.budgetNavVisible === true)
+  const navItems = withBudgetNavItem(withMarketingShopNavItems(withPayrollPrepNavItem(withDocumentStudioNavItem(withAssistantConnectorNavItems(withFuelTicketNavItem(withStockPurchasingNavItems(withProspectionNavItem(withHrDocumentNavItems(withEquipmentNavItem(withWorksitePhotosNavItem(withSupplierIntakeNavItem(withCrmAutomationNavItems(withBillingNavItems(withAccountingNavItem(withImprimerieNavItem(withInvoiceDepositNavItem(getNavItems(user.role), user.invoiceDepositNavVisible === true), user.imprimerieNavVisible === true), user.accountingNavVisible === true), user.billingNavVisible === true), user.crmNavVisible === true, user.automationNavVisible === true), user.supplierIntakeNavVisible === true), user.worksitePhotosNavVisible === true), user.equipmentNavVisible === true), user.hrDocumentsNavVisible === true, user.hrDocumentsManageNavVisible === true), user.prospectionNavVisible === true), user.stockPurchasingNavVisible === true), user.fuelTicketNavVisible === true), user.assistantNavVisible === true && user.assistantMenuReplaced !== true, user.connectorsNavVisible === true), user.documentStudioNavVisible === true), user.payrollPrepNavVisible === true), user.marketingShopNavVisible === true), user.budgetNavVisible === true)
   // Lot D V2 : composition de main (navItems, inchangée), puis entrées « Réserves » et « Indicateurs commerciaux » (visibilités serveur).
   const menuItems = withSalesDashboardNavItem(withReservesNavItem(navItems, user.reservesNavVisible === true), user.salesDashboardNavVisible === true)
   const activeHref = getActiveNavHref(menuItems, pathname)
   // Regroupement par catégories APRÈS la composition des drapeaux : aucune entrée ajoutée, perdue ou dupliquée.
   const grouped = groupNavItems(menuItems)
   const activeCategoryId = getActiveNavCategoryId(grouped, activeHref)
+  // Accès délégués : entrées des modules cochés par le SUPER_ADMIN (liste calculée côté serveur) ; sans coche, vue inchangée.
+  const view = withModuleAccessNavView(menuItems, user.moduleAccessKeys, pathname, { activeHref, grouped, activeCategoryId })
 
   return (
     // data-appearance-scope : surface qualifiée pour le thème sombre (Apparence).
-    <aside data-appearance-scope="" className="hidden md:flex w-[17.5rem] shrink-0 h-screen py-3.5 pl-3.5">
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[28px] border border-[#0f3460]/10 bg-[#fffaf0]/75 shadow-[0_8px_18px_-8px_rgba(15,52,96,0.3),0_40px_80px_-28px_rgba(15,52,96,0.65)] backdrop-blur-xl dark:border-white/10 dark:bg-slate-50/80 dark:shadow-[0_24px_60px_-30px_rgba(0,0,0,0.7)]">
+    <aside data-appearance-scope="" className="hidden md:flex w-[15.5rem] shrink-0 h-screen">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto border-r border-pf-line bg-pf-card text-pf-ink">
         <div className="flex h-[72px] shrink-0 items-center px-5">
           <PlanificatorLogo subtitle="Planning d'équipes" />
         </div>
 
-        <nav className="flex-1 overflow-y-auto px-3 pb-3" aria-label="Menu principal">
-          <NavCategories categories={grouped.categories} activeHref={activeHref} activeCategoryId={activeCategoryId} navigationKey={pathname} assistantEntry={user.copilotVisible === true} />
+        <nav className="flex-1 overflow-y-auto [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible px-3 pb-3" aria-label="Menu principal">
+          <NavCategories categories={view.grouped.categories} activeHref={view.activeHref} activeCategoryId={view.activeCategoryId} navigationKey={pathname} assistantEntry={user.copilotVisible === true} />
         </nav>
-
-        {/* Pied : « Mon profil » (même lien, même libellé), identité + Déconnexion, Apparence. */}
-        <NavFooter user={user} items={grouped.footer} activeHref={activeHref} />
       </div>
     </aside>
   )

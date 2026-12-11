@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Loader2 } from "lucide-react"
+import { Plus, Loader2 } from "@/components/icons/icones"
 
 export function CreateCompanyDialog() {
   const router = useRouter()
@@ -42,7 +42,7 @@ export function CreateCompanyDialog() {
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); setError(""); setSuccess("") }}>
       <DialogTrigger asChild>
-        <Button className="bg-[#0f3460] hover:bg-[#0f3460]/90 text-white h-9 text-sm">
+        <Button className="bg-pf-primary hover:bg-pf-primary/90 text-white h-9 text-sm">
           <Plus className="h-4 w-4 mr-2" />
           Nouvelle entreprise
         </Button>
@@ -86,7 +86,7 @@ export function CreateCompanyDialog() {
             <Button type="button" variant="outline" className="flex-1 h-9 text-sm" onClick={() => setOpen(false)}>
               Annuler
             </Button>
-            <Button type="submit" disabled={loading} className="flex-1 bg-[#0f3460] hover:bg-[#0f3460]/90 text-white h-9 text-sm">
+            <Button type="submit" disabled={loading} className="flex-1 bg-pf-primary hover:bg-pf-primary/90 text-white h-9 text-sm">
               {loading ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
               Créer
             </Button>

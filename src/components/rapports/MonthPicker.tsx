@@ -13,7 +13,7 @@ export function MonthPicker({ value }: { value: string }) {
       onChange={(e) => {
         if (e.target.value) router.push(`/rapports/mensuel?mois=${e.target.value}`)
       }}
-      className="text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-[#0f3460]/20"
+      className="text-sm border border-slate-200 rounded-lg px-3 py-2 text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-pf-primary/20"
     />
   )
 }

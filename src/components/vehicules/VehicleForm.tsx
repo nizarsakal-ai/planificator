@@ -10,7 +10,7 @@ import {
 } from "@/lib/vehicules/vehicules-view"
 
 const INPUT =
-  "w-full text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+  "w-full text-sm border border-slate-200 rounded-lg px-3 py-2 bg-white focus:outline-none focus:ring-2 focus:ring-pf-primary/40"
 
 interface VehicleFormProps {
   /** Valeurs initiales (modification) ; vides par défaut (création). */
@@ -99,7 +99,7 @@ export function VehicleForm({
           type="submit"
           data-explicit-submit="true"
           disabled={submitting || !isVehicleFormSubmittable(values)}
-          className="bg-[#0f3460] hover:bg-[#0a2540]"
+          className="bg-pf-primary hover:bg-pf-primary/90"
         >
           {submitLabel}
         </Button>

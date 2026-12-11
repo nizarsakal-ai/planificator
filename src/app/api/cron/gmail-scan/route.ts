@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { decrypt, encrypt } from "@/lib/encryption"
 import Anthropic from "@anthropic-ai/sdk"
+import { isCompanyAiEnabled } from "@/lib/ai/ai-access"
 import {
   bookingGmailMessageLifecycle,
   BOOKING_GMAIL_SUCCESS_STATUS_UPDATE_FAILED,
@@ -88,6 +89,8 @@ export async function GET(req: Request) {
     }
 
     try {
+      // Société qui a coupé l'IA : les e-mails sont lus sans IA (même chemin que sans clé Anthropic).
+      const aiClient = (await isCompanyAiEnabled(prisma, conn.companyId)) ? anthropic : null
       let accessToken = decrypt(conn.accessToken)
       const expirySoon = conn.tokenExpiry < new Date(Date.now() + 5 * 60 * 1000)
 
@@ -242,7 +245,7 @@ export async function GET(req: Request) {
           const parsed = await extractBookingFields(
             emailTextForExtract,
             messageId,
-            anthropic as import("@/lib/booking/extract-booking-fields").BookingAiClient | null,
+            aiClient as import("@/lib/booking/extract-booking-fields").BookingAiClient | null,
             extractDiagnosticContext
           )
 

@@ -269,7 +269,7 @@ describe("normalizeCompanyLogo — type réel, bornes, data URL", () => {
     assert.ok(!huge.ok && huge.error.includes("2 Mo"))
   })
   it("URL externe ou valeur non PNG : non gérée (ni téléchargeable ni embarquée)", () => {
-    assert.equal(logoDataUrlToPng("https://res.cloudinary.com/x/logo.png"), null)
+    assert.equal(logoDataUrlToPng("https://images.example.test/x/logo.png"), null)
     assert.equal(logoDataUrlToPng("data:image/png;base64,QUJD"), null)
     assert.equal(logoForPdf("https://example.test/logo.png"), null)
     assert.equal(isManagedLogo(null), false)

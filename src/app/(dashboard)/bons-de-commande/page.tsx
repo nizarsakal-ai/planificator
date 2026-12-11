@@ -1,7 +1,7 @@
 // 21/11/2026 — liste des bons de commande clients (créés depuis un devis accepté).
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ClipboardList } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { requireBillingPage } from "@/lib/billing/access"
 import { listClientOrders } from "@/lib/billing/commercial/client-order.service"
@@ -20,18 +20,18 @@ export default async function ClientOrdersPage({ searchParams }: { searchParams:
   const pages = Math.max(1, Math.ceil(total / pageSize))
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ClipboardList className="h-6 w-6 text-[#0f3460]" /> Bons de commande clients</h1>
-        <p className="mt-1 text-sm text-slate-500">{total} bon{total > 1 ? "s" : ""} · créés depuis la fiche d&apos;un <Link href="/devis" className="underline">devis accepté</Link>. Les bons de commande fournisseurs sont dans <Link href="/achats" className="underline">Achats</Link>.</p>
+      <div className="space-y-3">
+        <PageBanner theme="bonsDeCommande" title="Bons de commande clients" subtitle="Les commandes confirmées par vos clients" />
+        <p className="text-sm text-slate-500">{total} bon{total > 1 ? "s" : ""} · créés depuis la fiche d&apos;un <Link href="/devis" className="underline">devis accepté</Link>. Les bons de commande fournisseurs sont dans <Link href="/achats" className="underline">Achats</Link>.</p>
       </div>
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Date</th><th className="px-3 py-2">Client</th><th className="hidden px-3 py-2 md:table-cell">Chantier</th><th className="hidden px-3 py-2 md:table-cell">Devis</th><th className="px-3 py-2 text-right">Total TTC</th><th className="px-3 py-2">Statut</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Date</th><th className="px-3 py-2">Client</th><th className="hidden px-3 py-2 md:table-cell">Chantier</th><th className="hidden px-3 py-2 md:table-cell">Devis</th><th className="px-3 py-2 text-right">Total TTC</th><th className="px-3 py-2">Statut</th></tr></thead>
           <tbody>
             {rows.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucun bon de commande client.</td></tr>}
             {rows.map((o) => (
               <tr key={o.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/bons-de-commande/${o.id}`} className="text-[#0f3460] hover:underline">{o.number}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/bons-de-commande/${o.id}`} className="text-pf-primary-ink hover:underline">{o.number}</Link></td>
                 <td className="px-3 py-2">{dateFr.format(o.issueDate)}</td>
                 <td className="px-3 py-2">{o.client.name}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{o.worksite.name}</td>

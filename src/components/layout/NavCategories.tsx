@@ -3,10 +3,11 @@
 import type React from "react"
 import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from "react"
 import Link from "next/link"
-import { ChevronRight, Sparkles } from "lucide-react"
+import { ChevronRight } from "@/components/icons/icones"
+import { PictoDiscussion, pictogrammeCategorie, pictogrammeEntree } from "@/components/icons/pictogrammes"
 import { COPILOT_BADGE_EVENT, currentCopilotBadge, openCopilot } from "@/components/copilot/copilot-events"
 import { cn } from "@/lib/utils"
-import { SHADOW_RAISED, SHADOW_SLIDER } from "@/components/ui/shadows"
+import { SHADOW_SLIDER } from "@/components/ui/shadows"
 import type { NavItem } from "@/lib/navigation/nav-config"
 import type { NavCategory, NavCategoryId } from "@/lib/navigation/nav-categories"
 
@@ -31,38 +32,31 @@ const prechargement = (href: string) => (LIENS_SANS_PRECHARGEMENT.has(href) ? fa
  * La catégorie active est ouverte dès le rendu et rouverte à CHAQUE navigation (clé = pathname, pas seulement l'entrée
  * active : passer de /chantiers/a à /chantiers/b rouvre « Chantiers & terrain » même si l'utilisateur l'avait repliée) ;
  * l'utilisateur peut replier / rouvrir librement. État local uniquement (aucune persistance, rien en stockage navigateur).
- * Style « verre givré » : catégorie ouverte en titre de section ; dans les catégories, un curseur bleu en relief glisse
- * d'un lien à l'autre (voir `SliderNavLink`) ; `NavItemLink` (pied) garde la pastille blanche. Transitions coupées si
- * `prefers-reduced-motion`. `touch` agrandit les cibles (mobile, 44 px).
+ * Charte graphique : catégorie ouverte en titre de section discret ; le lien actif ou survolé prend un fond pâle posé
+ * sans glissement (voir `SliderNavLink`) ; `NavItemLink` (pied) prend le même fond. Pictogrammes pleins (`pictogrammes`). `touch` agrandit les cibles (mobile, 44 px).
  */
 export function NavItemLink({ item, active, onNavigate, touch = false }: { item: NavItem; active: boolean; onNavigate?: () => void; touch?: boolean }) {
+  const Picto = pictogrammeEntree(item)
   return (
     <EntreeLien
       item={item}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-2.5 rounded-xl px-1.5 text-[13.5px] tracking-[-0.005em] outline-none",
-        "transition-[background-color,color,box-shadow] duration-200 motion-reduce:transition-none",
-        "focus-visible:ring-2 focus-visible:ring-blue-500/60",
-        touch ? "h-11" : active ? "h-10" : "h-9",
+        "group flex items-center gap-2.5 rounded-md px-1.5 text-[13.5px] outline-none",
+        "transition-colors duration-100 motion-reduce:transition-none",
+        "focus-visible:ring-2 focus-visible:ring-pf-primary/60",
+        touch ? "h-11" : "h-10",
         active
-          ? cn("bg-white font-semibold text-slate-900", SHADOW_RAISED, "dark:shadow-[0_1px_2px_rgba(0,0,0,0.3),0_10px_24px_-12px_rgba(0,0,0,0.6)]")
-          : "font-medium text-slate-600 hover:bg-[#0f3460]/[0.06] hover:text-[#0f3460] dark:hover:bg-white/5 dark:hover:text-slate-900",
+          ? "bg-pf-primary-soft font-semibold text-pf-primary-ink"
+          : "font-medium text-pf-ink/75 hover:bg-pf-primary/[0.06] hover:text-pf-ink",
       )}
     >
-      <span
-        className={cn(
-          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px]",
-          active && "bg-gradient-to-br from-[#1b4a85] to-[#0f3460] text-white shadow-[0_6px_14px_-6px_rgba(15,52,96,0.7)]",
-        )}
-        aria-hidden="true"
-      >
-        <item.icon className={cn("h-4 w-4 transition-colors motion-reduce:transition-none", !active && "text-slate-400 group-hover:text-slate-600")} />
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
+        <Picto className={cn("h-[18px] w-[18px]", active ? "text-pf-primary" : "text-pf-muted group-hover:text-pf-ink")} />
       </span>
       <span className="flex-1 truncate">{item.label}</span>
-      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", active ? "bg-[#0f3460]/[0.06] text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200" : "bg-slate-100 text-slate-500")}>{item.badge}</span>}
-      {active && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />}
+      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", active ? "bg-pf-card/70 text-pf-primary-ink" : "bg-pf-bg2 text-pf-muted")}>{item.badge}</span>}
     </EntreeLien>
   )
 }
@@ -77,6 +71,7 @@ function SliderNavLink({ item, active, onSlider, sliderReady, onNavigate, onHove
   onNavigate?: () => void; onHover: (href: string) => void; touch: boolean
 }) {
   const raised = onSlider || (active && !sliderReady)
+  const Picto = pictogrammeEntree(item)
   return (
     <EntreeLien
       item={item}
@@ -86,25 +81,18 @@ function SliderNavLink({ item, active, onSlider, sliderReady, onNavigate, onHove
       data-nav-href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group relative z-[1] flex items-center gap-2.5 rounded-xl px-1.5 text-[13.5px] tracking-[-0.005em] outline-none",
-        "transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+        "group relative z-[1] flex items-center gap-2.5 rounded-md px-1.5 text-[13.5px] outline-none",
+        "transition-colors duration-100 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-pf-primary/60",
         touch ? "h-11" : "h-10",
-        raised ? "font-semibold text-white" : active ? "font-semibold text-[#0f3460] dark:text-blue-200" : "font-medium text-slate-600",
+        raised ? "font-semibold text-pf-primary-ink" : active ? "font-semibold text-pf-primary-ink" : "font-medium text-pf-ink/75",
         active && !sliderReady && SLIDER_SURFACE,
       )}
     >
-      <span
-        className={cn(
-          "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] transition-colors duration-200 motion-reduce:transition-none",
-          raised ? "bg-white/20" : active && "bg-[#0f3460]/10 text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200",
-        )}
-        aria-hidden="true"
-      >
-        {(raised || active) && <item.icon className="h-4 w-4" />}
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
+        <Picto className={cn("h-[18px] w-[18px]", raised || active ? "text-pf-primary" : "text-pf-muted group-hover:text-pf-ink")} />
       </span>
       <span className="flex-1 truncate">{item.label}</span>
-      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", raised ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500")}>{item.badge}</span>}
-      {raised && <ChevronRight className="h-3.5 w-3.5 shrink-0 text-white/80" aria-hidden="true" />}
+      {item.badge && <span className={cn("rounded px-1.5 py-0.5 text-[10px]", raised ? "bg-pf-card/70 text-pf-primary-ink" : "bg-pf-bg2 text-pf-muted")}>{item.badge}</span>}
     </EntreeLien>
   )
 }
@@ -125,17 +113,17 @@ function AssistantEntry({ onNavigate, touch }: { onNavigate?: () => void; touch:
       onClick={() => { onNavigate?.(); openCopilot() }}
       title="Assistant IA (Ctrl+J)"
       className={cn(
-        "group relative z-[1] mt-0.5 flex w-full items-center gap-2.5 rounded-xl px-1.5 text-left text-[13.5px] font-medium tracking-[-0.005em] text-slate-600 outline-none",
-        "transition-colors duration-200 hover:bg-[#0f3460]/[0.06] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+        "group relative z-[1] mt-0.5 flex w-full items-center gap-2.5 rounded-md px-1.5 text-left text-[13.5px] font-medium text-pf-ink/75 outline-none",
+        "transition-colors duration-100 hover:bg-pf-primary/[0.06] motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-pf-primary/60",
         touch ? "h-11" : "h-10",
       )}
     >
-      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-[9px] bg-[#0f3460]/10 text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200" aria-hidden="true">
-        <Sparkles className="h-4 w-4" />
+      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-pf-muted group-hover:text-pf-ink" aria-hidden="true">
+        <PictoDiscussion className="h-[18px] w-[18px]" />
       </span>
       <span className="flex-1 truncate">Assistant IA</span>
       {badge > 0 && (
-        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-semibold text-white" aria-label={`${badge} alerte${badge > 1 ? "s" : ""}`}>
+        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded bg-rose-600 px-1.5 text-[11px] font-semibold text-white" aria-label={`${badge} alerte${badge > 1 ? "s" : ""}`}>
           {badge}
         </span>
       )}
@@ -143,8 +131,8 @@ function AssistantEntry({ onNavigate, touch }: { onNavigate?: () => void; touch:
   )
 }
 
-/** Curseur : dégradé bleu Planificator et ombre bleue portée. */
-const SLIDER_SURFACE = cn("bg-gradient-to-br from-[#1b4a85] to-[#0f3460]", SHADOW_SLIDER)
+/** Repère du lien actif ou survolé : fond pâle de la couleur principale, à plat. */
+const SLIDER_SURFACE = cn("bg-pf-primary-soft", SHADOW_SLIDER)
 
 /** État d'ouverture : catégories ouvertes + dernière clé de navigation et dernière catégorie active vues. */
 export interface NavOpenState { open: ReadonlySet<NavCategoryId>; navigationKey: string; activeCategoryId: NavCategoryId | null }
@@ -199,7 +187,6 @@ export function NavCategories({
   const containerRef = useRef<HTMLDivElement>(null)
   const [hoveredHref, setHoveredHref] = useState<string | null>(null)
   const [slider, setSlider] = useState<{ top: number; height: number } | null>(null)
-  const [sliderMoves, setSliderMoves] = useState(false)
   const targetHref = hoveredHref ?? activeHref
   useLayoutEffect(() => {
     const container = containerRef.current
@@ -216,12 +203,6 @@ export function NavCategories({
     observer.observe(container)
     return () => observer.disconnect()
   }, [targetHref, open])
-  // Première position sans glissement ; les suivantes glissent.
-  useEffect(() => {
-    if (!slider || sliderMoves) return
-    const frame = requestAnimationFrame(() => setSliderMoves(true))
-    return () => cancelAnimationFrame(frame)
-  }, [slider, sliderMoves])
   const sliderReady = slider !== null
 
   return (
@@ -235,9 +216,9 @@ export function NavCategories({
         aria-hidden="true"
         data-nav-slider=""
         className={cn(
-          "pointer-events-none absolute inset-x-0 top-0 z-0 rounded-xl",
+          // Charte : le repère se pose sous le lien sans glisser (aucune animation de déplacement).
+          "pointer-events-none absolute inset-x-0 top-0 z-0 rounded-md",
           SLIDER_SURFACE,
-          sliderMoves && "transition-[transform,height,opacity] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none",
           sliderReady ? "opacity-100" : "opacity-0",
         )}
         style={slider ? { transform: `translateY(${slider.top}px)`, height: slider.height } : undefined}
@@ -246,6 +227,7 @@ export function NavCategories({
         const expanded = open.has(category.id)
         const regionId = `${baseId}-nav-${category.id}`
         const containsActive = category.id === activeCategoryId
+        const CategoryPicto = pictogrammeCategorie(category)
         return (
           <div key={category.id}>
             <button
@@ -254,26 +236,24 @@ export function NavCategories({
               aria-controls={regionId}
               onClick={() => toggle(category.id)}
               className={cn(
-                "group/cat flex w-full items-center gap-2.5 rounded-xl px-2.5 outline-none",
-                "transition-colors duration-200 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-blue-500/60",
+                "group/cat flex w-full items-center gap-2.5 rounded-md px-2.5 outline-none",
+                "transition-colors duration-100 motion-reduce:transition-none focus-visible:ring-2 focus-visible:ring-pf-primary/60",
                 // Ouverte : titre de section ; repliée : ligne avec icône et nombre de liens.
                 expanded
                   ? cn(
-                      "mt-2 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#0f3460] hover:text-[#0a2447] dark:text-blue-200 dark:hover:text-blue-100",
-                      // Relief gravé : reflet clair sous la lettre, ombre bleu foncé au-dessus (aucun en sombre).
-                      "[text-shadow:0_1px_0_rgba(255,255,255,0.95),0_-1px_0_rgba(15,52,96,0.12)] dark:[text-shadow:none]",
+                      "mt-3 text-[12px] font-semibold text-pf-muted hover:text-pf-ink",
                       touch ? "h-11" : "h-8",
                     )
-                  : cn("text-[13.5px] tracking-[-0.005em] hover:bg-white/70 dark:hover:bg-white/5", touch ? "h-11" : "h-9",
-                      containsActive ? "bg-[#0f3460]/[0.06] font-semibold text-slate-900 hover:bg-[#0f3460]/10 dark:bg-blue-400/15 dark:hover:bg-blue-400/20" : "font-medium text-slate-600"),
+                  : cn("text-[13.5px] hover:bg-pf-primary/[0.06]", touch ? "h-11" : "h-9",
+                      containsActive ? "bg-pf-primary-soft/70 font-semibold text-pf-ink" : "font-medium text-pf-ink/75"),
               )}
             >
               {!expanded && (
-                <category.icon className={cn("h-[18px] w-[18px] shrink-0", containsActive ? "text-[#0f3460] dark:text-blue-300" : "text-slate-400")} aria-hidden="true" />
+                <CategoryPicto className={cn("h-[18px] w-[18px] shrink-0", containsActive ? "text-pf-primary" : "text-pf-muted")} />
               )}
               <span className="flex-1 text-left">{category.label}</span>
               {!expanded && (
-                <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0f3460]/10 px-2 text-[11px] font-semibold text-[#0f3460] dark:bg-blue-400/15 dark:text-blue-200" aria-hidden="true">
+                <span className="text-[11.5px] font-medium tabular-nums text-pf-muted" aria-hidden="true">
                   {category.items.length}
                 </span>
               )}

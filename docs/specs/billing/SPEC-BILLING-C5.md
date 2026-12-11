@@ -49,6 +49,36 @@ Import CSV générique : détection du séparateur, aperçu des 5 premières lig
 ### 3.6 Factures fournisseurs (OCR)
 Téléversement (import image/PDF ou capture caméra via `<input capture>`) : type vérifié par **signature binaire** (JPEG/PNG/WebP/PDF), taille ≤ 10 Mo, sha256 (doublon ⇒ refus). Extraction via interface `SupplierOcrProvider` : implémentation `ClaudeSupplierOcrProvider` (API Anthropic, modèle configurable, appelée UNIQUEMENT si `BILLING_OCR_ENABLED=true` et clé présente ; jamais en test), sinon `DisabledOcrProvider` (saisie manuelle). Résultat analysé strictement (JSON, montants en centimes, SIRET 14 chiffres, date ISO, cohérence HT + TVA = TTC à ±2 c sinon « montants ajustés » signalé) avec scores de confiance par champ, affichés pour vérification. Liste : recherche fournisseur / n° / SIRET / SIREN, statut, compte de charge. **Validation** (transactionnelle, idempotente) : crée ou associe le fournisseur par SIRET (sinon par nom exact), fige la pièce (VALIDATED), génère l'écriture d'achat (3.1) ; rejet possible avec motif.
 
+### 3.6 bis Compléments après lecture (04/12/2026)
+Module `c5/ocr-enrichment.ts`, appelé par `extractSupplierInvoice` après l'OCR (dépôt délégué comme comptabilité). Il ne relit jamais la pièce et ne modifie aucune valeur lue. L'import de factures clients, qui partage le prestataire OCR, n'appelle pas ce module.
+- **Pièce affichant seulement un total TTC** (ni HT ni TVA lus) : HT = TTC ÷ (1 + taux) arrondi au centime, TVA = TTC − HT. Taux = celui imprimé sur la pièce ; à défaut **10 % pour la catégorie restauration uniquement**. Aucune déduction pour les autres catégories sans taux lu. La consigne OCR interdit au modèle de calculer un montant absent.
+- **SIRET absent** : recherche dans l'annuaire public des entreprises (`recherche-entreprises.api.gouv.fr`, base Sirene, sans clé) avec le nom et le code postal du fournisseur lus sur la pièce. Rempli d'office seulement si le code postal est lu **et** qu'un seul établissement actif répond ; sinon jusqu'à cinq établissements sont proposés à l'écran. Deux essais au plus : le nom lu, puis le nom sans forme juridique ni « restaurant ». Délai 4 s ; panne ou réponse inattendue ⇒ aucun complément, le dépôt continue. Chaque appel écrit une trace technique `[sirene]` (statut HTTP, nombre de réponses, code postal lu ou non), sans nom ni SIRET.
+- **Signalement** : chaque valeur déduite figure dans `estimated` (`siret`, `amounts`, `vatRate`), confiance 0,5, mention à l'écran de saisie et sur la fiche comptable (`ocrRaw.estimated`). Le code postal et les établissements proposés ne sont pas enregistrés.
+- **Validation** : inchangée et humaine. Une valeur estimée n'est jamais une validation ; 10 % est faux dès que le ticket contient de l'alcool (20 %).
+- **Données sortantes** : seuls le nom et le code postal du fournisseur. Coupure : `SUPPLIER_SIRENE_LOOKUP_ENABLED=false` (actif par défaut, jamais en test).
+- **Non couvert** : fiche Google (clé payante, pas de SIRET), remplacement du nom lu par la raison sociale, ventilation d'un ticket à plusieurs taux non détaillés.
+
+### 3.6 ter Doublons de factures fournisseurs (04/12/2026)
+
+Une pièce est un doublon d'une facture **validée** de la société dans deux cas :
+
+1. même fournisseur (même SIRET s'il est connu des deux côtés, sinon même nom, casse ignorée) et même numéro — garanti aussi par l'index unique partiel ;
+2. même numéro (comparé sans espaces ni casse) et même montant TTC, quel que soit le libellé du fournisseur, sauf si deux SIRET connus diffèrent.
+
+La règle 2 répond au retour du 04/12/2026 : un même ticket de péage (n° 12342687312 - 274, 5,20 €) photographié deux fois, lu « VINCI Autoroutes » puis « VINCI Autoroutes (Réseau Escota) », avait été validé deux fois — le libellé lu par l'OCR varie d'un scan à l'autre et l'empreinte du fichier aussi. La date n'entre pas dans la règle (elle avait été lue différemment sur les deux scans).
+
+La même règle sert à la saisie (alerte), dans la liste (signalement) et à la **validation, qui refuse** la seconde pièce sous verrou par (société, numéro normalisé) : aucun fournisseur créé, aucune écriture. Une pièce réellement distincte qui porterait le même numéro et le même montant sans SIRET doit recevoir un numéro distinct avant validation.
+
+### 3.6 quater — Annulation d'une facture fournisseur validée (04/12/2026)
+
+Besoin : corriger une pièce validée à tort (doublon validé avant le contrôle §3.6 ter) sans intervention en base.
+
+- **Qui** : administrateur comptable uniquement (`cancelSupplierInvoiceAction`, bouton « Annuler la facture » sur la fiche d'une pièce validée). Motif obligatoire (3 caractères minimum).
+- **Effet**, dans une seule transaction : la pièce passe à `REJECTED` en conservant `validatedAt`, `validatedById` et son fournisseur ; le motif est ajouté aux notes (« Annulation : … ») ; l'écriture d'achat est **contre-passée** (écriture miroir, journal HA, `reversalOfId`) à la date du jour, dans l'exercice ouvert qui la couvre ; l'opération est journalisée (`historyLog`, ancien et nouveau statut, identifiant de la contre-passation). Rien n'est supprimé ni modifié dans l'écriture d'origine.
+- **Affichage** : une pièce `REJECTED` portant une date de validation est libellée « Annulée » (liste, fiche, export), distincte d'un rejet avant validation. Pas de nouveau statut en base : tous les filtres existants (`VALIDATED`, `≠ REJECTED`) excluent déjà la pièce de la TVA déductible, des doublons, du budget et du tableau de bord.
+- **Refus** (la pièce reste validée, aucune écriture) : pièce réglée ou rapprochée d'une opération bancaire ; liée à une réception de stock ou à un contrat de location ; imputation chantier active ; date de pièce dans une période de TVA déjà déclarée (une déclaration figée n'est jamais réécrite : régularisation par l'expert-comptable) ; exercice du jour absent ou clos.
+- **Limite connue** : la contre-passation est datée du jour de l'annulation, alors que la TVA déductible est calculée à la date de la pièce. Pour une pièce d'un mois antérieur non encore déclaré, le grand livre porte l'annulation sur le mois courant ; les soldes sont exacts, seul le mois d'imputation diffère.
+
 ### 3.7 Accès et navigation
 Garde A2 (`requireAccountingPage` / `requireAccountingAdmin`) sur tous les écrans et actions ; `AccountingNav` : les entrées réservées deviennent des liens ; `UPCOMING_MODULES` vidé.
 

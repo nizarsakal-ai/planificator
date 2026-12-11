@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ArrowUpDown, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react"
+import { ArrowUpDown, LayoutGrid, List, Search, SlidersHorizontal, X } from "@/components/icons/icones"
 import {
   EQUIPE_SORT_LABELS,
   EQUIPE_TAB_LABELS,
@@ -65,14 +65,14 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
               onClick={() => onTabChange(id)}
               className={`-mb-px whitespace-nowrap rounded-t-md border-b-2 px-3 py-2 min-[1168px]:px-2 2xl:px-3 text-sm font-medium transition-colors ${FOCUS_RING} ${
                 selected
-                  ? "border-blue-600 text-blue-700"
+                  ? "border-pf-primary text-pf-primary-ink"
                   : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
               }`}
             >
               {EQUIPE_TAB_LABELS[id]}
               <span
                 className={`ml-1.5 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                  selected ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"
+                  selected ? "bg-pf-primary-soft text-pf-primary-ink" : "bg-slate-100 text-slate-400"
                 }`}
               >
                 {counts[id]}
@@ -111,7 +111,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
-              className={`h-10 shrink-0 gap-2 px-3 ${vehicle !== "all" ? "border-[#0f3460]/40 text-[#0f3460]" : ""}`}
+              className={`h-10 shrink-0 gap-2 px-3 ${vehicle !== "all" ? "border-pf-primary/40 text-pf-primary-ink" : ""}`}
               aria-label={`Filtre véhicule : ${VEHICLE_FILTER_LABELS[vehicle]}`}
             >
               <SlidersHorizontal className="h-4 w-4" />
@@ -121,7 +121,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <DropdownMenuLabel className="text-xs font-semibold text-slate-500">
               Véhicule
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -144,7 +144,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">Trier</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs font-semibold text-slate-500">Trier</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuRadioGroup value={sort} onValueChange={(v) => onSortChange(v as EquipeSort)}>
               {(Object.keys(EQUIPE_SORT_LABELS) as EquipeSort[]).map((s) => (
@@ -170,7 +170,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
               title={label}
               onClick={() => onViewChange(id)}
               className={`flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium transition-colors sm:px-3 ${FOCUS_RING} ${
-                view === id ? "bg-white text-[#0f3460] shadow-sm" : "text-slate-500 hover:text-slate-700"
+                view === id ? "bg-white text-pf-primary-ink shadow-sm" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <Icon className="h-4 w-4" />

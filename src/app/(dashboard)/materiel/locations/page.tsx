@@ -1,7 +1,7 @@
 // Lot B Planificator V2 : contrats de location et coûts matériel imputés par chantier (réel, engagé, matériel propre).
 // Drapeau EQUIPMENT_RENTAL_ENABLED + ADMIN/SUPER_ADMIN.
 import Link from "next/link"
-import { FileText, Wrench } from "lucide-react"
+import { FileText, Wrench } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { equipmentPageAccess } from "@/lib/equipment/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -23,20 +23,20 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Locations de matériel</h1><p className="mt-1 text-sm text-slate-500">{contracts.length} contrat{contracts.length > 1 ? "s" : ""} · {active.length} en cours · coûts imputés aux chantiers</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Locations de matériel</h1><p className="mt-1 text-sm text-slate-500">{contracts.length} contrat{contracts.length > 1 ? "s" : ""} · {active.length} en cours · coûts imputés aux chantiers</p></div>
         <Button variant="outline" asChild><Link href="/materiel"><Wrench className="h-4 w-4" /> Parc</Link></Button>
       </div>
       <StockFlash params={params} />
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Équipement</th><th className="hidden px-3 py-2 md:table-cell">Loueur</th><th className="hidden px-3 py-2 md:table-cell">Période</th><th className="hidden px-3 py-2 lg:table-cell">Chantier</th><th className="px-3 py-2 text-right">Coût HT</th><th className="px-3 py-2">Statut</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Équipement</th><th className="hidden px-3 py-2 md:table-cell">Loueur</th><th className="hidden px-3 py-2 md:table-cell">Période</th><th className="hidden px-3 py-2 lg:table-cell">Chantier</th><th className="px-3 py-2 text-right">Coût HT</th><th className="px-3 py-2">Statut</th></tr></thead>
           <tbody>
             {contracts.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucun contrat de location.</td></tr>}
             {contracts.map((c) => (
               <tr key={c.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium">{c.number}<div><Link href={`/materiel/locations/${c.id}/contrat`} className="text-xs font-normal text-[#0f3460] hover:underline">Contrat complet</Link></div></td>
-                <td className="px-3 py-2"><Link href={`/materiel/${c.equipment.id}`} className="text-[#0f3460] hover:underline">{c.equipment.number}</Link> {c.equipment.name}</td>
+                <td className="px-3 py-2 font-medium">{c.number}<div><Link href={`/materiel/locations/${c.id}/contrat`} className="text-xs font-normal text-pf-primary-ink hover:underline">Contrat complet</Link></div></td>
+                <td className="px-3 py-2"><Link href={`/materiel/${c.equipment.id}`} className="text-pf-primary-ink hover:underline">{c.equipment.number}</Link> {c.equipment.name}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{c.supplier.name}</td>
                 <td className="hidden px-3 py-2 tabular-nums md:table-cell">{fmtDay(c.startDate)} → {fmtDay(c.returnedOn ?? c.endDate)}</td>
                 <td className="hidden px-3 py-2 lg:table-cell">{c.worksite?.name ?? "—"}</td>
@@ -52,12 +52,12 @@ export default async function RentalsPage({ searchParams }: { searchParams: Prom
       <Card><CardContent className="space-y-3 p-4">
         <h2 className="text-sm font-semibold text-slate-900">Coûts matériel par chantier</h2>
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Chantier</th><th className="px-3 py-2 text-right">Location réelle</th><th className="px-3 py-2 text-right">Location engagée</th><th className="hidden px-3 py-2 text-right md:table-cell">Matériel propre</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Chantier</th><th className="px-3 py-2 text-right">Location réelle</th><th className="px-3 py-2 text-right">Location engagée</th><th className="hidden px-3 py-2 text-right md:table-cell">Matériel propre</th></tr></thead>
           <tbody>
             {costs.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucun coût matériel imputé.</td></tr>}
             {costs.map((w) => (
               <tr key={w.worksiteId} className="border-t">
-                <td className="px-3 py-2 font-medium"><Link href={`/chantiers/${w.worksiteId}`} className="text-[#0f3460] hover:underline">{w.name}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/chantiers/${w.worksiteId}`} className="text-pf-primary-ink hover:underline">{w.name}</Link></td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatEuro(w.rentalActualCents)}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{formatEuro(w.rentalCommittedCents)}</td>
                 <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">{formatEuro(w.ownedCents)}</td>

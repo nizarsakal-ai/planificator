@@ -7,7 +7,7 @@ export default function LegalLayout({ children }: { children: React.ReactNode })
     <div className="min-h-screen bg-slate-50">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-          <Link href="/" className="text-base font-bold text-[#0f3460]">Planificator</Link>
+          <Link href="/" className="text-base font-bold text-pf-primary-ink">Planificator</Link>
           <Link href="/login" className="text-sm text-slate-600 underline-offset-2 hover:underline">Retour à l&apos;application</Link>
         </div>
       </header>

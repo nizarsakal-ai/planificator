@@ -12,9 +12,9 @@ export function StudioBlocks({ blocks }: { blocks: readonly Block[] }) {
   return (
     <>
       {blocks.map((b, i) => {
-        if (b.kind === "heading") return <h2 key={i} className="pt-2 font-semibold text-[#0f3460]">{b.text}</h2>
+        if (b.kind === "heading") return <h2 key={i} className="pt-2 font-semibold text-pf-primary-ink">{b.text}</h2>
         if (b.kind === "subheading") return <h3 key={i} className="pt-1 text-sm font-semibold text-slate-700">{b.text}</h3>
-        if (b.kind === "pagebreak") return <div key={i} role="separator" aria-label="Saut de page" className="my-3 border-t border-dashed border-slate-300 pt-1 text-center text-[11px] uppercase tracking-wide text-slate-400">Saut de page</div>
+        if (b.kind === "pagebreak") return <div key={i} role="separator" aria-label="Saut de page" className="my-3 border-t border-dashed border-slate-300 pt-1 text-center text-[11px] text-slate-400">Saut de page</div>
         if (b.kind === "list" && b.items) {
           return (
             <ul key={i} className="space-y-0.5">

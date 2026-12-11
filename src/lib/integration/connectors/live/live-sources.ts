@@ -5,6 +5,8 @@
  *   Correctifs du 22/11/2026 : version d'API prise en charge (2024-10 n'était plus servie par Shopify, qui retombe alors
  *   sur la plus ancienne version supportée) ; commandes SANS donnée personnelle (le champ `customer` n'est plus demandé) ;
  *   seau de débit lu (`X-Shopify-Shop-Api-Call-Limit`) : au-delà de 75 %, pause d'une seconde avant la requête suivante.
+ *   05/12/2026 : authentification par identifiant client + clé secrète (jeton de 24 heures obtenu et renouvelé par
+ *   `oauth/shopify-client-credentials.ts`) ; un ancien jeton permanent `shpat_…` déjà enregistré est utilisé tel quel.
  * - Mailchimp (Marketing API 3.0) : membres d'une audience, relecture complète par pages (`off:<n>`, puis curseur effacé).
  * - Slack (Web API) : canaux publics non archivés, relecture complète (`nc:<curseur base64url>`, puis effacé). Aucun envoi.
  * - Google Agenda (Calendar API v3, LOT-8C) : événements de l'agenda principal, lecture complète depuis 30 jours puis
@@ -14,8 +16,10 @@
  * `probe` vérifie les identifiants par une requête de lecture minimale, avant leur activation dans le coffre (§9.1).
  */
 import { ConnectorSourceError, PAGE_SIZE, isValidCursor, type LiveConnectorKey, type SourceItem, type SourceValue } from "@/lib/connectors/connectors.core"
-import { liveHost, type LiveConfig } from "@/lib/integration/connectors/live/live-catalog"
+import { isShopifyAdminToken, liveHost, type LiveConfig } from "@/lib/integration/connectors/live/live-catalog"
 import { liveGetJson, type FetchLike } from "@/lib/integration/connectors/live/live-http"
+import type { TokenPost } from "@/lib/integration/connectors/oauth/google-calendar-oauth"
+import { ShopifyAuthError, nativeShopifyTokenPost, shopifyTokenProvider, type ShopifyTokenProvider } from "@/lib/integration/connectors/oauth/shopify-client-credentials"
 
 // Dernière version stable au 22/11/2026, prise en charge au moins 12 mois (documentation Shopify « API versioning »).
 export const SHOPIFY_API_VERSION = "2026-10"
@@ -23,7 +27,11 @@ export const SHOPIFY_API_VERSION = "2026-10"
 export const SHOPIFY_THROTTLE_RATIO = 0.75
 export const SHOPIFY_THROTTLE_PAUSE_MS = 1000
 
-export interface LiveSourceOptions { sleep?: (ms: number) => Promise<void>; now?: () => Date }
+export interface LiveSourceOptions {
+  sleep?: (ms: number) => Promise<void>; now?: () => Date
+  /** POST vers le serveur de jetons Shopify (double de test) ; par défaut, l'appel réel borné. */
+  shopifyTokenPost?: TokenPost
+}
 const defaultSleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 
 /** « 32/40 » ⇒ 0,8 ; toute autre forme ⇒ 0. */
@@ -65,17 +73,33 @@ function readCursor(prefix: string, cursor: string | null): string | null {
 
 function shopifySource(secret: string, config: LiveConfig, fetchImpl: FetchLike, opts: LiveSourceOptions): LiveSource {
   const host = liveHost("shopify", config)
-  const headers = { "X-Shopify-Access-Token": secret }
+  // Le secret du coffre est soit un ancien jeton permanent (utilisé tel quel), soit la clé secrète de l'application,
+  // échangée avec l'identifiant client contre un jeton de 24 heures gardé en mémoire et renouvelé avant son échéance.
+  const renewable = !isShopifyAdminToken(secret)
+  const tokens: ShopifyTokenProvider = !renewable
+    ? { get: async () => secret, invalidate: () => undefined }
+    : config.clientId
+      ? shopifyTokenProvider(opts.shopifyTokenPost ?? nativeShopifyTokenPost, host, config.clientId, secret, opts.now ?? (() => new Date()))
+      : { get: async () => { throw new ConnectorSourceError("AUTH_FAILED") }, invalidate: () => undefined }
   const base = `/admin/api/${SHOPIFY_API_VERSION}`
   const sleep = opts.sleep ?? defaultSleep
   let throttle = false
   const onHeaders = (h: (name: string) => string | null) => { throttle = bucketUsage(h("x-shopify-shop-api-call-limit")) >= SHOPIFY_THROTTLE_RATIO }
   const get = async (path: string, query: Record<string, string | number | undefined>) => {
     if (throttle) await sleep(SHOPIFY_THROTTLE_PAUSE_MS)
-    return liveGetJson(fetchImpl, { host, path, query, headers, onHeaders })
+    const call = async () => liveGetJson(fetchImpl, { host, path, query, headers: { "X-Shopify-Access-Token": await tokens.get() }, onHeaders })
+    try {
+      return await call()
+    } catch (e) {
+      // Jeton refusé avant son échéance (clé secrète renouvelée chez Shopify, par exemple) : un seul nouvel échange.
+      if (!renewable || !(e instanceof ConnectorSourceError) || e.code !== "AUTH_FAILED" || e instanceof ShopifyAuthError) throw e
+      tokens.invalidate()
+      return call()
+    }
   }
   return {
-    async probe() { await get(`${base}/shop.json`, { fields: "id" }) },
+    // La vérification des identifiants repart toujours d'un échange neuf (droits relus), jamais du jeton en mémoire.
+    async probe() { tokens.invalidate(); await get(`${base}/shop.json`, { fields: "id" }) },
     async fetchPage(resource, cursor) {
       const since = readCursor("sid", cursor)
       if (since !== null && !/^\d{1,20}$/.test(since)) throw new ConnectorSourceError("WATERMARK_INVALID")

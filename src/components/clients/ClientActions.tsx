@@ -3,7 +3,7 @@
 import { Fragment, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2, MoreHorizontal, Pencil, Trash2, UserCheck, UserX } from "lucide-react"
+import { Loader2, MoreHorizontal, Pencil, Trash2, UserCheck, UserX } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,

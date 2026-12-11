@@ -4,12 +4,13 @@
 // Comptes du référentiel A1 par numéro ; exercice = celui contenant la date de la pièce.
 // ═══════════════════════════════════════════════════════════════════════════
 import type { Prisma, PrismaClient } from "@prisma/client"
-import { AccountingError, createDraftEntry, postEntry, type AccountingContext } from "@/lib/accounting/engine/posting"
+import { AccountingError, createDraftEntry, postEntry, reverseEntry, type AccountingContext } from "@/lib/accounting/engine/posting"
 import { ensureBaseReferential } from "@/lib/accounting/engine/setup"
 import type { LineInput } from "@/lib/accounting/engine/validate"
 import { runAccountingTransaction } from "@/lib/accounting/engine/transaction"
 import { computeDocumentTotals, decimalToCents, storedVatRateToBp } from "@/lib/billing/money"
 import { DocumentIntegrityError, assertStoredTotalsMatch } from "@/lib/billing/document-integrity"
+import { supplierExpenseCents } from "./supplier-amounts"
 
 type Tx = Prisma.TransactionClient
 export type PostingSourceType = "INVOICE" | "CREDIT_NOTE" | "DEPOSIT" | "PAYMENT" | "SUPPLIER_INVOICE"
@@ -119,12 +120,34 @@ export async function postSupplierInvoiceEntry(tx: Tx, ctx: AccountingContext, s
   if (!exp) throw new PostingError("ACCOUNT_MISSING", "Compte de charge introuvable ou inactif.")
   const [a44566, a401] = await Promise.all([accountId(tx, ctx, ACCOUNTS.vatDeductible), accountId(tx, ctx, ACCOUNTS.suppliers)])
   const label = `Facture fournisseur ${s.number} — ${s.supplierName}`
-  const lines = [side(exp.id, s.totalHTCents, BigInt(0), label), side(a44566, s.vatCents, BigInt(0), `${label} TVA`, s.vatRateBp), side(a401, BigInt(0), s.totalTTCCents, label)].filter((l): l is LineInput => !!l)
+  // Charge = TTC − TVA : un écart d'arrondi de la pièce (HT + TVA ≠ TTC à 1-2 c) est absorbé par la charge, écriture équilibrée.
+  const lines = [side(exp.id, supplierExpenseCents(s.vatCents, s.totalTTCCents), BigInt(0), label), side(a44566, s.vatCents, BigInt(0), `${label} TVA`, s.vatRateBp), side(a401, BigInt(0), s.totalTTCCents, label)].filter((l): l is LineInput => !!l)
   if (lines.length < 2) throw new PostingError("DOCUMENT_EMPTY")
   const draft = await createDraftEntry(tx, ctx, { journalId: await journalId(tx, ctx, "HA"), fiscalYearId: await fiscalYearFor(tx, ctx, s.date), entryDate: dayOf(s.date), documentDate: dayOf(s.date), documentRef: s.number, label, lines, source: { type: "SUPPLIER_INVOICE", id: s.id, version: 1 } })
   await postEntry(tx, ctx, draft.id)
   await linkPosting(tx, ctx, "SUPPLIER_INVOICE", s.id, draft.id)
   return { entryId: draft.id, existing: draft.existing }
+}
+
+/**
+ * Annulation d'une facture fournisseur validée : contre-passation de son écriture d'achat (miroir débit/crédit, journal HA),
+ * datée du jour de l'annulation dans l'exercice ouvert qui le couvre. L'écriture d'origine n'est jamais modifiée ni supprimée.
+ * Idempotent : une contre-passation déjà présente est retournée telle quelle. `null` : aucune écriture d'achat n'avait été générée.
+ */
+export async function reverseSupplierInvoiceEntry(tx: Tx, ctx: AccountingContext, supplierInvoiceId: string, on: Date): Promise<{ entryId: string; number: number; originalEntryId: string } | null> {
+  const s = await tx.supplierInvoice.findFirst({ where: { id: supplierInvoiceId, companyId: ctx.companyId }, select: { id: true, number: true, supplierName: true } })
+  if (!s) throw new PostingError("DOCUMENT_NOT_FOUND")
+  const posting = await tx.accountingDocumentPosting.findFirst({ where: { companyId: ctx.companyId, sourceType: "SUPPLIER_INVOICE", sourceId: s.id, sourceVersion: 1 }, select: { entryId: true } })
+  if (!posting) return null
+  const done = await tx.journalEntry.findFirst({ where: { companyId: ctx.companyId, reversalOfId: posting.entryId }, select: { id: true, number: true } })
+  if (done) return { entryId: done.id, number: done.number ?? 0, originalEntryId: posting.entryId }
+  const r = await reverseEntry(tx, ctx, posting.entryId, { entryDate: dayOf(on), fiscalYearId: await fiscalYearFor(tx, ctx, on), label: `Annulation facture fournisseur ${s.number} — ${s.supplierName}` })
+  return { entryId: r.id, number: r.number, originalEntryId: posting.entryId }
+}
+
+/** Contre-passation d'une pièce (lecture pour les écrans) : l'écriture qui annule celle de la pièce, si elle existe. */
+export async function findReversalFor(db: PrismaClient, ctx: { companyId: string }, entryId: string) {
+  return db.journalEntry.findFirst({ where: { companyId: ctx.companyId, reversalOfId: entryId }, select: { id: true, number: true, entryDate: true, journal: { select: { code: true } } } })
 }
 
 /** Lien pièce ↔ écriture (lecture pour les écrans). */

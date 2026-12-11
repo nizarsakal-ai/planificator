@@ -3,6 +3,7 @@
 // interface injectable, saisie/correction, validation transactionnelle idempotente (fournisseur par SIRET, écriture d'achat).
 // Contexte = requireAccountingAdmin (société de session).
 // ═══════════════════════════════════════════════════════════════════════════
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { createHash } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import type { AccountingContext } from "@/lib/accounting/engine/posting"
@@ -10,14 +11,18 @@ import { runAccountingTransaction } from "@/lib/accounting/engine/transaction"
 import { ensureBaseReferential } from "@/lib/accounting/engine/setup"
 import type { LifecycleResult } from "@/lib/billing/quotes/quote-lifecycle.core"
 import { LifecycleAbort, withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
+import { parseEuroInputToCents } from "@/lib/billing/money"
 import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtraction } from "./ocr-provider"
-import { postSupplierInvoiceEntry } from "./postings"
+import { createSireneLookup, describeSireneDecision, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
+import { postSupplierInvoiceEntry, reverseSupplierInvoiceEntry } from "./postings"
+import { serverNow } from "@/lib/billing/clock"
+import { supplierAmountsCoherent } from "./supplier-amounts"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
 import { SUPPLIER_CATEGORIES, CATEGORY_ACCOUNT } from "./supplier-classification"
 export { SUPPLIER_CATEGORIES, CATEGORY_ACCOUNT } from "./supplier-classification"
-export const CATEGORY_LABEL: Record<string, string> = { marchandises: "Marchandises", services: "Prestations", location: "Locations", deplacement: "Déplacements", honoraires: "Honoraires", entretien: "Entretien", restauration: "Restauration", autre: "Autre" }
+export const CATEGORY_LABEL: Record<string, string> = { marchandises: "Marchandises", services: "Prestations", location: "Locations", deplacement: "Déplacements", honoraires: "Honoraires", entretien: "Entretien", carburant: "Carburant", peage: "Péage", restauration: "Restauration", autre: "Autre" }
 
 export const SUPPLIER_ERRORS = {
   fileType: "Fichier refusé : seuls JPEG, PNG, WebP et PDF sont acceptés (type vérifié par signature).",
@@ -26,10 +31,17 @@ export const SUPPLIER_ERRORS = {
   duplicateSubmission: "Ce fichier a déjà été soumis.",
   notFound: "Facture fournisseur introuvable.",
   notPending: "Seule une facture en attente peut être modifiée ou validée.",
-  amounts: "Montants incohérents : HT + TVA doit être égal au TTC.",
+  amounts: "Montants incohérents : HT + TVA doit être égal au TTC (écart d'arrondi toléré : 2 centimes).",
   number: "Numéro de facture obligatoire.",
   supplier: "Nom du fournisseur obligatoire.",
   duplicateNumber: "Une facture validée porte déjà ce numéro pour ce fournisseur.",
+  notValidated: "Seule une facture validée peut être annulée.",
+  cancelReason: "Motif d'annulation obligatoire (3 caractères minimum).",
+  cancelPaid: "Annulation refusée : cette facture est réglée ou rapprochée d'une opération bancaire. Annulez d'abord le rapprochement.",
+  cancelLinked: "Annulation refusée : cette facture est liée à une réception de stock ou à un contrat de location de matériel.",
+  cancelAllocated: "Annulation refusée : cette facture porte une imputation chantier active. Retirez d'abord l'imputation.",
+  cancelVatDeclared: "Annulation refusée : la TVA de cette facture figure dans une période déjà déclarée. La régularisation relève de l'expert-comptable.",
+  duplicateDocument: "Doublon : une facture validée porte déjà ce numéro pour le même montant TTC. Rejetez cette pièce, ou corrigez son numéro s'il s'agit bien d'un autre document.",
 } as const
 
 export interface UploadResult { fileId: string; mime: string; size: number; sha256: string; duplicate: boolean }
@@ -83,8 +95,8 @@ export interface SupplierInvoiceInput {
 function validateInput(i: SupplierInvoiceInput): string | null {
   if (!i.supplierName.trim()) return SUPPLIER_ERRORS.supplier
   if (!i.number.trim()) return SUPPLIER_ERRORS.number
-  if (i.totalHTCents < BigInt(0) || i.vatCents < BigInt(0) || i.totalTTCCents <= BigInt(0)) return SUPPLIER_ERRORS.amounts
-  if (i.totalHTCents + i.vatCents !== i.totalTTCCents) return SUPPLIER_ERRORS.amounts
+  // Écart d'arrondi (≤ 2 c) accepté : la pièce est enregistrée telle qu'imprimée, le TTC sert au rapprochement bancaire.
+  if (!supplierAmountsCoherent(i.totalHTCents, i.vatCents, i.totalTTCCents)) return SUPPLIER_ERRORS.amounts
   if (i.siret && !/^\d{14}$/.test(i.siret)) return "SIRET invalide (14 chiffres)."
   if (i.category && !(SUPPLIER_CATEGORIES as readonly string[]).includes(i.category)) return "Catégorie inconnue."
   return null
@@ -115,7 +127,7 @@ export async function createSupplierInvoice(db: Pick<Db, "supplierInvoiceFile" |
         totalHTCents: input.totalHTCents, vatCents: input.vatCents, totalTTCCents: input.totalTTCCents, vatRateBp: input.vatRateBp, category: input.category, expenseAccountId: input.expenseAccountId,
         notes: input.notes, status: "PENDING", fileId: extra.fileId, createdById: ctx.userId,
         ocrProvider: extra.ocr ? "ocr" : null,
-        ocrRaw: extra.ocr ? { supplier: extra.ocr.supplier, siret: extra.ocr.siret, invoiceNumber: extra.ocr.invoiceNumber, date: extra.ocr.date, totalHTCents: extra.ocr.totalHTCents?.toString() ?? null, vatCents: extra.ocr.vatCents?.toString() ?? null, totalTTCCents: extra.ocr.totalTTCCents?.toString() ?? null, vatRateBp: extra.ocr.vatRateBp, category: extra.ocr.category, amountsAdjusted: extra.ocr.amountsAdjusted } : undefined,
+        ocrRaw: extra.ocr ? { supplier: extra.ocr.supplier, siret: extra.ocr.siret, invoiceNumber: extra.ocr.invoiceNumber, date: extra.ocr.date, totalHTCents: extra.ocr.totalHTCents?.toString() ?? null, vatCents: extra.ocr.vatCents?.toString() ?? null, totalTTCCents: extra.ocr.totalTTCCents?.toString() ?? null, vatRateBp: extra.ocr.vatRateBp, category: extra.ocr.category, amountsAdjusted: extra.ocr.amountsAdjusted, ...(extra.ocr.estimated?.length ? { estimated: extra.ocr.estimated } : {}) } : undefined,
         ocrConfidence: extra.ocr ? extra.ocr.confidence : undefined,
       },
       select: { id: true },
@@ -151,11 +163,21 @@ export async function updateSupplierInvoice(db: Db, ctx: AccountingContext, id: 
 export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fileId: string): Promise<LifecycleResult<OcrExtraction>> {
   const f = await db.supplierInvoiceFile.findFirst({ where: { id: fileId, companyId: ctx.companyId }, select: { data: true, mime: true } })
   if (!f) return { ok: false, error: "Fichier introuvable." }
+  // Accord de l'utilisateur et interrupteur IA de la société, avant d'envoyer le document à la lecture automatique.
+  // Si la lecture automatique est coupée de toute façon, rien n'est envoyé : c'est son propre message qui s'affiche.
+  const provider = getOcrProvider()
+  if (provider.name !== "disabled") {
+    const access = await checkAiAccess(db, { companyId: ctx.companyId, userId: ctx.userId })
+    if (!access.ok) return { ok: false, error: access.message }
+  }
   try {
-    const r = await getOcrProvider().extract({ data: Buffer.from(f.data), mime: f.mime })
-    return { ok: true, value: r }
+    const r = await provider.extract({ data: Buffer.from(f.data), mime: f.mime })
+    // Compléments après lecture (TVA d'un ticket TTC seul, SIRET par l'annuaire) : propositions signalées, jamais une validation.
+    const sireneEnabled = isSireneLookupEnabled()
+    console.info(`[sirene] recherche=${describeSireneDecision(r, sireneEnabled)}`)
+    return { ok: true, value: await enrichSupplierExtraction(r, sireneEnabled ? createSireneLookup() : null) }
   } catch (e) {
-    if (e instanceof OcrError) return { ok: false, error: e.message }
+    if (e instanceof OcrError) { console.info(`[ocr-fournisseur] echec code=${e.code}`); return { ok: false, error: e.message } }
     throw e
   }
 }
@@ -187,6 +209,18 @@ export async function validateSupplierInvoice(db: Db, ctx: AccountingContext, id
     const supplier = await findOrCreateSupplier(tx, ctx, { name: s.supplierName, siret: s.siret })
     const dup = await tx.supplierInvoice.findFirst({ where: { companyId: ctx.companyId, supplierId: supplier.id, number: s.number, status: "VALIDATED", id: { not: s.id } }, select: { id: true } })
     if (dup) throw new LifecycleAbort(SUPPLIER_ERRORS.duplicateNumber)
+    // Même pièce saisie deux fois sous deux libellés de fournisseur (retour 04/12/2026, péage 5,20 € validé deux fois) : le
+    // contrôle par fournisseur ne la voit pas. Verrou par (société, numéro normalisé) : deux validations simultanées du même
+    // document sont mises en file, la seconde est refusée.
+    const key = normalizeInvoiceNumber(s.number)
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('supplier-invoice-number'), hashtext(${`${ctx.companyId}|${key}`}))`
+    const sameAmount = await tx.supplierInvoice.findMany({
+      where: { companyId: ctx.companyId, status: "VALIDATED", totalTTCCents: s.totalTTCCents, id: { not: s.id } },
+      select: { id: true, number: true, supplierName: true, siret: true, totalTTCCents: true, supplier: { select: { name: true, siret: true } } },
+      orderBy: { validatedAt: "desc" }, take: 500,
+    })
+    const probe: DuplicateProbe = { number: s.number, supplierName: s.supplierName, siret: s.siret, totalTTCCents: s.totalTTCCents }
+    if (sameAmount.some(c => isSameInvoice(probe, c))) throw new LifecycleAbort(SUPPLIER_ERRORS.duplicateDocument)
     let expenseAccountId = s.expenseAccountId ?? supplier.defaultExpenseAccountId
     if (!expenseAccountId) {
       const number = CATEGORY_ACCOUNT[s.category ?? "autre"] ?? "606000"
@@ -211,6 +245,43 @@ export async function rejectSupplierInvoice(db: Db, ctx: AccountingContext, id: 
   if (u.count !== 1) return { ok: false, error: SUPPLIER_ERRORS.notPending }
   await db.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action: "STATUS_CHANGED", entityType: "SupplierInvoice", entityId: id, detail: `Facture fournisseur rejetée${reason ? ` — ${reason}` : ""}` } })
   return { ok: true, value: undefined }
+}
+
+/**
+ * Annulation d'une facture VALIDÉE (retour 04/12/2026 : doublon validé à tort). Rien n'est supprimé : la pièce passe à REJECTED en
+ * gardant sa date de validation (c'est ce qui la distingue d'un rejet avant validation), son écriture d'achat est contre-passée
+ * au jour de l'annulation, et le motif est tracé. Refus tant qu'un autre module s'appuie sur la pièce (règlement, stock, location,
+ * chantier) ou que sa TVA est déjà déclarée : une déclaration figée n'est jamais réécrite.
+ */
+export async function cancelSupplierInvoice(db: Db, ctx: AccountingContext, id: string, reason: string): Promise<LifecycleResult<{ reversalEntryId: string | null }>> {
+  const motive = reason.trim().replace(/\s+/g, " ").slice(0, 300)
+  if (motive.length < 3) return { ok: false, error: SUPPLIER_ERRORS.cancelReason }
+  return withLifecycleAbort(() => runAccountingTransaction(db, async (tx) => {
+    await tx.$queryRaw`SELECT 1 FROM "supplier_invoices" WHERE "id" = ${id} AND "companyId" = ${ctx.companyId} FOR UPDATE`
+    const s = await tx.supplierInvoice.findFirst({
+      where: { id, companyId: ctx.companyId },
+      select: { id: true, number: true, supplierName: true, status: true, date: true, paidAt: true, notes: true, _count: { select: { bankTransactions: true, goodsReceipts: true, equipmentRentals: true, worksiteAllocations: { where: { cancelledAt: null } } } } },
+    })
+    if (!s) return { ok: false as const, error: SUPPLIER_ERRORS.notFound }
+    if (s.status !== "VALIDATED") return { ok: false as const, error: SUPPLIER_ERRORS.notValidated }
+    if (s.paidAt || s._count.bankTransactions > 0) return { ok: false as const, error: SUPPLIER_ERRORS.cancelPaid }
+    if (s._count.goodsReceipts > 0 || s._count.equipmentRentals > 0) return { ok: false as const, error: SUPPLIER_ERRORS.cancelLinked }
+    if (s._count.worksiteAllocations > 0) return { ok: false as const, error: SUPPLIER_ERRORS.cancelAllocated }
+    const declared = await tx.vatDeclaration.findFirst({ where: { companyId: ctx.companyId, status: "DECLARED", periodStart: { lte: s.date }, periodEnd: { gte: s.date } }, select: { id: true } })
+    if (declared) return { ok: false as const, error: SUPPLIER_ERRORS.cancelVatDeclared }
+    const note = `Annulation : ${motive}`
+    const u = await tx.supplierInvoice.updateMany({ where: { id: s.id, companyId: ctx.companyId, status: "VALIDATED" }, data: { status: "REJECTED", notes: s.notes ? `${s.notes}\n${note}` : note } })
+    if (u.count !== 1) throw new Error("SUPPLIER_INVOICE_CONFLICT")
+    // Exercice du jour fermé ou absent ⇒ PostingError ⇒ ROLLBACK complet : jamais une pièce annulée sans sa contre-passation.
+    const reversal = await reverseSupplierInvoiceEntry(tx, ctx, s.id, serverNow())
+    await tx.historyLog.create({ data: { companyId: ctx.companyId, actorId: ctx.userId, action: "STATUS_CHANGED", entityType: "SupplierInvoice", entityId: s.id, detail: `Facture fournisseur ${s.number} annulée (${s.supplierName}) — ${motive}${reversal ? ` — contre-passation ${reversal.entryId}` : ""}`, oldValue: { status: "VALIDATED" }, newValue: { status: "REJECTED", cancelled: true, reason: motive, reversalEntryId: reversal?.entryId ?? null } } })
+    return { ok: true as const, value: { reversalEntryId: reversal?.entryId ?? null } }
+  }))
+}
+
+/** Pièce annulée après validation (et non rejetée avant) : REJECTED avec une date de validation. */
+export function isCancelledSupplierInvoice(row: { status: string; validatedAt: Date | null }): boolean {
+  return row.status === "REJECTED" && row.validatedAt !== null
 }
 
 /** Fournisseur par SIRET (unique par société), sinon par nom exact (insensible à la casse), sinon création. */
@@ -268,7 +339,7 @@ export async function listSupplierInvoices(db: Db, ctx: { companyId: string }, f
   const page = Math.max(1, Math.min(10_000, Math.trunc(f.page ?? 1)))
   const [total, rows] = await Promise.all([
     db.supplierInvoice.count({ where }),
-    db.supplierInvoice.findMany({ where, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * SUPPLIER_PAGE_SIZE, take: SUPPLIER_PAGE_SIZE, select: { id: true, supplierName: true, siret: true, number: true, date: true, dueDate: true, totalHTCents: true, vatCents: true, totalTTCCents: true, status: true, category: true, paidAt: true, fileId: true, expenseAccountId: true, expenseAccount: { select: { number: true, label: true } }, supplier: { select: { id: true, name: true } } } }),
+    db.supplierInvoice.findMany({ where, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * SUPPLIER_PAGE_SIZE, take: SUPPLIER_PAGE_SIZE, select: { id: true, supplierName: true, siret: true, number: true, date: true, dueDate: true, totalHTCents: true, vatCents: true, totalTTCCents: true, status: true, validatedAt: true, category: true, paidAt: true, fileId: true, expenseAccountId: true, expenseAccount: { select: { number: true, label: true } }, supplier: { select: { id: true, name: true } } } }),
   ])
   return { total, page, pageSize: SUPPLIER_PAGE_SIZE, rows }
 }
@@ -293,41 +364,60 @@ export async function settleSupplierInvoiceExact(tx: Tx, companyId: string, id: 
   if (u.count !== 1) throw new LifecycleAbort("Facture fournisseur modifiée entre-temps : règlement annulé.")
 }
 
-// Doublons de factures fournisseurs (retour 18/11/2026, CALI GAME n° 36077 importée deux fois) : repérage d'une facture
-// VALIDÉE du même fournisseur portant le même numéro. Lecture seule : la garantie comptable reste l'index partiel « une
-// facture validée par (fournisseur, numéro) » et le refus à la validation ; ce module ne sert qu'à prévenir et à signaler.
+// Doublons de factures fournisseurs (retour 18/11/2026, CALI GAME n° 36077 importée deux fois ; retour 04/12/2026, péage
+// 5,20 € validé deux fois sous « VINCI Autoroutes » et « VINCI Autoroutes (Réseau Escota) »). Deux règles, la même à la saisie
+// (alerte), dans la liste (signalement) et à la validation (refus) :
+// 1) même fournisseur (SIRET, sinon nom exact) et même numéro ;
+// 2) même numéro et même montant TTC, quel que soit le libellé du fournisseur — sauf si deux SIRET connus diffèrent.
 
-/** Ce qu'on compare : le numéro (même égalité stricte que la validation) et l'identité du fournisseur. */
-export interface DuplicateProbe { number: string; supplierName: string; siret: string | null }
-export interface ValidatedCandidate { id: string; number: string; supplierName: string; siret: string | null; supplier: { name: string; siret: string | null } | null }
+/** Ce qu'on compare : le numéro, l'identité du fournisseur et, s'il est connu, le montant TTC. */
+export interface DuplicateProbe { number: string; supplierName: string; siret: string | null; totalTTCCents?: bigint | null }
+export interface ValidatedCandidate { id: string; number: string; supplierName: string; siret: string | null; totalTTCCents?: bigint | null; supplier: { name: string; siret: string | null } | null }
 
 const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
+/** Montant saisi (« 5,20 ») en centimes pour la sonde de doublon ; saisie vide ou invalide ⇒ null (la règle 2 ne s'applique pas). */
+export function euroInputToCentsOrNull(input: string | null | undefined): bigint | null {
+  if (!input?.trim()) return null
+  try { return parseEuroInputToCents(input) } catch { return null }
+}
+
+/** Numéro comparé sans espaces ni casse : « 12342687312 - 274 » et « 12342687312-274 » désignent la même pièce. */
+export function normalizeInvoiceNumber(number: string): string { return number.replace(/\s+/g, "").toUpperCase() }
+
 /**
- * Même fournisseur, selon la règle de rattachement de la validation (findOrCreateSupplier) : même SIRET s'il est connu des
- * deux côtés, sinon même nom (casse ignorée). Même numéro : égalité stricte après suppression des espaces de bord.
+ * Même pièce. Règle 1 — même fournisseur selon le rattachement de la validation (findOrCreateSupplier : même SIRET s'il est
+ * connu des deux côtés, sinon même nom, casse ignorée) et même numéro (égalité stricte, comme l'index unique). Règle 2 — même
+ * numéro normalisé et même montant TTC : le libellé du fournisseur lu par l'OCR varie d'un scan à l'autre et ne départage rien ;
+ * seuls deux SIRET connus et différents prouvent deux émetteurs distincts.
  */
 export function isSameInvoice(probe: DuplicateProbe, c: ValidatedCandidate): boolean {
-  if (probe.number.trim() !== c.number.trim()) return false
   const siret = probe.siret?.trim() || null
   const candidateSirets = [c.siret, c.supplier?.siret].filter((v): v is string => !!v)
-  if (siret && candidateSirets.length) return candidateSirets.includes(siret)
-  return [c.supplierName, c.supplier?.name].some(n => !!n && sameName(n, probe.supplierName))
+  const siretsKnown = !!siret && candidateSirets.length > 0
+  if (probe.number.trim() === c.number.trim()) {
+    if (siretsKnown ? candidateSirets.includes(siret) : [c.supplierName, c.supplier?.name].some(n => !!n && sameName(n, probe.supplierName))) return true
+  }
+  if (probe.totalTTCCents == null || c.totalTTCCents == null || probe.totalTTCCents !== c.totalTTCCents) return false
+  if (normalizeInvoiceNumber(probe.number) !== normalizeInvoiceNumber(c.number)) return false
+  return !(siretsKnown && !candidateSirets.includes(siret))
 }
 
 type DuplicateDb = { supplierInvoice: { findMany(args: Prisma.SupplierInvoiceFindManyArgs): Promise<unknown[]> } }
 
 /**
  * Pour chaque sonde, l'identifiant d'une facture VALIDÉE qui la double (ou null). `exclude` : factures à ignorer (la sonde
- * elle-même). Une seule requête bornée par numéros, filtrée par société.
+ * elle-même). Une seule requête bornée par numéros et montants, filtrée par société.
  */
 export async function findValidatedDuplicates(db: DuplicateDb, ctx: { companyId: string }, probes: readonly DuplicateProbe[], exclude: readonly string[] = []): Promise<(string | null)[]> {
   const numbers = [...new Set(probes.map(p => p.number.trim()).filter(Boolean))].slice(0, 200)
   if (!numbers.length) return probes.map(() => null)
+  // Candidats : même numéro exact, ou même montant TTC (le numéro normalisé est alors comparé en mémoire).
+  const amounts = [...new Set(probes.flatMap(p => p.totalTTCCents == null ? [] : [p.totalTTCCents]))].slice(0, 200)
   const candidates = await db.supplierInvoice.findMany({
-    where: { companyId: ctx.companyId, status: "VALIDATED", number: { in: numbers }, ...(exclude.length ? { id: { notIn: [...exclude] } } : {}) },
-    select: { id: true, number: true, supplierName: true, siret: true, supplier: { select: { name: true, siret: true } } },
-    take: 500,
+    where: { companyId: ctx.companyId, status: "VALIDATED", OR: [{ number: { in: numbers } }, ...(amounts.length ? [{ totalTTCCents: { in: amounts } }] : [])], ...(exclude.length ? { id: { notIn: [...exclude] } } : {}) },
+    select: { id: true, number: true, supplierName: true, siret: true, totalTTCCents: true, supplier: { select: { name: true, siret: true } } },
+    orderBy: { validatedAt: "desc" }, take: 1000,
   }) as ValidatedCandidate[]
   return probes.map(p => candidates.find(c => isSameInvoice(p, c))?.id ?? null)
 }

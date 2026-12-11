@@ -1,6 +1,6 @@
 # Note d'information des salariés : pointage avec position sur Planificator
 
-*Modèle du 25/11/2026, à relire par un juriste. Base : Code du travail L1222-4 et L2312-38, RGPD art. 13, recommandations de la CNIL sur la géolocalisation des salariés.*
+*Modèle du 25/11/2026, mis à jour le 09/12/2026, à relire par un juriste. Base : Code du travail L1222-4 et L2312-38, RGPD art. 13, recommandations de la CNIL sur la géolocalisation des salariés.*
 
 *À remettre à chaque salarié concerné (contre signature ou par e-mail avec accusé de lecture), à afficher, et à présenter au CSE avant la mise en service s'il en existe un.*
 
@@ -15,15 +15,19 @@ Notre société utilise l'application **Planificator** pour organiser les chanti
 
 ## Ce qui est enregistré
 
-Quand vous appuyez sur « Pointer mon arrivée » ou « Pointer mon départ », l'application enregistre :
+Vous pouvez pointer plusieurs fois dans la journée (par exemple avant et après la pause). À chaque pointage **sur votre téléphone**, l'application enregistre :
 - l'heure ;
 - le chantier ;
 - votre position GPS **à cet instant précis seulement** ;
 - un commentaire, si vous en écrivez un.
 
+Si vous pointez **sur la tablette du chantier** (votre nom puis votre code personnel) ou avec **un badge sur une pointeuse**, aucune position n'est enregistrée : seulement l'heure et votre identité.
+
+Pour un pointage sur téléphone, votre responsable voit à quelle distance du chantier il a été fait, et la mention « Loin du chantier » au-delà de 300 mètres. C'est une simple indication : l'application ne refuse aucun pointage et ne sanctionne rien automatiquement.
+
 **Ce qui n'est pas fait :**
 - aucun suivi de votre position en continu ;
-- aucune position enregistrée en dehors des deux pointages ;
+- aucune position enregistrée en dehors des pointages sur téléphone ;
 - aucune position enregistrée en dehors du temps de travail, ni pendant les pauses ou les jours de repos ;
 - aucun contrôle de la vitesse.
 
@@ -45,7 +49,7 @@ La position n'est **pas** utilisée pour vous sanctionner pour un écart de quel
 ## Qui y a accès
 
 - Votre responsable et la direction : [À COMPLÉTER : fonctions].
-- Le service paie, ou l'expert-comptable [À COMPLÉTER : nom du cabinet].
+- Le service paie de la société ou son expert-comptable [À COMPLÉTER : nom du cabinet, le cas échéant], qui peut préparer la paie avec le module de pré-paie de Planificator.
 - L'inspection du travail, si elle le demande.
 - Les prestataires techniques de Planificator (hébergement à Francfort, en Allemagne), tenus par contrat à la confidentialité.
 
@@ -62,7 +66,7 @@ Vous pouvez :
 - faire corriger une erreur ;
 - vous opposer au traitement pour un motif tenant à votre situation particulière. En cas d'opposition à la prise de position, un autre moyen de pointage vous sera proposé [À COMPLÉTER : par exemple pointage sans position validé par le chef d'équipe].
 
-Contact : [À COMPLÉTER : nom ou service, e-mail].
+Contact : [À COMPLÉTER : nom ou service], rgpd@planificatorpro.fr.
 Réponse sous un mois.
 
 Si vous estimez que vos droits ne sont pas respectés, vous pouvez saisir la **CNIL** : www.cnil.fr, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.

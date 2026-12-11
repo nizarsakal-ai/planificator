@@ -10,7 +10,7 @@
 // Lot G2 : éditeur visuel avec aperçu pour la création, modèles de départ (?depart=, liste fermée, rien n'est créé avant
 // l'envoi), recherche dans les documents générés (?q=, ?etat=, relus et bornés ici, filtrés dans la requête). Les liens
 // de vue et de modèle de départ reconduisent le reste du contexte validé (`adresseStudio`).
-import { FilePenLine } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { studioPageAccess } from "@/lib/document-studio/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -34,7 +34,7 @@ import { StudioToolHub } from "@/components/document-studio/StudioToolHub"
 import { StudioTemplateEditor } from "@/components/document-studio/StudioTemplateEditor"
 import { StudioDocumentSearch } from "@/components/document-studio/StudioDocumentSearch"
 
-const LIEN = "text-[#0f3460] underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460] rounded-sm"
+const LIEN = "text-pf-primary-ink underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary rounded-sm"
 const ACCES_RAPIDES = [
   { href: "/studio-documents#outils", label: "Outils" },
   { href: "/studio-documents#nouveau-modele", label: "Nouveau modèle" },
@@ -72,9 +72,9 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-6">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FilePenLine aria-hidden="true" className="h-6 w-6 text-[#0f3460]" /> Document Studio</h1>
-        <p className="mt-1 text-sm text-slate-600">Modèles versionnés · version publiée figée · génération reproductible · validation par un second administrateur avec signature</p>
+      <div className="space-y-3">
+        <PageBanner theme="studioDocuments" title="Document Studio" subtitle="Vos modèles de documents, prêts à générer et à signer" />
+        <p className="text-sm text-slate-600">Modèles versionnés · version publiée figée · génération reproductible · validation par un second administrateur avec signature</p>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
 
@@ -83,7 +83,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           <StudioToolHub contexte={horsVue} />
         </section>
         <nav aria-labelledby="acces-rapides-titre" className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm lg:sticky lg:top-4">
-          <h2 id="acces-rapides-titre" className="border-b border-slate-300 pb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-600">Accès rapides</h2>
+          <h2 id="acces-rapides-titre" className="border-b border-slate-300 pb-1.5 text-xs font-semibold text-slate-600">Accès rapides</h2>
           <ul className="mt-2 space-y-1.5 text-sm">
             {ACCES_RAPIDES.map((l) => <li key={l.href}><a href={adresseVue(l.href, horsVue)} className={LIEN}>{l.label}</a></li>)}
           </ul>
@@ -169,7 +169,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         <p className="text-xs text-slate-600">Avis de paiement, bon de commande, contrat reçu… Le fichier est conservé tel quel : remplir ou signer crée une nouvelle version, l&apos;original reste intact. {PDF_UPLOAD_LABEL} au maximum.</p>
         <FormulaireRetour action={importPdfAction} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end">
           <label className="grid gap-1 text-xs text-slate-600">Fichier PDF
-            <input type="file" name="file" required accept="application/pdf,.pdf" className="block w-full text-sm text-slate-800 file:mr-3 file:rounded-md file:border-0 file:bg-[#0f3460] file:px-3 file:py-2 file:text-sm file:font-medium file:text-white" />
+            <input type="file" name="file" required accept="application/pdf,.pdf" className="block w-full text-sm text-slate-800 file:mr-3 file:rounded-md file:border-0 file:bg-pf-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white" />
           </label>
           <label className="grid gap-1 text-xs text-slate-600">Titre (facultatif)
             <Input name="title" maxLength={160} placeholder="Par défaut : nom du fichier" />
@@ -183,12 +183,12 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">PDF importés</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">Pages</th><th scope="col" className="px-3 py-2">Dernière version</th><th scope="col" className="px-3 py-2">Mis à jour</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">Pages</th><th scope="col" className="px-3 py-2">Dernière version</th><th scope="col" className="px-3 py-2">Mis à jour</th></tr></thead>
           <tbody>
             {fichiers.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucun PDF importé.</td></tr>}
             {fichiers.map((f) => (
               <tr key={f.id} className="border-t">
-                <td className="px-3 py-2"><a href={`/studio-documents/fichiers/${f.id}`} className="font-medium text-[#0f3460] underline">{f.title}</a> <span className="text-xs text-slate-500">{f.originalName}</span></td>
+                <td className="px-3 py-2"><a href={`/studio-documents/fichiers/${f.id}`} className="font-medium text-pf-primary-ink underline">{f.title}</a> <span className="text-xs text-slate-500">{f.originalName}</span></td>
                 <td className="px-3 py-2 tabular-nums">{f.latest?.pageCount ?? "—"}</td>
                 <td className="px-3 py-2 text-xs">{f.latest ? `v${f.latest.revision} · ${f.latest.kind === "ORIGINAL" ? (f.origin === "COMBINED" ? "combiné" : f.origin === "EXTRACTED" ? "extrait" : "original") : f.latest.kind === "ORGANIZED" ? "pages organisées" : f.latest.kind === "REDACTED" ? "pages biffées" : f.latest.signerName ? `signée par ${f.latest.signerName}` : "remplie"}` : "—"}</td>
                 <td className="px-3 py-2 tabular-nums">{fmtInstant(f.updatedAt)}</td>
@@ -210,12 +210,12 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Modèles</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Modèle</th><th scope="col" className="px-3 py-2">Catégorie</th><th scope="col" className="px-3 py-2">Versions</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Modèle</th><th scope="col" className="px-3 py-2">Catégorie</th><th scope="col" className="px-3 py-2">Versions</th></tr></thead>
           <tbody>
             {templates.length === 0 && <tr><td colSpan={3} className="px-3 py-8 text-center text-slate-400">Aucun modèle.</td></tr>}
             {templates.map((t) => (
               <tr key={t.id} className="border-t">
-                <td className="px-3 py-2"><a href={`/studio-documents/${t.id}`} className="font-medium text-[#0f3460] underline">{t.name}</a></td>
+                <td className="px-3 py-2"><a href={`/studio-documents/${t.id}`} className="font-medium text-pf-primary-ink underline">{t.name}</a></td>
                 <td className="px-3 py-2">{CATEGORY_LABEL[t.category as Category] ?? t.category}</td>
                 <td className="px-3 py-2 text-xs">{t.versions.map((v) => `v${v.version} ${VERSION_STATUS_LABEL[v.status] ?? v.status}`).join(" · ")}</td>
               </tr>
@@ -232,7 +232,7 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
           <p className="text-xs text-slate-600">Partir d&apos;une trame (à relire et adapter avant de publier : ce ne sont pas des documents juridiques validés) :</p>
           <ul className="flex flex-wrap gap-2 text-sm">
             {STARTERS.map((st) => (
-              <li key={st.id}><a href={adresseStudio({ ...horsDepart, depart: st.id }, "nouveau-modele")} title={st.description} aria-current={depart?.id === st.id ? "true" : undefined} className={`inline-block rounded-full border px-3 py-1 ${depart?.id === st.id ? "border-[#0f3460] bg-[#0f3460] text-white" : "border-slate-300 text-[#0f3460] hover:bg-slate-50"}`}>{st.label}</a></li>
+              <li key={st.id}><a href={adresseStudio({ ...horsDepart, depart: st.id }, "nouveau-modele")} title={st.description} aria-current={depart?.id === st.id ? "true" : undefined} className={`inline-block rounded-full border px-3 py-1 ${depart?.id === st.id ? "border-pf-primary bg-pf-primary text-white" : "border-slate-300 text-pf-primary-ink hover:bg-slate-50"}`}>{st.label}</a></li>
             ))}
             {depart && <li><a href={adresseStudio(horsDepart, "nouveau-modele")} className={`inline-block px-1 py-1 text-xs ${LIEN}`}>Repartir d&apos;une page blanche</a></li>}
           </ul>
@@ -256,12 +256,12 @@ export default async function StudioPage({ searchParams }: { searchParams: Promi
         <StudioDocumentSearch q={recherche.q} etat={recherche.etat} vue={vue} depart={depart?.id ?? null} />
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Documents générés{filtre ? ` — ${docs.length} résultat${docs.length > 1 ? "s" : ""}${docs.length === 50 ? " (50 premiers)" : ""}` : ""}</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Numéro</th><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Date</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Numéro</th><th scope="col" className="px-3 py-2">Document</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Date</th></tr></thead>
           <tbody>
             {docs.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">{filtre ? "Aucun document ne correspond à cette recherche." : "Aucun document."}</td></tr>}
             {docs.map((d) => (
               <tr key={d.id} className="border-t">
-                <td className="px-3 py-2"><a href={`/studio-documents/documents/${d.id}`} className="font-mono text-xs text-[#0f3460] underline">{d.number}</a></td>
+                <td className="px-3 py-2"><a href={`/studio-documents/documents/${d.id}`} className="font-mono text-xs text-pf-primary-ink underline">{d.number}</a></td>
                 <td className="px-3 py-2">{d.title} <span className="text-xs text-slate-500">({d.version.template.name} v{d.version.version})</span></td>
                 <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${DOC_STATUS_CLASS[d.status] ?? ""}`}>{DOC_STATUS_LABEL[d.status] ?? d.status}</span></td>
                 <td className="px-3 py-2 tabular-nums">{fmtInstant(d.createdAt)}</td>

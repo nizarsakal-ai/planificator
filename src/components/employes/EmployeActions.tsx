@@ -1,6 +1,6 @@
 "use client"
 
-import { UserX, UserCheck, Trash2 } from "lucide-react"
+import { UserX, UserCheck, Trash2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { useEmployeActions } from "@/components/employes/useEmployeActions"
 

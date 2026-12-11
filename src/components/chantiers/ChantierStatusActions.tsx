@@ -88,7 +88,7 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
       <CardContent className="space-y-2">
         {currentStatus === "PLANNED" && (
           <Button
-            className="w-full bg-blue-600 hover:bg-blue-700"
+            className="w-full bg-pf-primary hover:bg-pf-primary/90"
             onClick={() => handleStatus("IN_PROGRESS")}
             disabled={loading}
           >
@@ -127,7 +127,7 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
         {currentStatus === "DELAYED" && (
           <>
             <Button
-              className="w-full bg-blue-600 hover:bg-blue-700"
+              className="w-full bg-pf-primary hover:bg-pf-primary/90"
               onClick={() => handleStatus("IN_PROGRESS")}
               disabled={loading}
             >
@@ -155,6 +155,22 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
           </Button>
         )}
 
+        {currentStatus === "ARCHIVED" && (
+          <>
+            <Button
+              variant="outline"
+              className="w-full"
+              onClick={() => handleStatus("COMPLETED")}
+              disabled={loading}
+            >
+              Désarchiver le chantier
+            </Button>
+            <p className="text-xs text-slate-500">
+              Le chantier repasse en « terminé » pour 15 jours : les photos d&apos;engins peuvent de nouveau être ajoutées et envoyées.
+            </p>
+          </>
+        )}
+
         {showProlonger && (
           <div className="border rounded-lg p-3 space-y-3 mt-2">
             <div className="space-y-1.5">
@@ -175,7 +191,7 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
               />
             </div>
             <Button
-              className="w-full bg-[#0f3460] hover:bg-[#0a2540]"
+              className="w-full bg-pf-primary hover:bg-pf-primary/90"
               onClick={handleProlonger}
               disabled={loading}
             >

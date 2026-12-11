@@ -1,7 +1,7 @@
 "use client"
 
 import { useDeferredValue, useMemo, useState } from "react"
-import { Users } from "lucide-react"
+import { Users } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   applyEmployeeView,
@@ -72,7 +72,7 @@ export function EmployesView({ employees }: { employees: EmployeeViewItem[] }) {
               <button
                 type="button"
                 onClick={() => setState(fallbackState)}
-                className="mt-2 text-sm font-medium text-[#0f3460] underline underline-offset-2"
+                className="mt-2 text-sm font-medium text-pf-primary-ink underline underline-offset-2"
               >
                 Voir {EMPLOYEE_STATE_LABELS[fallbackState]} ({counts[fallbackState]})
               </button>

@@ -2,8 +2,8 @@
 // chantier, articles les plus vendus). ESPACE DÉDIÉ : le tableau de bord existant (/dashboard) n'est pas modifié.
 // Lecture seule. Drapeau SALES_DASHBOARD_ENABLED + ADMIN/SUPER_ADMIN ; autres rôles : refus rendu sur place.
 // Barres en CSS (aucune bibliothèque de graphiques côté client) ; chaque montant est aussi écrit en clair.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { BarChart3 } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { salesPageAccess } from "@/lib/sales-dashboard/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -29,7 +29,7 @@ function Bars({ rows, caption }: { rows: { key: string; label: string; amountCen
         {rows.map((r) => (
           <tr key={r.key} className="border-t">
             <th scope="row" className="w-2/5 px-3 py-2 text-left font-normal">{r.label}{r.sub && <div className="text-xs text-slate-500">{r.sub}</div>}</th>
-            <td className="px-3 py-2"><div className="h-2 rounded bg-blue-100" aria-hidden="true"><div className="h-2 rounded bg-[#0f3460]" style={{ width: `${pct(r.amountCents, max)}%` }} /></div></td>
+            <td className="px-3 py-2"><div className="h-2 rounded bg-blue-100" aria-hidden="true"><div className="h-2 rounded bg-pf-primary" style={{ width: `${pct(r.amountCents, max)}%` }} /></div></td>
             <td className={`w-32 px-3 py-2 text-right tabular-nums ${r.amountCents < BigInt("0") ? "text-red-700" : ""}`}>{formatEuro(r.amountCents)}</td>
           </tr>
         ))}
@@ -50,20 +50,18 @@ export default async function SalesDashboardPage({ searchParams }: { searchParam
   const year = businessDay(now).getUTCFullYear()
   const choices = [{ v: "", l: "12 derniers mois" }, ...[0, 1, 2].map((d) => ({ v: String(year - d), l: `Année ${year - d}` }))]
   const tile = (label: string, value: string, sub: string) => (
-    <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{value}</p><p className="text-xs text-slate-500">{sub}</p></CardContent></Card>
+    <Card><CardContent className="p-4"><p className="text-xs text-slate-500">{label}</p><p className="mt-1 text-xl font-semibold tabular-nums text-slate-900">{value}</p><p className="text-xs text-slate-500">{sub}</p></CardContent></Card>
   )
 
   return (
     <div className="space-y-4">
+      <PageBanner theme="indicateurs" title="Indicateurs commerciaux" subtitle={<>{period.label} · montants HT</>} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><BarChart3 className="h-6 w-6 text-[#0f3460]" /> Indicateurs commerciaux</h1>
-          <p className="mt-1 text-sm text-slate-500">{period.label} · montants HT · pièces émises seulement, à leur date d&apos;émission · paiements non pris en compte</p>
-        </div>
+        <p className="text-sm text-slate-500">{period.label} · montants HT · pièces émises seulement, à leur date d&apos;émission · paiements non pris en compte</p>
         <nav aria-label="Période" className="flex flex-wrap gap-1">
           {choices.map((c) => {
             const current = (typeof params.annee === "string" ? params.annee : "") === c.v
-            return <Link key={c.v || "glissant"} href={c.v ? `/tableaux-de-bord?annee=${c.v}` : "/tableaux-de-bord"} aria-current={current ? "page" : undefined} className={`rounded-md border px-3 py-1.5 text-sm ${current ? "bg-[#0f3460] text-white" : "text-slate-700 hover:bg-slate-50"}`}>{c.l}</Link>
+            return <Link key={c.v || "glissant"} href={c.v ? `/tableaux-de-bord?annee=${c.v}` : "/tableaux-de-bord"} aria-current={current ? "page" : undefined} className={`rounded-md border px-3 py-1.5 text-sm ${current ? "bg-pf-primary text-white" : "text-slate-700 hover:bg-slate-50"}`}>{c.l}</Link>
           })}
         </nav>
       </div>

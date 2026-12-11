@@ -5,8 +5,9 @@ import { useSearchParams, useRouter } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
-import { Loader2, CheckCircle2, XCircle } from "lucide-react"
+import { Loader2, CheckCircle2, XCircle } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
+import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -72,7 +73,7 @@ export default function InvitationPage() {
           <XCircle className="h-12 w-12 text-red-400 mx-auto mb-4" />
           <h2 className="text-lg font-semibold text-slate-800 mb-2">Invitation invalide</h2>
           <p className="text-sm text-slate-500">Ce lien est invalide ou a expiré.</p>
-          <Button className="mt-6 bg-[#0f3460] hover:bg-[#0a2540]" onClick={() => router.push("/login")}>
+          <Button className="mt-6 bg-pf-primary hover:bg-pf-primary/90" onClick={() => router.push("/login")}>
             Retour à la connexion
           </Button>
         </CardContent>
@@ -96,7 +97,7 @@ export default function InvitationPage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center pb-4">
-          <div className="w-12 h-12 rounded-xl bg-[#0f3460] text-white flex items-center justify-center font-bold text-lg mx-auto mb-3">P</div>
+          <PlanificatorMark className="mx-auto mb-3 h-12 w-12" />
           <CardTitle className="text-xl">Créer votre compte</CardTitle>
           {companyName && <p className="text-sm text-slate-500 mt-1">Vous rejoignez <strong>{companyName}</strong></p>}
         </CardHeader>
@@ -119,7 +120,7 @@ export default function InvitationPage() {
               {errors.confirmPassword && <p className="text-xs text-red-500">{errors.confirmPassword.message}</p>}
             </div>
             {errors.root && <p className="text-xs text-red-500 text-center">{errors.root.message}</p>}
-            <Button type="submit" disabled={isSubmitting} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+            <Button type="submit" disabled={isSubmitting} className="w-full bg-pf-primary hover:bg-pf-primary/90">
               {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Création...</> : "Créer mon compte"}
             </Button>
           </form>

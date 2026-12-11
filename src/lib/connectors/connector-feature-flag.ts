@@ -1,5 +1,5 @@
-// Centre de connecteurs en simulation. L'accès exige un drapeau actif et la société pilote configurée côté serveur.
-// Chaque connecteur de démonstration démarre désactivé.
+// Centre de connecteurs (connexions réelles en lecture seule). L'accès exige un drapeau actif et la société pilote
+// configurée côté serveur. Chaque connecteur démarre désactivé.
 import { matchesLotFPilot, readLotFPilotCompanyId } from "@/lib/lot-f/pilot-target"
 type Env = Record<string, string | undefined>
 export const CONNECTOR_CENTER_FLAG_NAME = "CONNECTOR_CENTER_ENABLED"

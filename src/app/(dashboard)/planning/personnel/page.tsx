@@ -1,10 +1,11 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle2, AlertCircle, Users } from "lucide-react"
+import { CheckCircle2, AlertCircle, Users } from "@/components/icons/icones"
 import { PersonnelDateNav } from "@/components/planning/PersonnelDateNav"
 import { PersonnelAssignForm } from "@/components/planning/PersonnelAssignForm"
 import { PersonnelViewTabs } from "@/components/planning/PersonnelViewTabs"
@@ -212,13 +213,8 @@ export default async function PersonnelDisponiblePage({
     return (
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-start justify-between flex-wrap gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">Personnel disponible</h1>
-            <p className="text-sm text-slate-500 mt-0.5">
-              Visualisez et affectez les équipes pour la journée
-            </p>
-          </div>
+        <PageBanner theme="personnel" title="Personnel disponible" subtitle="Visualisez et affectez les équipes pour la journée" />
+        <div className="flex items-start justify-end flex-wrap gap-3">
           <PersonnelViewTabs vue="plages" currentDate={fromStr} />
         </div>
 
@@ -310,13 +306,8 @@ export default async function PersonnelDisponiblePage({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Personnel disponible</h1>
-          <p className="text-sm text-slate-500 mt-0.5">
-            Visualisez et affectez les équipes pour la journée
-          </p>
-        </div>
+      <PageBanner theme="personnel" title="Personnel disponible" subtitle="Visualisez et affectez les équipes pour la journée" />
+      <div className="flex items-start justify-end flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
           <PersonnelViewTabs vue="jour" currentDate={dateStr} />
           <PersonnelDateNav currentDate={dateStr} />
@@ -348,7 +339,7 @@ export default async function PersonnelDisponiblePage({
       {/* Équipes disponibles */}
       {available.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-500" />
             Disponibles ({available.length})
           </h2>
@@ -370,7 +361,7 @@ export default async function PersonnelDisponiblePage({
       {/* Équipes en chantier */}
       {assigned.length > 0 && (
         <section>
-          <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+          <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
             <AlertCircle className="h-4 w-4 text-blue-500" />
             En chantier ({assigned.length})
           </h2>

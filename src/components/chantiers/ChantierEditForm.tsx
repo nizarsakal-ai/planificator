@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2, Save, Pencil, X } from "lucide-react"
+import { Loader2, Save, Pencil, X } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete"
@@ -166,7 +166,7 @@ export function ChantierEditForm({ worksiteId, defaultValues, clients, coordinat
       </div>
 
       <div className="flex gap-2 pt-1">
-        <Button type="submit" disabled={loading} className="flex-1 h-8 text-sm bg-[#0f3460] hover:bg-[#0f3460]/90 text-white">
+        <Button type="submit" disabled={loading} className="flex-1 h-8 text-sm bg-pf-primary hover:bg-pf-primary/90 text-white">
           {loading
             ? <><Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />Sauvegarde…</>
             : <><Save className="h-3.5 w-3.5 mr-1.5" />Enregistrer</>

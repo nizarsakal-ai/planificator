@@ -1,9 +1,10 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CheckCircle2, XCircle, Clock3, Users, HardHat, TrendingUp, FileText, Download } from "lucide-react"
+import { CheckCircle2, XCircle, Clock3, Users, HardHat, TrendingUp, FileText, Download } from "@/components/icons/icones"
 import { RapportFilters } from "@/components/rapports/RapportFilters"
 
 const WEATHER_EMOJI: Record<string, string> = {
@@ -101,15 +102,12 @@ export default async function RapportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Rapports</h1>
-          <p className="text-sm text-slate-500 mt-1">Statistiques et exports des 30 derniers jours</p>
-        </div>
+      <PageBanner theme="rapports" title="Rapports" subtitle="Statistiques et exports des 30 derniers jours" />
+      <div className="flex items-start justify-end gap-4 flex-wrap">
         <div className="flex items-center gap-2">
           <a
             href="/rapports/mensuel"
-            className="inline-flex items-center gap-2 bg-[#0f3460] text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-[#0f3460]/90 transition-colors"
+            className="inline-flex items-center gap-2 bg-pf-primary text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-pf-primary/90 transition-colors"
           >
             <FileText className="h-4 w-4" />
             Rapport de paie mensuel
@@ -130,9 +128,7 @@ export default async function RapportsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-              <TrendingUp className="h-5 w-5 text-slate-500" />
-            </div>
+            <TrendingUp className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalAssignments}</p>
               <p className="text-xs text-slate-500">Affectations</p>
@@ -141,9 +137,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
-            </div>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{confirmed}</p>
               <p className="text-xs text-slate-500">Confirmées</p>
@@ -152,9 +146,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
-              <XCircle className="h-5 w-5 text-red-400" />
-            </div>
+            <XCircle className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{refused}</p>
               <p className="text-xs text-slate-500">Refusées</p>
@@ -163,9 +155,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
-              <Clock3 className="h-5 w-5 text-amber-500" />
-            </div>
+            <Clock3 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{pending}</p>
               <p className="text-xs text-slate-500">En attente</p>
@@ -211,7 +201,7 @@ export default async function RapportsPage() {
                       </div>
                       <div className="h-1.5 bg-slate-100 rounded-full">
                         <div
-                          className="h-full bg-[#0f3460] rounded-full"
+                          className="h-full bg-pf-primary rounded-full"
                           style={{ width: `${Math.round((t.count / (topTeams[0]?.count || 1)) * 100)}%` }}
                         />
                       </div>
@@ -300,7 +290,7 @@ export default async function RapportsPage() {
                       href={`/api/pdf/rapport/${r.id}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="shrink-0 flex items-center gap-1 text-xs text-[#0f3460] hover:underline"
+                      className="shrink-0 flex items-center gap-1 text-xs text-pf-primary-ink hover:underline"
                     >
                       <Download className="h-3.5 w-3.5" />
                       PDF

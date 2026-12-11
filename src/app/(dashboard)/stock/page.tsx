@@ -1,7 +1,8 @@
 // Lot A Planificator V2 : stocks multi-dépôts (dépôts, niveaux par article, seuils d'alerte, inventaire).
 // Drapeau STOCK_PURCHASING_ENABLED + ADMIN/SUPER_ADMIN de la société de session (stockPageAccess) ; sinon 404, /login ou refus rendu sur place.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { ArrowLeftRight, Boxes, ShoppingCart } from "lucide-react"
+import { ArrowLeftRight, ShoppingCart } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -30,8 +31,8 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Boxes className="h-6 w-6 text-[#0f3460]" /> Stock</h1><p className="mt-1 text-sm text-slate-500">{warehouses.filter((w) => w.active).length} dépôt{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} actif{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} · niveaux par article et seuils d&apos;alerte</p></div>
+      <PageBanner theme="stock" title="Stock" subtitle={<>{warehouses.filter((w) => w.active).length} dépôt{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} actif{warehouses.filter((w) => w.active).length > 1 ? "s" : ""} · niveaux par article et seuils d&apos;alerte</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/stock/mouvements"><ArrowLeftRight className="h-4 w-4" /> Mouvements</Link></Button>
           <Button asChild><Link href="/achats"><ShoppingCart className="h-4 w-4" /> Achats</Link></Button>
@@ -39,9 +40,9 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
       </div>
       <StockFlash params={params} />
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Dépôts</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{warehouses.length}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Lignes de stock</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{levels.length}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Sous le seuil</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{alerts}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Dépôts</p><p className="mt-1 text-2xl font-semibold text-slate-900 tabular-nums">{warehouses.length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Lignes de stock</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{levels.length}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Sous le seuil</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{alerts}</p></CardContent></Card>
       </div>
 
       <Card><CardContent className="p-4">
@@ -53,7 +54,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Article</th><th className="px-3 py-2">Dépôt</th><th className="px-3 py-2 text-right">Quantité</th><th className="hidden px-3 py-2 text-right md:table-cell">Seuil</th><th className="px-3 py-2">État</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Article</th><th className="px-3 py-2">Dépôt</th><th className="px-3 py-2 text-right">Quantité</th><th className="hidden px-3 py-2 text-right md:table-cell">Seuil</th><th className="px-3 py-2">État</th></tr></thead>
           <tbody>
             {levels.length === 0 && <tr><td colSpan={5} className="px-3 py-8 text-center text-slate-400">Aucun stock enregistré.</td></tr>}
             {levels.map((l) => (
@@ -106,7 +107,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
 
       {warehouses.length > 0 && <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Dépôt</th><th className="hidden px-3 py-2 md:table-cell">Adresse</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Dépôt</th><th className="hidden px-3 py-2 md:table-cell">Adresse</th><th className="px-3 py-2 text-right">Action</th></tr></thead>
           <tbody>{warehouses.map((w) => (
             <tr key={w.id} className="border-t">
               <td className="px-3 py-2 font-medium">{w.name}{!w.active && <span className="ml-1 text-xs text-slate-400">(désactivé)</span>}</td>

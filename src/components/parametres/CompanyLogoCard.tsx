@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Download, Loader2, Trash2, Upload } from "lucide-react"
+import { Download, Loader2, Trash2, Upload } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { removeCompanyLogo, uploadCompanyLogo } from "@/lib/actions/company-logo.actions"
 
@@ -71,7 +71,7 @@ export function CompanyLogoCard({ companyName, logoUrl, managed }: Props) {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={() => inputRef.current?.click()} disabled={busy !== null} className="bg-[#0f3460] hover:bg-[#0a2540]">
+          <Button type="button" size="sm" onClick={() => inputRef.current?.click()} disabled={busy !== null} className="bg-pf-primary hover:bg-pf-primary/90">
             {busy === "upload" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
             {preview ? "Remplacer le logo" : "Importer un logo"}
           </Button>

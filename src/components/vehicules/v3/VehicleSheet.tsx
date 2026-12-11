@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { ArrowLeft, Truck } from "lucide-react"
+import { ArrowLeft, Truck } from "@/components/icons/icones"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { vehicleIdentityLabel } from "@/lib/vehicules/vehicules-view"

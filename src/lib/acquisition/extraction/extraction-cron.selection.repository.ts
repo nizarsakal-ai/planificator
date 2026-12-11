@@ -180,6 +180,11 @@ export class AcquisitionExtractionCronSelectionRepository
         maxAttempts: input.maxAttempts,
         reclaimBefore,
       })}
+        -- Société qui a coupé l'IA : ses brouillons restent en attente, sans envoi à l'IA.
+        AND NOT EXISTS (
+          SELECT 1 FROM "company_settings" cs
+          WHERE cs."companyId" = d."companyId" AND cs."aiEnabled" = false
+        )
       GROUP BY d."companyId"
       ORDER BY d."companyId" ASC
       LIMIT ${limit}

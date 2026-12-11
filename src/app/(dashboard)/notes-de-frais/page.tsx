@@ -1,9 +1,10 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
-import { Receipt } from "lucide-react"
+import { Receipt } from "@/components/icons/icones"
 import Image from "next/image"
 import { ExpenseActions } from "@/components/expenses/ExpenseActions"
 
@@ -41,12 +42,7 @@ export default async function NotesDeFraisPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Notes de frais</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {pending > 0 ? `${pending} en attente · ` : ""}{approved.toFixed(2)} € approuvés
-        </p>
-      </div>
+      <PageBanner theme="notesDeFrais" title="Notes de frais" subtitle={<>{pending > 0 ? `${pending} en attente · ` : ""}{approved.toFixed(2)} € approuvés</>} />
 
       {expenses.length === 0 ? (
         <Card>

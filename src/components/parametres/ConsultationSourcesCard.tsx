@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Users, Plus } from "lucide-react"
+import { Users, Plus } from "@/components/icons/icones"
 import type { PartnerSourceView } from "@/lib/acquisition/admin/partner-sources"
 import {
   addConsultationSourceAction,

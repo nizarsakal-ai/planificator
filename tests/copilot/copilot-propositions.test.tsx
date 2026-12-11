@@ -35,6 +35,6 @@ describe("contrôle d'accès réutilisé (route /assistant)", () => {
 describe("renommage « Propositions », route inchangée", () => {
   it("entrée de menu et titre de page", () => {
     assert.deepEqual([ASSISTANT_NAV_ITEM.label, ASSISTANT_NAV_ITEM.href], ["Propositions", "/assistant"])
-    assert.ok(read("src/app/(dashboard)/assistant/page.tsx").includes('<Sparkles className="h-6 w-6 text-[#0f3460]" /> Propositions</h1>'))
+    assert.ok(read("src/app/(dashboard)/assistant/page.tsx").includes('<PageBanner theme="assistant" title="Propositions"'))
   })
 })

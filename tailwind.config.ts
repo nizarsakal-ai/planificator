@@ -67,6 +67,12 @@ const config: Config = {
           900: "rgb(var(--slate-900) / <alpha-value>)",
           950: "rgb(var(--slate-950) / <alpha-value>)",
         },
+        // Design violet bleuté (jetons de globals.css : Clair, Sombre, Terre)
+        pf: Object.fromEntries(
+          ["bg", "bg2", "card", "line", "ink", "muted", "primary", "primary-soft", "primary-ink", "accent", "accent-soft", "accent-ink",
+            "plan", "plan-soft", "team", "team-soft", "hotel", "hotel-soft", "truck", "truck-soft", "doc", "doc-soft"]
+            .map((name) => [name, `rgb(var(--pf-${name}) / <alpha-value>)`]),
+        ),
         // Couleurs Planificator
         brand: {
           DEFAULT: "#0f3460",
@@ -74,10 +80,18 @@ const config: Config = {
           dark: "#1a1a2e",
         },
       },
+      fontFamily: {
+        display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
+      },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
+        // Charte graphique : trois rayons seulement (4, 6 et 8 px). Les anciens grands arrondis (xl, 2xl, 3xl) écrits
+        // dans les pages sont ramenés à 8 px ; `rounded-full` reste réservé aux avatars et aux points d'état.
         sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 2px)",
+        lg: "var(--radius)",
+        xl: "var(--radius)",
+        "2xl": "var(--radius)",
+        "3xl": "var(--radius)",
       },
       keyframes: {
         "accordion-down": {

@@ -57,6 +57,8 @@ enum AbsenceType {
   UNPAID // Congé sans solde
   TRAINING // Formation
   OTHER // Autre motif
+  RTT // Heures RH, lot 2 : réduction du temps de travail
+  COMP_REST // Heures RH, lot 2 : repos compensateur
 }
 
 enum AbsenceStatus {
@@ -125,6 +127,13 @@ enum NotificationType {
 
   // Lot E Planificator V2 — automatisations internes (notification des administrateurs, jamais d'envoi externe).
   AUTOMATION
+
+  // Heures RH, lot 5 — échéances des salariés (rappel interne aux administrateurs).
+  EMPLOYEE_DEADLINE_EXPIRING
+  EMPLOYEE_DEADLINE_EXPIRED
+
+  // Heures RH, lot 6 — messagerie interne (premier message non lu d'une conversation).
+  STAFF_MESSAGE
 }
 
 enum AccommodationStatus {
@@ -132,6 +141,16 @@ enum AccommodationStatus {
   ACTIVE // Séjour en cours
   COMPLETED // Terminé
   CANCELLED // Annulé
+}
+
+/// Type d'hébergement du carnet des logements.
+enum HousingPlaceKind {
+  UNKNOWN
+  HOTEL
+  APARTMENT
+  HOUSE
+  GITE
+  OTHER
 }
 
 enum ExpenseCategory {
@@ -380,6 +399,7 @@ model Company {
   timeclocks                      Timeclock[]
   settings                        CompanySettings?
   accommodations                  Accommodation[]
+  housingPlaces                   HousingPlace[]
   gmailConnection                 GmailConnection?
   processedGmailMessages          ProcessedGmailMessage[]
   pendingAccommodations           PendingAccommodation[]
@@ -507,19 +527,30 @@ model Company {
   inboundSources             InboundSource[]
   inboundSourceRules         InboundSourceRule[]
   pipelineBindings           PipelineBinding[]
+  leavePolicies              LeavePolicy[]
+  kioskDevices               KioskDevice[]
+  payrollExportCodes         PayrollExportCode[]
+  hrHoursRules               HrHoursRules?
 
   @@map("companies")
 }
 
 // Paramètres de l'entreprise — extensible sans toucher au schéma principal
 model CompanySettings {
-  id                    String @id @default(cuid())
-  companyId             String @unique
-  defaultDailyHours     Float  @default(10) // heures travaillées par journée
-  archiveDelayHours     Int    @default(48) // délai avant archivage auto après COMPLETED
-  invitationExpiryHours Int    @default(24) // durée de validité des liens d'invitation
-  timezone              String @default("Europe/Paris")
-  primaryColor          String @default("#0f3460")
+  id                       String    @id @default(cuid())
+  companyId                String    @unique
+  defaultDailyHours        Float     @default(10) // heures travaillées par journée
+  archiveDelayHours        Int       @default(48) // délai avant archivage auto après COMPLETED
+  invitationExpiryHours    Int       @default(24) // durée de validité des liens d'invitation
+  timezone                 String    @default("Europe/Paris")
+  primaryColor             String    @default("#0f3460")
+  // La société peut couper toutes les fonctions d'IA (accord de sous-traitance) : assistant, lectures automatiques, extraction.
+  aiEnabled                Boolean   @default(true)
+  // Accord collectif : un ADMIN accepte, au nom de la société, l'utilisation de l'IA ; les utilisateurs n'ont alors plus à
+  // l'accepter un par un. Désactivé tant qu'un ADMIN ne l'a pas enregistré (auteur, date et version du texte conservés).
+  aiConsentOnBehalfAt      DateTime?
+  aiConsentOnBehalfBy      String?
+  aiConsentOnBehalfVersion String?
 
   // Relations
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -974,16 +1005,21 @@ model DocumentCounter {
 // ═══════════════════════════════════════════════════════════════════════════
 
 model User {
-  id          String    @id @default(cuid())
-  email       String    @unique
-  name        String?
-  password    String // bcrypt hash
-  role        Role      @default(EMPLOYEE)
-  active      Boolean   @default(true)
-  companyId   String? // null uniquement pour SUPER_ADMIN
-  lastLoginAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id               String    @id @default(cuid())
+  email            String    @unique
+  name             String?
+  password         String // bcrypt hash
+  role             Role      @default(EMPLOYEE)
+  active           Boolean   @default(true)
+  companyId        String? // null uniquement pour SUPER_ADMIN
+  lastLoginAt      DateTime?
+  // Accord de l'utilisateur avant tout envoi de ses données à l'IA (Apple 5.1.2, politique de confidentialité §4).
+  aiConsentAt      DateTime?
+  aiConsentVersion String?
+  // Retrait explicite de l'accord : prime sur l'accord collectif de la société (« retirer à tout moment dans Mon profil »).
+  aiOptOutAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
 
   // Relations
   company                         Company?                         @relation(fields: [companyId], references: [id], onDelete: SetNull)
@@ -1056,15 +1092,55 @@ model Employee {
   assignedTasks       Task[]               @relation("TaskAssignee")
   equipmentBookings   EquipmentBooking[]   @relation("EquipmentBookingResponsible")
 
-  ownedOpportunities     Opportunity[]           @relation("OpportunityOwner") // Lot E V2
-  automationTaskRules    AutomationRule[]        @relation("AutomationTaskAssignee")
+  ownedOpportunities     Opportunity[]               @relation("OpportunityOwner") // Lot E V2
+  automationTaskRules    AutomationRule[]            @relation("AutomationTaskAssignee")
   payrollManualVariables PayrollManualVariable[] // Lot H V2 : variables de pré-paie saisies
+  /// Accès délégués par module : relation inverse seulement, aucune colonne ajoutée à employees.
+  moduleGrants           EmployeeModuleGrant[]
+  /// Heures RH (lot 1) : relations inverses seulement, aucune colonne ajoutée à employees.
+  contracts              EmployeeContract[]
+  workShifts             WorkShift[]
+  shiftOffers            ShiftOffer[]                @relation("ShiftOfferEmployee")
+  contractSignatures     EmployeeContractSignature[]
+  departmentLink         EmployeeDepartment?
+  leaveAdjustments       LeaveAdjustment[]
+  timeclockEvents        TimeclockEvent[]
+  kioskPins              EmployeeKioskPin[] // au plus un : la clé primaire est employeeId
+  deviceBadges           EmployeeDeviceBadge[] // lot 6, au plus un : la clé primaire est employeeId
+  staffParticipations    StaffParticipant[]
+  staffMessages          StaffMessage[]
+  attendanceDays         AttendanceDay[]
+  salaryAdvances         SalaryAdvance[]
+  payrollNumbers         EmployeePayrollNumber[] // au plus un : la clé primaire est employeeId
+  availabilities         EmployeeAvailability[]
+  deadlines              EmployeeDeadline[]
 
   @@unique([id, companyId])
   @@unique([userId, companyId])
   @@index([companyId])
   @@index([userId])
   @@map("employees")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// EMPLOYEE MODULE GRANT — Accès délégué à un module du tableau de bord
+// Une ligne par (fiche employé, module). Attribué par le SUPER_ADMIN uniquement.
+// Habilitation COMPLÉMENTAIRE : ne modifie jamais le rôle de la fiche ni du compte.
+// Les clés de module sont celles du catalogue src/lib/access/module-catalog.ts.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmployeeModuleGrant {
+  employeeId  String
+  companyId   String
+  moduleKey   String
+  grantedById String?
+  createdAt   DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Cascade)
+
+  @@id([employeeId, moduleKey])
+  @@index([companyId])
+  @@map("employee_module_grants")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -1235,8 +1311,8 @@ model Worksite {
 
   budget                     WorksiteBudget?
   supplierInvoiceAllocations SupplierInvoiceAllocation[]
-  reserves          WorksiteReserve[]
-  receptionReports  ReceptionReport[]
+  reserves                   WorksiteReserve[]
+  receptionReports           ReceptionReport[]
 
   @@unique([id, companyId])
   @@index([companyId])
@@ -1263,7 +1339,7 @@ model Document {
   longitude                     Float?
   type                          DocumentType @default(DOCUMENT)
   uploadedAt                    DateTime     @default(now())
-  // PLAN-ACQ-005D — bridge Cloudinary authenticated (pas de re-upload)
+  // PLAN-ACQ-005D — pont vers la pièce jointe stockée (pas de re-upload)
   storagePublicId               String?
   sourceAcquisitionAttachmentId String?      @unique
 
@@ -1349,19 +1425,22 @@ model Extension {
 // ═══════════════════════════════════════════════════════════════════════════
 
 model Absence {
-  id           String        @id @default(cuid())
-  employeeId   String
-  companyId    String
-  createdById  String?
-  type         AbsenceType   @default(OTHER)
-  status       AbsenceStatus @default(PENDING)
-  startDate    DateTime      @db.Date
-  endDate      DateTime      @db.Date
-  reason       String?
-  refusalNote  String?
-  approvedById String? // userId du validateur
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  id              String        @id @default(cuid())
+  employeeId      String
+  companyId       String
+  createdById     String?
+  type            AbsenceType   @default(OTHER)
+  status          AbsenceStatus @default(PENDING)
+  startDate       DateTime      @db.Date
+  endDate         DateTime      @db.Date
+  // Heures RH, lot 8 : demi-journées. Le premier jour ne compte que l'après-midi ; le dernier ne compte que le matin.
+  startsAfternoon Boolean       @default(false)
+  endsAtNoon      Boolean       @default(false)
+  reason          String?
+  refusalNote     String?
+  approvedById    String? // userId du validateur
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 
   // Relations
   employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
@@ -1576,7 +1655,7 @@ model Signature {
   id           String   @id @default(cuid())
   assignmentId String   @unique
   signedById   String // employeeId of the team leader who signed
-  signatureUrl String // Cloudinary URL of the signature image
+  signatureUrl String // chemin /api/fichiers/… de l'image de signature (stockage OVH)
   signedAt     DateTime @default(now())
 
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
@@ -1620,12 +1699,16 @@ model Accommodation {
   gmailSourceMessageId String?
   source               String? @default("manual") // "manual" | "gmail-scan" | "n8n" | "agent"
 
+  /// Lieu du carnet des logements auquel ce séjour est rattaché (null = pas encore rangé).
+  housingPlaceId String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  team    Team    @relation(fields: [teamId], references: [id])
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  team         Team          @relation(fields: [teamId], references: [id])
+  housingPlace HousingPlace? @relation(fields: [housingPlaceId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, bookingReference])
   @@unique([companyId, gmailSourceMessageId])
@@ -1634,7 +1717,62 @@ model Accommodation {
   @@index([startDate])
   @@index([bookingReference])
   @@index([status])
+  @@index([housingPlaceId])
   @@map("accommodations")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARNET DES LOGEMENTS — un lieu réutilisable d'un chantier à l'autre
+// Chaque séjour (Accommodation) est rangé dans un lieu, retrouvé par son adresse normalisée.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model HousingPlace {
+  id        String           @id @default(cuid())
+  companyId String
+  name      String?
+  kind      HousingPlaceKind @default(UNKNOWN)
+
+  address  String
+  city     String?
+  zipCode  String?
+  /// Clé de rapprochement : adresse + code postal sans accents, ponctuation ni abréviations.
+  matchKey String
+
+  latitude  Float?
+  longitude Float?
+
+  beds              Int?
+  bedrooms          Int?
+  /// Lits pour une personne (lits séparés) et lits pour deux.
+  singleBeds        Int?
+  doubleBeds        Int?
+  truckParking      Boolean?
+  kitchen           Boolean?
+  wifi              Boolean?
+  nightlyPriceCents Int?
+  bookingUrl        String?
+
+  hostName   String?
+  hostPhone  String?
+  hostEmail  String?
+  supplierId String?
+
+  /// Note de l'équipe, de 1 à 5.
+  rating        Int?
+  ratingComment String?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier       Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  accommodations Accommodation[]
+
+  @@unique([companyId, matchKey])
+  @@index([companyId])
+  @@index([supplierId])
+  @@map("housing_places")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -2167,9 +2305,9 @@ model AcquisitionAttachment {
   createdAt            DateTime                      @default(now())
   updatedAt            DateTime                      @updatedAt
 
-  company            Company                          @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  company            Company                            @relation(fields: [companyId], references: [id], onDelete: Cascade)
   // FK composite : même garantie anti inter-tenant que pour les brouillons.
-  acquisitionMessage AcquisitionMessage               @relation(fields: [acquisitionMessageId, companyId], references: [id, companyId], onDelete: Cascade)
+  acquisitionMessage AcquisitionMessage                 @relation(fields: [acquisitionMessageId, companyId], references: [id, companyId], onDelete: Cascade)
   accessLogs         AcquisitionAttachmentAccessLog[]
   uploadSource       AcquisitionAttachmentUploadSource?
 
@@ -3420,6 +3558,7 @@ model Supplier {
   purchaseOrders        PurchaseOrder[]
   equipmentRentals      EquipmentRentalContract[]
   equipmentMaintenances EquipmentMaintenance[]
+  housingPlaces         HousingPlace[]
 
   @@unique([companyId, id])
   @@unique([companyId, siret])
@@ -3852,6 +3991,7 @@ model HrDocument {
   notices      HrDocumentNotice[]
   messages     HrMessage[]
   accesses     HrDocumentAccess[]
+  deadlines    EmployeeDeadline[]
 
   @@unique([id, companyId])
   @@unique([companyId, uploadedById, uploadKey])
@@ -5553,29 +5693,29 @@ enum ReceptionDecision {
 }
 
 model WorksiteReserve {
-  id                 String          @id @default(cuid())
-  companyId          String
-  worksiteId         String
-  number             String
-  title              String
-  description        String?
-  location           String
-  severity           ReserveSeverity @default(MINOR)
-  status             ReserveStatus   @default(OPEN)
-  assigneeLabel      String?
-  dueDate            DateTime?       @db.Date
-  createdById        String
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
-  liftedAt           DateTime?
-  liftedById         String?
-  liftNote           String?
-  cancelledAt        DateTime?
-  cancelledById      String?
-  cancelReason       String?
+  id            String          @id @default(cuid())
+  companyId     String
+  worksiteId    String
+  number        String
+  title         String
+  description   String?
+  location      String
+  severity      ReserveSeverity @default(MINOR)
+  status        ReserveStatus   @default(OPEN)
+  assigneeLabel String?
+  dueDate       DateTime?       @db.Date
+  createdById   String
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  liftedAt      DateTime?
+  liftedById    String?
+  liftNote      String?
+  cancelledAt   DateTime?
+  cancelledById String?
+  cancelReason  String?
 
-  company  Company               @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  worksite Worksite              @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  company  Company                  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  worksite Worksite                 @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   files    WorksiteReserveFile[]
   reports  ReceptionReportReserve[]
 
@@ -5607,25 +5747,25 @@ model WorksiteReserveFile {
 }
 
 model ReceptionReport {
-  id                   String            @id @default(cuid())
-  companyId            String
-  worksiteId           String
-  number               String
-  decision             ReceptionDecision
-  receptionDate        DateTime          @db.Date
-  clientSignerName     String
-  companySignerName    String
-  attendees            String?
-  remarks              String?
-  signatureSha256      String
-  signaturePng         Bytes
-  snapshot             Json
-  snapshotSha256       String
-  createdById          String
-  createdAt            DateTime          @default(now())
+  id                String            @id @default(cuid())
+  companyId         String
+  worksiteId        String
+  number            String
+  decision          ReceptionDecision
+  receptionDate     DateTime          @db.Date
+  clientSignerName  String
+  companySignerName String
+  attendees         String?
+  remarks           String?
+  signatureSha256   String
+  signaturePng      Bytes
+  snapshot          Json
+  snapshotSha256    String
+  createdById       String
+  createdAt         DateTime          @default(now())
 
-  company  Company  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  worksite Worksite @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  company  Company                  @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  worksite Worksite                 @relation(fields: [worksiteId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   reserves ReceptionReportReserve[]
 
   @@unique([companyId, id])
@@ -5648,4 +5788,571 @@ model ReceptionReportReserve {
   @@unique([reportId, reserveId])
   @@index([companyId, reserveId])
   @@map("reception_report_reserves")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 1 (08/12/2026) : contrat du salarié et planning à l'heure.
+// Additif : deux tables neuves, aucune table existante modifiée. Le planning à la journée (assignments) est inchangé.
+// Durées en minutes entières, montants en centimes entiers. Aucun calcul de paie.
+// Non-chevauchement (contrats d'un salarié, créneaux d'un salarié) : contrôlé par le service sous verrou consultatif.
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum EmploymentContractType {
+  CDI
+  CDD
+  APPRENTICESHIP
+  INTERIM
+  OTHER
+}
+
+model EmployeeContract {
+  id               String                 @id @default(cuid())
+  companyId        String
+  employeeId       String
+  type             EmploymentContractType
+  startDate        DateTime               @db.Date
+  endDate          DateTime?              @db.Date // vide : contrat en cours
+  weeklyMinutes    Int // 35 h = 2100
+  hourlyRateCents  Int?
+  monthlyBaseCents Int?
+  createdById      String
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+
+  employee   Employee                    @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  signatures EmployeeContractSignature[]
+
+  @@index([employeeId, companyId, startDate])
+  @@index([companyId])
+  @@map("employee_contracts")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 10 (08/12/2026) : signature du contrat ou d'un avenant par le salarié, et services de l'entreprise.
+// Additif : deux types et trois tables neufs. Une demande de signature fige ce qui est signé (`terms` : les termes du
+// contrat au moment de la demande ; `body` : le texte saisi par le responsable ; `contentHash` : leur empreinte).
+// Signature électronique SIMPLE : l'identité est celle du compte connecté, le salarié retape son nom et coche son accord.
+// Un service regroupe des salariés ; un salarié appartient à un service au plus (`employee_departments`).
+// ═══════════════════════════════════════════════════════════════════════════
+enum ContractSignatureKind {
+  CONTRACT
+  AMENDMENT
+  ATTESTATION // lot 27 : attestation ou document à signer (texte seul, sans les termes du contrat)
+}
+
+enum ContractSignatureStatus {
+  PENDING
+  SIGNED
+  DECLINED
+  WITHDRAWN
+}
+
+model EmployeeContractSignature {
+  id            String                  @id @default(cuid())
+  companyId     String
+  contractId    String
+  employeeId    String
+  kind          ContractSignatureKind
+  title         String
+  body          String                  @default("")
+  terms         String // termes du contrat figés à la demande
+  contentHash   String // SHA-256 de ce qui est soumis à signature
+  status        ContractSignatureStatus @default(PENDING)
+  requestedById String
+  requestedAt   DateTime                @default(now())
+  respondedAt   DateTime?
+  signerUserId  String?
+  signerName    String? // nom retapé par le salarié au moment de signer
+  declineReason String?
+
+  contract EmployeeContract @relation(fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  employee Employee         @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([contractId, status])
+  @@index([employeeId, companyId, status])
+  @@map("employee_contract_signatures")
+}
+
+model HrDepartment {
+  id          String   @id @default(cuid())
+  companyId   String
+  name        String
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  members EmployeeDepartment[]
+
+  @@unique([id, companyId])
+  @@unique([companyId, name])
+  @@map("hr_departments")
+}
+
+model EmployeeDepartment {
+  employeeId   String   @id
+  companyId    String
+  departmentId String
+  assignedById String
+  createdAt    DateTime @default(now())
+
+  employee   Employee     @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  department HrDepartment @relation(fields: [departmentId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([employeeId, companyId])
+  @@index([departmentId, companyId])
+  @@map("employee_departments")
+}
+
+enum WorkShiftStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model WorkShift {
+  id           String          @id @default(cuid())
+  companyId    String
+  employeeId   String
+  startAt      DateTime // instant UTC
+  endAt        DateTime // instant UTC
+  breakMinutes Int             @default(0)
+  position     String? // poste tenu
+  note         String?
+  status       WorkShiftStatus @default(DRAFT)
+  toReplace    Boolean         @default(false) // lot 5 : le salarié prévu ne peut pas venir, créneau à confier
+  createdById  String
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  offers ShiftOffer[]
+
+  @@index([companyId, startAt])
+  @@index([employeeId, companyId, startAt])
+  @@map("work_shifts")
+}
+
+// Heures RH, lot 8 (08/12/2026) : proposition d'un créneau « à remplacer » à un salarié, qui accepte ou refuse lui-même.
+enum ShiftOfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+model ShiftOffer {
+  id          String           @id @default(cuid())
+  companyId   String
+  shiftId     String
+  employeeId  String // salarié à qui le créneau est proposé
+  status      ShiftOfferStatus @default(PENDING)
+  createdById String
+  createdAt   DateTime         @default(now())
+  respondedAt DateTime?
+
+  shift    WorkShift @relation(fields: [shiftId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  employee Employee  @relation("ShiftOfferEmployee", fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([shiftId, status])
+  @@index([employeeId, companyId, status])
+  @@map("shift_offers")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 2 (08/12/2026) : règles de congés par société et ajustements manuels de solde.
+// Additif : deux tables neuves ; `AbsenceType` gagne RTT et COMP_REST. Les soldes ne sont PAS stockés : ils sont
+// recalculés depuis la règle, les contrats, les absences et les ajustements. Jours en centièmes entiers (2,5 j = 250).
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum LeaveKind {
+  VACATION
+  RTT
+  COMP_REST
+}
+
+enum LeaveCountingMethod {
+  WORKING_DAYS_6 // jours ouvrables, du lundi au samedi
+  WORKING_DAYS_5 // jours ouvrés, du lundi au vendredi
+}
+
+model LeavePolicy {
+  id                  String              @id @default(cuid())
+  companyId           String
+  kind                LeaveKind
+  enabled             Boolean             @default(true)
+  countingMethod      LeaveCountingMethod
+  accrualPerMonthX100 Int                 @default(0) // acquis chaque mois (2,5 j = 250)
+  annualAllowanceX100 Int                 @default(0) // dotation fixe de la période (RTT)
+  annualCapX100       Int? // plafond de l'acquis sur une période
+  periodStartMonth    Int // 6 : la période commence le 1er juin
+  allowAnticipated    Boolean             @default(false) // prise des jours en cours d'acquisition
+  carryOverCapX100    Int? // lot 8 : jours non pris reportés sur la période suivante, au plus (vide : aucun report)
+  updatedById         String
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, kind])
+  @@map("leave_policies")
+}
+
+model LeaveAdjustment {
+  id            String    @id @default(cuid())
+  companyId     String
+  employeeId    String
+  kind          LeaveKind
+  daysX100      Int // positif (crédit) ou négatif (retrait)
+  effectiveDate DateTime  @db.Date // jour d'effet : compte dans la période qui le contient
+  reason        String
+  createdById   String
+  createdAt     DateTime  @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([employeeId, companyId, kind, effectiveDate])
+  @@index([companyId, createdAt])
+  @@map("leave_adjustments")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 3 (08/12/2026) : pointage à plusieurs allers-retours, tablette partagée et validation des présences.
+// Additif : quatre tables neuves, aucune table existante modifiée. `timeclocks` reste le résumé du jour (première
+// arrivée, dernier départ), tenu à jour par le service. Un badgeage ne se modifie ni ne se supprime : il s'annule
+// (voidedAt) avec un motif. Jeton de tablette et code personnel : jamais stockés en clair (empreintes seulement).
+// ═══════════════════════════════════════════════════════════════════════════
+
+enum PunchDirection {
+  IN
+  OUT
+}
+
+enum PunchSource {
+  PHONE
+  KIOSK
+  MANUAL
+  DEVICE // lot 6 : relevé d'une pointeuse, importé par un responsable
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  EXCUSED
+}
+
+model TimeclockEvent {
+  id          String         @id @default(cuid())
+  companyId   String
+  employeeId  String
+  at          DateTime // instant UTC du badgeage
+  day         DateTime       @db.Date // jour de travail (fuseau de la société) ; un départ après minuit garde le jour de son arrivée
+  direction   PunchDirection
+  source      PunchSource
+  lat         Float? // téléphone seulement
+  lng         Float?
+  kioskId     String?
+  note        String? // motif d'une saisie manuelle
+  deviceKey   String? // lot 6 : « badge@instant » d'une ligne de pointeuse ; une même ligne ne s'importe qu'une fois
+  createdById String? // administrateur (saisie manuelle, import de pointeuse) ; vide pour téléphone et tablette
+  voidedAt    DateTime?
+  voidedById  String?
+  voidReason  String?
+  createdAt   DateTime       @default(now())
+
+  employee Employee     @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  kiosk    KioskDevice? @relation(fields: [kioskId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, deviceKey])
+  @@index([employeeId, companyId, day])
+  @@index([companyId, day])
+  @@index([employeeId, at])
+  @@map("timeclock_events")
+}
+
+model KioskDevice {
+  id          String    @id @default(cuid())
+  companyId   String
+  name        String
+  keyHash     String    @unique // SHA-256 du jeton ; le jeton n'existe que dans le cookie de la tablette
+  createdById String
+  createdAt   DateTime  @default(now())
+  lastSeenAt  DateTime?
+  revokedAt   DateTime?
+  revokedById String?
+
+  company Company          @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  events  TimeclockEvent[]
+
+  @@index([companyId])
+  @@map("kiosk_devices")
+}
+
+model EmployeeKioskPin {
+  employeeId     String    @id
+  companyId      String
+  pinHash        String // bcrypt
+  failedAttempts Int       @default(0)
+  lockedUntil    DateTime?
+  updatedById    String
+  updatedAt      DateTime  @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([companyId])
+  @@map("employee_kiosk_pins")
+}
+
+model AttendanceDay {
+  id             String           @id @default(cuid())
+  companyId      String
+  employeeId     String
+  day            DateTime         @db.Date
+  status         AttendanceStatus
+  plannedMinutes Int
+  workedMinutes  Int
+  lateMinutes    Int
+  note           String?
+  validatedById  String
+  validatedAt    DateTime         @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([employeeId, day])
+  @@index([companyId, day])
+  @@map("attendance_days")
+}
+
+// Heures RH, lot 4 (08/12/2026) : acomptes sur salaire, matricules de paie et codes de l'export pour le logiciel de paie.
+
+enum SalaryAdvanceStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model SalaryAdvance {
+  id          String              @id @default(cuid())
+  companyId   String
+  employeeId  String
+  year        Int // mois de paie sur lequel l'acompte est retenu
+  month       Int
+  amountCents BigInt
+  note        String?
+  status      SalaryAdvanceStatus @default(PENDING)
+  createdById String
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  decidedById String?
+  decidedAt   DateTime?
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([companyId, year, month])
+  @@index([employeeId, companyId])
+  @@map("salary_advances")
+}
+
+model PayrollExportCode {
+  id          String   @id @default(cuid())
+  companyId   String
+  element     String // NORMAL_HOURS, COMPLEMENTARY_HOURS (lot 11), COMPLEMENTARY_25 (lot 22), HOLIDAY_HOURS (lot 15), OVERTIME_25… (liste fermée, contrôlée en base)
+  exportCode  String // rubrique du dossier de paie, fournie par le cabinet comptable
+  updatedById String
+  updatedAt   DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, element])
+  @@map("payroll_export_codes")
+}
+
+/// Heures RH, lot 23 — règles de la convention collective pour le calcul des heures (une ligne par société au plus ;
+/// absente : règle légale). Taux unique de 10 à 100 % ou vide (règle légale) ; bornes contrôlées en base.
+model HrHoursRules {
+  id                   String   @id @default(cuid())
+  companyId            String   @unique
+  complementaryCap     String   @default("TENTH") // TENTH (dixième, règle légale) ou THIRD (tiers, par convention ou accord)
+  complementaryRatePct Int? // taux unique de chaque heure complémentaire ; vide : 10 % jusqu'au dixième, 25 % au-delà
+  overtimeRatePct      Int? // taux unique de chaque heure supplémentaire ; vide : 25 % les 8 premières, 50 % au-delà
+  nightStartMinute     Int? // lot 24 : début de la plage de nuit (minutes depuis minuit) ; vide avec la fin : 21 h – 6 h
+  nightEndMinute       Int? // lot 24 : fin de la plage de nuit
+  holidayMask          Int? // lot 24 : jours fériés retenus (bit i = i-e des 11 jours légaux) ; vide : les 11
+  updatedById          String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("hr_hours_rules")
+}
+
+model EmployeePayrollNumber {
+  employeeId    String   @id
+  companyId     String
+  payrollNumber String // matricule du salarié dans le logiciel de paie
+  updatedById   String
+  updatedAt     DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, payrollNumber])
+  @@map("employee_payroll_numbers")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 5 (08/12/2026) : confort — disponibilités déclarées, créneau à remplacer, échéances des salariés.
+// Additif : trois tables neuves, une colonne sur `work_shifts` (faux par défaut), deux types de notification.
+// Une disponibilité est une plage hebdomadaire (jour de semaine, minutes locales) pendant laquelle le salarié accepte
+// de travailler. Une échéance est une date à surveiller pour un salarié (titre de séjour, visite médicale, habilitation…),
+// saisie à part : elle n'est pas liée aux fichiers du coffre des documents RH. Un reçu par rappel émis évite les doublons.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model EmployeeAvailability {
+  id          String   @id @default(cuid())
+  companyId   String
+  employeeId  String
+  weekday     Int // 1 = lundi … 7 = dimanche
+  startMinute Int // minutes depuis minuit, heure locale de la société
+  endMinute   Int
+  updatedById String
+  createdAt   DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([employeeId, companyId, weekday])
+  @@index([companyId])
+  @@map("employee_availabilities")
+}
+
+model EmployeeDeadline {
+  id          String   @id @default(cuid())
+  companyId   String
+  employeeId  String
+  label       String // ce qui arrive à échéance
+  dueDate     DateTime @db.Date
+  note        String?
+  createdById String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Lot 11 : pièce du coffre des documents RH dont cette échéance suit l'expiration (même salarié, même société).
+  documentId String?
+
+  employee  Employee                   @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  document  HrDocument?                @relation(fields: [documentId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  reminders EmployeeDeadlineReminder[]
+
+  @@unique([id, companyId])
+  @@index([companyId, dueDate])
+  @@index([employeeId, companyId])
+  @@index([documentId, companyId])
+  @@map("employee_deadlines")
+}
+
+model EmployeeDeadlineReminder {
+  id              String   @id @default(cuid())
+  companyId       String
+  deadlineId      String
+  dueDate         DateTime @db.Date // date de l'échéance au moment du rappel : une date modifiée relance les rappels
+  thresholdDays   Int // 30, 7, ou 0 (échéance atteinte)
+  recipientUserId String
+  createdAt       DateTime @default(now())
+
+  deadline EmployeeDeadline @relation(fields: [deadlineId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([deadlineId, dueDate, thresholdDays, recipientUserId])
+  @@index([companyId])
+  @@map("employee_deadline_reminders")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// Heures RH, lot 6 — messagerie interne et relevés de pointeuse (drapeaux HR_MESSAGING_ENABLED et HR_BADGE_READER_ENABLED).
+// Additif : quatre tables neuves, une colonne sur `timeclock_events`, une valeur de plus dans deux énumérations.
+// Une conversation réunit des fiches salarié ACTIVES d'une même société : à deux (`directKey`, une seule par paire) ou en
+// groupe (`title`). Un message ne se modifie pas. `lastReadAt` par participant sert au compteur de non-lus.
+// Un numéro de badge relie une fiche salarié à l'identifiant que la pointeuse inscrit dans son relevé.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model StaffConversation {
+  id            String   @id @default(cuid())
+  companyId     String
+  title         String? // groupe seulement
+  directKey     String? // conversation à deux : les deux fiches, triées, séparées par « : »
+  createdById   String
+  createdAt     DateTime @default(now())
+  lastMessageAt DateTime @default(now())
+
+  participants StaffParticipant[]
+  messages     StaffMessage[]
+
+  @@unique([id, companyId])
+  @@unique([companyId, directKey])
+  @@index([companyId, lastMessageAt])
+  @@map("staff_conversations")
+}
+
+model StaffParticipant {
+  id             String    @id @default(cuid())
+  companyId      String
+  conversationId String
+  employeeId     String
+  lastReadAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  conversation StaffConversation @relation(fields: [conversationId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  employee     Employee          @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([conversationId, employeeId])
+  @@index([employeeId, companyId])
+  @@map("staff_participants")
+}
+
+model StaffMessage {
+  id             String    @id @default(cuid())
+  companyId      String
+  conversationId String
+  authorId       String // fiche salarié de l'auteur
+  body           String // vide une fois le message supprimé (lot 16)
+  createdAt      DateTime  @default(now())
+  editedAt       DateTime? // lot 16 : dernière modification par l'auteur
+  deletedAt      DateTime? // lot 16 : suppression par l'auteur ; le texte est alors effacé
+  // Lot 18 : pièce jointe facultative (PDF, JPEG, PNG ou WebP, 3 Mo au plus) ; contenu dans StaffMessageFile.
+  attachmentName String?
+  attachmentType String?
+  attachmentSize Int?
+
+  file         StaffMessageFile?
+  conversation StaffConversation @relation(fields: [conversationId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  author       Employee          @relation(fields: [authorId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([conversationId, createdAt])
+  @@index([companyId])
+  @@map("staff_messages")
+}
+
+// Lot 18 : contenu d'une pièce jointe de la messagerie, supprimé explicitement avec son message (auteur ou purge d'un an).
+model StaffMessageFile {
+  messageId String   @id
+  companyId String
+  bytes     Bytes
+  createdAt DateTime @default(now())
+
+  message StaffMessage @relation(fields: [messageId], references: [id], onDelete: NoAction, onUpdate: Cascade)
+
+  @@index([companyId])
+  @@map("staff_message_files")
+}
+
+model EmployeeDeviceBadge {
+  employeeId  String   @id
+  companyId   String
+  badgeCode   String // identifiant du salarié sur la pointeuse
+  updatedById String
+  updatedAt   DateTime @updatedAt
+
+  employee Employee @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+
+  @@unique([companyId, badgeCode])
+  @@map("employee_device_badges")
 }

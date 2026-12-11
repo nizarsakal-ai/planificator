@@ -1,9 +1,9 @@
 import { CompanySwitcher } from "@/components/layout/CompanySwitcher"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { getInitials } from "@/lib/utils"
 import { NotificationBell } from "@/components/notifications/NotificationBell"
 import { MobileNav } from "@/components/layout/MobileNav"
 import { SearchPalette } from "@/components/search/SearchPalette"
+import { AccountMenu } from "@/components/layout/AccountMenu"
+import { AppearanceSwitcher } from "@/components/appearance/AppearanceSwitcher"
 import type { Role } from "@prisma/client"
 
 interface NavbarUser {
@@ -13,20 +13,24 @@ interface NavbarUser {
   image?: string | null
   companyLogo?: string | null
   companyName?: string | null
+  /** Prénom et nom de la fiche employé liée au compte (layout). */
+  displayName?: string | null
   role: Role
   companyId: string | null
+  moduleAccessKeys?: string[]
   accountingNavVisible?: boolean
   imprimerieNavVisible?: boolean
   hrDocumentsNavVisible?: boolean
   hrDocumentsManageNavVisible?: boolean
   supplierIntakeNavVisible?: boolean
+  invoiceDepositNavVisible?: boolean
   /** Lot D V2 : recherche globale (drapeau serveur + ADMIN/SUPER_ADMIN + société), calculée par le layout. */
   searchVisible?: boolean
 }
 
 export function Navbar({ user }: { user: NavbarUser }) {
   return (
-    <header data-app-header="" className="h-14 bg-[#fbf7ef] border-b border-[#ebe2d1] px-4 md:px-6 flex items-center justify-between shrink-0">
+    <header data-app-header="" className="h-14 bg-pf-card/90 border-b border-pf-line px-4 md:px-6 flex items-center justify-between shrink-0">
       {/* Hamburger (mobile) */}
       <MobileNav user={user} />
 
@@ -34,25 +38,15 @@ export function Navbar({ user }: { user: NavbarUser }) {
       <div className="hidden md:block" />
 
       {/* Actions */}
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2 sm:gap-3">
         {user.searchVisible === true && <SearchPalette />}
         <CompanySwitcher userId={user.id} companyId={user.companyId} />
         <NotificationBell />
 
-        {/* Avatar */}
-        <div className="flex items-center gap-2">
-          <Avatar className={user.companyLogo ? "h-8 w-8 rounded-md border border-slate-200 bg-white p-0.5" : "h-7 w-7"}>
-            <AvatarImage src={user.companyLogo ?? user.image ?? undefined} alt={user.companyLogo ? `Logo ${user.companyName ?? "de la société"}` : "Photo de profil"} className={user.companyLogo ? "object-contain bg-white" : undefined} />
-            <AvatarFallback className="bg-[#0f3460] text-white text-xs font-medium">
-              {getInitials(user.name ?? user.email ?? "?")}
-            </AvatarFallback>
-          </Avatar>
-          <div className="hidden sm:block">
-            <p className="text-xs font-medium text-slate-700 leading-tight">
-              {user.name ?? user.email}
-            </p>
-          </div>
-        </div>
+        {/* Apparence : petite bascule à trois icônes (Clair, Sombre, Terre). */}
+        <AppearanceSwitcher userId={user.id} compact />
+        {/* Compte : nom et rôle, menu « Mon profil » / « Se déconnecter ». */}
+        <AccountMenu user={user} />
       </div>
     </header>
   )

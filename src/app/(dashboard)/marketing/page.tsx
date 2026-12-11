@@ -3,7 +3,7 @@
 // source. Aucun envoi, aucun pixel, aucun prestataire. Drapeau MARKETING_SHOP_ENABLED + ADMIN/SUPER_ADMIN.
 // Refus rendu sur place avant toute lecture (AdminOnlyNotice), retour explicite E4 (ZoneRetour, MessageRetour,
 // FormulaireRetour), liens HTML natifs vers les fiches de commande.
-import { Megaphone } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { marketingShopPageAccess } from "@/lib/marketing-shop/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -31,10 +31,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Megaphone className="h-6 w-6 text-[#0f3460]" /> Marketing</h1>
-        <p className="mt-1 text-sm text-slate-500">Sources et campagnes · consentement d&apos;attribution · commandes boutique attribuées · indicateurs</p>
-      </div>
+      <PageBanner theme="marketing" title="Marketing" subtitle={<>Sources et campagnes · consentement d&apos;attribution · commandes boutique attribuées · indicateurs</>} />
       <MessageRetour><StockFlash params={params} /></MessageRetour>
       <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
         Laboratoire interne sur données fictives : aucun envoi, aucun pixel, aucune campagne externe ni prestataire. Le consentement porte uniquement sur l&apos;attribution marketing.
@@ -47,7 +44,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         </p>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Campagne</th><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Campagne</th><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
             <tbody>
               {v.indicators.campaigns.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucune campagne.</td></tr>}
               {v.indicators.campaigns.map((k) => (
@@ -62,7 +59,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         <h3 className="pt-2 text-sm font-semibold text-slate-900">Totaux par source</h3>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2">Canal</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Source</th><th scope="col" className="px-3 py-2">Canal</th><th scope="col" className="px-3 py-2 text-right">Commandes converties</th><th scope="col" className="px-3 py-2 text-right">Montant HT net attribué</th></tr></thead>
             <tbody>
               {v.indicators.sources.length === 0 && <tr><td colSpan={4} className="px-3 py-6 text-center text-slate-400">Aucune source.</td></tr>}
               {v.indicators.sources.map((s) => (
@@ -106,7 +103,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Consentement d&apos;attribution marketing par client</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Action</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2">Action</th></tr></thead>
           <tbody>
             {v.clients.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Aucun client actif.</td></tr>}
             {v.clients.map((c) => {
@@ -147,7 +144,7 @@ export default async function MarketingPage({ searchParams }: { searchParams: Pr
         <p className="text-xs text-slate-500">Attribution refusée sans consentement en cours du client de la commande. Une commande sans consentement reste une commande ordinaire.</p>
         {v.conversions.length > 0 && (
           <ul className="space-y-1 text-sm">{v.conversions.map((x) => (
-            <li key={x.id}><a href={`/boutique/commandes/${x.orderId}`} className="text-[#0f3460] underline">Attribution du {fmtInstant(x.createdAt)}</a> · {x.campaign.name} · {formatEuro(x.attributedHTCents)} HT</li>
+            <li key={x.id}><a href={`/boutique/commandes/${x.orderId}`} className="text-pf-primary-ink underline">Attribution du {fmtInstant(x.createdAt)}</a> · {x.campaign.name} · {formatEuro(x.attributedHTCents)} HT</li>
           ))}</ul>
         )}
       </CardContent></Card>

@@ -44,7 +44,7 @@ const TOKEN_MAX_BYTES = 64_000
 const PRIVATE_HEADERS = { "Cache-Control": "private, no-store", Vary: "Cookie" } as const
 
 export const GOOGLE_OAUTH_MESSAGES = {
-  connected: "Google Agenda connecté en lecture seule : l'autorisation est chiffrée dans le coffre à secrets. Choisissez « Utiliser la connexion réelle » pour synchroniser.",
+  connected: "Google Agenda connecté en lecture seule : l'autorisation est chiffrée dans le coffre à secrets. La connexion réelle est active : vous pouvez synchroniser.",
   notConfigured: "Connexion Google Agenda indisponible : le client OAuth dédié n'est pas configuré sur ce serveur.",
   liveDisabled: "Connexion réelle désactivée sur ce serveur.",
   stateInvalid: "Lien de connexion expiré ou déjà utilisé : recommencez depuis le centre de connecteurs.",

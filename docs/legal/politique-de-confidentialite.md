@@ -1,12 +1,12 @@
 # Politique de confidentialité de Planificator
 
-*Brouillon du 25/11/2026, à relire par un juriste. Base : règlement (UE) 2016/679 (RGPD), articles 12 à 14, et loi Informatique et Libertés.*
+*Brouillon du 25/11/2026, mis à jour le 09/12/2026 pour les fonctions de la V2, à relire par un juriste. Base : règlement (UE) 2016/679 (RGPD), articles 12 à 14, et loi Informatique et Libertés.*
 
-Dernière mise à jour : [À COMPLÉTER : date de mise en ligne]
+Dernière mise à jour : 10 décembre 2026
 
 ## 1. À qui s'adresse cette politique
 
-Planificator est un logiciel de gestion pour les entreprises du bâtiment, de l'événementiel et des services. Il sert au planning des chantiers et des équipes, au pointage, aux absences, aux notes de frais, aux véhicules, aux documents RH, aux devis, à la facturation et à la comptabilité.
+Planificator est un logiciel de gestion pour les entreprises du bâtiment, de l'événementiel et des services. Il sert au planning des chantiers et des équipes, au pointage et aux heures, aux absences, à la préparation de la paie, aux notes de frais, aux véhicules, aux documents RH, aux réserves et à la réception des travaux, aux devis, à la facturation, à la comptabilité et à la boutique.
 
 Cette politique concerne toutes les personnes dont les données passent par Planificator :
 
@@ -22,27 +22,30 @@ Deux cas se présentent.
 - **Vous êtes salarié, client ou contact d'une société qui utilise Planificator.** C'est cette société, votre employeur ou votre fournisseur, qui décide de l'usage de vos données. Elle est **responsable du traitement**. L'éditeur de Planificator agit pour son compte, comme **sous-traitant**, selon un contrat conforme à l'article 28 du RGPD. Pour exercer vos droits, adressez-vous d'abord à cette société. Vous pouvez aussi nous écrire : nous lui transmettrons votre demande.
 - **Vous créez un compte société ou vous nous contactez.** L'éditeur est alors responsable du traitement de vos données de compte et de contact.
 
-**Éditeur :** [À COMPLÉTER : raison sociale, adresse du siège, SIREN].
-**Contact pour les données personnelles :** [À COMPLÉTER : e-mail].
-**Délégué à la protection des données (DPO) :** [À COMPLÉTER : nom et contact, ou « aucun DPO désigné ; le contact ci-dessus répond à vos demandes »].
+**Éditeur :** GALYA EVENTS, SASU, 17 place du Général de Gaulle, 93100 Montreuil, SIREN 992 885 251.
+**Contact pour les données personnelles :** rgpd@planificatorpro.fr.
+**Délégué à la protection des données (DPO) :** aucun DPO désigné ; le contact ci-dessus répond à vos demandes.
 
 ## 3. Quelles données, pourquoi, et sur quelle base légale
 
 | Usage | Données | Base légale (RGPD art. 6) |
 |---|---|---|
-| Créer et gérer les comptes | Nom, e-mail, mot de passe (enregistré seulement sous forme chiffrée irréversible), rôle, société, journaux de connexion | Exécution du contrat |
+| Créer et gérer les comptes | Nom, e-mail, mot de passe (enregistré seulement sous forme chiffrée irréversible), rôle, société, journaux de connexion ; avec « Continuer avec Google », Google nous confirme votre adresse e-mail et, à l'inscription, votre nom (rien d'autre n'est gardé) | Exécution du contrat |
 | Planning des chantiers et des équipes | Nom, poste, téléphone, photo de profil, affectations, équipes, chantiers | Intérêt légitime de l'employeur à organiser le travail ; exécution du contrat de travail |
-| Pointage d'arrivée et de départ | Heures d'arrivée et de départ, chantier, **position GPS au seul moment du pointage**, commentaire | Obligation légale de décompte du temps de travail (Code du travail L3171-2 et suivants) ; intérêt légitime (preuve de l'intervention) |
-| Absences et congés | Dates, type d'absence, statut, motif facultatif | Exécution du contrat de travail ; obligation légale |
+| Pointage d'arrivée et de départ | Heures de chaque arrivée et de chaque départ, chantier, **position GPS au seul moment d'un pointage par téléphone** (distance au chantier calculée pour le responsable), commentaire ; sur tablette partagée : code personnel chiffré, sans position ; pointeuse : numéro de badge | Obligation légale de décompte du temps de travail (Code du travail L3171-2 et suivants) ; intérêt légitime (preuve de l'intervention) |
+| Absences et congés | Dates (demi-journées possibles), type d'absence, statut, motif facultatif, soldes et reports | Exécution du contrat de travail ; obligation légale |
 | Notes de frais et tickets de carburant | Montant, date, catégorie, photo du justificatif | Exécution du contrat de travail ; obligation légale comptable |
-| Documents RH et pré-paie | Bulletins, contrats, attestations, pièces d'identité ou titres de travail quand l'employeur doit les vérifier, variables de paie | Obligation légale (paie, vérification du droit au travail) ; exécution du contrat de travail |
+| Documents RH et pré-paie | Bulletins, contrats (dont taux horaire ou salaire), signature du contrat par le salarié (nom retapé et date), attestations, pièces d'identité ou titres de travail quand l'employeur doit les vérifier, variables de paie, matricule, acomptes demandés, échéances RH | Obligation légale (paie, vérification du droit au travail) ; exécution du contrat de travail |
 | Véhicules et tournées | Conducteur, véhicule, kilométrage, tournées, documents du véhicule | Intérêt légitime (gestion de la flotte, sécurité) ; obligation légale (assurance, contrôle technique) |
-| Photos de chantier | Photos, date, chantier, auteur | Intérêt légitime (suivi et preuve des travaux) |
-| Devis, factures, comptabilité | Identité et coordonnées des clients et fournisseurs, montants, coordonnées bancaires de la société, signature électronique des devis | Exécution du contrat ; obligation légale comptable et fiscale |
+| Photos de chantier, réserves, réception des travaux | Photos, date, chantier, auteur ; réserves (description, emplacement, intervenant, photos) ; procès-verbal de réception (noms des signataires, présents, signature dessinée) | Intérêt légitime (suivi et preuve des travaux) ; exécution du contrat |
+| Messagerie interne entre salariés | Participants, messages et leurs pièces jointes | Intérêt légitime (organisation du travail) |
+| Disponibilités et remplacements | Plages de disponibilité, créneaux proposés et réponses | Exécution du contrat de travail |
+| Devis, factures, comptabilité | Identité et coordonnées des clients et fournisseurs, montants, coordonnées bancaires de la société, relevés bancaires importés, signature électronique des devis, documents signés dans le Document Studio | Exécution du contrat ; obligation légale comptable et fiscale |
 | Espace client | Nom, e-mail, chantiers, documents partagés | Exécution du contrat |
 | Lecture des e-mails professionnels (consultations, réservations) | Expéditeur, objet, contenu et pièces jointes des e-mails reçus sur la boîte Gmail que la société a connectée | Intérêt légitime de la société à traiter ses demandes commerciales |
 | Assistant et lecture automatique par intelligence artificielle | Textes, documents et données de planning envoyés à l'assistant ou à la lecture automatique | Intérêt légitime ; **accord préalable de l'utilisateur** avant la première utilisation |
-| Prospection et marchés publics | Nom de l'entreprise, contact professionnel, historique des échanges ; annonces publiques (BOAMP) | Intérêt légitime (prospection entre professionnels) ; consentement pour les envois marketing |
+| Prospection, marchés publics, marketing et boutique | Nom de l'entreprise, contact professionnel, historique des échanges ; annonces publiques (BOAMP) ; accord pour recevoir les offres ; commandes de la boutique | Intérêt légitime (prospection entre professionnels) ; consentement pour les envois marketing |
+| Outils connectés par la société (Shopify, Mailchimp, Slack, Google Agenda) | Commandes et clients de la boutique en ligne, abonnés à la lettre d'information, noms de canaux, événements d'agenda, en lecture seule | Intérêt légitime de la société |
 | Sécurité du service | Journaux techniques, journaux d'accès aux documents sensibles, adresse IP | Intérêt légitime (sécurité) ; obligation légale |
 
 Planificator **ne vend aucune donnée**, ne fait **aucune publicité** et ne mesure pas l'audience.
@@ -54,7 +57,8 @@ Planificator **ne vend aucune donnée**, ne fait **aucune publicité** et ne mes
 Certaines fonctions envoient des données au service d'IA **Anthropic** (société américaine) :
 - l'assistant ;
 - la lecture automatique des e-mails de consultation ;
-- la lecture automatique des factures fournisseurs.
+- la lecture automatique des factures fournisseurs ;
+- la lecture des relevés bancaires scannés ou photographiés.
 
 - Ces envois n'ont lieu qu'après votre accord, donné dans l'appli lors de la première utilisation. Vous pouvez le retirer à tout moment.
 - Seules les données utiles à la tâche demandée sont envoyées.
@@ -70,11 +74,13 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 |---|---|---|---|
 | Vercel Inc. | Hébergement de l'application | Serveurs à Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) |
 | Databricks, Inc. (service Neon) | Base de données | Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) |
-| Cloudinary Inc. | Stockage des photos, justificatifs et pièces jointes | États-Unis | Data Privacy Framework (certification active) |
+| OVH SAS | Stockage des photos, justificatifs et pièces jointes | Gravelines (France) | Aucun transfert hors de l'Union européenne |
 | Anthropic PBC | Intelligence artificielle | États-Unis | Clauses contractuelles types de la Commission européenne |
-| Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework [À VÉRIFIER : recertification en cours d'examen au 25/11/2026] |
-| Google | Gmail, Google Agenda et Google Drive, **seulement si la société les connecte** ; les documents RH sont stockés sur le Google Drive de la société | Selon le contrat Google Workspace de la société | Contrat Google de la société |
+| Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework (certification active, renouvellement en cours d'examen au 09/12/2026) |
+| Google | Gmail, Google Agenda et Google Drive, **seulement si la société les connecte** ; les documents RH sont stockés sur le Google Drive de la société | Selon le contrat Google de la société | Contrat Google de la société |
 | Fondation OpenStreetMap | Fonds de carte et recherche d'adresses | Royaume-Uni (pays reconnu « adéquat » par l'UE) | Décision d'adéquation |
+| Shopify, Mailchimp, Slack | **Seulement si la société les connecte** : lecture de ses propres données chez ces services | Selon le contrat de la société avec chaque service | Contrat de la société |
+| Annuaire des entreprises (service public français) | Retrouver le SIRET d'un fournisseur à partir de son nom et de son code postal | France | Sans objet |
 
 - **Les autorités** (administration fiscale, inspection du travail, justice) quand la loi l'impose.
 
@@ -88,10 +94,15 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Bulletins de paie et documents de paie | 5 ans (Code du travail L3243-4) ; plus longtemps si l'employeur choisit de les garder pour le salarié |
 | Copies de titres de travail et pièces d'identité | Durée du contrat de travail, puis suppression [À VÉRIFIER avec le juriste] |
 | Factures, devis acceptés, notes de frais, pièces comptables | 10 ans (Code de commerce L123-22) |
-| E-mails importés et non transformés en chantier | [À COMPLÉTER : par exemple 12 mois] |
+| E-mails importés et non transformés en chantier | 12 mois (durée proposée, à confirmer) |
 | Prospects sans réponse | 3 ans après le dernier contact |
+| Messages de la messagerie interne et leurs pièces jointes | 1 an après l'envoi, puis suppression automatique |
+| Propositions de remplacement terminées | 1 an après la fin du créneau, puis suppression automatique |
+| Disponibilités indiquées par le salarié | Tant qu'il les maintient ; il peut les retirer à tout moment |
+| Données reçues des outils connectés | Supprimées si elles ne sont pas resynchronisées pendant 365 jours ; clés d'accès détruites 90 jours après leur révocation |
+| Procès-verbaux de réception et réserves | 10 ans après la réception, durée de la garantie décennale (durée proposée, à confirmer) |
 | Journaux de connexion et de sécurité | 1 an |
-| Sauvegardes de la base | Selon l'offre de l'hébergeur, de 1 à 30 jours [À VÉRIFIER : offre souscrite] |
+| Sauvegardes de la base | Historique de restauration de 7 jours ; une copie de sauvegarde par jour, gardée 14 jours puis supprimée automatiquement |
 
 ## 7. Sécurité
 
@@ -118,7 +129,7 @@ Vous pouvez demander :
 Vous pouvez aussi retirer votre accord pour l'IA à tout moment.
 
 - **Supprimer votre compte :** depuis l'appli (Mon profil, puis « Supprimer mon compte ») ou depuis la page [Suppression de compte](/suppression-compte), accessible sans l'application.
-- **Autres demandes :** [À COMPLÉTER : e-mail de contact]. Réponse sous un mois.
+- **Autres demandes :** rgpd@planificatorpro.fr. Réponse sous un mois.
 - **Réclamation :** vous pouvez saisir la CNIL (www.cnil.fr, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07).
 
 ## 9. Cookies et traceurs

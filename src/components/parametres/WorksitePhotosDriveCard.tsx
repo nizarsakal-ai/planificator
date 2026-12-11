@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { HardDrive, Wifi, WifiOff, CheckCircle, Loader2, AlertTriangle } from "lucide-react"
+import { HardDrive, Wifi, WifiOff, CheckCircle, Loader2, AlertTriangle } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -108,7 +108,7 @@ export function WorksitePhotosDriveCard({ connection, driveParam, reasonParam }:
             {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null} Déconnecter (local)
           </Button>
         ) : (
-          <Button size="sm" className="w-full bg-[#0f3460] hover:bg-[#0a2540]" asChild>
+          <Button size="sm" className="w-full bg-pf-primary hover:bg-pf-primary/90" asChild>
             <a href="/api/auth/drive">{connection?.status === "ERROR" ? "Reconnecter Google Drive" : "Connecter Google Drive"}</a>
           </Button>
         )}

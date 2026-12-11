@@ -48,12 +48,15 @@ export function ConsultationDetail({
   conversionEnabled,
   clients,
   summaryEnabled = false,
+  housingSlot = null,
 }: {
   bundle: ImportDraftReviewBundle
   extractionEnabled: boolean
   conversionEnabled: boolean
   clients: ConversionClientOption[]
   summaryEnabled?: boolean
+  /** Encadré « Logements proposés », calculé par la page (null = rien à proposer). */
+  housingSlot?: React.ReactNode
 }) {
   const { draft, message, content, attachments } = bundle
   const warnings = mapWarningDataToPublicView(draft.warningData)
@@ -202,6 +205,8 @@ export function ConsultationDetail({
         </CardContent>
       </Card>
 
+      {housingSlot}
+
       {(draft.status === "APPROVED" || draft.status === "CONVERTED") && (
         <Card>
           <CardHeader>
@@ -254,7 +259,7 @@ export function ConsultationDetail({
                   <li key={`${w.code}-${i}`} className="rounded border p-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs">{w.code}</span>
-                      <span className="text-xs uppercase text-muted-foreground">{w.severity}</span>
+                      <span className="text-xs text-muted-foreground">{w.severity}</span>
                       {w.blocking ? (
                         <span className="rounded bg-red-100 px-1.5 text-xs text-red-800">
                           bloquant

@@ -1,7 +1,8 @@
 // Lot C Planificator V2 : marges par chantier (prévu, engagé, réel, facturé). Drapeau WORKSITE_BUDGET_ENABLED +
 // ADMIN/SUPER_ADMIN. Lecture seule ; le détail et les révisions sont sur la page du chantier.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { Download, PiggyBank } from "lucide-react"
+import { Download } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { budgetPageAccess } from "@/lib/budget/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -23,11 +24,8 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><PiggyBank className="h-6 w-6 text-[#0f3460]" /> Budgets et marges</h1>
-          <p className="mt-1 text-sm text-slate-500">{rows.length} chantier{rows.length > 1 ? "s" : ""} · {withBudget} avec budget · montants HT</p>
-        </div>
+      <PageBanner theme="budgets" title="Budgets et marges" subtitle={<>{rows.length} chantier{rows.length > 1 ? "s" : ""} · {withBudget} avec budget · montants HT</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href={includeArchived ? "/budgets" : "/budgets?archives=1"}>{includeArchived ? "Masquer les archivés" : "Inclure les archivés"}</Link></Button>
           <Button variant="outline" asChild><a href={`/budgets/export${includeArchived ? "?archives=1" : ""}`}><Download className="h-4 w-4" /> Export CSV</a></Button>
@@ -37,14 +35,14 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
       {truncated && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">Affichage, totaux et export limités aux {MAX_WORKSITES} premiers chantiers (ordre alphabétique) : chiffres partiels.</p>}
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Facturé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.invoiced)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Coûts réels</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.actual)}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Engagé non consommé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.committed)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Facturé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.invoiced)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Coûts réels</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.actual)}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Engagé non consommé</p><p className="mt-1 text-xl font-semibold tabular-nums">{formatEuro(total.committed)}</p></CardContent></Card>
       </div>
 
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500">
+          <thead className="bg-slate-50 text-left text-xs text-slate-500">
             <tr>
               <th className="px-3 py-2">Chantier</th>
               <th className="hidden px-3 py-2 text-right md:table-cell">Recette prévue</th>
@@ -61,7 +59,7 @@ export default async function BudgetsPage({ searchParams }: { searchParams: Prom
             {rows.map((r) => (
               <tr key={r.worksiteId} className="border-t hover:bg-slate-50">
                 <td className="px-3 py-2">
-                  <Link href={`/budgets/${r.worksiteId}`} className="font-medium text-[#0f3460] hover:underline">{r.name}</Link>
+                  <Link href={`/budgets/${r.worksiteId}`} className="font-medium text-pf-primary-ink hover:underline">{r.name}</Link>
                   <div className="text-xs text-slate-500">{r.clientName}{r.archived ? " · archivé" : ""}{r.hasBudget ? ` · budget v${r.budgetRevision}` : " · sans budget"}{r.anomalies.length > 0 ? ` · ${r.anomalies.length} point(s) à vérifier` : ""}{r.anomalies.some((a) => a.code === "EQUIPMENT_COST_MISSING") ? " · marge incomplète (coût matériel manquant)" : ""}</div>
                 </td>
                 <td className="hidden px-3 py-2 text-right tabular-nums md:table-cell">{r.hasBudget ? formatEuro(r.plannedRevenueCents) : "—"}</td>

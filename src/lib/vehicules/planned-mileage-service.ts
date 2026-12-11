@@ -83,15 +83,21 @@ function hasCoordinates(w: PlannedWorksite): w is PlannedWorksite & Point {
   return Number.isFinite(w.latitude) && Number.isFinite(w.longitude)
 }
 
+/** Clé du cache « siège → chantier » (partagée avec la lecture seule du tableau de bord). */
+export function plannedMileageCacheKey(companyId: string, worksite: PlannedWorksite): string {
+  const address = worksite.address?.trim().replace(/\s+/g, " ") ?? ""
+  return createHash("sha256").update(JSON.stringify([
+    "planned-mileage-v1", companyId, PLANNED_MILEAGE_DEPOT.latitude, PLANNED_MILEAGE_DEPOT.longitude,
+    worksite.latitude, worksite.longitude, address.toLowerCase(),
+  ])).digest("hex")
+}
+
 /** Distance siège → chantier : cache, sinon itinéraire IGN, sinon vol d'oiseau majoré (mis en cache brièvement). */
 export function cachedDistanceResolver(db: PrismaClient, companyId: string, fetchFn: typeof fetch = fetch): DistanceResolver {
   return async (worksite) => {
     const address = worksite.address?.trim().replace(/\s+/g, " ") ?? ""
     if (!hasCoordinates(worksite) && !address) return { unresolved: "ADDRESS_MISSING" }
-    const key = createHash("sha256").update(JSON.stringify([
-      "planned-mileage-v1", companyId, PLANNED_MILEAGE_DEPOT.latitude, PLANNED_MILEAGE_DEPOT.longitude,
-      worksite.latitude, worksite.longitude, address.toLowerCase(),
-    ])).digest("hex")
+    const key = plannedMileageCacheKey(companyId, worksite)
     const hit = await db.$queryRaw<{ value: { oneWayKm: number; source: DistanceSource } }[]>`
       SELECT "value" FROM "vehicle_cartography_cache" WHERE "key" = ${key} AND "companyId" = ${companyId} AND "expiresAt" > clock_timestamp()`
     if (hit.length) return hit[0].value

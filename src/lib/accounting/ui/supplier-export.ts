@@ -46,7 +46,7 @@ export function buildSupplierExportCsv(rows: readonly SupplierExportRow[], categ
       { text: r.vatRateBp === null ? "" : vatRate(r.vatRateBp) },
       { text: r.expenseAccount?.number ?? "" },
       { text: r.expenseAccount?.label ?? (r.category ? (categoryLabel[r.category] ?? r.category) : "") },
-      { text: STATUS_LABEL[r.status] ?? r.status },
+      { text: r.status === "REJECTED" && r.validatedAt ? "Annulée" : STATUS_LABEL[r.status] ?? r.status },
       { text: r.validatedAt ? dayFrParis.format(r.validatedAt) : "" },
       { text: r.paidAt ? dayFr.format(r.paidAt) : "" },
     ]),
@@ -60,4 +60,14 @@ export function supplierExportHref(filters: { q?: string; status?: string }): st
   if (filters.status) params.set("statut", filters.status)
   const qs = params.toString()
   return `/comptabilite/fournisseurs/export${qs ? `?${qs}` : ""}`
+}
+
+/** Lien vers une page de la liste, filtres actifs conservés (la page 1 ne porte pas de paramètre). */
+export function supplierListHref(filters: { q?: string; status?: string; page?: number }): string {
+  const params = new URLSearchParams()
+  if (filters.q) params.set("q", filters.q)
+  if (filters.status) params.set("statut", filters.status)
+  if (filters.page && filters.page > 1) params.set("page", String(Math.trunc(filters.page)))
+  const qs = params.toString()
+  return `/comptabilite/fournisseurs${qs ? `?${qs}` : ""}`
 }

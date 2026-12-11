@@ -267,9 +267,9 @@ export class AcquisitionAttachmentRepository implements AcquisitionAttachmentRep
       )
     } catch (error) {
       // Transaction annulée : l'attachement n'est PAS STORED. Le service compense l'upload
-      // Cloudinary puis marque l'échec (retry planifié).
+      // de stockage puis marque l'échec (retry planifié).
       // Le journal est injectable : s'il lève, il ne doit jamais empêcher le retour FAILED,
-      // sans quoi la compensation Cloudinary et le retry seraient perdus.
+      // sans quoi la compensation du stockage et le retry seraient perdus.
       try {
         this.log("MARK_STORED_ROLLED_BACK", {
           attachmentId,

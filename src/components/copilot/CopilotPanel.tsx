@@ -5,11 +5,12 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Camera, Check, CheckCircle2, Loader2, Mic, MicOff, RefreshCw, Send, Sparkles, Sun, Trash2, Volume2, VolumeX, X, XCircle } from "lucide-react"
+import { Camera, Check, CheckCircle2, Loader2, Mic, MicOff, RefreshCw, Send, MessageSquareText, Sun, Trash2, Volume2, VolumeX, X, XCircle } from "@/components/icons/icones"
 import { preparePhoto, useDictation, useSpeech, type PreparedPhoto } from "@/components/copilot/copilot-field"
 import { COPILOT_OPEN_EVENT, publishCopilotBadge } from "@/components/copilot/copilot-events"
 import { CopilotTabBar, JournalTab, ProposalsTab } from "@/components/copilot/CopilotTabs"
 import type { CopilotTab } from "@/lib/copilot/copilot-tabs"
+import { AiConsentControls, AiConsentInfo } from "@/components/ai/AiConsentCard"
 
 interface Proposal { token: string; kind: "TASK" | "ASSIGNMENT" | "QUOTE"; title: string; details: string[]; warning?: string }
 type CardState = { status: "pending" } | { status: "busy" } | { status: "cancelled" } | { status: "done"; message: string; href?: string } | { status: "error"; message: string }
@@ -31,7 +32,7 @@ export function BriefingView({ data, onAnalyze, onNavigate }: { data: BriefingDa
   const { worksites, freeTeams, absent } = data.today
   return (
     <section aria-label="Briefing du jour" className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-800/60">
-      <p className="flex items-center gap-2 font-semibold text-[#0f3460] dark:text-sky-300"><Sun className="h-4 w-4" aria-hidden /> Briefing du jour</p>
+      <p className="flex items-center gap-2 font-semibold text-pf-primary-ink dark:text-sky-300"><Sun className="h-4 w-4" aria-hidden /> Briefing du jour</p>
       <div className="space-y-1 text-slate-700 dark:text-slate-200">
         <p>{worksites.length === 0 ? "Aucun chantier planifié aujourd'hui." : `${worksites.length} chantier${worksites.length > 1 ? "s" : ""} aujourd'hui :`}</p>
         {worksites.length > 0 && (
@@ -57,8 +58,8 @@ export function BriefingView({ data, onAnalyze, onNavigate }: { data: BriefingDa
           ))}
         </ul>
       )}
-      <button type="button" onClick={onAnalyze} className="flex items-center gap-1.5 rounded-lg bg-[#0f3460] px-3 py-1.5 font-semibold text-white hover:bg-[#143e72]">
-        <Sparkles className="h-4 w-4" aria-hidden /> Analyser et proposer des actions
+      <button type="button" onClick={onAnalyze} className="flex items-center gap-1.5 rounded-lg bg-pf-primary px-3 py-1.5 font-semibold text-white hover:bg-pf-primary/90">
+        <MessageSquareText className="h-4 w-4" aria-hidden /> Analyser et proposer des actions
       </button>
     </section>
   )
@@ -69,8 +70,8 @@ export function ProposalCardView({ proposal, state, onConfirm, onCancel, onNavig
   proposal: Proposal; state: CardState; onConfirm: () => void; onCancel: () => void; onNavigate?: () => void
 }) {
   return (
-    <div className="mt-2 rounded-xl border border-[#0f3460]/20 bg-white p-3 text-sm shadow-sm dark:border-slate-600 dark:bg-slate-900">
-      <p className="font-semibold text-[#0f3460] dark:text-sky-300">{proposal.title}</p>
+    <div className="mt-2 rounded-xl border border-pf-primary/20 bg-white p-3 text-sm shadow-sm dark:border-slate-600 dark:bg-slate-900">
+      <p className="font-semibold text-pf-primary-ink dark:text-sky-300">{proposal.title}</p>
       <ul className="mt-1.5 space-y-0.5 text-slate-700 dark:text-slate-200">
         {proposal.details.map((d, i) => <li key={i}>{d}</li>)}
       </ul>
@@ -78,7 +79,7 @@ export function ProposalCardView({ proposal, state, onConfirm, onCancel, onNavig
       <div className="mt-3">
         {state.status === "pending" && (
           <div className="flex gap-2">
-            <button type="button" onClick={onConfirm} className="flex items-center gap-1.5 rounded-lg bg-[#0f3460] px-3 py-1.5 font-semibold text-white hover:bg-[#143e72]">
+            <button type="button" onClick={onConfirm} className="flex items-center gap-1.5 rounded-lg bg-pf-primary px-3 py-1.5 font-semibold text-white hover:bg-pf-primary/90">
               <Check className="h-4 w-4" aria-hidden /> Je confirme
             </button>
             <button type="button" onClick={onCancel} className="rounded-lg border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-800">
@@ -130,7 +131,7 @@ export function renderCopilotText(text: string, onNavigate?: () => void): ReactN
   while ((m = re.exec(text))) {
     if (m.index > last) parts.push(<Fragment key={key++}>{text.slice(last, m.index)}</Fragment>)
     if (m[1] && m[2] && !m[2].startsWith("//")) {
-      parts.push(<Link key={key++} href={m[2]} onClick={onNavigate} className="font-medium text-[#0f3460] underline underline-offset-2 hover:text-blue-700 dark:text-sky-300">{m[1]}</Link>)
+      parts.push(<Link key={key++} href={m[2]} onClick={onNavigate} className="font-medium text-pf-primary-ink underline underline-offset-2 hover:text-pf-primary dark:text-sky-300">{m[1]}</Link>)
     } else if (m[3]) {
       parts.push(<strong key={key++}>{m[3]}</strong>)
     } else {
@@ -153,6 +154,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
   const [turns, setTurns] = useState<Turn[]>([])
   const [draft, setDraft] = useState("")
   const [busy, setBusy] = useState(false)
+  const [needsConsent, setNeedsConsent] = useState(false)
   const [cards, setCards] = useState<Record<string, CardState>>({})
   const [briefing, setBriefing] = useState<BriefingData | null>(null)
   const [briefingState, setBriefingState] = useState<"idle" | "loading" | "error">("idle")
@@ -225,7 +227,14 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
           ...(sentPhoto ? { image: { mediaType: sentPhoto.mediaType, data: sentPhoto.data } } : {}),
         }),
       })
-      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; proposals?: Proposal[] }
+      const data = (await res.json().catch(() => ({}))) as { reply?: string; error?: string; code?: string; proposals?: Proposal[] }
+      // Accord pour l'IA absent : la question n'a pas été envoyée ; la carte d'accord s'affiche dans le panneau.
+      if (data.code === "AI_CONSENT_REQUIRED") {
+        setNeedsConsent(true)
+        setTurns(prev => prev.slice(0, -1))
+        setDraft(text)
+        return
+      }
       if (data.reply) speech.speak(data.reply)
       setTurns(prev => [...prev, data.reply
         ? { role: "assistant", text: data.reply, proposals: Array.isArray(data.proposals) ? data.proposals.slice(0, 5) : undefined }
@@ -257,9 +266,9 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
           onClick={() => setOpen(true)}
           aria-label="Ouvrir l'assistant IA"
           title="Assistant IA (Ctrl+J)"
-          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-[#0f3460] px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-blue-900/30 transition hover:bg-[#143e72] focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+          className="fixed bottom-5 right-5 z-40 flex items-center gap-2 rounded-full bg-pf-primary px-4 py-3 text-sm font-semibold text-white shadow-lg shadow-pf-primary/30 transition hover:bg-pf-primary/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary/60"
         >
-          <Sparkles className="h-4 w-4" aria-hidden /> Assistant
+          <MessageSquareText className="h-4 w-4" aria-hidden /> Assistant
         </button>
       )}
       {open && (
@@ -268,11 +277,11 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
           aria-label="Assistant IA"
           className="fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-slate-200 bg-white shadow-2xl sm:w-[420px] dark:border-slate-700 dark:bg-slate-900"
         >
-          <header className="flex items-center gap-2 bg-[#0f3460] px-4 py-3 text-white">
-            <Sparkles className="h-5 w-5" aria-hidden />
+          <header className="flex items-center gap-2 bg-pf-primary px-4 py-3 text-white">
+            <MessageSquareText className="h-5 w-5" aria-hidden />
             <div className="flex-1">
               <p className="text-sm font-semibold">Assistant IA</p>
-              <p className="text-xs text-sky-100/80">{isAdmin ? "Rien n'est fait sans votre confirmation" : "Consultation seule · ne modifie rien"}</p>
+              <p className="text-xs text-white/80">{isAdmin ? "Rien n'est fait sans votre confirmation" : "Consultation seule · ne modifie rien"}</p>
             </div>
             {speech.supported && (
               <button type="button" onClick={speech.toggle} aria-pressed={speech.enabled} aria-label={speech.enabled ? "Couper la lecture à voix haute" : "Lire les réponses à voix haute"} title={speech.enabled ? "Lecture à voix haute activée" : "Lire les réponses à voix haute"} className="rounded p-1.5 hover:bg-white/10">
@@ -308,7 +317,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
                 </p>
                 <div className="flex flex-col gap-2">
                   {SUGGESTIONS[audience].map(s => (
-                    <button key={s} type="button" onClick={() => send(s)} className="rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 transition hover:border-[#0f3460] hover:bg-blue-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
+                    <button key={s} type="button" onClick={() => send(s)} className="rounded-lg border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 transition hover:border-pf-primary hover:bg-pf-primary-soft dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800">
                       {s}
                     </button>
                   ))}
@@ -319,7 +328,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
               <div key={i} className={t.role === "user" ? "flex justify-end" : "flex justify-start"}>
                 <div className={[
                   "max-w-[88%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 text-sm leading-relaxed",
-                  t.role === "user" ? "rounded-br-sm bg-[#0f3460] text-white"
+                  t.role === "user" ? "rounded-br-sm bg-pf-primary text-white"
                     : t.error ? "rounded-bl-sm bg-rose-50 text-rose-800 dark:bg-rose-950 dark:text-rose-200"
                     : "rounded-bl-sm bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-100",
                 ].join(" ")}>
@@ -341,6 +350,14 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
             {busy && (
               <div className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> L&apos;assistant consulte vos données…
+              </div>
+            )}
+            {needsConsent && (
+              <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+                <p className="text-sm font-semibold">Avant d&apos;utiliser l&apos;assistant</p>
+                <AiConsentInfo />
+                <AiConsentControls consented={false} onChange={(ok) => { if (ok) setNeedsConsent(false) }} />
+                <p className="text-xs text-slate-500">Votre question est gardée : renvoyez-la après avoir donné votre accord.</p>
               </div>
             )}
           </div>
@@ -373,7 +390,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
               onChange={e => { void pickPhoto(e.target.files?.[0]); e.target.value = "" }}
             />
             <div className="flex flex-col gap-1">
-              <button type="button" onClick={() => fileRef.current?.click()} disabled={busy || photoBusy} aria-label="Joindre une photo" title="Prendre ou joindre une photo" className="flex h-[21px] w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-[#0f3460] disabled:opacity-40 dark:hover:bg-slate-800">
+              <button type="button" onClick={() => fileRef.current?.click()} disabled={busy || photoBusy} aria-label="Joindre une photo" title="Prendre ou joindre une photo" className="flex h-[21px] w-9 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-pf-primary-ink disabled:opacity-40 dark:hover:bg-slate-800">
                 <Camera className="h-4 w-4" aria-hidden />
               </button>
               {dictation.supported && (
@@ -384,7 +401,7 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
                   aria-label={dictation.listening ? "Arrêter la dictée" : "Dicter"}
                   aria-pressed={dictation.listening}
                   title={dictation.listening ? "Arrêter la dictée" : "Dicter à la voix"}
-                  className={`flex h-[21px] w-9 items-center justify-center rounded-md disabled:opacity-40 ${dictation.listening ? "bg-rose-600 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-[#0f3460] dark:hover:bg-slate-800"}`}
+                  className={`flex h-[21px] w-9 items-center justify-center rounded-md disabled:opacity-40 ${dictation.listening ? "bg-rose-600 text-white" : "text-slate-500 hover:bg-slate-100 hover:text-pf-primary-ink dark:hover:bg-slate-800"}`}
                 >
                   {dictation.listening ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
                 </button>
@@ -398,9 +415,9 @@ export function CopilotPanel({ audience = "admin", launcher = false, tabs = [] }
               rows={2}
               placeholder={dictation.supported ? "Votre question… (ou dictez au micro)" : "Votre question…"}
               aria-label="Votre question"
-              className="min-h-[44px] flex-1 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0f3460] focus:outline-none focus:ring-1 focus:ring-[#0f3460] dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
+              className="min-h-[44px] flex-1 resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-pf-primary focus:outline-none focus:ring-1 focus:ring-pf-primary dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"
             />
-            <button type="submit" disabled={busy || photoBusy || (!draft.trim() && !photo)} aria-label="Envoyer" className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#0f3460] text-white transition hover:bg-[#143e72] disabled:opacity-40">
+            <button type="submit" disabled={busy || photoBusy || (!draft.trim() && !photo)} aria-label="Envoyer" className="flex h-11 w-11 items-center justify-center rounded-lg bg-pf-primary text-white transition hover:bg-pf-primary/90 disabled:opacity-40">
               <Send className="h-4 w-4" aria-hidden />
             </button>
           </form>

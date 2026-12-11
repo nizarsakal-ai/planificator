@@ -75,7 +75,8 @@ describe("lecteur Markdown des textes légaux", () => {
 
 describe("inscription : acceptation des CGU", () => {
   it("la page d'inscription a une case obligatoire et les liens", () => {
-    const src = readFileSync(join(ROOT, "src/app/(auth)/inscription/page.tsx"), "utf8")
+    // Lot 20 : le formulaire est passé de la page à un composant (la page choisit seulement le bouton Google).
+    const src = readFileSync(join(ROOT, "src/components/auth/InscriptionForm.tsx"), "utf8")
     assert.match(src, /name="acceptTerms"[\s\S]*?required/)
     for (const href of ["/cgu", "/accord-sous-traitance", "/confidentialite"]) assert.ok(src.includes(`href="${href}"`))
   })
@@ -88,8 +89,10 @@ describe("inscription : acceptation des CGU", () => {
     assert.deepEqual(result, { error: "Vous devez accepter les conditions générales d'utilisation pour créer votre espace." })
   })
   it("le serveur trace la version acceptée dans la même transaction", () => {
-    const src = readFileSync(join(ROOT, "src/lib/actions/register.actions.ts"), "utf8")
-    const tx = src.slice(src.indexOf("prisma.$transaction"), src.indexOf("return { success: true }"))
+    // Lot 20 : transaction partagée par l'inscription par e-mail et avec Google.
+    assert.match(readFileSync(join(ROOT, "src/lib/actions/register.actions.ts"), "utf8"), /await createCompanyWithAdmin\(prisma,/)
+    const src = readFileSync(join(ROOT, "src/lib/auth/company-signup.ts"), "utf8")
+    const tx = src.slice(src.indexOf("db.$transaction"), src.indexOf("return { company, user }"))
     assert.match(tx, /tx\.historyLog\.create[\s\S]*TERMS_ACCEPTANCE_ENTITY[\s\S]*LEGAL_TERMS_VERSION/)
   })
 })

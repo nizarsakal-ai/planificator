@@ -26,7 +26,9 @@ describe("isolation du lot H", () => {
   })
   it("forme canonique locale : sémantique archivée (clés triées, entiers sûrs, undefined refusé) ; SHA-256 hexadécimal minuscule", () => {
     assert.equal(canonicalJson({ year: 2026, month: 10, lines: [{ name: "Martin Ana", bonusCents: "15000" }], warnings: [] }), `{"lines":[{"bonusCents":"15000","name":"Martin Ana"}],"month":10,"warnings":[],"year":2026}`)
-    assert.throws(() => canonicalJson({ a: 0.5 }), RangeError)
+    // Heures RH, lot 9 : les demis exacts (demi-journées d'absence) sont admis ; tout autre décimal reste refusé.
+    assert.equal(canonicalJson({ a: 0.5, b: 2.5, c: 3 }), `{"a":0.5,"b":2.5,"c":3}`)
+    for (const bad of [0.25, 1.1, 0.1 + 0.2, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53]) assert.throws(() => canonicalJson({ a: bad }), RangeError, String(bad))
     assert.throws(() => canonicalJson({ a: undefined }), TypeError)
     assert.equal(sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     assert.ok(code(read("src/lib/payroll-prep/prepay.service.ts")).includes(`import { canonicalJson, sha256Hex } from "@/lib/payroll-prep/canonical"`))
@@ -100,7 +102,7 @@ describe("écrans et export H", () => {
     }
     assert.ok(code(read(PAGES[0])).includes("<a href={`/pre-paie/${p.id}`}"))
     const fiche = code(read(PAGES[1]))
-    assert.ok(fiche.includes(`<a href="/pre-paie" className="text-xs text-[#0f3460] underline">← Pré-paie</a>`))
+    assert.ok(fiche.includes(`<a href="/pre-paie" className="text-xs text-pf-primary-ink underline">← Pré-paie</a>`))
     assert.ok(fiche.includes("<a href={`/pre-paie/${v.period.id}/export`}"))
   })
   it("export : garde HTTP, 409 si instantané non intègre, private no-store, nosniff, nom PROVISOIRE ; CSV neutralisé", () => {

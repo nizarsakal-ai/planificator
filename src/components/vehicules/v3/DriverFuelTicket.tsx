@@ -5,7 +5,7 @@
  * Le ticket devient le justificatif comptable du plein et complète le plein du relevé bancaire s'il existe.
  */
 import { useEffect, useState } from "react"
-import { Camera, Loader2, CheckCircle2 } from "lucide-react"
+import { Camera, Loader2, CheckCircle2 } from "@/components/icons/icones"
 import { compressImage, PhotoCompressionError } from "@/lib/worksite-photos/client/compress-image"
 import { earliestTicketDay, frenchDay, ticketDayFromReading } from "@/lib/vehicules/v3/driver-ticket-date"
 
@@ -145,7 +145,7 @@ export function DriverFuelTicket() {
       <div className="space-y-4 rounded-2xl bg-white p-5 text-center shadow-sm">
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden />
         <p role="status" className="text-lg font-semibold">{done}</p>
-        <button className="w-full rounded-xl bg-[#0f3460] px-4 py-3 text-base font-semibold text-white" onClick={reset}>Nouveau ticket</button>
+        <button className="w-full rounded-xl bg-pf-primary px-4 py-3 text-base font-semibold text-white" onClick={reset}>Nouveau ticket</button>
       </div>
     )
   }
@@ -168,14 +168,14 @@ export function DriverFuelTicket() {
       <div role="radiogroup" aria-label="Type de ticket" className="grid grid-cols-2 gap-2">
         {([["FUEL", "Carburant"], ["TOLL", "Péage"]] as const).map(([value, label]) => (
           <button key={value} type="button" role="radio" aria-checked={kind === value} disabled={!!busy}
-            className={`rounded-xl border px-4 py-3 text-base font-semibold ${kind === value ? "border-[#0f3460] bg-[#0f3460] text-white" : "border-slate-300 bg-white text-slate-800"}`}
+            className={`rounded-xl border px-4 py-3 text-base font-semibold ${kind === value ? "border-pf-primary bg-pf-primary text-white" : "border-slate-300 bg-white text-slate-800"}`}
             onClick={() => { if (kind !== value) { setKind(value); setLitres(""); setMileage("") } }}>
             {label}
           </button>
         ))}
       </div>
 
-      <label className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-5 text-lg font-semibold text-white ${truckId && !busy ? "bg-[#0f3460]" : "bg-slate-400"}`}>
+      <label className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-5 text-lg font-semibold text-white ${truckId && !busy ? "bg-pf-primary" : "bg-slate-400"}`}>
         {busy === "photo" || busy === "read" ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : <Camera className="h-6 w-6" aria-hidden />}
         {busy === "read" ? "Lecture du ticket…" : pending ? "Reprendre la photo" : "Photo du ticket"}
         <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={!truckId || !!busy} onChange={(e) => void onPhoto(e)} />

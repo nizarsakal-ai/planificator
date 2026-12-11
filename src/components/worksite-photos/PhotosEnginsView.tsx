@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Camera, Loader2, RefreshCw, CheckCircle2, Clock, Send, Trash2 } from "lucide-react"
+import { Camera, Loader2, RefreshCw, CheckCircle2, Clock, Send, Trash2 } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -141,13 +141,13 @@ export function PhotosEnginsView({ context, initialPhotos, showList = true }: Pr
           <div className="flex gap-2" role="radiogroup" aria-label="Phase">
             {(["BEFORE", "AFTER"] as const).map((p) => (
               <button key={p} type="button" role="radio" aria-checked={phase === p} onClick={() => setPhase(p)} disabled={!!busy}
-                className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium ${phase === p ? "bg-[#0f3460] text-white border-[#0f3460]" : "bg-white text-slate-700 border-slate-200"}`}>
+                className={`flex-1 rounded-md border px-3 py-2 text-sm font-medium ${phase === p ? "bg-pf-primary text-white border-pf-primary" : "bg-white text-slate-700 border-slate-200"}`}>
                 {p === "BEFORE" ? "Avant chantier" : "Après chantier"}
               </button>
             ))}
           </div>
           <input ref={inputRef} type="file" accept="image/jpeg,image/png" capture="environment" className="hidden" onChange={handleFile} />
-          <Button className="w-full bg-[#0f3460] hover:bg-[#0a2540]" disabled={!canShoot} onClick={() => inputRef.current?.click()}>
+          <Button className="w-full bg-pf-primary hover:bg-pf-primary/90" disabled={!canShoot} onClick={() => inputRef.current?.click()}>
             {busy === "compress" ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Préparation…</> : busy === "upload" ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Envoi…</> : <><Camera className="h-4 w-4 mr-2" /> Prendre la photo</>}
           </Button>
           {pending && !busy && (

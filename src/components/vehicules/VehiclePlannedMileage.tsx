@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useReducer, useRef, useState } from "react"
-import { ChevronLeft, ChevronRight, Route } from "lucide-react"
+import { ChevronLeft, ChevronRight, Route } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import type { PlannedMileageReport, UnresolvedReason } from "@/lib/vehicules/planned-mileage-service"
 
@@ -109,7 +109,7 @@ export function VehiclePlannedMileage({ truckId, matricule }: { truckId: string;
   const shown = report?.month ?? month
   return <div className="space-y-2" aria-label={`Kilométrage prévu de ${matricule}`} aria-busy={loading}>
     <div className="flex items-center gap-2">
-      <Route className="h-4 w-4 text-[#0f3460]" aria-hidden="true" />
+      <Route className="h-4 w-4 text-pf-primary-ink" aria-hidden="true" />
       <h4 className="text-sm font-semibold text-slate-700">Trajets prévus{shown ? ` · ${monthLabel(shown)}` : ""}</h4>
       {shown && <div className="ml-auto flex gap-1">
         <Button type="button" size="sm" variant="outline" disabled={loading} aria-label="Mois précédent" onClick={() => setMonth(shiftMonth(shown, -1))}><ChevronLeft className="h-4 w-4" aria-hidden="true" /></Button>

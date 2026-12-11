@@ -1,9 +1,10 @@
 "use client"
 
+import { PageBanner } from "@/components/layout/PageBanner"
 import { useMemo, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Truck, Plus, SearchX } from "lucide-react"
+import { Truck, Plus, SearchX } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { VehicleForm } from "@/components/vehicules/VehicleForm"
@@ -134,14 +135,9 @@ export function VehiculesView({ trucks, teams, employees, canManageV2 = false, v
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Véhicules</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Gérez votre parc : affectations, kilométrage, trajets, vidanges et entretien.
-          </p>
-        </div>
-        <Button onClick={() => setDialog({ mode: "create" })} className="bg-[#0f3460] hover:bg-[#0a2540] gap-2 shrink-0">
+      <PageBanner theme="vehicules" title="Véhicules" subtitle="Gérez votre parc : affectations, kilométrage, trajets, vidanges et entretien." />
+      <div className="flex items-center justify-end gap-3">
+        <Button onClick={() => setDialog({ mode: "create" })} className="bg-pf-primary hover:bg-pf-primary/90 gap-2 shrink-0">
           <Plus className="h-4 w-4" />
           Nouveau véhicule
         </Button>

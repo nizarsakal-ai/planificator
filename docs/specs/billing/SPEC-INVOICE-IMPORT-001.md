@@ -2,7 +2,7 @@
 
 | Champ | Valeur |
 |-------|--------|
-| **Statut** | IN_BUILD → IN_REVIEW (implémentation locale, environnement de test uniquement) |
+| **Statut** | **Scindé le 24/11/2026 (§10).** Sous-lot « Import de PDF » : **RELEASED**, clôture demandée par Nizar, dossier dans `SPEC-INVOICE-IMPORT-001.closure-report.md`. Sous-lots « Export tabulaire Tiime » et « Vérification bancaire » : **PROPOSED**, hors de cette clôture |
 | **Décideur** | Nizar — validation obligatoire avant tout déploiement, import réel ou activation bancaire en production |
 | **Base** | Lots C1–C5 (factures, avoirs, factures fournisseurs, OCR), garde facturation `requireBillingAdmin`, garde comptable A2 |
 | **Migration** | `20261113120000_invoice_import_bank_verification` — additive, aucune table existante modifiée |
@@ -85,4 +85,63 @@ Contexte : les 38 pièces importées (toutes encaissées selon le métier) étai
 3. **Réimport** : un statut entrant « Non précisé » face à un statut enregistré n'est pas un conflit (le statut enregistré fait foi). Tout autre écart reste un conflit, et l'existant n'est jamais écrasé.
 4. **Données existantes** : `scripts/imported-invoices-mark-paid.ts` (dry-run par défaut ; `--apply` exige `--backup-confirmed`, `--expected` et `--actor`). Aucune migration de schéma.
 5. **Hors périmètre / limites** : pas de date d'encaissement pour une pièce importée (total « depuis toujours ») ; un avoir importé lié à une facture Planificator n'est pas compensé dans le dû de cette facture ; une même vente ressaisie sous un autre numéro dans Planificator n'est pas détectable. La TVA, la comptabilité et les exports ne lisent toujours pas les pièces importées.
+
+## 10. Amendement du 24/11/2026 — scission du lot (décision Nizar)
+
+Le lot livré par nizarsakal-ai/planificator#132 couvrait trois capacités dont l'état diverge. Il est scindé ; cette SPEC reste la référence commune.
+
+| Sous-lot | Périmètre | État ES-001 §5.1 | Suite |
+|---|---|---|---|
+| **A — Import de PDF** | PDF seuls ou en lot, scans via l'OCR existant, aperçu modifiable, validation, liste et totaux des pièces importées, statut « Payée » en masse (§3, §9 ; #132, #169 à #173) | **RELEASED** — clôture demandée | Dossier de clôture : `SPEC-INVOICE-IMPORT-001.closure-report.md` ; exploitation : `docs/runbooks/RB-PLAN-002-import-factures-pdf.md` |
+| **B — Export tabulaire (Tiime et autres logiciels)** | CSV, Excel, ZIP avec association des colonnes (§1.2) | **PROPOSED** | Le code existe et reste derrière le même drapeau, mais aucun export Tiime réel n'a été validé (§8.1). Écarts constatés sur données fictives et correctif proposé : closure-report §5 |
+| **C — Vérification bancaire** | Compte bancaire de la société (§1.3) | **PROPOSED** — bloqué | Aucun prestataire réel ; drapeau à laisser éteint en production (§8.2) |
+
+Conséquence : tant que le sous-lot B n'est pas validé sur un export réel, un import en production par fichier CSV, Excel ou ZIP de données reste déconseillé ; l'import de PDF n'est pas concerné.
+
+## 11. Amendement du 24/11/2026 — correctifs de la revue du sous-lot A (lot local, non publié)
+
+Constats M1 à M3 de la revue (`SPEC-INVOICE-IMPORT-001.closure-report.md` §6). Aucune migration, aucun nouveau drapeau.
+
+1. **Même PDF redéposé (M1).** L'analyse charge aussi les pièces importées par fichier. Si le PDF d'une ligne est déjà rattaché à une pièce importée d'identité différente (numéro ou nature), la ligne porte l'anomalie bloquante `FILE_ALREADY_IMPORTED`, affichée comme un conflit avec la différence de numéro ou de type. Issues possibles : « Conserver l'existant » ou exclusion ; il n'existe aucun chemin d'import. Le fichier prime sur le numéro relu. Alerte non bloquante `NUMBER_USED_BY_OTHER_KIND` quand le même numéro existe déjà sous l'autre nature.
+   Plusieurs pièces dans un même PDF (vérifié le 24/11 : le blocage ci-dessus interdisait ce cas légitime) : quand le numéro de la ligne diffère de celui de toutes les pièces déjà portées par le fichier, l'aperçu propose une seconde issue, « Autre pièce contenue dans le même PDF » (décision `DISTINCT`). Elle doit être cochée ligne par ligne ; elle ne lève que l'alerte du fichier, jamais un conflit de numéro ni un autre contrôle, et elle est refusée quand seul le type diffère. Les pièces partagent alors le même PDF stocké.
+2. **Lecture du texte d'un PDF (M2).** Un nombre suivi de « % » est un taux, jamais un montant ; « Montant total » est lu comme TTC ; un TTC non lu reste calculé (HT + TVA) mais la ligne le signale ; « Avoir n° … » ne fait un avoir que s'il précède « Facture n° … » (un titre « facture d'avoir » ou « note de crédit » fait toujours foi), et une facture qui mentionne un avoir est signalée ; la date d'émission est cherchée sur les libellés précis avant « Date » seule, qui exclut livraison, échéance, commande, paiement, prestation, devis.
+   Ces alertes sont non bloquantes : l'aperçu reste le point de contrôle.
+3. **Dépôt d'un ZIP de scans (M3).** Constat reproduit avec un OCR fictif : une interruption laissait un lot vide et des pièces en base que l'annulation ne supprimait pas, et la reprise relisait tout. Correctif :
+   - le lot est enregistré toutes les `SAVE_EVERY_FILES` (5) pièces ;
+   - budget de lecture par dépôt `EXTRACTION_BUDGET_MS` (40 s), sous `maxDuration = 60` sur les pages d'import : budget épuisé ⇒ arrêt propre, pièces restantes ni stockées ni lues, nombre annoncé ; redéposer le même fichier reprend sans relire ce qui est déjà dans le lot (reconnu par empreinte) ;
+   - lecture d'une pièce bornée à `EXTRACTION_PER_FILE_MS` (20 s) ; pièce trop lente ou illisible ⇒ ligne à compléter, la pièce est conservée, le dépôt n'échoue plus ;
+   - `purgeOrphanFiles` : supprime les pièces de la société sans facture, hors lot en aperçu et plus anciennes que `ORPHAN_FILE_GRACE_MS` (1 h) ; appelée à l'ouverture et à l'annulation d'un import (pas de tâche planifiée).
+   - plafonds contrôlés avant de stocker une pièce (lot plein : pièces en trop ni stockées ni lues, nombre annoncé).
+   Risque résiduel : une pièce orpheline de plus d'une heure, réutilisée par un nouveau dépôt à l'instant exact d'une purge, peut être supprimée ; la validation refuse alors le lot (« pièce jointe introuvable »), sans rien écrire.
+4. **Constats mineurs (m1 à m8), traités le 24/11.**
+   - m1 : un scan dont le nom de fichier dit « avoir » est proposé comme avoir, avec une note (l'OCR existant ne lit pas la nature).
+   - m2 : un client repéré dans le texte libre du PDF n'est retenu d'office que s'il figure sur une ligne « Client / Destinataire / Facturé à » ou si le nom du fichier le confirme ; sinon `CLIENT_TO_CONFIRM` (drapeau `clientGuessed` de la ligne, retiré dès qu'un nom est saisi à la main).
+   - m3 : un lot resté en aperçu sans modification pendant `STALE_PREVIEW_MS` (30 jours) est annulé à l'ouverture d'un nouvel import (`expireStalePreviews`), ses pièces sont ensuite purgées.
+   - m4 : une correction n'applique que les clés fournies ; `null` efface toujours, `undefined` ne fait rien.
+   - m5 : un chantier ne se rattache qu'à une pièce de son client (`WORKSITE_OTHER_CLIENT`, bloquant) ; un client à créer n'a aucun chantier.
+   - m6 : l'ajout d'un PDF manquant vérifie qu'une ligne a bien été mise à jour, sinon la validation est annulée.
+   - m7 : seul le conflit d'identité (société, nature, numéro) donne le message « importée par un autre utilisateur » ; toute autre violation d'unicité remonte comme une erreur.
+   - m8 : le rang de page de la liste est borné (`MAX_LIST_PAGE`).
+5. **Relecture indépendante du lot correctif (24/11) : GO sous réserve, aucun bloquant, 2 majeurs et 11 mineurs, tous corrigés.**
+   - « Montant total » n'est lu comme TTC qu'à défaut de libellé explicite, et jamais suivi de « net », « HT », « de la TVA », « de la remise », « des … ».
+   - Le bouton « Compléter les clients depuis les factures » ne confirme jamais une ligne `clientGuessed` : elle se confirme ligne par ligne (`isBulkClientCandidate`).
+   - « no » et « n » ne valent numéro que suivis d'un numéro ; une ligne ne contenant que « Avoir » et son numéro est un titre qui fait foi ; « Date de l'intervention / d'exécution / de réalisation / de l'événement » ne sont pas la date d'émission.
+   - Libellés de destinataire reconnus avec leurs accents et sur la ligne du dessus (« Facturé à », « Adressé à », « Livré à », « Client », « Destinataire »).
+   - Constat de la recette navigateur : le nom du client est retiré de la ligne avant la recherche du libellé, pour qu'un client dont le nom contient « client » (ex. « Client Test ») ne se désigne pas lui-même comme destinataire.
+   - Le plafond de lignes ne s'applique qu'à une pièce qui créerait une ligne (un PDF rattaché à une ligne du tableau passe dans un lot plein).
+   - Une pièce orpheline réutilisée par un dépôt voit son horodatage relancé (`createdAt` = dernier dépôt), ce qui ferme la course avec la purge ; la purge écarte d'abord les pièces des lots en aperçu, puis traite les plus anciennes.
+   - Note de l'OCR conservée à côté de « proposé comme avoir » ; message de la décision `DISTINCT` adapté quand la pièce est déjà importée ; erreur de lecture journalisée avec son message (200 caractères).
+6. **Non traité** : plafond du nombre d'appels OCR par société (le budget de temps borne la durée d'un dépôt, pas le coût cumulé de dépôts successifs). L'appel OCR d'une pièce abandonnée pour lenteur continue en arrière-plan jusqu'à son propre délai. Le parcours Factures fournisseurs et son OCR ne sont modifiés par aucun de ces correctifs.
+
+## 12. Amendement du 03/12/2026 — dépôt délégué de factures clients (décision Nizar, lot local, non publié)
+
+**Décision.** Un employé nommément habilité (au départ : une seule personne) peut **déposer** des factures et avoirs clients ; l'**administrateur valide** l'import. Le parcours Factures fournisseurs n'est pas modifié : son accès délégué existant (`docs/SUPPLIER-INTAKE.md`) s'active par configuration.
+
+1. **Habilitation.** Variable serveur `INVOICE_IMPORT_DEPOSIT_EMPLOYEE_IDS` : liste JSON d'identifiants de **fiches employés**. Même règle que le dépôt fournisseur (fonction `resolveIntakeAccess`, réutilisée sans modification) : compte EMPLOYEE ou TEAM_LEADER, fiche listée, compte, fiche et société actifs, société active de session, drapeaux `INVOICE_IMPORT_ENABLED` et `BILLING_COMPLETE_ENABLED` allumés. Variable absente ou invalide : accès refusé. Un nom ou une adresse e-mail n'habilite jamais. Aucune migration.
+2. **Ce que le déposant peut faire** (`/depot-factures-clients`) : créer un dépôt, y ajouter des PDF ou des photos (50 pièces au plus, ni export tabulaire ni archive), corriger sur ses lignes la nature (facture ou avoir), le numéro, le nom du client, les dates et les montants, retirer une ligne, annuler son dépôt, relire ses pièces tant que le dépôt est en attente.
+3. **Ce qu'il ne peut pas faire.** Valider l'import ; rattacher une ligne à un client ou à un chantier, créer un client, trancher un doublon ou un conflit ; voir les factures, les factures importées, les totaux, les dépôts d'autrui ou un import de l'administrateur. La vue ne lui restitue que les anomalies propres à sa ligne : rien n'y révèle qu'une pièce existe déjà dans la société.
+4. **Côté administrateur.** Le dépôt apparaît dans « Imports en cours » avec la mention « déposé par … , à valider » et s'ouvre dans l'aperçu habituel ; la validation, inchangée, enregistre l'administrateur comme auteur des pièces. Aucune notification n'est envoyée.
+5. **Garde.** Chaque opération vérifie que le lot appartient au déposant (`createdById`, immuable) et à sa société, puis délègue au service d'import existant ; les corrections sont recopiées champ par champ. Fichiers : `src/lib/invoice-import/deposit-access.ts`, `deposit.service.ts`, `src/lib/actions/invoice-deposit.actions.ts`, `src/components/factures/InvoiceDeposit.tsx`, `src/app/(dashboard)/depot-factures-clients/**`. Menu : entrée « Dépôt factures clients » (Finance), résolue côté serveur.
+6. **Limites connues.** Un dépôt peut lire des scans par l'OCR de l'import, comme un import administrateur : le plafond de 50 pièces borne un dépôt, pas le nombre de dépôts. Retirer l'accès : retirer l'identifiant de la variable puis republier ; les dépôts existants restent visibles de l'administrateur.
+7. **Tests.** `tests/invoice-import/pg/deposit.pg.test.ts` (12 tests : habilitation, cloisonnement entre déposants et sociétés, corrections limitées, absence de voie de validation, validation par l'administrateur, plafond) ; menu dans `tests/invoice-import/review-fixes.test.ts`. Essai navigateur local : 21 contrôles sur 21.
 

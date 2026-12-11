@@ -4,7 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import Link from "next/link"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { AddressAutocomplete } from "@/components/ui/address-autocomplete"
@@ -49,7 +49,7 @@ export function ConsultationConversionPanel({
         <p className="font-medium text-violet-900">Consultation convertie en chantier</p>
         <Link
           href={`/chantiers/${convertedWorksiteId}`}
-          className="text-[#0f3460] underline underline-offset-2"
+          className="text-pf-primary-ink underline underline-offset-2"
         >
           Ouvrir le chantier
         </Link>

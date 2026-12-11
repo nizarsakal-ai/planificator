@@ -1,7 +1,7 @@
 // Lot E Planificator V2 : automatisations (règles en brouillon, approbation explicite, désactivation immédiate,
 // journal des exécutions). Actions internes seulement (tâche, notification dans l'application), jamais d'envoi externe.
 // Drapeau AUTOMATIONS_ENABLED + ADMIN/SUPER_ADMIN.
-import { Workflow } from "lucide-react"
+import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { automationPageAccess } from "@/lib/automation/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -36,11 +36,8 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Workflow className="h-6 w-6 text-[#0f3460]" /> Automatisations</h1>
-          <p className="mt-1 text-sm text-slate-500">Déclencheurs internes · actions internes seulement (tâche, notification dans l&apos;application) · aucun envoi externe</p>
-        </div>
+      <PageBanner theme="automatisations" title="Automatisations" subtitle={<>Déclencheurs internes · actions internes seulement (tâche, notification dans l&apos;application) · aucun envoi externe</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <FormulaireRetour action={runNowAction}><Button type="submit" variant="outline">Exécuter maintenant</Button></FormulaireRetour>
       </div>
       <MessageRetour><StockFlash params={params} /></MessageRetour>
@@ -48,7 +45,7 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="sr-only">Règles d&apos;automatisation</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">État</th><th scope="col" className="px-3 py-2"><span className="sr-only">Actions</span></th></tr></thead>
           <tbody>
             {rules.length === 0 && <tr><td colSpan={3} className="px-3 py-8 text-center text-slate-400">Aucune règle.</td></tr>}
             {rules.map((r) => (
@@ -99,7 +96,7 @@ export default async function AutomationsPage({ searchParams }: { searchParams: 
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="sr-only">Journal des exécutions</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">Résultat</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Règle</th><th scope="col" className="px-3 py-2">Résultat</th></tr></thead>
           <tbody>
             {runs.length === 0 && <tr><td colSpan={3} className="px-3 py-6 text-center text-slate-400">Aucune exécution.</td></tr>}
             {runs.map((r) => <tr key={r.id} className="border-t"><td className="px-3 py-2 tabular-nums">{fmtInstant(r.createdAt)}</td><td className="px-3 py-2">{r.rule.name}</td><td className="px-3 py-2">{r.status === "DONE" ? "Fait" : "Ignoré"} · {r.detail}</td></tr>)}

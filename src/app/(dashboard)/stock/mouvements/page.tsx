@@ -2,7 +2,7 @@
 import { ArticleOptions } from "@/components/stock/ArticleOptions"
 import { WorksitePicker } from "@/components/equipment/WorksitePicker"
 import Link from "next/link"
-import { ArrowLeftRight, Boxes } from "lucide-react"
+import { ArrowLeftRight, Boxes } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { stockPageAccess } from "@/lib/stock/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -27,7 +27,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ArrowLeftRight className="h-6 w-6 text-[#0f3460]" /> Mouvements de stock</h1><p className="mt-1 text-sm text-slate-500">100 derniers mouvements · chaque mouvement est tracé dans l&apos;historique</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ArrowLeftRight className="h-6 w-6 text-pf-primary-ink" /> Mouvements de stock</h1><p className="mt-1 text-sm text-slate-500">100 derniers mouvements · chaque mouvement est tracé dans l&apos;historique</p></div>
         <Button variant="outline" asChild><Link href="/stock"><Boxes className="h-4 w-4" /> Stock</Link></Button>
       </div>
       <StockFlash params={params} />
@@ -54,7 +54,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Article</th><th className="px-3 py-2 text-right">Quantité</th><th className="hidden px-3 py-2 md:table-cell">Départ → arrivée</th><th className="hidden px-3 py-2 lg:table-cell">Chantier</th><th className="hidden px-3 py-2 lg:table-cell">Motif</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Date</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Article</th><th className="px-3 py-2 text-right">Quantité</th><th className="hidden px-3 py-2 md:table-cell">Départ → arrivée</th><th className="hidden px-3 py-2 lg:table-cell">Chantier</th><th className="hidden px-3 py-2 lg:table-cell">Motif</th></tr></thead>
           <tbody>
             {movements.length === 0 && <tr><td colSpan={7} className="px-3 py-8 text-center text-slate-400">Aucun mouvement.</td></tr>}
             {movements.map((m) => (
@@ -64,7 +64,7 @@ export default async function StockMovementsPage({ searchParams }: { searchParam
                 <td className="px-3 py-2 font-medium">{m.article.designation}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{m.fromWarehouse && !m.toWarehouse ? "−" : ""}{formatMilli(m.quantityMilli)} {m.article.unit}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{m.fromWarehouse?.name ?? "—"} → {m.toWarehouse?.name ?? "—"}</td>
-                <td className="hidden px-3 py-2 lg:table-cell">{m.worksite ? <Link href={`/chantiers/${m.worksite.id}`} className="text-[#0f3460] hover:underline">{m.worksite.name}</Link> : "—"}</td>
+                <td className="hidden px-3 py-2 lg:table-cell">{m.worksite ? <Link href={`/chantiers/${m.worksite.id}`} className="text-pf-primary-ink hover:underline">{m.worksite.name}</Link> : "—"}</td>
                 <td className="hidden px-3 py-2 text-slate-500 lg:table-cell">{m.reason ?? "—"}</td>
               </tr>
             ))}

@@ -75,7 +75,8 @@ const OCR_TRACE_INCLUDES = ["./node_modules/@tesseract.js-data/fra/4.0.0_best_in
 const OCR_TRACE_EXCLUDES = ["./node_modules/@tesseract.js-data/*/4.0.0/**"]
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ["@react-pdf/renderer", "unpdf", "exceljs", "tesseract.js", "@tesseract.js-data/fra", "@tesseract.js-data/eng"],
+  // SDK S3 (stockage OVH) laissé hors du bundle : il est importé par de nombreuses routes et alourdirait la compilation.
+  serverExternalPackages: ["@react-pdf/renderer", "unpdf", "exceljs", "tesseract.js", "@tesseract.js-data/fra", "@tesseract.js-data/eng", "@aws-sdk/client-s3", "@aws-sdk/s3-request-presigner"],
   // PLV2-DOC-RH-002 : moteur WASM et modèles OCR lus par chemin au moment de l'appel, invisibles du traçage automatique.
   // Toutes les variantes du cœur : sous Node, tesseract.js 7 choisit la variante selon le processeur (SIMD) et ne retient
   // pas la variante LSTM (il compare un booléen aux codes OEM) ; les modèles « 4.0.0 » non utilisés sont exclus.
@@ -100,6 +101,10 @@ const nextConfig: NextConfig = {
     // Compilation un peu plus lente, sortie identique.
     cpus: 2,
     memoryBasedWorkersCount: true,
+    // 08/12/2026 : arrêts par manque de mémoire sur la préproduction (PR #326, deux essais). La configuration PWA ajoute
+    // un réglage webpack, ce qui désactive par défaut la compilation en processus séparés : serveur, edge et navigateur
+    // se compilaient dans un seul processus. Réactivée : pic mesuré sur un poste de 8,2 Go à 5,0 Go, sortie identique.
+    webpackBuildWorker: true,
   },
   images: {
     remotePatterns: [],

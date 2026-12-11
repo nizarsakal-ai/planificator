@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -9,6 +10,8 @@ import { isManagedLogo } from "@/lib/company-logo"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { LegalLinks } from "@/components/legal/LegalDocumentView"
 import { AccountDataCard } from "@/components/profil/AccountDataCard"
+import { AiConsentProfileCard } from "@/components/profil/AiConsentProfileCard"
+import { hasCompanyAiConsent } from "@/lib/ai/ai-access"
 
 export const metadata: Metadata = { title: "Mon profil" }
 
@@ -18,10 +21,14 @@ export default async function ProfilPage() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, name: true, email: true, role: true, companyId: true },
+    select: { id: true, name: true, email: true, role: true, companyId: true, aiConsentAt: true, aiOptOutAt: true },
   })
 
   if (!user) redirect("/login")
+
+  const companySettings = user.companyId
+    ? await prisma.companySettings.findUnique({ where: { companyId: user.companyId }, select: { aiEnabled: true, aiConsentOnBehalfAt: true, aiConsentOnBehalfVersion: true } })
+    : null
 
   const canManageLogo = ["ADMIN", "SUPER_ADMIN"].includes(session.user.role)
   const company = canManageLogo && session.user.companyId
@@ -33,10 +40,7 @@ export default async function ProfilPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Mon profil</h1>
-        <p className="text-sm text-slate-500 mt-1">Gérez vos informations personnelles et votre mot de passe</p>
-      </div>
+      <PageBanner theme="profil" title="Mon profil" subtitle="Gérez vos informations personnelles et votre mot de passe" />
 
       <ProfilForm user={user} />
 
@@ -51,6 +55,8 @@ export default async function ProfilPage() {
           </CardContent>
         </Card>
       )}
+
+      <AiConsentProfileCard consented={hasCompanyAiConsent(companySettings) ? !user.aiOptOutAt : Boolean(user.aiConsentAt)} companyAiEnabled={companySettings?.aiEnabled ?? true} companyConsent={hasCompanyAiConsent(companySettings)} />
 
       {/* Lot 2b juridique : export des données et suppression du compte (le super-admin n'a pas de suppression). */}
       {session.user.role !== "SUPER_ADMIN" && <AccountDataCard />}

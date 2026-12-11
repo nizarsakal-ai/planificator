@@ -1,22 +1,22 @@
 "use server"
-// Lot F Planificator V2 : actions serveur du centre de connecteurs (ADMIN de la société de session, drapeau
-// CONNECTOR_CENTER_ENABLED). Deux modes seulement (désactivé, simulation) ; la synchronisation utilise le double fictif
-// (aucun appel réseau). Aucune action ne reçoit ni n'enregistre d'identifiant de connexion.
-// v3 (recette Chrome F v2) : retour EXPLICITE par état, comme le lot E (useActionState, RetourFormulaire) au lieu de
-// revalidatePath + redirect : la réponse de l'action ne porte que son résultat ; après un SUCCÈS, le client rouvre
-// « /connecteurs?ok=… » par une navigation NATIVE du document (correctif E4, adresseApresSucces) ; une erreur reste affichée
-// sur place. Gardes serveur et messages métier inchangés. Signature compatible avec un envoi sans état préalable.
+// Actions serveur du centre de connecteurs (ADMIN de la société de session, drapeau CONNECTOR_CENTER_ENABLED).
+// 05/12/2026 : la simulation est retirée. Deux modes seulement (désactivé, connexion réelle en lecture seule) ; des
+// identifiants vérifiés activent la connexion réelle dans la foulée.
+// Retour EXPLICITE par état (useActionState, RetourFormulaire) : la réponse de l'action ne porte que son résultat ; après
+// un SUCCÈS, le client rouvre « /connecteurs?ok=… » par une navigation NATIVE du document ; une erreur reste affichée
+// sur place. Signature compatible avec un envoi sans état préalable.
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { ConnectorAccessError, connectorAccessMessage, requireConnectorAdmin, type ConnectorAccessContext } from "@/lib/connectors/access"
 import * as svc from "@/lib/connectors/connectors.service"
 import { isConnectorLiveEnabled } from "@/lib/connectors/connector-feature-flag"
-import { isLiveConnectorKey } from "@/lib/connectors/connectors.core"
-import { configureLiveConnector, loadLiveStatus, revokeLiveConnector } from "@/lib/integration/connectors/live/live-connection.service"
+import { CONNECTOR_ERRORS, isLiveConnectorKey } from "@/lib/connectors/connectors.core"
+import { activateLiveConnector, configureLiveConnector, loadLiveStatus, revokeLiveConnector } from "@/lib/integration/connectors/live/live-connection.service"
 import { LIVE_FIELDS } from "@/lib/integration/connectors/live/live-catalog"
 import { runLiveConnectorSync } from "@/lib/integration/connectors/live/live-sync.service"
 import { formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
+const LIVE_DISABLED = "Connexion réelle désactivée sur ce serveur."
 const str = (f: FormData, k: string, max = 40) => String(f.get(k) ?? "").trim().slice(0, max)
 type Outcome = { ok: true; okMessage: string } | { ok: false; error: string }
 async function run(fn: (ctx: ConnectorAccessContext) => Promise<Outcome>): Promise<RetourAction> {
@@ -37,10 +37,10 @@ export async function setConnectorModeAction(a: RetourAction | FormData, b?: For
   return run(async (ctx) => {
     const mode = str(form, "mode", 20)
     const key = str(form, "connectorKey")
-    // LOT-8B : la connexion réelle exige le drapeau ET des identifiants vérifiés (la base revérifie la connexion liée).
+    // La connexion réelle exige le drapeau ET des identifiants vérifiés (la base revérifie la connexion liée).
     const liveAllowed = mode === "LIVE" && isConnectorLiveEnabled() && isLiveConnectorKey(key) && (await loadLiveStatus(prisma, ctx.companyId))[key].usable
     const r = await svc.setConnectorMode(prisma, ctx, key, mode, undefined, { liveAllowed })
-    const okMessage = mode === "SIMULATION" ? "Simulation activée : données fictives seulement, aucune connexion réelle." : mode === "LIVE" ? "Connexion réelle activée : lecture seule, les données reçues sont mises de côté sans toucher à vos données." : "Connecteur désactivé."
+    const okMessage = mode === "LIVE" ? "Connexion réelle activée : lecture seule, les données reçues sont mises de côté sans toucher à vos données." : "Connecteur désactivé : plus aucune lecture du service."
     return r.ok ? { ok: true, okMessage } : r
   })
 }
@@ -48,10 +48,10 @@ export async function syncConnectorAction(a: RetourAction | FormData, b?: FormDa
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
     const key = str(form, "connectorKey")
-    const live = isLiveConnectorKey(key) && (await svc.readConnectorSetting(prisma, ctx, key))?.mode === "LIVE"
-    if (live && !isConnectorLiveEnabled()) return { ok: false, error: "Connexion réelle désactivée sur ce serveur." }
-    const r = live ? await runLiveConnectorSync(prisma, ctx, key) : await svc.runConnectorSync(prisma, ctx, key)
-    return r.ok ? { ok: true, okMessage: `Synchronisation ${live ? "réelle" : "simulée"} : ${r.value.received} reçu(s), ${r.value.created} nouveau(x), ${r.value.updated} modifié(s), ${r.value.unchanged} inchangé(s).` } : r
+    if (!isLiveConnectorKey(key)) return { ok: false, error: CONNECTOR_ERRORS.notFound }
+    if (!isConnectorLiveEnabled()) return { ok: false, error: LIVE_DISABLED }
+    const r = await runLiveConnectorSync(prisma, ctx, key)
+    return r.ok ? { ok: true, okMessage: `Synchronisation terminée : ${r.value.received} reçu(s), ${r.value.created} nouveau(x), ${r.value.updated} modifié(s), ${r.value.unchanged} inchangé(s).` } : r
   })
 }
 export async function resetConnectorWatermarkAction(a: RetourAction | FormData, b?: FormData) {
@@ -63,18 +63,22 @@ export async function resetConnectorWatermarkAction(a: RetourAction | FormData, 
   })
 }
 
-// LOT-8B : identifiants des connexions réelles. Le secret transite seulement de ce formulaire vers le coffre chiffré ;
-// il n'est jamais renvoyé ni réaffiché (seul l'indice de 4 caractères l'est).
+// Identifiants des connexions réelles. Le secret transite seulement de ce formulaire vers le coffre chiffré ; il n'est
+// jamais renvoyé ni réaffiché (seul l'indice de 4 caractères l'est).
 export async function configureLiveConnectorAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return run(async (ctx) => {
-    if (!isConnectorLiveEnabled()) return { ok: false, error: "Connexion réelle désactivée sur ce serveur." }
+    if (!isConnectorLiveEnabled()) return { ok: false, error: LIVE_DISABLED }
     const key = str(form, "connectorKey")
-    if (!isLiveConnectorKey(key)) return { ok: false, error: "Connecteur inconnu." }
+    if (!isLiveConnectorKey(key)) return { ok: false, error: CONNECTOR_ERRORS.notFound }
     const fields: Record<string, string> = {}
     for (const f of LIVE_FIELDS[key]) fields[f.name] = str(form, f.name, 300)
     const r = await configureLiveConnector(prisma, ctx, key, fields)
-    return r.ok ? { ok: true, okMessage: `Identifiants vérifiés et enregistrés chiffrés (se terminant par ${r.value.hint ?? "····"}). Vous pouvez activer la connexion réelle.` } : r
+    if (!r.ok) return r
+    // Identifiants acceptés par le service ⇒ connexion réelle activée dans la foulée.
+    const activated = await activateLiveConnector(prisma, ctx, key)
+    if (!activated.ok) return activated
+    return { ok: true, okMessage: `Identifiants vérifiés et enregistrés chiffrés (se terminant par ${r.value.hint ?? "····"}). La connexion réelle est active : vous pouvez synchroniser.` }
   })
 }
 export async function revokeLiveConnectorAction(a: RetourAction | FormData, b?: FormData) {

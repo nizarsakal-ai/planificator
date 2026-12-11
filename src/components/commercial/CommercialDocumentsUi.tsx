@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -82,7 +82,7 @@ export function DeliveryNoteForm({ sourceType, sourceId, label, defaultAddress, 
       </CardContent></Card>
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2">Unité</th><th className="px-3 py-2 text-right">Qté commandée</th><th className="px-3 py-2 text-right">Qté livrée</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2">Unité</th><th className="px-3 py-2 text-right">Qté commandée</th><th className="px-3 py-2 text-right">Qté livrée</th></tr></thead>
           <tbody>{lines.map((l, i) => (
             <tr key={i} className="border-t"><td className="px-3 py-2">{l.designation}</td><td className="px-3 py-2">{l.unit}</td><td className="px-3 py-2 text-right tabular-nums">{l.quantity}</td>
               <td className="px-3 py-2 text-right"><Input aria-label={`Quantité livrée — ${l.designation}`} inputMode="decimal" className="ml-auto h-8 w-24 text-right" value={delivered[i]} onChange={(e) => setDelivered((d) => d.map((x, j) => (j === i ? e.target.value : x)))} /></td></tr>

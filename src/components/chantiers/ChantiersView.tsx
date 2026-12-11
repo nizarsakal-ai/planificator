@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat } from "lucide-react"
+import { HardHat } from "@/components/icons/icones"
 import {
   applyChantierView,
   buildChantierSetKey,

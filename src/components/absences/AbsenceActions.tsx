@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
-import { Check, X, Trash2, Loader2 } from "lucide-react"
+import { Check, X, Trash2, Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import {
@@ -102,7 +102,7 @@ export function AbsenceActions({ absenceId, status }: Props) {
                 onChange={(e) => setRefusalNote(e.target.value)}
                 placeholder="Ex : Trop d'absences déjà prévues cette semaine…"
                 rows={3}
-                className="w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0f3460]/30"
+                className="w-full resize-none rounded-md border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pf-primary/30"
               />
             </div>
             <div className="flex gap-2">

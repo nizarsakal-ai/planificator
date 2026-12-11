@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
-import { Plus, Loader2, X } from "lucide-react"
+import { Plus, Loader2, X } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -157,7 +157,7 @@ export function PersonnelAssignForm({ teamId, teamName, worksites, defaultDate }
       <Button
         type="submit"
         disabled={loading}
-        className="w-full h-8 text-xs bg-[#0f3460] hover:bg-[#0a2540]"
+        className="w-full h-8 text-xs bg-pf-primary hover:bg-pf-primary/90"
       >
         {loading ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Confirmer l'affectation"}
       </Button>

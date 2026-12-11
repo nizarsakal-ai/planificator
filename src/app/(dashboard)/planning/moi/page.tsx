@@ -1,11 +1,23 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat, MapPin, Clock, CalendarDays, Users, BedDouble, KeyRound, Phone } from "lucide-react"
+import { HardHat, MapPin, Clock, CalendarDays, Users, BedDouble, KeyRound, Phone } from "@/components/icons/icones"
 import Link from "next/link"
+import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { listMyUpcomingShifts } from "@/lib/hr-hours/hr-hours.service"
+import { listMyShiftOffers } from "@/lib/hr-hours/comfort.service"
+import { respondShiftOfferAction } from "@/lib/actions/hr-comfort.actions"
+import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"
+import { StockFlash } from "@/components/stock/StockFlash"
+import { Button } from "@/components/ui/button"
+import { fmtClock, fmtMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
 
 export const metadata: Metadata = { title: "Mon Planning" }
 
@@ -24,7 +36,7 @@ function isUpcoming(d: Date) {
   return d >= today
 }
 
-export default async function MonPlanningPage() {
+export default async function MonPlanningPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
 
@@ -35,6 +47,7 @@ export default async function MonPlanningPage() {
       id: true,
       firstName: true,
       lastName: true,
+      active: true,
       teamMemberships: {
         where: { leftAt: null },
         select: {
@@ -55,7 +68,7 @@ export default async function MonPlanningPage() {
   if (!employee) {
     return (
       <div className="space-y-6">
-        <h1 className="text-2xl font-bold text-slate-900">Mon Planning</h1>
+        <PageBanner theme="monPlanning" title="Mon Planning" />
         <Card>
           <CardContent className="py-16 text-center">
             <CalendarDays className="h-10 w-10 text-slate-200 mx-auto mb-3" />
@@ -100,18 +113,128 @@ export default async function MonPlanningPage() {
     orderBy: { date: "asc" },
   })
 
+  // Heures RH, lot 1 : créneaux horaires publiés du salarié (seulement si le module est allumé).
+  const myShifts = isHrHoursEnabled() ? await listMyUpcomingShifts(prisma, session.user.companyId!, employee.id, new Date()) : []
+  // Heures RH, lot 8 : remplacements proposés à ce salarié (les siens seulement), en attente de sa réponse.
+  const myOffers = isHrHoursEnabled() && isHrComfortEnabled() && employee.active ? await listMyShiftOffers(prisma, session.user.companyId!, employee.id, new Date()) : []
+  const params = await searchParams
+  const shiftDay = (day: string) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(parseDay(day) as Date)
+
   const upcoming = assignments.filter((a) => isUpcoming(a.date))
   const past     = assignments.filter((a) => !isUpcoming(a.date))
   const myTeam   = employee.teamMemberships[0]?.team
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Mon Planning</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          {employee.firstName} {employee.lastName} · {upcoming.length} affectation{upcoming.length > 1 ? "s" : ""} à venir
+      <PageBanner theme="monPlanning" title="Mon Planning" subtitle={<>{employee.firstName} {employee.lastName} · {upcoming.length} affectation{upcoming.length > 1 ? "s" : ""} à venir</>} />
+
+      {/* Heures RH, lot 5 : accès à la déclaration des disponibilités (seulement si le lot est allumé). */}
+      {isHrComfortEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/mes-disponibilites" className="font-medium text-pf-primary-ink underline">Mes disponibilités</a> : indiquez les plages de la semaine où vous pouvez travailler.
         </p>
-      </div>
+      )}
+      {/* Heures RH, lot 10 : accès à « Mon contrat » (termes et documents à signer). */}
+      {isHrHoursEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/mon-contrat" className="font-medium text-pf-primary-ink underline">Mon contrat</a> : relisez vos termes et signez les documents envoyés par votre responsable.
+        </p>
+      )}
+      {isHrHoursEnabled() && isHrPayrollEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/mes-acomptes" className="font-medium text-pf-primary-ink underline">Mes acomptes</a> : demandez une avance sur votre salaire et suivez la réponse.
+        </p>
+      )}
+      {/* Heures RH, lot 6 : accès à la messagerie interne (seulement si le lot est allumé). */}
+      {isHrMessagingEnabled() && (
+        <p className="text-sm text-slate-600">
+          <a href="/messagerie" className="font-medium text-pf-primary-ink underline">Messagerie</a> : écrivez à un collègue ou à votre responsable.
+        </p>
+      )}
+
+      {/* Heures RH, lot 8 : remplacements qui me sont proposés. */}
+      {(myOffers.length > 0 || typeof params.ok === "string") && (
+        <div>
+        <ZoneRetour rendu={Date.now()}>
+        <section className="space-y-3" aria-label="Remplacements proposés">
+          <MessageRetour><StockFlash params={params} /></MessageRetour>
+          {myOffers.length > 0 && (
+            <>
+              <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <Clock className="h-4 w-4 text-pf-primary-ink" />
+                Remplacements proposés
+              </h2>
+              <p className="text-xs text-slate-500">Votre responsable vous propose de reprendre ces créneaux. Rien ne change dans vos horaires tant que vous n&apos;avez pas accepté.</p>
+              <ul className="space-y-2">
+                {myOffers.map((o) => (
+                  <li key={o.id}>
+                    <Card className="border-l-4 border-l-sky-500">
+                      <CardContent className="p-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="space-y-1 min-w-0">
+                          <p className="text-xs text-slate-500 font-medium capitalize">{shiftDay(o.day)}</p>
+                          <p className="font-semibold text-slate-800 text-sm">{fmtClock(o.startMinute)} – {fmtClock(o.endMinute)}{o.endsNextDay ? " (lendemain)" : ""}</p>
+                          <p className="text-xs text-slate-500 break-words">{fmtMinutes(o.workMinutes, "0h00")} de travail{o.position ? ` · ${o.position}` : ""}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <FormulaireRetour action={respondShiftOfferAction}>
+                            <input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="answer" value="decline" />
+                            <Button type="submit" size="sm" variant="outline" aria-label={`Refuser le créneau du ${shiftDay(o.day)}`}>Refuser</Button>
+                          </FormulaireRetour>
+                          <FormulaireRetour action={respondShiftOfferAction}>
+                            <input type="hidden" name="offerId" value={o.id} /><input type="hidden" name="answer" value="accept" />
+                            <Button type="submit" size="sm" aria-label={`Accepter le créneau du ${shiftDay(o.day)}`}>Accepter</Button>
+                          </FormulaireRetour>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+        </ZoneRetour>
+        </div>
+      )}
+
+      {/* Heures RH, lot 1 : mes horaires publiés. */}
+      {isHrHoursEnabled() && (
+        <section className="space-y-3" aria-labelledby="mes-horaires">
+          <h2 id="mes-horaires" className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            <Clock className="h-4 w-4 text-pf-primary-ink" />
+            Mes horaires
+          </h2>
+          {myShifts.length === 0 ? (
+            <Card>
+              <CardContent className="py-8 text-center">
+                <p className="text-slate-500 text-sm">Aucun horaire publié pour les 4 semaines à venir.</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <ul className="space-y-2">
+              {myShifts.map((s) => (
+                <li key={s.id}>
+                  <Card className="border-l-4 border-l-pf-primary">
+                    <CardContent className="p-4 flex items-start justify-between gap-4">
+                      <div className="space-y-1 min-w-0">
+                        <p className="text-xs text-slate-500 font-medium capitalize">{shiftDay(s.day)}</p>
+                        <p className="font-semibold text-slate-800 text-sm">
+                          {fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}{s.endsNextDay ? " (lendemain)" : ""}
+                        </p>
+                        <p className="text-xs text-slate-500 break-words">
+                          {fmtMinutes(s.workMinutes, "0h00")} de travail{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.position ? ` · ${s.position}` : ""}
+                        </p>
+                        {s.note && <p className="text-xs text-slate-500 break-words">{s.note}</p>}
+                      </div>
+                      {s.toReplace && <Badge variant="secondary" className="shrink-0 text-xs">À remplacer</Badge>}
+                    </CardContent>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       {/* Mon équipe & chef d'équipe */}
       {myTeam && (
@@ -131,7 +254,7 @@ export default async function MonPlanningPage() {
             </div>
             <Link
               href="/chantiers"
-              className="text-xs text-[#0f3460] hover:underline font-medium shrink-0"
+              className="text-xs text-pf-primary-ink hover:underline font-medium shrink-0"
             >
               Mes chantiers →
             </Link>
@@ -142,8 +265,8 @@ export default async function MonPlanningPage() {
       {/* Logements */}
       {accommodations.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide flex items-center gap-2">
-            <BedDouble className="h-4 w-4 text-[#0f3460]" />
+          <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+            <BedDouble className="h-4 w-4 text-pf-primary-ink" />
             Mon logement
           </h2>
           {accommodations.map((acc) => {
@@ -155,7 +278,7 @@ export default async function MonPlanningPage() {
                 <CardContent className="p-4 space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <BedDouble className="h-4 w-4 text-[#0f3460]" />
+                      <BedDouble className="h-4 w-4 text-pf-primary-ink" />
                       <span className="text-sm font-semibold text-slate-800">
                         {isActive ? "Hébergement en cours" : "Hébergement à venir"}
                       </span>
@@ -195,7 +318,7 @@ export default async function MonPlanningPage() {
 
       {/* À venir */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold text-slate-700 uppercase tracking-wide">À venir</h2>
+        <h2 className="text-sm font-semibold text-slate-700 ">À venir</h2>
         {upcoming.length === 0 ? (
           <Card>
             <CardContent className="py-12 text-center">
@@ -208,11 +331,11 @@ export default async function MonPlanningPage() {
             const a  = ea.assignment
             const st = STATUS_STYLE[a.status] ?? { label: a.status, variant: "secondary" as const }
             return (
-              <Card key={ea.id} className="border-l-4 border-l-[#0f3460]">
+              <Card key={ea.id} className="border-l-4 border-l-pf-primary">
                 <CardContent className="p-4 flex items-start justify-between gap-4">
                   <div className="space-y-1.5">
                     <div className="flex items-center gap-2">
-                      <HardHat className="h-4 w-4 text-[#0f3460]" />
+                      <HardHat className="h-4 w-4 text-pf-primary-ink" />
                       <p className="font-semibold text-slate-800 text-sm">{a.worksite.name}</p>
                     </div>
                     <p className="text-xs text-slate-500 font-medium capitalize">{formatDay(ea.date)}</p>
@@ -238,7 +361,7 @@ export default async function MonPlanningPage() {
       {/* Passé */}
       {past.length > 0 && (
         <div className="space-y-3">
-          <h2 className="text-sm font-semibold text-slate-400 uppercase tracking-wide">Passé</h2>
+          <h2 className="text-sm font-semibold text-slate-400 ">Passé</h2>
           {past.reverse().map((ea) => {
             const a  = ea.assignment
             const st = STATUS_STYLE[a.status] ?? { label: a.status, variant: "secondary" as const }

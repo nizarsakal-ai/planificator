@@ -1,9 +1,10 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Building2, SlidersHorizontal, Users, HardHat, CalendarDays } from "lucide-react"
+import { Building2, SlidersHorizontal, Users, HardHat, CalendarDays } from "@/components/icons/icones"
 import { CompanyForm } from "@/components/parametres/CompanyForm"
 import { SettingsForm } from "@/components/parametres/SettingsForm"
 import { GmailConnectionCard } from "@/components/parametres/GmailConnectionCard"
@@ -16,7 +17,9 @@ import { isBookingGmailScanEnabled } from "@/lib/booking/booking-gmail-scan-flag
 import { WorksitePhotosDriveCard } from "@/components/parametres/WorksitePhotosDriveCard"
 import { isWorksitePhotosEnabled } from "@/lib/worksite-photos/feature-flag"
 import { CompanyIdentityCard } from "@/components/parametres/CompanyIdentityCard"
-import { FileBadge } from "lucide-react"
+import { CompanyAiSwitchCard } from "@/components/parametres/CompanyAiSwitchCard"
+import { hasCompanyAiConsent } from "@/lib/ai/ai-access"
+import { FileBadge } from "@/components/icons/icones"
 import { getBillingSettings } from "@/lib/billing/settings"
 import { assessIssuerIdentity, issuerLegalFooter } from "@/lib/billing/company-identity"
 
@@ -77,18 +80,13 @@ export default async function ParametresPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-slate-900">Paramètres</h1>
-        <p className="text-sm text-slate-500 mt-1">Gérez les informations et réglages de votre entreprise</p>
-      </div>
+      <PageBanner theme="parametres" title="Paramètres" subtitle="Gérez les informations et réglages de votre entreprise" />
 
       {/* Stats rapides */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Users className="h-4 w-4 text-blue-600" />
-            </div>
+            <Users className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{nbEmployes}</p>
               <p className="text-xs text-slate-500">Employés actifs</p>
@@ -97,9 +95,7 @@ export default async function ParametresPage({
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-purple-50 flex items-center justify-center">
-              <CalendarDays className="h-4 w-4 text-purple-600" />
-            </div>
+            <CalendarDays className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{nbEquipes}</p>
               <p className="text-xs text-slate-500">Équipes actives</p>
@@ -108,9 +104,7 @@ export default async function ParametresPage({
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-orange-50 flex items-center justify-center">
-              <HardHat className="h-4 w-4 text-orange-500" />
-            </div>
+            <HardHat className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{nbChantiers}</p>
               <p className="text-xs text-slate-500">Chantiers en cours</p>
@@ -146,6 +140,18 @@ export default async function ParametresPage({
           </CardContent>
         </Card>
 
+        {/* Interrupteur IA de la société (accord de sous-traitance) : coupe tout envoi au service d'IA. */}
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-semibold flex items-center gap-2">
+              <SlidersHorizontal className="h-4 w-4" /> Intelligence artificielle
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <CompanyAiSwitchCard enabled={company.settings?.aiEnabled ?? true} consentOnBehalf={hasCompanyAiConsent(company.settings)} consentStale={Boolean(company.settings?.aiConsentOnBehalfAt) && !hasCompanyAiConsent(company.settings)} />
+          </CardContent>
+        </Card>
+
         {/* Identité et documents (29/10/2026) : logo par entreprise, identité juridique des devis et factures */}
         <Card className="lg:col-span-2">
           <CardHeader className="pb-3">
@@ -155,11 +161,11 @@ export default async function ParametresPage({
           </CardHeader>
           <CardContent className="grid gap-6 lg:grid-cols-2">
             <div className="space-y-2">
-              <p className="text-xs font-medium uppercase text-slate-500">Logo de l&apos;entreprise</p>
-              <a href="/profil" className="text-sm text-blue-700 underline">Importer ou télécharger le logo depuis Mon profil</a>
+              <p className="text-xs font-medium text-slate-500">Logo de l&apos;entreprise</p>
+              <a href="/profil" className="text-sm text-pf-primary-ink underline">Importer ou télécharger le logo depuis Mon profil</a>
             </div>
             <div className="space-y-2">
-              <p className="text-xs font-medium uppercase text-slate-500">Identité juridique sur les devis et factures</p>
+              <p className="text-xs font-medium text-slate-500">Identité juridique sur les devis et factures</p>
               <CompanyIdentityCard assessment={identity} legalFooter={legalFooter} />
             </div>
           </CardContent>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { LayoutList, Map } from "lucide-react"
+import { LayoutList, Map } from "@/components/icons/icones"
 import dynamic from "next/dynamic"
 
 const PointagesMap = dynamic(
@@ -78,7 +78,7 @@ export function PointagesAdminView({ pointages }: Props) {
             return (
               <div key={p.id} className="flex items-center gap-3 px-4 py-3">
                 {/* Avatar */}
-                <div className="w-9 h-9 rounded-full bg-[#0f3460] flex items-center justify-center text-white text-xs font-bold shrink-0">
+                <div className="w-9 h-9 rounded-full bg-pf-primary flex items-center justify-center text-white text-xs font-bold shrink-0">
                   {p.employee.avatarUrl
                     ? <img src={p.employee.avatarUrl} alt="" className="w-full h-full rounded-full object-cover" />
                     : initials(p.employee.firstName, p.employee.lastName)

@@ -94,7 +94,7 @@ describe("R4 — contrôle préalable fail-closed de la recette", () => {
     assert.equal(status(base({ RECETTE_EGRESS_ATTESTATION: "sortant.json" }), "reseau-sortant"), "BLOQUÉ", "chemin relatif")
   })
   it("aucune valeur affichée : ni mot de passe, ni secret, ni clé", () => {
-    const text = JSON.stringify(verdict(base({ ANTHROPIC_API_KEY: "sk-synthetique-5521", CLOUDINARY_URL: "cloudinary://synthetique-8812" })))
+    const text = JSON.stringify(verdict(base({ ANTHROPIC_API_KEY: "sk-synthetique-5521", OVH_S3_SECRET_ACCESS_KEY: "synthetique-8812" })))
     for (const v of ["mdp-synthetique-7731", "secret-jetable-synthetique-9912", "sk-synthetique-5521", "synthetique-8812", "vehicule_recette:"]) assert.equal(text.includes(v), false, v)
   })
   it("réseau : hôtes non bouclage refusés (base et application)", () => {
@@ -120,7 +120,7 @@ describe("R4 — contrôle préalable fail-closed de la recette", () => {
     assert.equal(verdict(base({ VERCEL_ENV: "preview" })).verdict, "REFUS")
   })
   it("appels externes ou payants refusés : fournisseurs, drapeaux réseau, estimation carburant, autres clés", () => {
-    for (const env of [{ CLOUDINARY_URL: "x" }, { ANTHROPIC_API_KEY: "x" }, { RESEND_API_KEY: "x" }, { GOOGLE_CLIENT_ID: "x" },
+    for (const env of [{ OVH_S3_ENDPOINT: "x" }, { ANTHROPIC_API_KEY: "x" }, { RESEND_API_KEY: "x" }, { GOOGLE_CLIENT_ID: "x" },
       { PLANIFICATOR_ROUTING_ENABLED: "true" }, { PLANIFICATOR_VEHICLE_GEOCODING_ENABLED: "true" }, { PLANIFICATOR_VEHICLE_OCR_ENABLED: "true" },
       { PLANIFICATOR_VEHICLE_FUEL_ESTIMATE_ENABLED: "true" }, { PLANIFICATOR_ROUTING_TOKEN: "x" }, { MON_SERVICE_API_KEY: "x" }])
       assert.equal(verdict(base(env)).verdict, "REFUS", Object.keys(env)[0])

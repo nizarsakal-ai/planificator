@@ -22,7 +22,7 @@ interface Row { id: number; key: string; keyEdited: boolean; label: string; type
 export interface EditorInitial { title: string; body: string; fields: FieldDef[]; requiresApproval: boolean }
 
 const AREA = "rounded-md border border-input bg-background p-2 text-sm"
-const TOOL = "rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0f3460]"
+const TOOL = "rounded-md border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pf-primary"
 const KEY_OK = /^[a-z][a-z0-9_]{0,39}$/
 
 const toRow = (f: FieldDef, id: number): Row => ({ id, key: f.key, keyEdited: true, label: f.label, type: f.type, required: f.required, options: (f.options ?? []).join("\n"), help: f.help ?? "", defaultValue: f.defaultValue ?? "" })
@@ -155,9 +155,9 @@ export function StudioTemplateEditor({ initial, companyName, today, submitLabel 
       </div>
 
       <section aria-label="Aperçu du document" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-600">Aperçu avec des valeurs d&apos;exemple</h3>
+        <h3 className="mb-1 text-xs font-semibold text-slate-600">Aperçu avec des valeurs d&apos;exemple</h3>
         <div className="max-h-[75vh] space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-sm">
-          <p className="text-base font-bold text-[#0f3460]">{preview.title || "Titre du document"}</p>
+          <p className="text-base font-bold text-pf-primary-ink">{preview.title || "Titre du document"}</p>
           {preview.blocks.length === 0 ? <p className="text-slate-400">Le corps du document apparaîtra ici.</p> : <StudioBlocks blocks={preview.blocks} />}
         </div>
       </section>

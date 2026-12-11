@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { FileText, Upload } from "lucide-react"
+import { FileText, Upload } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { requireInvoiceImportPage } from "@/lib/invoice-import/access"
 import { listImportedInvoices } from "@/lib/invoice-import/import.service"
@@ -24,7 +24,7 @@ export default async function FacturesImporteesPage({ searchParams }: { searchPa
   // Le filtre client n'est appliqué que si l'identifiant appartient à la société de session.
   const clientId = clients.some((c) => c.id === clientParam) ? clientParam : undefined
   const [list, unknownBatches] = await Promise.all([
-    listImportedInvoices(prisma, ctx.companyId, { clientId, q, page: Number(one(sp.page)) || 1 }),
+    listImportedInvoices(prisma, ctx.companyId, { clientId, q, page: Number.parseInt(one(sp.page), 10) || 1 }),
     listBatchesWithStatus(prisma, ctx.companyId, "UNKNOWN"),
   ])
   const pages = Math.max(1, Math.ceil(list.total / list.pageSize))
@@ -32,7 +32,7 @@ export default async function FacturesImporteesPage({ searchParams }: { searchPa
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Factures importées</h1><p className="mt-1 text-sm text-slate-500">{list.total} pièce{list.total > 1 ? "s" : ""} émise{list.total > 1 ? "s" : ""} dans un autre logiciel — numérotation et statut d’origine conservés, hors relances, règlements et comptabilité de Planificator.</p></div>
+        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-pf-primary-ink" /> Factures importées</h1><p className="mt-1 text-sm text-slate-500">{list.total} pièce{list.total > 1 ? "s" : ""} émise{list.total > 1 ? "s" : ""} dans un autre logiciel — numérotation et statut d’origine conservés, hors relances, règlements et comptabilité de Planificator.</p></div>
         <div className="flex gap-2"><Button variant="outline" asChild><Link href="/factures">Factures</Link></Button><Button asChild><Link href="/factures/import"><Upload className="h-4 w-4" /> Importer des factures</Link></Button></div>
       </div>
       {unknownBatches.length > 0 && <Card><CardContent className="space-y-2 p-4">
@@ -49,7 +49,7 @@ export default async function FacturesImporteesPage({ searchParams }: { searchPa
       </CardContent></Card>
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="hidden px-3 py-2 text-right md:table-cell">HT</th><th className="hidden px-3 py-2 text-right md:table-cell">TVA</th><th className="px-3 py-2 text-right">TTC</th><th className="px-3 py-2">Statut</th><th className="hidden px-3 py-2 lg:table-cell">Origine</th><th className="px-3 py-2">PDF</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="hidden px-3 py-2 text-right md:table-cell">HT</th><th className="hidden px-3 py-2 text-right md:table-cell">TVA</th><th className="px-3 py-2 text-right">TTC</th><th className="px-3 py-2">Statut</th><th className="hidden px-3 py-2 lg:table-cell">Origine</th><th className="px-3 py-2">PDF</th></tr></thead>
           <tbody>
             {list.rows.length === 0 && <tr><td colSpan={10} className="px-3 py-8 text-center text-slate-400">Aucune facture importée.</td></tr>}
             {list.rows.map((i) => (

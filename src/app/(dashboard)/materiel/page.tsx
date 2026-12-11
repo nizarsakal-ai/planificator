@@ -1,7 +1,8 @@
 // Lot B Planificator V2 : parc matériel (équipements en propriété ou loués, état, dépôt, prochaine réservation).
 // Drapeau EQUIPMENT_RENTAL_ENABLED + ADMIN/SUPER_ADMIN de la société de session (equipmentPageAccess) ; sinon 404, /login ou refus rendu sur place.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { FileText, Wrench } from "lucide-react"
+import { FileText } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { equipmentPageAccess } from "@/lib/equipment/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -31,16 +32,16 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Wrench className="h-6 w-6 text-[#0f3460]" /> Matériel</h1><p className="mt-1 text-sm text-slate-500">{items.length} équipement{items.length > 1 ? "s" : ""}{status ? ` · filtre : ${EQUIPMENT_STATUS_LABEL[status]}` : ""} · réservations, sorties, retours et entretien</p></div>
+      <PageBanner theme="materiel" title="Matériel" subtitle={<>{items.length} équipement{items.length > 1 ? "s" : ""}{status ? ` · filtre : ${EQUIPMENT_STATUS_LABEL[status]}` : ""} · réservations, sorties, retours et entretien</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button variant="outline" asChild><Link href="/materiel/locations"><FileText className="h-4 w-4" /> Locations</Link></Button>
       </div>
       <StockFlash params={params} />
       <div className="grid gap-3 sm:grid-cols-4">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Disponibles</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{count("AVAILABLE")}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Sortis</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{count("OUT")}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">En entretien</p><p className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums">{count("MAINTENANCE")}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Entretiens en retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{overdue}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Disponibles</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{count("AVAILABLE")}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Sortis</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{count("OUT")}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">En entretien</p><p className="mt-1 text-2xl font-semibold text-amber-700 tabular-nums">{count("MAINTENANCE")}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Entretiens en retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{overdue}</p></CardContent></Card>
       </div>
 
       <Card><CardContent className="p-4">
@@ -52,12 +53,12 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Équipement</th><th className="hidden px-3 py-2 md:table-cell">Catégorie</th><th className="hidden px-3 py-2 lg:table-cell">Dépôt</th><th className="hidden px-3 py-2 lg:table-cell">Prochaine réservation</th><th className="px-3 py-2">État</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Équipement</th><th className="hidden px-3 py-2 md:table-cell">Catégorie</th><th className="hidden px-3 py-2 lg:table-cell">Dépôt</th><th className="hidden px-3 py-2 lg:table-cell">Prochaine réservation</th><th className="px-3 py-2">État</th></tr></thead>
           <tbody>
             {items.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">Aucun équipement.</td></tr>}
             {items.map((e) => (
               <tr key={e.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/materiel/${e.id}`} className="text-[#0f3460] hover:underline">{e.number}</Link></td>
+                <td className="px-3 py-2 font-medium"><Link href={`/materiel/${e.id}`} className="text-pf-primary-ink hover:underline">{e.number}</Link></td>
                 <td className="px-3 py-2">{e.name}<div className="text-xs text-slate-400">{OWNERSHIP_LABEL[e.ownership]} · {CONDITION_LABEL[e.condition]}{e.overdue > 0 ? ` · ${e.overdue} entretien${e.overdue > 1 ? "s" : ""} en retard` : ""}</div></td>
                 <td className="hidden px-3 py-2 md:table-cell">{e.category}</td>
                 <td className="hidden px-3 py-2 lg:table-cell">{e.warehouse?.name ?? "—"}</td>

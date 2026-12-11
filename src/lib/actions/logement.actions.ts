@@ -2,9 +2,11 @@
 
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { auth } from "@/auth"
 import { createLogementSchema } from "@/lib/validations/logement"
 import { sendLogementCreatedEmail } from "@/lib/email"
+import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 
 async function requireAdmin() {
   const session = await auth()
@@ -18,9 +20,11 @@ async function requireAdmin() {
 
 export async function parseLogementText(rawText: string) {
   const user = await requireAdmin()
-  void user // auth check only
 
   if (!rawText?.trim()) return { error: "Texte vide." }
+  // Accord de l'utilisateur et interrupteur IA de la société, avant d'envoyer le texte à l'IA.
+  const access = await checkAiAccess(prisma, { companyId: user.companyId!, userId: user.id })
+  if (!access.ok) return { error: access.message }
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return { error: "Clé API Anthropic non configurée. Veuillez utiliser le formulaire manuel." }
@@ -186,6 +190,9 @@ export async function createLogement(formData: FormData) {
 
   void accommodation
 
+  // Ranger le nouveau séjour dans le carnet des logements (sans bloquer la création en cas d'erreur).
+  await syncHousingPlacesSafely(prisma, user.companyId!)
+
   revalidatePath("/logements")
   revalidatePath("/planning/moi")
   return { success: true }
@@ -204,7 +211,9 @@ export async function autoProcessPendingAccommodations() {
   )
 
   const Anthropic = (await import("@anthropic-ai/sdk")).default
-  const apiKey = process.env.ANTHROPIC_API_KEY
+  // Sans accord de l'utilisateur ou avec l'IA coupée pour la société : traitement sans IA (comme sans clé).
+  const access = await checkAiAccess(prisma, { companyId: user.companyId!, userId: user.id })
+  const apiKey = access.ok ? process.env.ANTHROPIC_API_KEY : undefined
   const client = apiKey ? new Anthropic({ apiKey }) : null
 
   return autoProcessPendingAccommodationsCore({

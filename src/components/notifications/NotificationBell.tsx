@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
-import { Bell, CheckCheck, ChevronRight } from "lucide-react"
+import { Bell, CheckCheck, ChevronRight } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import {
@@ -91,7 +91,7 @@ export function NotificationBell() {
   return (
     <DropdownMenu open={open} onOpenChange={handleOpen}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative h-9 w-9 border border-[#0f3460]/15 bg-white text-[#0f3460] shadow-[0_2px_4px_rgba(15,52,96,0.12),0_10px_20px_-10px_rgba(15,52,96,0.55)] hover:bg-[#0f3460]/[0.04] hover:text-[#0f3460] hover:shadow-[0_3px_6px_rgba(15,52,96,0.16),0_14px_26px_-10px_rgba(15,52,96,0.65)]">
+        <Button variant="ghost" size="icon" className="relative h-9 w-9 border border-pf-primary/15 bg-white text-pf-primary-ink hover:bg-pf-primary/[0.04] hover:text-pf-primary-ink">
           <Bell className="h-4 w-4" />
           {unread > 0 && (
             <span className="absolute -top-0.5 -right-0.5 h-4 w-4 rounded-full bg-red-500 text-white text-[10px] flex items-center justify-center font-bold">
@@ -127,7 +127,7 @@ export function NotificationBell() {
               <div className="flex items-center justify-between w-full gap-2">
                 <p className={`text-sm ${!n.read ? "font-semibold text-slate-800" : "text-slate-600"}`}>{n.title}</p>
                 <span className="flex items-center gap-1 shrink-0">
-                  {!n.read && <span className="h-2 w-2 rounded-full bg-blue-500" />}
+                  {!n.read && <span className="h-2 w-2 rounded-full bg-pf-primary" />}
                   {destination && <ChevronRight className="h-3.5 w-3.5 text-slate-400" aria-hidden />}
                 </span>
               </div>

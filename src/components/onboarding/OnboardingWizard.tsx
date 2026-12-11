@@ -15,7 +15,7 @@ import {
   ArrowRight,
   ChevronRight,
   Loader2,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 
 const STEPS = [
@@ -72,7 +72,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
               className={cn(
                 "w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold shrink-0 transition-colors",
                 step > s.id   ? "bg-green-500 text-white" :
-                step === s.id ? "bg-[#0f3460] text-white" :
+                step === s.id ? "bg-pf-primary text-white" :
                                 "bg-slate-100 text-slate-400"
               )}
             >
@@ -80,7 +80,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
             </div>
             <span className={cn(
               "text-xs font-medium hidden sm:inline",
-              step === s.id ? "text-[#0f3460]" : "text-slate-400"
+              step === s.id ? "text-pf-primary-ink" : "text-slate-400"
             )}>
               {s.label}
             </span>
@@ -97,7 +97,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
           <CardContent className="p-6 space-y-5">
             <div>
               <h2 className="font-semibold text-slate-800 flex items-center gap-2">
-                <Building2 className="h-4 w-4 text-[#0f3460]" />
+                <Building2 className="h-4 w-4 text-pf-primary-ink" />
                 Complétez votre profil entreprise
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">Ces informations apparaîtront sur vos exports et documents.</p>
@@ -134,7 +134,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 bg-[#0f3460] hover:bg-[#0f3460]/90 text-white"
+                  className="flex-1 bg-pf-primary hover:bg-pf-primary/90 text-white"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
                   Continuer <ArrowRight className="h-4 w-4 ml-2" />
@@ -151,7 +151,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
           <CardContent className="p-6 space-y-5">
             <div>
               <h2 className="font-semibold text-slate-800 flex items-center gap-2">
-                <UserPlus className="h-4 w-4 text-[#0f3460]" />
+                <UserPlus className="h-4 w-4 text-pf-primary-ink" />
                 Invitez votre premier collaborateur
               </h2>
               <p className="text-xs text-slate-400 mt-0.5">Envoyez une invitation par email. Vous pouvez en ajouter d&apos;autres plus tard.</p>
@@ -174,7 +174,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
                   name="role"
                   id="role"
                   defaultValue="TEAM_LEADER"
-                  className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0f3460]/30"
+                  className="h-9 w-full rounded-md border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-pf-primary/30"
                 >
                   <option value="ADMIN">Administrateur</option>
                   <option value="TEAM_LEADER">Chef d&apos;équipe</option>
@@ -196,7 +196,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
                 <Button
                   type="submit"
                   disabled={loading}
-                  className="flex-1 bg-[#0f3460] hover:bg-[#0f3460]/90 text-white"
+                  className="flex-1 bg-pf-primary hover:bg-pf-primary/90 text-white"
                 >
                   {loading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
                   Envoyer l&apos;invitation <ArrowRight className="h-4 w-4 ml-2" />
@@ -227,7 +227,7 @@ export function OnboardingWizard({ companyName }: { companyName: string }) {
             </div>
             <Button
               onClick={() => router.push("/dashboard")}
-              className="w-full bg-[#0f3460] hover:bg-[#0f3460]/90 text-white"
+              className="w-full bg-pf-primary hover:bg-pf-primary/90 text-white"
             >
               Aller au tableau de bord <ArrowRight className="h-4 w-4 ml-2" />
             </Button>

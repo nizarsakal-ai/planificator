@@ -32,7 +32,9 @@ function freshTraceIncludes(): Record<string, string[]> {
 
 describe("R4 — scripts npm et dépendance directe", () => {
   it("build et dev empaquettent le processus de lecture AVANT Next", () => {
-    assert.equal(pkg.scripts.build, "prisma generate && node scripts/build-vehicle-ocr-worker.mjs && next build")
+    // Des étapes peuvent précéder (garde de schéma au build de production, #176/#181) : seule compte la fin de la
+    // commande, où le processus de lecture est empaqueté juste avant Next, sans rien entre les deux.
+    assert.ok(pkg.scripts.build.endsWith("prisma generate && node scripts/build-vehicle-ocr-worker.mjs && next build"), pkg.scripts.build)
     assert.equal(pkg.scripts.dev, "node scripts/build-vehicle-ocr-worker.mjs && next dev")
     assert.equal(pkg.scripts["build:vehicle-ocr-worker"], "node scripts/build-vehicle-ocr-worker.mjs")
   })

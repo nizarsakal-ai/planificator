@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
+import { Menu, X } from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 import { PlanificatorLogo } from "@/components/brand/PlanificatorLogo"
-import { getActiveNavHref, getNavItems, withHrDocumentNavItems, withAccountingNavItem, withBillingNavItems, withSupplierIntakeNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withFuelTicketNavItem, withCrmAutomationNavItems, withAssistantConnectorNavItems, withDocumentStudioNavItem, withPayrollPrepNavItem, withMarketingShopNavItems, withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem } from "@/lib/navigation/nav-config"
+import { getActiveNavHref, getNavItems, withHrDocumentNavItems, withAccountingNavItem, withBillingNavItems, withSupplierIntakeNavItem, withInvoiceDepositNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withFuelTicketNavItem, withCrmAutomationNavItems, withAssistantConnectorNavItems, withDocumentStudioNavItem, withPayrollPrepNavItem, withMarketingShopNavItems, withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem } from "@/lib/navigation/nav-config"
 import { getActiveNavCategoryId, groupNavItems } from "@/lib/navigation/nav-categories"
+import { withModuleAccessNavView } from "@/lib/access/module-nav"
 import { NavCategories } from "@/components/layout/NavCategories"
-import { NavFooter } from "@/components/layout/NavFooter"
 import type { Role } from "@prisma/client"
 
 interface MobileNavUser {
@@ -17,6 +17,8 @@ interface MobileNavUser {
   email?: string | null
   image?: string | null
   role: Role
+  /** Accès délégués : modules cochés et disponibles (calcul serveur) ; affichage seulement. */
+  moduleAccessKeys?: string[]
   /** Calculé côté serveur (flag + rôle + société) ; affichage seulement, pas une autorisation. */
   accountingNavVisible?: boolean
   imprimerieNavVisible?: boolean
@@ -25,6 +27,7 @@ interface MobileNavUser {
   hrDocumentsNavVisible?: boolean
   hrDocumentsManageNavVisible?: boolean
   supplierIntakeNavVisible?: boolean
+  invoiceDepositNavVisible?: boolean
   worksitePhotosNavVisible?: boolean
   fuelTicketNavVisible?: boolean
   prospectionNavVisible?: boolean
@@ -68,13 +71,15 @@ export function focusableIn(root: HTMLElement): HTMLElement[] {
 export function MobileNav({ user }: { user: MobileNavUser }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
-  const navItems = withBudgetNavItem(withMarketingShopNavItems(withPayrollPrepNavItem(withDocumentStudioNavItem(withAssistantConnectorNavItems(withFuelTicketNavItem(withStockPurchasingNavItems(withProspectionNavItem(withHrDocumentNavItems(withEquipmentNavItem(withWorksitePhotosNavItem(withSupplierIntakeNavItem(withCrmAutomationNavItems(withBillingNavItems(withAccountingNavItem(withImprimerieNavItem(getNavItems(user.role), user.imprimerieNavVisible === true), user.accountingNavVisible === true), user.billingNavVisible === true), user.crmNavVisible === true, user.automationNavVisible === true), user.supplierIntakeNavVisible === true), user.worksitePhotosNavVisible === true), user.equipmentNavVisible === true), user.hrDocumentsNavVisible === true, user.hrDocumentsManageNavVisible === true), user.prospectionNavVisible === true), user.stockPurchasingNavVisible === true), user.fuelTicketNavVisible === true), user.assistantNavVisible === true && user.assistantMenuReplaced !== true, user.connectorsNavVisible === true), user.documentStudioNavVisible === true), user.payrollPrepNavVisible === true), user.marketingShopNavVisible === true), user.budgetNavVisible === true)
+  const navItems = withBudgetNavItem(withMarketingShopNavItems(withPayrollPrepNavItem(withDocumentStudioNavItem(withAssistantConnectorNavItems(withFuelTicketNavItem(withStockPurchasingNavItems(withProspectionNavItem(withHrDocumentNavItems(withEquipmentNavItem(withWorksitePhotosNavItem(withSupplierIntakeNavItem(withCrmAutomationNavItems(withBillingNavItems(withAccountingNavItem(withImprimerieNavItem(withInvoiceDepositNavItem(getNavItems(user.role), user.invoiceDepositNavVisible === true), user.imprimerieNavVisible === true), user.accountingNavVisible === true), user.billingNavVisible === true), user.crmNavVisible === true, user.automationNavVisible === true), user.supplierIntakeNavVisible === true), user.worksitePhotosNavVisible === true), user.equipmentNavVisible === true), user.hrDocumentsNavVisible === true, user.hrDocumentsManageNavVisible === true), user.prospectionNavVisible === true), user.stockPurchasingNavVisible === true), user.fuelTicketNavVisible === true), user.assistantNavVisible === true && user.assistantMenuReplaced !== true, user.connectorsNavVisible === true), user.documentStudioNavVisible === true), user.payrollPrepNavVisible === true), user.marketingShopNavVisible === true), user.budgetNavVisible === true)
   // Lot D V2 : composition de main (navItems, inchangée), puis entrées « Réserves » et « Indicateurs commerciaux » (visibilités serveur).
   const menuItems = withSalesDashboardNavItem(withReservesNavItem(navItems, user.reservesNavVisible === true), user.salesDashboardNavVisible === true)
   const activeHref = getActiveNavHref(menuItems, pathname)
   // Mêmes catégories que la Sidebar, regroupées APRÈS la composition des drapeaux.
   const grouped = groupNavItems(menuItems)
   const activeCategoryId = getActiveNavCategoryId(grouped, activeHref)
+  // Accès délégués : entrées des modules cochés par le SUPER_ADMIN (liste calculée côté serveur) ; sans coche, vue inchangée.
+  const view = withModuleAccessNavView(menuItems, user.moduleAccessKeys, pathname, { activeHref, grouped, activeCategoryId })
   const close = () => setOpen(false)
   const openButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -107,7 +112,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       <button
         ref={openButtonRef}
         onClick={() => setOpen(true)}
-        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-600 outline-none hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-blue-500/60 transition-colors motion-reduce:transition-none"
+        className="md:hidden inline-flex h-11 w-11 items-center justify-center rounded-xl text-pf-ink outline-none hover:bg-pf-primary/[0.08] focus-visible:ring-2 focus-visible:ring-pf-primary/60 transition-colors motion-reduce:transition-none"
         aria-label="Ouvrir le menu"
         aria-expanded={open}
       >
@@ -117,7 +122,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Overlay */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[2px] md:hidden dark:bg-black/60"
+          className="fixed inset-0 z-40 bg-[rgb(14_17_33/0.45)]-[2px] md:hidden"
           onClick={closeAndRestoreFocus}
         />
       )}
@@ -126,7 +131,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Fermé : hors de l'ordre de tabulation et des technologies d'assistance (inert + aria-hidden). */}
       <div
         className={cn(
-          "fixed bottom-2 left-2 top-2 z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-[28px] border border-[#0f3460]/10 bg-[#fffaf0]/[0.96] shadow-[0_28px_60px_-20px_rgba(15,52,96,0.45)] backdrop-blur-2xl dark:border-white/10 dark:bg-slate-50/90 transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
+          "fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto rounded-lg border border-pf-line bg-pf-card text-pf-ink transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
           open ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]"
         )}
         data-appearance-scope=""
@@ -143,7 +148,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
           <button
             ref={closeButtonRef}
             onClick={closeAndRestoreFocus}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 outline-none transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-blue-500/60 motion-reduce:transition-none"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-xl text-pf-muted outline-none transition-colors hover:bg-pf-primary/[0.08] hover:text-pf-ink focus-visible:ring-2 focus-visible:ring-pf-primary/60 motion-reduce:transition-none"
             aria-label="Fermer le menu"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -151,13 +156,10 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 overflow-y-auto px-3 pb-3" aria-label="Menu principal">
+        <nav className="flex-1 overflow-y-auto [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible px-3 pb-3" aria-label="Menu principal">
           {/* Un clic sur un lien ferme le menu (comportement existant conservé) ; replier une catégorie ne le ferme pas. */}
-          <NavCategories categories={grouped.categories} activeHref={activeHref} activeCategoryId={activeCategoryId} navigationKey={pathname} onNavigate={close} touch assistantEntry={user.copilotVisible === true} />
+          <NavCategories categories={view.grouped.categories} activeHref={view.activeHref} activeCategoryId={view.activeCategoryId} navigationKey={pathname} onNavigate={close} touch assistantEntry={user.copilotVisible === true} />
         </nav>
-
-        {/* Pied : « Mon profil » (même lien), identité + Déconnexion, Apparence. */}
-        <NavFooter user={user} items={grouped.footer} activeHref={activeHref} onNavigate={close} touch />
       </div>
     </>
   )

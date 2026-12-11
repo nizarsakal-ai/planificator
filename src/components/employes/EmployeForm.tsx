@@ -3,26 +3,33 @@
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2, Eye, EyeOff } from "lucide-react"
+import { Loader2, Eye, EyeOff } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { createEmployeSchema, type CreateEmployeInput } from "@/lib/validations/employe"
 import { createEmploye } from "@/lib/actions/employe.actions"
+import { JOB_TITLE_SUGGESTIONS } from "@/lib/employes/job-titles"
+import { EmailCompletionList } from "@/components/employes/EmailCompletionList"
+import { ModuleAccessChecklist, type ModuleOption } from "@/components/employes/ModuleAccessChecklist"
 
 interface EmployeFormProps {
   onSuccess: () => void
+  /** Liste des accès à cocher dès la création (SUPER_ADMIN uniquement ; absente sinon). Le serveur revérifie. */
+  accessModules?: ModuleOption[]
 }
 
-export function EmployeForm({ onSuccess }: EmployeFormProps) {
+export function EmployeForm({ onSuccess, accessModules }: EmployeFormProps) {
   const [showPassword, setShowPassword] = useState(false)
+  const [moduleGrants, setModuleGrants] = useState<string[]>([])
 
   const {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
     reset,
+    watch,
   } = useForm<CreateEmployeInput>({
     resolver: zodResolver(createEmployeSchema),
     defaultValues: { password: "Admin123!" },
@@ -31,6 +38,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
   const onSubmit = async (data: CreateEmployeInput) => {
     const formData = new FormData()
     Object.entries(data).forEach(([k, v]) => formData.append(k, v ?? ""))
+    if (accessModules) formData.append("moduleGrants", JSON.stringify(moduleGrants))
 
     const result = await createEmploye(formData)
 
@@ -41,6 +49,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
 
     toast.success("Employé créé avec succès !")
     reset()
+    setModuleGrants([])
     onSuccess()
   }
 
@@ -82,11 +91,14 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
         <Input
           id="email"
           type="email"
+          list="email-options"
+          autoComplete="off"
           placeholder="jean.dupont@entreprise.fr"
           disabled={isSubmitting}
           {...register("email")}
           className={errors.email ? "border-red-400" : ""}
         />
+        <EmailCompletionList id="email-options" value={watch("email") ?? ""} />
         {errors.email && (
           <p className="text-xs text-red-500">{errors.email.message}</p>
         )}
@@ -103,11 +115,7 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
           {...register("jobTitle")}
         />
         <datalist id="jobTitle-options">
-          <option value="Chef d'équipe" />
-          <option value="Technicien monteur" />
-          <option value="Cariste" />
-          <option value="Assistant responsable" />
-          <option value="Électricien" />
+          {JOB_TITLE_SUGGESTIONS.map((title) => <option key={title} value={title} />)}
         </datalist>
       </div>
 
@@ -151,9 +159,22 @@ export function EmployeForm({ onSuccess }: EmployeFormProps) {
         </p>
       </div>
 
+      {/* Accès au tableau de bord (Super Admin) */}
+      {accessModules && accessModules.length > 0 && (
+        <div className="space-y-2 border-t border-pf-line pt-4">
+          <div>
+            <p className="text-sm font-semibold text-slate-900">Accès au tableau de bord</p>
+            <p className="text-xs text-slate-500">
+              Cochez ce que cette personne peut ouvrir, en plus de son espace personnel. Modifiable ensuite depuis sa fiche.
+            </p>
+          </div>
+          <ModuleAccessChecklist modules={accessModules} value={moduleGrants} onChange={setModuleGrants} disabled={isSubmitting} idPrefix="nouvel-acces" />
+        </div>
+      )}
+
       {/* Bouton */}
       <div className="flex justify-end gap-3 pt-2">
-        <Button type="submit" disabled={isSubmitting} className="bg-[#0f3460] hover:bg-[#0a2540]">
+        <Button type="submit" disabled={isSubmitting} className="bg-pf-primary hover:bg-pf-primary/90">
           {isSubmitting ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Création...</>
           ) : (

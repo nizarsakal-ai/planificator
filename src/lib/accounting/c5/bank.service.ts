@@ -54,9 +54,10 @@ export const BANK_ERRORS = {
 /** R4 : `collisions` = lignes conservées en attente de résolution (tuple déjà connu d'un relevé antérieur) ; `duplicates` = identité CERTAINE (identifiant bancaire déjà importé). */
 export interface BankImportReport { importId: string; imported: number; duplicates: number; ambiguous: number; collisions: number; invalid: { row: number; error: string }[] }
 
-export async function importBankStatement(db: Db, ctx: AccountingContext, text: string, fileName: string, mapping: BankColumnMapping): Promise<LifecycleResult<BankImportReport>> {
+/** `sourceSha256` : empreinte du fichier d'origine pour un relevé converti (PDF, Excel, OFX…) ; à défaut, empreinte du texte CSV. */
+export async function importBankStatement(db: Db, ctx: AccountingContext, text: string, fileName: string, mapping: BankColumnMapping, sourceSha256?: string): Promise<LifecycleResult<BankImportReport>> {
   if (Buffer.byteLength(text, "utf8") > MAX_BANK_BYTES) return { ok: false, error: "Fichier trop volumineux (2 Mo maximum)." }
-  const sha256 = createHash("sha256").update(text, "utf8").digest("hex")
+  const sha256 = sourceSha256 ?? createHash("sha256").update(text, "utf8").digest("hex")
   const ALREADY = "Ce relevé a déjà été importé."
   const parsed = parseBankCsv(ctx.companyId, text, mapping)
   if (parsed.lines.length === 0) return { ok: false, error: parsed.invalid[0]?.error ? `Aucune ligne valide (${parsed.invalid[0].error}).` : "Aucune ligne valide." }
@@ -71,12 +72,18 @@ export async function importBankStatement(db: Db, ctx: AccountingContext, text: 
     const knownIds = new Set((withId.length ? await tx.bankTransaction.findMany({ where: { companyId: ctx.companyId, fingerprint: { in: withId.map((l) => l.fingerprint) } }, select: { fingerprint: true } }) : []).map((k) => k.fingerprint))
     const freshWithId = withId.filter((l) => !knownIds.has(l.fingerprint))
     // R4 — Identité INCERTAINE : tuple (sans identifiant) déjà connu d'un relevé antérieur ⇒ COLLISION conservée (occurrence suivante,
-    // ambiguë, provenance = occurrence la plus ancienne connue), à résoudre explicitement ; jamais éliminée comme doublon.
+    // ambiguë, provenance), à résoudre explicitement ; jamais éliminée comme doublon. Provenance : la n-ième occurrence du fichier
+    // pointe vers la n-ième opération d'ORIGINE du même tuple (ni collision en attente, ni doublon confirmé), pour que des paiements
+    // répétés (même jour, même montant, même libellé) aient chacun leur jumelle distincte ; à défaut, la plus ancienne connue.
     const tupleLines = parsed.lines.filter((l) => !l.externalId && l.tupleKey)
     const keys = [...new Set(tupleLines.map((l) => l.tupleKey as string))]
-    const knownTuples = keys.length ? await tx.bankTransaction.findMany({ where: { companyId: ctx.companyId, tupleKey: { in: keys } }, select: { id: true, tupleKey: true, occurrence: true }, orderBy: { occurrence: "asc" } }) : []
-    const knownByKey = new Map<string, { firstId: string; max: number }>()
-    for (const k of knownTuples) { const cur = knownByKey.get(k.tupleKey as string); knownByKey.set(k.tupleKey as string, { firstId: cur?.firstId ?? k.id, max: Math.max(cur?.max ?? 0, k.occurrence) }) }
+    const knownTuples = keys.length ? await tx.bankTransaction.findMany({ where: { companyId: ctx.companyId, tupleKey: { in: keys } }, select: { id: true, tupleKey: true, occurrence: true, collisionOfId: true, collisionResolution: true }, orderBy: { occurrence: "asc" } }) : []
+    const knownByKey = new Map<string, { firstId: string; max: number; origins: string[] }>()
+    for (const k of knownTuples) {
+      const cur = knownByKey.get(k.tupleKey as string) ?? { firstId: k.id, max: 0, origins: [] }
+      if (!k.collisionOfId || k.collisionResolution === "DISTINCT") cur.origins.push(k.id)
+      cur.max = Math.max(cur.max, k.occurrence); knownByKey.set(k.tupleKey as string, cur)
+    }
     type Row = { date: Date; label: string; amountCents: bigint; reference: string | null; fingerprint: string; externalId: string | null; occurrence: number; identityAmbiguous: boolean; tupleKey: string | null; collisionOfId: string | null }
     const rows: Row[] = freshWithId.map((l) => ({ date: l.date, label: l.label, amountCents: l.amountCents, reference: l.reference, fingerprint: l.fingerprint, externalId: l.externalId, occurrence: 1, identityAmbiguous: false, tupleKey: null, collisionOfId: null }))
     let collisions = 0
@@ -84,7 +91,7 @@ export async function importBankStatement(db: Db, ctx: AccountingContext, text: 
       const known = knownByKey.get(l.tupleKey as string)
       if (!known) { rows.push({ date: l.date, label: l.label, amountCents: l.amountCents, reference: l.reference, fingerprint: l.fingerprint, externalId: null, occurrence: l.occurrence, identityAmbiguous: l.identityAmbiguous, tupleKey: l.tupleKey, collisionOfId: null }); continue }
       const occurrence = known.max + l.occurrence
-      rows.push({ date: l.date, label: l.label, amountCents: l.amountCents, reference: l.reference, fingerprint: bankFingerprint(ctx.companyId, l.date, l.amountCents, l.label, l.reference, occurrence), externalId: null, occurrence, identityAmbiguous: true, tupleKey: l.tupleKey, collisionOfId: known.firstId })
+      rows.push({ date: l.date, label: l.label, amountCents: l.amountCents, reference: l.reference, fingerprint: bankFingerprint(ctx.companyId, l.date, l.amountCents, l.label, l.reference, occurrence), externalId: null, occurrence, identityAmbiguous: true, tupleKey: l.tupleKey, collisionOfId: known.origins[l.occurrence - 1] ?? known.origins[0] ?? known.firstId })
       collisions++
     }
     if (rows.length) await tx.bankTransaction.createMany({ data: rows.map((r) => ({ companyId: ctx.companyId, importId: imp.id, status: "PENDING" as const, ...r })) })
@@ -313,14 +320,48 @@ export async function resolveImportCollisions(db: Db, ctx: AccountingContext, im
   return { ok: true, value: { resolved } }
 }
 
-export async function listBankTransactions(db: Db, ctx: { companyId: string }, f: { status?: "PENDING" | "MATCHED" | "IGNORED"; page?: number }) {
+/** Libellés de paiement par carte : « Carte **1234 », « CB MAGASIN », « PAIEMENT CB 0412 », « ACHAT CB* »… (insensible à la casse). */
+const CARD_LABEL: Prisma.BankTransactionWhereInput[] = [
+  { label: { contains: "carte", mode: "insensitive" } },
+  { label: { startsWith: "cb ", mode: "insensitive" } }, { label: { startsWith: "cb*", mode: "insensitive" } },
+  { label: { contains: " cb ", mode: "insensitive" } }, { label: { contains: " cb*", mode: "insensitive" } },
+  { label: { endsWith: " cb", mode: "insensitive" } },
+]
+/** Filtres d'affichage de la liste (lecture seule) : recherche dans le libellé, sens, nature (carte ou non), relevé d'origine. */
+export interface BankListFilters { status?: "PENDING" | "MATCHED" | "IGNORED"; page?: number; q?: string; direction?: "in" | "out"; nature?: "card" | "other"; importId?: string }
+export async function listBankTransactions(db: Db, ctx: { companyId: string }, f: BankListFilters) {
   const companyId = ctx.companyId
-  const where: Prisma.BankTransactionWhereInput = { companyId, ...(f.status ? { status: f.status } : {}) }
+  const q = (f.q ?? "").trim().slice(0, 100)
+  const filters: Prisma.BankTransactionWhereInput = {
+    ...(q ? { OR: [{ label: { contains: q, mode: "insensitive" } }, { reference: { contains: q, mode: "insensitive" } }] } : {}),
+    ...(f.direction === "in" ? { amountCents: { gt: BigInt(0) } } : f.direction === "out" ? { amountCents: { lt: BigInt(0) } } : {}),
+    ...(f.nature === "card" ? { OR: CARD_LABEL } : f.nature === "other" ? { NOT: { OR: CARD_LABEL } } : {}),
+    ...(f.importId ? { importId: f.importId } : {}),
+  }
+  const where: Prisma.BankTransactionWhereInput = { companyId, ...(f.status ? { status: f.status } : {}), ...filters }
   const page = Math.max(1, Math.min(10_000, Math.trunc(f.page ?? 1)))
   const [total, rows, summary] = await Promise.all([
     db.bankTransaction.count({ where }),
     db.bankTransaction.findMany({ where, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * 100, take: 100, select: { id: true, date: true, label: true, amountCents: true, reference: true, status: true, matchedAt: true, notes: true, externalId: true, occurrence: true, identityAmbiguous: true, importId: true, collisionOfId: true, collisionResolution: true, collisionOf: { select: { id: true, occurrence: true, status: true, import: { select: { fileName: true, createdAt: true } } } }, matchedInvoice: { select: { id: true, number: true } }, matchedSupplierInvoice: { select: { id: true, number: true, supplierName: true } } } }),
-    db.bankTransaction.groupBy({ by: ["status"], where: { companyId }, _count: { _all: true } }),
+    db.bankTransaction.groupBy({ by: ["status"], where: { companyId, ...filters }, _count: { _all: true } }),
   ])
   return { total, page, pageSize: 100, rows, counts: Object.fromEntries(summary.map((s) => [s.status, s._count._all])) as Record<string, number> }
+}
+
+/** Relevés importés de la société, avec leur période, leurs totaux et les collisions restant à résoudre (lecture seule). */
+export async function listBankImports(db: Db, ctx: { companyId: string }) {
+  const companyId = ctx.companyId
+  const [imports, all, credits, debits, collisions] = await Promise.all([
+    db.bankStatementImport.findMany({ where: { companyId }, orderBy: { createdAt: "desc" }, take: 200, select: { id: true, fileName: true, createdAt: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId }, _count: { _all: true }, _min: { date: true }, _max: { date: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId, amountCents: { gt: BigInt(0) } }, _sum: { amountCents: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId, amountCents: { lt: BigInt(0) } }, _sum: { amountCents: true } }),
+    db.bankTransaction.groupBy({ by: ["importId"], where: { companyId, collisionOfId: { not: null }, collisionResolution: null }, _count: { _all: true } }),
+  ])
+  const byId = <T extends { importId: string }>(rows: T[]) => new Map(rows.map((r) => [r.importId, r]))
+  const a = byId(all), c = byId(credits), d = byId(debits), k = byId(collisions)
+  return imports.map((i) => ({
+    id: i.id, fileName: i.fileName, importedAt: i.createdAt, count: a.get(i.id)?._count._all ?? 0, from: a.get(i.id)?._min.date ?? null, to: a.get(i.id)?._max.date ?? null,
+    creditCents: c.get(i.id)?._sum.amountCents ?? BigInt(0), debitCents: -(d.get(i.id)?._sum.amountCents ?? BigInt(0)), collisions: k.get(i.id)?._count._all ?? 0,
+  })).sort((x, y) => (y.to?.getTime() ?? 0) - (x.to?.getTime() ?? 0))
 }
