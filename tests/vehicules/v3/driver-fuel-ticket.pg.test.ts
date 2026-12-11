@@ -30,7 +30,7 @@ test("ticket du chauffeur : complète le plein bancaire, sinon crée ; refus hor
     const f = await fixture(db)
     const blobs = new Map<string, Uint8Array>()
     const storage: DocumentStoragePort = {
-      provider: "cloudinary",
+      provider: "ovh-s3",
       async store(location, bytes) { const storageKey = buildDocumentStorageKey(location); blobs.set(storageKey, Uint8Array.from(bytes)); return { storageKey, created: true } },
       async destroy(key) { blobs.delete(key) },
       async createSignedUrl(key) { return `https://storage.example.test/${encodeURIComponent(key)}` },
@@ -119,7 +119,7 @@ test("ticket du chauffeur → facture fournisseur « à valider », sans doublon
   try {
     const f = await fixture(local)
     const storage: DocumentStoragePort = {
-      provider: "cloudinary",
+      provider: "ovh-s3",
       async store(location) { return { storageKey: buildDocumentStorageKey(location), created: true } },
       async destroy() {},
       async createSignedUrl(key) { return `https://storage.example.test/${encodeURIComponent(key)}` },

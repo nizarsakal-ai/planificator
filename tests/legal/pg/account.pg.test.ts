@@ -24,7 +24,7 @@ async function user(id: string, role: string, companyId: string | null, password
   return db.user.create({ data: { id, email: `${id}@legal.test`, name: id, password, role: role as never, companyId } })
 }
 async function employee(id: string, userId: string, companyId: string, role = "EMPLOYEE") {
-  return db.employee.create({ data: { id, userId, companyId, firstName: id, lastName: "Test", role: role as never, phone: "0600000000", avatarUrl: `https://res.cloudinary.com/demo/image/upload/v1/planificator/${companyId}/avatars/employee-${id}.jpg` } })
+  return db.employee.create({ data: { id, userId, companyId, firstName: id, lastName: "Test", role: role as never, phone: "0600000000", avatarUrl: `/api/fichiers/companies/${companyId}/avatars/employee-${id}.jpg` } })
 }
 async function clock(employeeId: string, companyId: string, lat: number) {
   await db.timeclock.create({ data: { employeeId, companyId, date: DAY, checkInAt: DAY, checkInLat: lat, checkInLng: 2.3 } })

@@ -940,7 +940,7 @@ expiré. La ligne « Signature électronique » reste partielle (pas de certific
 - Renvoyer le même type de document retire d'elle-même l'ancienne demande au délai dépassé, avec une trace au journal ;
   une demande encore dans les délais bloque toujours un nouvel envoi.
 - Date et état affichés sur la page des signatures, la fiche du salarié, la page Contrats et « Mon contrat ».
-- Migration additive `20261227090000_hr_signature_due_date` : une colonne `dueDate` (DATE) facultative, vide partout.
+- Migration additive `20261228090000_hr_signature_due_date` : une colonne `dueDate` (DATE) facultative, vide partout.
 - Vérifié : 493 tests sur 493 ; sur base jetable 4 tests pour ce lot (dont le passage de minuit à Paris), plus les
   suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation ; démo locale (côté salarié : signature masquée après
   le délai ; côté responsable : badge, relance masquée, renvoi qui retire l'ancienne demande).
@@ -980,3 +980,36 @@ indépendante du lot 29.
 - Vérifié : 500 tests sur 500 ; sur base jetable 4 tests pour ce lot (transport factice), plus les lots 30 (4), 28 (6)
   et 10 (15) ; types ; compilation.
 - Limites dites : pas de démo d'un vrai e-mail (impossible en local).
+
+## Lot 32 : notes de frais validées reprises dans la pré-paie (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Parcours F09 de la recon (« repris dans l'export ») : jusqu'ici
+la colonne « Frais » de la pré-paie ne se remplissait qu'à la main, même pour une note de frais déjà validée.
+
+- Sur une période ouverte, la pré-paie annonce les notes de frais validées du mois pas encore reprises (nombre et
+  total) et propose « Reprendre en « Frais » ». Chaque note devient une variable « Frais » du salarié, visible et
+  supprimable comme une saisie, puis part dans l'export avec les autres frais.
+- Seulement les notes VALIDÉES, datées du mois, de salariés actifs de la société. Jamais d'office : bouton du
+  responsable. Jamais deux fois : la variable porte la référence de sa note ; la supprimer libère la note.
+- Sous le verrou de la période ouverte (période clôturée refusée) ; journal minimal sans salarié ni montant. Montant
+  invalide (nul ou négatif) mis de côté et signalé. Drapeau des heures RH (HR_PAYROLL_ENABLED). Pas de migration.
+- Vérifié : 505 tests sur 505 ; sur base jetable 4 tests pour ce lot, plus les suites existantes de la pré-paie (10) et
+  de la paie RH (14) ; types ; compilation ; démo locale (2 notes validées reprises, la note en attente laissée).
+- Limites dites : la référence de la note est portée par le libellé (pas de lien en base) ; une note modifiée après
+  reprise n'est pas mise à jour (supprimer puis reprendre).
+
+## Lot 33 : créneau placé hors des disponibilités signalé dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Cas limite du parcours F03 de la recon (planifier une équipe) :
+jusqu'ici les disponibilités déclarées ne servaient qu'au classement des remplaçants ; un responsable pouvait placer
+un créneau en dehors sans rien voir.
+
+- Dans le planning de la semaine, un créneau qui sort des plages déclarées par le salarié porte « Hors disponibilités »,
+  et un bandeau sous le tableau compte ces créneaux, avec un lien vers la page des disponibilités.
+- Information seule : rien n'est refusé ni bloqué. Un salarié qui n'a rien déclaré n'est jamais signalé. Créneau de
+  nuit : les deux jours doivent être couverts (même règle que les suggestions de remplaçants) ; pause comprise.
+- Plages lues pour les seuls salariés affichés, dans la société de la session. Drapeau du confort (HR_COMFORT_ENABLED).
+  Pas de migration.
+- Vérifié : 507 tests sur 507 ; sur base jetable 1 test pour ce lot plus la suite existante du confort (20) ; types ;
+  compilation ; démo locale (un créneau du soir signalé, salarié sans disponibilité non signalé).
+- Limite dite : pas d'alerte au moment de l'ajout du créneau, seulement dans la vue de la semaine.

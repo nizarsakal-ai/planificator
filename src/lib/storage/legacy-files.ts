@@ -1,13 +1,11 @@
 /**
  * Fichiers « historiques » (documents de chantier, signatures, photos de profil, justificatifs de notes de frais).
  *
- * Avec Cloudinary, ces fichiers étaient publics et la base gardait leur adresse complète. Avec OVH (conteneur privé),
- * la base garde un chemin de l'application : `/api/fichiers/<clé>`, servi après contrôle de session par
+ * Ces fichiers sont stockés chez OVH (conteneur privé) : la base garde un chemin de l'application : `/api/fichiers/<clé>`, servi après contrôle de session par
  * `src/app/api/fichiers/[...key]/route.ts`. Les écrans existants (`<img src>`, liens) continuent de marcher sans
  * changement.
  *
  * Clé : `companies/<companyId>/<type>/<uuid>.<ext>` (documents : `companies/<companyId>/documents/<worksiteId>/…`).
- * Ces fonctions serviront aussi au script de copie des fichiers Cloudinary existants (PR suivante).
  */
 import { randomUUID } from "node:crypto"
 import { getObjectStorage, isSafeObjectKey, type ObjectStorage, type ObjectStorageObject } from "./object-storage"
@@ -126,18 +124,17 @@ export async function deleteLegacyFileByUrl(
 }
 
 /**
- * Source d'image pour un rendu serveur (react-pdf) : une adresse Cloudinary est rendue telle quelle ; un chemin
- * `/api/fichiers/…` (relatif, illisible côté serveur) est remplacé par les octets lus chez OVH, après vérification que
- * le fichier appartient bien à l'entreprise demandée. `null` si l'image est introuvable.
+ * Source d'image pour un rendu serveur (react-pdf) : un chemin `/api/fichiers/…` (relatif, illisible côté serveur) est
+ * remplacé par les octets lus chez OVH, après vérification que le fichier appartient bien à l'entreprise demandée.
+ * `null` si l'image est introuvable ou si l'adresse n'est pas un chemin `/api/fichiers/…`.
  */
 export async function resolveServerImageSource(
   url: string | null | undefined,
   companyId: string,
   storage: () => ObjectStorage = getObjectStorage,
-): Promise<string | { data: Buffer; format: "png" | "jpg" } | null> {
-  if (!url) return null
+): Promise<{ data: Buffer; format: "png" | "jpg" } | null> {
   const key = legacyFileKeyFromUrl(url)
-  if (!key) return url.startsWith(FICHIERS_ROUTE_PREFIX) ? null : url
+  if (!key) return null
   if (parseLegacyFileKey(key)?.companyId !== companyId) return null
   const object = await storage().get(key)
   if (!object) return null

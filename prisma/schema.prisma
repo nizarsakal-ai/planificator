@@ -1339,7 +1339,7 @@ model Document {
   longitude                     Float?
   type                          DocumentType @default(DOCUMENT)
   uploadedAt                    DateTime     @default(now())
-  // PLAN-ACQ-005D — bridge Cloudinary authenticated (pas de re-upload)
+  // PLAN-ACQ-005D — pont vers la pièce jointe stockée (pas de re-upload)
   storagePublicId               String?
   sourceAcquisitionAttachmentId String?      @unique
 
@@ -1655,7 +1655,7 @@ model Signature {
   id           String   @id @default(cuid())
   assignmentId String   @unique
   signedById   String // employeeId of the team leader who signed
-  signatureUrl String // Cloudinary URL of the signature image
+  signatureUrl String // chemin /api/fichiers/… de l'image de signature (stockage OVH)
   signedAt     DateTime @default(now())
 
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)

@@ -80,11 +80,11 @@ describe("arguments et accusé explicite", () => {
 })
 
 describe("hygiène d'environnement", () => {
-  const cloud = { CLOUDINARY_CLOUD_NAME: "c", CLOUDINARY_API_KEY: "k", CLOUDINARY_API_SECRET: "s" }
+  const cloud = { OVH_S3_ENDPOINT: "https://s3.example.test", OVH_S3_REGION: "gra", OVH_S3_BUCKET: "b", OVH_S3_ACCESS_KEY_ID: "k", OVH_S3_SECRET_ACCESS_KEY: "s" }
   it("exige uniquement les variables du service testé et refuse toute base de données", () => {
     assert.equal(checkEnvironmentHygiene("storage", cloud as unknown as NodeJS.ProcessEnv), null)
-    assert.equal(checkEnvironmentHygiene("storage", { CLOUDINARY_URL: "cloudinary://k:s@c" } as unknown as NodeJS.ProcessEnv), null)
-    assert.equal(checkEnvironmentHygiene("storage", {} as unknown as NodeJS.ProcessEnv)?.code, "ENV_CLOUDINARY_MISSING")
+    assert.equal(checkEnvironmentHygiene("storage", { ...cloud, OVH_S3_BUCKET: "" } as unknown as NodeJS.ProcessEnv)?.code, "ENV_OVH_S3_MISSING")
+    assert.equal(checkEnvironmentHygiene("storage", {} as unknown as NodeJS.ProcessEnv)?.code, "ENV_OVH_S3_MISSING")
     assert.equal(checkEnvironmentHygiene("storage", { ...cloud, ANTHROPIC_API_KEY: "x" } as unknown as NodeJS.ProcessEnv)?.code, "ENV_NOT_MINIMAL")
     assert.equal(checkEnvironmentHygiene("storage", { ...cloud, DATABASE_URL: "postgresql://x" } as unknown as NodeJS.ProcessEnv)?.code, "ENV_NOT_MINIMAL")
     assert.equal(checkEnvironmentHygiene("ocr", { ANTHROPIC_API_KEY: "x" } as unknown as NodeJS.ProcessEnv), null)
@@ -151,7 +151,7 @@ describe("oracle d'adresses et invariants", () => {
 describe("erreurs et redaction", () => {
   it("décrit une erreur sans jamais recopier le message fournisseur", () => {
     assert.deepEqual(describeError(new MileageDomainError("SOURCE_UNAVAILABLE", 503)), { kind: "DOMAIN", code: "SOURCE_UNAVAILABLE", status: 503 })
-    assert.deepEqual(describeError({ http_code: 401, message: "Invalid Signature abcdef for cloud secret-cloud", name: "Error" }), { kind: "CLOUDINARY", httpCode: 401 })
+    assert.deepEqual(describeError({ httpStatusCode: 403, message: "Signature mismatch for bucket secret-bucket" }), { kind: "object" })
     const generic = describeError(new Error("Authentication failed for key sk-ant-xyz"))
     assert.deepEqual(generic, { kind: "Error" })
     assert.deepEqual(describeError(new Error("DOCUMENT_STORAGE_FAILED")), { kind: "Error", code: "DOCUMENT_STORAGE_FAILED" })
@@ -159,11 +159,11 @@ describe("erreurs et redaction", () => {
   })
 
   it("masque secrets, nom du cloud et toute URL dans la sortie", () => {
-    const env = { CLOUDINARY_URL: "cloudinary://1234567890:s3cr3t-value@my-cloud-name", ANTHROPIC_API_KEY: "sk-ant-fixture-key", DATABASE_URL: "postgresql://u:p@h/db" } as unknown as NodeJS.ProcessEnv
+    const env = { OVH_S3_ENDPOINT: "https://s3.my-cloud-name.example", OVH_S3_BUCKET: "my-bucket-name", OVH_S3_ACCESS_KEY_ID: "1234567890", OVH_S3_SECRET_ACCESS_KEY: "s3cr3t-value", ANTHROPIC_API_KEY: "sk-ant-fixture-key", DATABASE_URL: "postgresql://u:p@h/db" } as unknown as NodeJS.ProcessEnv
     const sensitive = collectSensitiveValues(env)
-    const text = JSON.stringify({ a: "https://res.cloudinary.com/my-cloud-name/raw/authenticated/s--sig--/x.pdf", b: "key sk-ant-fixture-key", c: "cloud my-cloud-name 1234567890 s3cr3t-value", d: "postgresql://u:p@h/db" })
+    const text = JSON.stringify({ a: "https://s3.my-cloud-name.example/my-bucket-name/x.pdf?X-Amz-Signature=sig", b: "key sk-ant-fixture-key", c: "bucket my-bucket-name s3.my-cloud-name.example 1234567890 s3cr3t-value", d: "postgresql://u:p@h/db" })
     const redacted = redactOutput(text, sensitive)
-    for (const forbidden of ["my-cloud-name", "sk-ant-fixture-key", "s3cr3t-value", "1234567890", "https://", "postgresql://u:p@h/db"]) assert.equal(redacted.includes(forbidden), false, forbidden)
+    for (const forbidden of ["my-bucket-name", "s3.my-cloud-name.example", "sk-ant-fixture-key", "s3cr3t-value", "1234567890", "https://", "postgresql://u:p@h/db"]) assert.equal(redacted.includes(forbidden), false, forbidden)
     assert.ok(redacted.includes("[URL_REDACTED]") && redacted.includes("[REDACTED]"))
   })
 

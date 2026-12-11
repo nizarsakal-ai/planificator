@@ -3,13 +3,9 @@
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { revalidatePath } from "next/cache"
-import { v2 as cloudinary } from "cloudinary"
 import { DocumentType } from "@prisma/client"
-import { shouldDeleteObjectStorageOnDocumentDelete, shouldDestroyCloudinaryOnDocumentDelete } from "@/lib/documents/document-delete.policy"
-import { getFileStorageProvider } from "@/lib/storage/object-storage"
+import { shouldDeleteObjectStorageOnDocumentDelete } from "@/lib/documents/document-delete.policy"
 import { deleteLegacyFileByUrl, legacyFileExtension, storeLegacyFile } from "@/lib/storage/legacy-files"
-
-// Le SDK lit CLOUDINARY_URL automatiquement
 
 export async function uploadDocument(formData: FormData) {
   const session = await auth()
@@ -40,36 +36,15 @@ export async function uploadDocument(formData: FormData) {
     else if (lower.endsWith(".xlsx")) mimeType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
   }
 
-  let url: string
-  if (getFileStorageProvider() === "ovh") {
-    // OVH (conteneur privé) : la base garde le chemin /api/fichiers/…, servi après contrôle d'accès au chantier.
-    url = (await storeLegacyFile({
-      companyId:   session.user.companyId!,
-      kind:        "documents",
-      worksiteId,
-      bytes:       buffer,
-      contentType: mimeType || "application/octet-stream",
-      extension:   legacyFileExtension(file.name, mimeType),
-    })).url
-  } else {
-    // Upload vers Cloudinary
-    const result = await new Promise<{ secure_url: string; public_id: string }>((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          folder:        `planificator/${session.user.companyId}/${worksiteId}`,
-          resource_type: "auto",
-          use_filename:  true,
-          unique_filename: true,
-          access_mode:   "public",
-        },
-        (err, res) => {
-          if (err || !res) return reject(err ?? new Error("Upload failed"))
-          resolve(res as { secure_url: string; public_id: string })
-        }
-      ).end(buffer)
-    })
-    url = result.secure_url
-  }
+  // OVH (conteneur privé) : la base garde le chemin /api/fichiers/…, servi après contrôle d'accès au chantier.
+  const { url } = await storeLegacyFile({
+    companyId:   session.user.companyId!,
+    kind:        "documents",
+    worksiteId,
+    bytes:       buffer,
+    contentType: mimeType || "application/octet-stream",
+    extension:   legacyFileExtension(file.name, mimeType),
+  })
 
   const latStr = formData.get("latitude") as string | null
   const lngStr = formData.get("longitude") as string | null
@@ -112,16 +87,6 @@ export async function deleteDocument(documentId: string, worksiteId: string) {
       await deleteLegacyFileByUrl(doc.url)
     } catch {
       // On continue même si la suppression chez OVH échoue (objet orphelin, plus référencé en base)
-    }
-  } else if (shouldDestroyCloudinaryOnDocumentDelete(doc)) {
-    try {
-      const url = doc.url!
-      const matches = url.match(/\/v\d+\/(.+)\.[a-z]+$/)
-      if (matches?.[1]) {
-        await cloudinary.uploader.destroy(matches[1], { resource_type: "auto" })
-      }
-    } catch {
-      // On continue même si la suppression Cloudinary échoue
     }
   }
 

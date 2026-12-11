@@ -4,15 +4,7 @@ import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
 import { z } from "zod"
-import { v2 as cloudinary } from "cloudinary"
-import { getFileStorageProvider } from "@/lib/storage/object-storage"
 import { legacyFileExtension, storeLegacyFile } from "@/lib/storage/legacy-files"
-
-cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
-  api_key:    process.env.CLOUDINARY_API_KEY,
-  api_secret: process.env.CLOUDINARY_API_SECRET,
-})
 
 const createSchema = z.object({
   date:        z.string().min(1, "La date est requise"),
@@ -49,24 +41,14 @@ export async function createExpenseReport(formData: FormData) {
     try {
       const arrayBuffer = await receiptFile.arrayBuffer()
       const buffer = Buffer.from(arrayBuffer)
-      if (getFileStorageProvider() === "ovh") {
-        // OVH (conteneur privé) : chemin /api/fichiers/… en base, lisible par l'entreprise uniquement.
-        receiptUrl = (await storeLegacyFile({
-          companyId:   session.user.companyId!,
-          kind:        "receipts",
-          bytes:       buffer,
-          contentType: receiptFile.type || "application/octet-stream",
-          extension:   legacyFileExtension(receiptFile.name, receiptFile.type),
-        })).url
-      } else {
-        const uploadResult = await new Promise<{ secure_url: string }>((resolve, reject) => {
-          cloudinary.uploader.upload_stream(
-            { folder: `planificator/${session.user.companyId}/receipts`, resource_type: "image" },
-            (err, res) => { if (err || !res) return reject(err); resolve(res) }
-          ).end(buffer)
-        })
-        receiptUrl = uploadResult.secure_url
-      }
+      // OVH (conteneur privé) : chemin /api/fichiers/… en base, lisible par l'entreprise uniquement.
+      receiptUrl = (await storeLegacyFile({
+        companyId:   session.user.companyId!,
+        kind:        "receipts",
+        bytes:       buffer,
+        contentType: receiptFile.type || "application/octet-stream",
+        extension:   legacyFileExtension(receiptFile.name, receiptFile.type),
+      })).url
     } catch {
       // Upload échoué, on continue sans justificatif
     }

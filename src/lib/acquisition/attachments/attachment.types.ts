@@ -89,7 +89,7 @@ export interface AttachmentStorageInput {
 }
 
 export interface AttachmentStorageResult {
-  /** true uniquement si ce worker a créé l'objet Cloudinary lors de cet appel store(). */
+  /** true uniquement si ce worker a créé l'objet de stockage lors de cet appel store(). */
   created: boolean
   storagePublicId: string
   /** Obligatoire lorsque created === true. Absent si created === false (collision). */

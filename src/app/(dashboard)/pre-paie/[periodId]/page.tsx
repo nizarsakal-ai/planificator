@@ -13,7 +13,8 @@ import { buildPayrollExport, elementLabel } from "@/lib/payroll-prep/payroll-det
 import { rulesFromRow, rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
 import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
 import { getExportSettings } from "@/lib/payroll-prep/payroll-detail.service"
-import { addVariableAction, closePeriodAction, removeVariableAction } from "@/lib/actions/payroll-prep.actions"
+import { addVariableAction, closePeriodAction, importExpenseReportsAction, removeVariableAction } from "@/lib/actions/payroll-prep.actions"
+import { previewExpenseImport } from "@/lib/payroll-prep/prepay.service"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -37,6 +38,8 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
   // Heures RH, lot 4 : détail des heures, acomptes et export pour le logiciel de paie (drapeau HR_PAYROLL_ENABLED).
   const payroll = isHrPayrollEnabled()
   const detailed = payroll && v.lines.some((l) => l.hours)
+  // Lot 32 : notes de frais validées du mois pas encore reprises (période ouverte, heures RH allumées).
+  const expenses = payroll && open ? await previewExpenseImport(prisma, ctx.companyId, v.period) : null
   // Lot 23 : règles de la convention appliquées au calcul de cette période (gardées avec elle) ; absentes : règle légale.
   const rates = v.lines.find((l) => l.hours?.rules)?.hours?.rules ?? null
   // Lot 24 : règles complètes de la période (une période d'avant ce lot garde la plage de nuit et les jours fériés légaux).
@@ -130,6 +133,16 @@ export default async function PeriodPage({ params, searchParams }: { params: Pro
               {open && <FormulaireRetour action={removeVariableAction}><input type="hidden" name="periodId" value={v.period.id} /><input type="hidden" name="variableId" value={x.id} /><Button type="submit" size="sm" variant="outline">Supprimer</Button></FormulaireRetour>}
             </li>
           ))}</ul>
+        )}
+        {expenses && (expenses.count > 0 || expenses.invalid > 0) && (
+          <FormulaireRetour action={importExpenseReportsAction} className="flex flex-wrap items-center gap-2 rounded-md border border-sky-200 bg-sky-50 px-3 py-2">
+            <input type="hidden" name="periodId" value={v.period.id} />
+            <span className="text-sm text-sky-900">
+              {expenses.count > 0 ? `Notes de frais validées de ce mois pas encore reprises : ${expenses.count} (${eurosPlain(expenses.totalCents.toString())} €).` : "Aucune note de frais à reprendre."}
+              {expenses.invalid > 0 ? ` ${expenses.invalid} note(s) au montant invalide.` : ""}
+            </span>
+            {expenses.count > 0 && <Button type="submit" size="sm" variant="outline">Reprendre en « Frais »</Button>}
+          </FormulaireRetour>
         )}
         {open && (
           <FormulaireRetour action={addVariableAction} className="grid gap-2 sm:grid-cols-4">

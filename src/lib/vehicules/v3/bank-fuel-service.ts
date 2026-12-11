@@ -16,6 +16,7 @@ import {
   classifyCardSpend,
   learnCardTrucks,
   resolveFuelLines,
+  statementFuelLines,
   type CardSpendCategory,
   type ResolvedFuelLine,
   type BankFuelLine,
@@ -89,7 +90,6 @@ export async function loadCompanyCardSpend(tx: Tx, companyId: string, timeZone: 
     const category = classifyCardSpend(t.label, amountCents)
     return category ? [{ id: t.id, day: t.date.toISOString().slice(0, 10), label: t.label.slice(0, 200), amountCents, category }] : []
   })
-  const fuelLines: BankFuelLine[] = categorized.filter((l) => l.category === "FUEL").map(({ category: _c, ...l }) => l)
   const statementsInPeriod = new Set(transactions.filter((t) => t.date >= utc(from)).map((t) => t.importId)).size
 
   const tours = await tx.vehicleTour.findMany({
@@ -114,6 +114,8 @@ export async function loadCompanyCardSpend(tx: Tx, companyId: string, timeZone: 
     amountCents: Math.round(Number(e.amount) * 100),
     reference: e.reference,
   }))
+  const debits: BankFuelLine[] = transactions.map((t) => ({ id: t.id, day: t.date.toISOString().slice(0, 10), label: t.label.slice(0, 200), amountCents: Number(t.amountCents) }))
+  const fuelLines = statementFuelLines(debits, recorded)
   const cards = learnCardTrucks(fuelLines, fleetTours, recorded)
   const inPeriod = (l: { day: string }) => l.day >= from && l.day <= to
   const fuel: ResolvedFuelLine[] = resolveFuelLines({ lines: fuelLines, tours: fleetTours, expenses: recorded }).filter(inPeriod)

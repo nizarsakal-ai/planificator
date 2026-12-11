@@ -9,6 +9,8 @@ import { publicHolidayName } from "@/lib/hr-hours/leave.core"
 import { copyWeekAction, createShiftAction, deleteShiftAction, publishWeekAction, updateShiftAction } from "@/lib/actions/hr-hours.actions"
 import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
+import { outsideAvailability, outsideLabel } from "@/lib/hr-hours/comfort.core"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -34,6 +36,9 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   // Lot 5 : bouton « À remplacer » et repère visuel, seulement si le lot est allumé.
   const comfort = isHrComfortEnabled()
   const toReplaceCount = comfort ? v.shifts.filter((s) => s.toReplace).length : 0
+  // Lot 33 : créneaux hors des disponibilités déclarées (information seule, salariés ayant déclaré au moins une plage).
+  const slots = comfort ? await availabilityByEmployee(prisma, ctx.companyId, v.employees.map((e) => e.id)) : new Map()
+  const outside = new Set(v.shifts.filter((s) => outsideAvailability(slots.get(s.employeeId) ?? [], s.day, s.startMinute, s.workMinutes + s.breakMinutes)).map((s) => s.id))
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
@@ -135,6 +140,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                               {cell.map((s) => (
                                 <li key={s.id} className={`rounded-md border px-2 py-1 ${comfort && s.toReplace ? "border-amber-300 bg-amber-50" : s.status === "PUBLISHED" ? "border-green-200 bg-green-50" : "border-dashed border-slate-300 bg-white"}`}>
                                   {comfort && s.toReplace && <span className="block text-xs font-semibold text-amber-800">À remplacer</span>}
+                                  {outside.has(s.id) && <span className="block text-xs font-semibold text-orange-700" title="Ce créneau sort des plages de disponibilité déclarées par le salarié">Hors disponibilités</span>}
                                   <span className="block font-medium tabular-nums text-slate-900">{fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}</span>
                                   <span className="block text-xs text-slate-600">{fmtMinutes(s.workMinutes, "0h00")}{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.status === "DRAFT" ? " · brouillon" : ""}</span>
                                   {s.position && <span className="block truncate text-xs text-slate-600">{s.position}</span>}
@@ -181,6 +187,11 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
             </table>
           </CardContent></Card>
 
+          {outside.size > 0 && (
+            <p className="rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-900">
+              {outsideLabel(outside.size)} <a href="/planning-horaire/disponibilites" className="font-medium underline">Voir les disponibilités</a>
+            </p>
+          )}
           {toReplaceCount > 0 && (
             <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               {toReplaceCount} créneau{toReplaceCount > 1 ? "x" : ""} à remplacer cette semaine. <a href="/planning-horaire/remplacements" className="font-medium underline">Voir les remplaçants suggérés</a>

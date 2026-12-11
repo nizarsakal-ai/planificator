@@ -1,5 +1,5 @@
 /**
- * Stockage OVH — aiguillage FILE_STORAGE_PROVIDER, configuration, références, clés des fichiers historiques,
+ * Stockage OVH — configuration, références, clés des fichiers historiques,
  * double en mémoire et implémentation S3 (client S3 doublé : aucun réseau).
  */
 import assert from "node:assert/strict"
@@ -7,7 +7,6 @@ import { describe, it } from "node:test"
 import {
   ObjectStorageNotConfiguredError,
   ensureObjectStorageConfigured,
-  getFileStorageProvider,
   isSafeObjectKey,
   objectStorageOrigin,
   parseObjectStorageRef,
@@ -36,17 +35,6 @@ const FULL_ENV = {
   OVH_S3_SECRET_ACCESS_KEY: "test-secret",
 } as Record<string, string | undefined>
 
-describe("aiguillage FILE_STORAGE_PROVIDER", () => {
-  it("Cloudinary par défaut (variable absente, vide ou inconnue) ; OVH seulement pour « ovh »", () => {
-    assert.equal(getFileStorageProvider({}), "cloudinary")
-    assert.equal(getFileStorageProvider({ FILE_STORAGE_PROVIDER: "" }), "cloudinary")
-    assert.equal(getFileStorageProvider({ FILE_STORAGE_PROVIDER: "cloudinary" }), "cloudinary")
-    assert.equal(getFileStorageProvider({ FILE_STORAGE_PROVIDER: "s3" }), "cloudinary")
-    assert.equal(getFileStorageProvider({ FILE_STORAGE_PROVIDER: "ovh" }), "ovh")
-    assert.equal(getFileStorageProvider({ FILE_STORAGE_PROVIDER: " OVH " }), "ovh")
-  })
-})
-
 describe("configuration OVH", () => {
   it("complète : valeurs lues ; origine des liens signés = hôte du point d'accès", () => {
     const config = ensureObjectStorageConfigured(FULL_ENV)
@@ -73,7 +61,7 @@ describe("configuration OVH", () => {
 })
 
 describe("références enregistrées en base", () => {
-  it("ovh-s3:<clé> aller-retour ; une référence Cloudinary n'est jamais prise pour OVH", () => {
+  it("ovh-s3:<clé> aller-retour ; une référence sans préfixe n'est jamais prise pour OVH", () => {
     const ref = toObjectStorageRef("companies/c1/acquisition/m1/a1/file.pdf")
     assert.equal(ref, "ovh-s3:companies/c1/acquisition/m1/a1/file.pdf")
     assert.equal(parseObjectStorageRef(ref), "companies/c1/acquisition/m1/a1/file.pdf")
@@ -109,7 +97,7 @@ describe("fichiers historiques : clés et chemins /api/fichiers", () => {
     assert.equal(parseLegacyFileKey("companies/c1/receipts/x/u.jpg"), null)
     assert.equal(legacyFileKeyFromUrl("/api/fichiers/companies/c1/avatars/u.jpg"), "companies/c1/avatars/u.jpg")
     assert.equal(legacyFileKeyFromUrl("/api/fichiers/companies/c1/avatars/u.jpg?dl=1"), "companies/c1/avatars/u.jpg")
-    assert.equal(legacyFileKeyFromUrl("https://res.cloudinary.com/x/image/upload/v1/a.jpg"), null)
+    assert.equal(legacyFileKeyFromUrl("https://images.example.test/x/image/upload/v1/a.jpg"), null)
     assert.equal(legacyFileKeyFromUrl("/api/fichiers/../../etc"), null)
   })
 
@@ -123,18 +111,18 @@ describe("fichiers historiques : clés et chemins /api/fichiers", () => {
     assert.ok(!isInlineSafeContentType("text/html"))
   })
 
-  it("écriture, lecture et suppression par chemin ; adresses Cloudinary ignorées", async () => {
+  it("écriture, lecture et suppression par chemin ; adresses externes ignorées", async () => {
     const storage = new MemoryObjectStorage()
     const { key, url } = await storeLegacyFile({ companyId: "c1", kind: "receipts", bytes: new Uint8Array([1, 2]), contentType: "image/png", extension: "png" }, storage)
     assert.equal(url, `/api/fichiers/${key}`)
     assert.deepEqual([...(await readLegacyFileByUrl(url, () => storage))!.body], [1, 2])
-    assert.equal(await deleteLegacyFileByUrl("https://res.cloudinary.com/x/image/upload/v1/a.jpg", () => storage), false)
+    assert.equal(await deleteLegacyFileByUrl("https://images.example.test/x/image/upload/v1/a.jpg", () => storage), false)
     assert.equal(await deleteLegacyFileByUrl(url, () => storage), true)
     assert.equal(storage.objects.size, 0)
     assert.equal(await deleteLegacyFileByUrl(url, () => storage), true, "idempotent")
   })
 
-  it("image pour un rendu serveur : octets OVH de la bonne entreprise, adresse Cloudinary inchangée", async () => {
+  it("image pour un rendu serveur : octets OVH de la bonne entreprise, adresse externe refusée", async () => {
     const storage = new MemoryObjectStorage()
     const { url } = await storeLegacyFile({ companyId: "c1", kind: "signatures", bytes: new Uint8Array([9]), contentType: "image/png", extension: "png" }, storage)
     const own = await resolveServerImageSource(url, "c1", () => storage)
@@ -142,7 +130,7 @@ describe("fichiers historiques : clés et chemins /api/fichiers", () => {
     assert.equal(own.format, "png")
     assert.deepEqual([...own.data], [9])
     assert.equal(await resolveServerImageSource(url, "c2", () => storage), null, "autre entreprise")
-    assert.equal(await resolveServerImageSource("https://res.cloudinary.com/x/a.png", "c1", () => storage), "https://res.cloudinary.com/x/a.png")
+    assert.equal(await resolveServerImageSource("https://images.example.test/x/a.png", "c1", () => storage), null, "adresse externe")
     assert.equal(await resolveServerImageSource("/api/fichiers/bad", "c1", () => storage), null)
   })
 })

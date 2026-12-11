@@ -87,7 +87,7 @@ describe("acquisition attachment access — intégration PostgreSQL", RUN, () =>
       data: {
         status: "STORED",
         storagePublicId: "planificator/test/acquisition/stored.pdf",
-        storageUrl: "https://res.cloudinary.com/x/raw/authenticated/v1/stored.pdf",
+        storageUrl: "ovh-s3:companies/x/acquisition/m/a/stored.pdf",
         sha256: "abc123456789",
         storedAt: new Date(),
       },
