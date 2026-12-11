@@ -5,6 +5,11 @@
  *  - 48 h au plus sur la semaine (L3121-20) ;
  *  - 11 h de repos consécutif au moins entre deux journées (L3131-1) : l'écart entre la fin du dernier créneau d'un
  *    jour et le début du premier créneau d'un jour suivant. Deux créneaux du même jour (journée coupée) ne comptent pas.
+ * Lot 35 — repos hebdomadaire :
+ *  - 35 h de repos consécutif au moins dans la semaine civile affichée (24 h de L3132-2 plus les 11 h de L3131-1),
+ *    mesurées du lundi 0 h au lundi suivant 0 h, heure de la société ; un créneau de la semaine d'avant qui déborde
+ *    sur le lundi occupe ce temps ;
+ *  - 6 jours de travail au plus par semaine (L3132-1).
  * Les dérogations prévues par accord ou par la convention (12 h par jour, repos réduit) ne sont pas prises en compte :
  * le signalement reste une alerte à lire par le responsable.
  */
@@ -12,6 +17,8 @@
 export const MAX_DAILY_WORK_MINUTES = 10 * 60
 export const MAX_WEEKLY_WORK_MINUTES = 48 * 60
 export const MIN_DAILY_REST_MINUTES = 11 * 60
+export const MIN_WEEKLY_REST_MINUTES = 35 * 60
+export const MAX_WORKED_DAYS = 6
 
 export interface TimedShift {
   id: string
@@ -30,13 +37,20 @@ export interface LegalAlerts {
   shortRest: Set<string>
   /** Salariés dont la semaine dépasse 48 h. */
   longWeek: Set<string>
+  /** Salariés sans 35 h de repos d'affilée dans la semaine (calculé seulement si les bornes de la semaine sont données). */
+  noWeeklyRest: Set<string>
+  /** Salariés qui travaillent les 7 jours de la semaine. */
+  sevenDays: Set<string>
 }
+
+/** Bornes de la semaine affichée, en millisecondes : [lundi 0 h, lundi suivant 0 h[. */
+export interface WeekBounds { fromMs: number; toMs: number }
 
 /**
  * `week` : créneaux de la semaine affichée. `before` : créneaux qui finissent juste avant la semaine (ils ne servent
  * qu'au calcul du repos du premier jour, jamais aux totaux).
  */
-export function legalAlerts(week: readonly TimedShift[], before: readonly TimedShift[] = []): LegalAlerts {
+export function legalAlerts(week: readonly TimedShift[], before: readonly TimedShift[] = [], bounds?: WeekBounds): LegalAlerts {
   const longDay = new Set<string>(), shortRest = new Set<string>(), longWeek = new Set<string>()
   const perDay = new Map<string, TimedShift[]>(), perWeek = new Map<string, number>()
   for (const s of week) {
@@ -63,7 +77,33 @@ export function legalAlerts(week: readonly TimedShift[], before: readonly TimedS
       lastDayEnd = Math.max(lastDayEnd, s.endMs)
     }
   }
-  return { longDay, shortRest, longWeek }
+  const sevenDays = new Set<string>()
+  const daysWorked = new Map<string, Set<string>>()
+  for (const s of week) daysWorked.set(s.employeeId, (daysWorked.get(s.employeeId) ?? new Set()).add(s.day))
+  for (const [employeeId, days] of daysWorked) if (days.size > MAX_WORKED_DAYS) sevenDays.add(employeeId)
+
+  const noWeeklyRest = new Set<string>()
+  if (bounds && bounds.toMs > bounds.fromMs) {
+    for (const employeeId of daysWorked.keys()) {
+      if (longestRestMinutes(perEmployee.get(employeeId) ?? [], bounds) < MIN_WEEKLY_REST_MINUTES) noWeeklyRest.add(employeeId)
+    }
+  }
+  return { longDay, shortRest, longWeek, noWeeklyRest, sevenDays }
+}
+
+/** Plus long temps sans travail, en minutes, entre les bornes de la semaine (les créneaux sont rognés aux bornes). */
+export function longestRestMinutes(shifts: readonly TimedShift[], bounds: WeekBounds): number {
+  const spans = shifts
+    .map((s) => [Math.max(s.startMs, bounds.fromMs), Math.min(s.endMs, bounds.toMs)] as const)
+    .filter(([a, b]) => b > a)
+    .sort((x, y) => x[0] - y[0])
+  let cursor = bounds.fromMs, longest = 0
+  for (const [a, b] of spans) {
+    longest = Math.max(longest, a - cursor)
+    cursor = Math.max(cursor, b)
+  }
+  longest = Math.max(longest, bounds.toMs - cursor)
+  return longest / 60_000
 }
 
 export function legalAlertsLabel(a: LegalAlerts): string | null {
@@ -72,5 +112,8 @@ export function legalAlertsLabel(a: LegalAlerts): string | null {
   if (days > 0) parts.push(`${days} créneau${days > 1 ? "x" : ""} sur une journée de plus de 10 h`)
   if (rests > 0) parts.push(`${rests} créneau${rests > 1 ? "x" : ""} avec moins de 11 h de repos depuis la journée précédente`)
   if (weeks > 0) parts.push(`${weeks} salarié${weeks > 1 ? "s" : ""} au-delà de 48 h sur la semaine`)
+  const rest = a.noWeeklyRest.size, seven = a.sevenDays.size
+  if (rest > 0) parts.push(`${rest} salarié${rest > 1 ? "s" : ""} sans 35 h de repos d'affilée dans la semaine`)
+  if (seven > 0) parts.push(`${seven} salarié${seven > 1 ? "s" : ""} planifié${seven > 1 ? "s" : ""} les 7 jours`)
   return parts.length === 0 ? null : `À vérifier avant publication : ${parts.join(" ; ")}. Limites légales hors dérogation par accord ou convention.`
 }

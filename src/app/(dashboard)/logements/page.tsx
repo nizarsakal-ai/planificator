@@ -13,6 +13,9 @@ import { toBookingUiEmailPreview } from "@/lib/booking/booking-pending-merge"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
+import { HousingNeedsAlert } from "@/components/logements/HousingNeedsAlert"
+import { loadHousingNeeds, type HousingNeedsResult } from "@/lib/housing/housing-needs"
+import { housingGeocoder } from "@/lib/housing/housing-geocode"
 
 export const metadata: Metadata = { title: "Logements" }
 
@@ -38,7 +41,14 @@ export default async function LogementsPage() {
   // Range dans le carnet les séjours créés depuis la dernière visite (Booking, agent, n8n compris).
   await syncHousingPlacesSafely(prisma, session.user.companyId!)
 
-  const [accommodations, teams, pendingAccommodations] = await Promise.all([
+  // Équipes qui travaillent loin dans les deux semaines sans séjour réservé (jamais bloquant pour la page).
+  const emptyNeeds: HousingNeedsResult = { needs: [], unlocatedWorksites: 0, depotKnown: false }
+  const needsPromise = loadHousingNeeds(prisma, session.user.companyId!, today, housingGeocoder).catch((err) => {
+    console.error("[logements] besoins de logement", err instanceof Error ? err.name : "Error")
+    return emptyNeeds
+  })
+
+  const [accommodations, teams, pendingAccommodations, housingNeeds] = await Promise.all([
     prisma.accommodation.findMany({
       where: { companyId: session.user.companyId! },
       include: { team: { select: { name: true, color: true } } },
@@ -69,6 +79,7 @@ export default async function LogementsPage() {
       },
       orderBy: { createdAt: "desc" },
     }),
+    needsPromise,
   ])
 
   const pendingsForUi = pendingAccommodations.map((p) => ({
@@ -121,6 +132,9 @@ export default async function LogementsPage() {
       {pendingsForUi.length > 0 && (
         <PendingBookingsBanner pendings={pendingsForUi} teams={teams} />
       )}
+
+      {/* Équipes sans logement */}
+      <HousingNeedsAlert result={housingNeeds} />
 
       {/* KPI */}
       <div className="grid grid-cols-3 gap-4">

@@ -78,7 +78,7 @@ describe("message du bandeau", () => {
 describe("câblage", () => {
   const v = read("src/components/hr-hours/WeekPlanningView.tsx")
   it("calcul derrière le drapeau du confort, avec les créneaux de juste avant la semaine des salariés affichés", () => {
-    assert.match(v, /const legal = comfort \? legalAlerts\(v\.shifts, await shiftsJustBefore\(prisma, ctx\.companyId, v\.employees\.map\(\(e\) => e\.id\), v\.from, v\.timeZone\)\) : legalAlerts\(\[\]\)/)
+    assert.match(v, /const legal = comfort \? legalAlerts\(v\.shifts, await shiftsJustBefore\(prisma, ctx\.companyId, v\.employees\.map\(\(e\) => e\.id\), v\.from, v\.timeZone\), \{ fromMs: v\.from\.getTime\(\), toMs: v\.to\.getTime\(\) \}\) : legalAlerts\(\[\]\)/)
     assert.match(v, /Journée de plus de 10 h/)
     assert.match(v, /Repos de moins de 11 h/)
     assert.match(v, /legal\.longWeek\.has\(e\.id\)/)
