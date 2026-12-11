@@ -3,6 +3,10 @@
  * (justificatif EXPENSE_RECEIPT), le faire lire et enregistrer le plein correspondant. Rien d'autre :
  * ni lecture du dossier du camion, ni coûts, ni autre catégorie, ni autre camion.
  *
+ * Accès « tous véhicules » : un employé coché « Ticket carburant / péage » (accès délégué posé dans la liste des
+ * employés ou sur la fiche) et tout ADMIN / SUPER_ADMIN peuvent déposer un ticket sur n'importe quel camion ACTIF
+ * de la société, avec exactement les mêmes limites (justificatif de dépense seulement).
+ *
  * Tout est relu sous verrou à chaque transaction (utilisateur actif, entreprise active, profil employé
  * actif de l'entreprise, rôle de session identique au rôle effectif, camion actif dont il est le chauffeur).
  * L'autorité administrateur existante n'est pas modifiée.
@@ -10,6 +14,8 @@
 import type { Prisma } from "@prisma/client"
 import { MileageDomainError } from "../mileage-domain"
 import type { MileageActor } from "../mileage-access"
+import { MODULE_TICKET_CARBURANT } from "@/lib/access/module-catalog"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 
 export interface DriverSession { userId: string; companyId: string; role: string }
 
@@ -46,17 +52,43 @@ async function lockedDriverIdentity(tx: Prisma.TransactionClient, session: Drive
   // jamais l'identifiant technique.
   const employeeName = [employee.firstName, employee.lastName].map((x) => x?.trim()).filter(Boolean).join(" ")
   const actor: MileageActor = { ...identity, name: identity.name?.trim() || employeeName || "Chauffeur", role: effectiveRole, companyId: session.companyId }
-  return { actor, employee }
+  const anyTruck = await hasAllTrucksAccess(tx, employee.id, session.companyId, effectiveRole)
+  return { actor, employee, anyTruck }
 }
 
-/** Camions dont l'utilisateur est le chauffeur attitré (lecture, sans verrou d'écriture). */
+/** Tous les camions actifs : ADMIN / SUPER_ADMIN d'office, sinon coche « Ticket carburant / péage » de la fiche. */
+async function hasAllTrucksAccess(tx: Prisma.TransactionClient, employeeId: string, companyId: string, role: string): Promise<boolean> {
+  if (role === "ADMIN" || role === "SUPER_ADMIN") return true
+  return (await readEmployeeModuleGrants(tx, employeeId, companyId, role)).includes(MODULE_TICKET_CARBURANT)
+}
+
+const usableTruck = { active: true, archivedAt: null } as const
+
+/**
+ * Camions ouverts au ticket : ceux dont l'utilisateur est chauffeur attitré, ou tous les actifs (accès « tous véhicules »).
+ * `suggested` : son camion (chauffeur attitré) ou celui de son équipe actuelle ; ils passent en tête et le seul suggéré
+ * est présélectionné à l'écran. Simple aide à la saisie : l'autorisation ne dépend jamais de ce marqueur.
+ */
 export async function findDriverTrucks(tx: Prisma.TransactionClient, session: DriverSession) {
-  const { employee } = await lockedDriverIdentity(tx, session)
-  return tx.truck.findMany({
-    where: { companyId: session.companyId, chauffeurId: employee.id, active: true, archivedAt: null },
-    select: { id: true, matricule: true, marque: true, modele: true },
+  const { employee, anyTruck } = await lockedDriverIdentity(tx, session)
+  const trucks = await tx.truck.findMany({
+    where: { companyId: session.companyId, ...usableTruck, ...(anyTruck ? {} : { chauffeurId: employee.id }) },
+    select: { id: true, matricule: true, marque: true, modele: true, chauffeurId: true, teamId: true },
     orderBy: { matricule: "asc" },
   })
+  const memberships = anyTruck
+    ? await tx.teamMember.findMany({ where: { employeeId: employee.id, leftAt: null, team: { companyId: session.companyId } }, select: { teamId: true } })
+    : []
+  return rankDriverTrucks(trucks, employee.id, memberships.map((m) => m.teamId))
+}
+
+type RankableTruck = { id: string; matricule: string; marque: string | null; modele: string | null; chauffeurId: string | null; teamId: string | null }
+
+/** Marque et ordonne (suggérés d'abord, ordre des matricules conservé) ; ne renvoie ni chauffeur ni équipe. */
+export function rankDriverTrucks(trucks: readonly RankableTruck[], employeeId: string, teamIds: readonly string[]) {
+  const teams = new Set(teamIds)
+  const marked = trucks.map(({ chauffeurId, teamId, ...t }) => ({ ...t, suggested: chauffeurId === employeeId || (teamId !== null && teams.has(teamId)) }))
+  return [...marked.filter((t) => t.suggested), ...marked.filter((t) => !t.suggested)]
 }
 
 /**
@@ -69,8 +101,9 @@ export async function authorizeDriverReceipt(tx: Prisma.TransactionClient, truck
   if (!locked.length) throw new MileageDomainError("TRUCK_NOT_FOUND", 404)
   const truck = await tx.truck.findFirst({ where: { id: truckId, companyId: session.companyId } })
   if (!truck) throw new MileageDomainError("TRUCK_NOT_FOUND", 404)
-  const { actor, employee } = await lockedDriverIdentity(tx, session)
-  // Non chauffeur de ce camion : même réponse qu'un camion inexistant (aucune énumération).
-  if (truck.chauffeurId !== employee.id) throw new MileageDomainError("TRUCK_NOT_FOUND", 404)
+  const { actor, employee, anyTruck } = await lockedDriverIdentity(tx, session)
+  // Ni chauffeur de ce camion ni accès « tous véhicules » sur un camion actif : même réponse qu'un camion inexistant.
+  const allowed = truck.chauffeurId === employee.id || (anyTruck && truck.active === true && truck.archivedAt === null)
+  if (!allowed) throw new MileageDomainError("TRUCK_NOT_FOUND", 404)
   return { truck, actor, team: null, categories: [DRIVER_RECEIPT_CATEGORY] as const }
 }

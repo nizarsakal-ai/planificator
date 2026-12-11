@@ -113,7 +113,7 @@ describe("autorité chauffeur", () => {
   })
 
   // Transaction simulée : chaque $queryRaw renvoie la ligne attendue selon la table interrogée.
-  function fakeTx(o: { truck?: { chauffeurId: string | null; active?: boolean } | null; user?: { active: boolean; role: string }; employee?: { id: string; active: boolean; role: string } | null; company?: boolean }) {
+  function fakeTx(o: { truck?: { chauffeurId: string | null; active?: boolean; archivedAt?: Date | null } | null; user?: { active: boolean; role: string }; employee?: { id: string; active: boolean; role: string } | null; company?: boolean; grants?: string[] }) {
     const rows = (sql: string) => {
       if (sql.includes('FROM "trucks"')) return o.truck ? [{ id: "t1" }] : []
       if (sql.includes('FROM "users"')) return [{ id: "u", name: "Hassen", companyId: "c", ...(o.user ?? { active: true, role: "EMPLOYEE" }) }]
@@ -123,7 +123,8 @@ describe("autorité chauffeur", () => {
     }
     return {
       $queryRaw: async (strings: TemplateStringsArray) => rows(strings.join("?")),
-      truck: { findFirst: async () => (o.truck ? { id: "t1", companyId: "c", active: o.truck.active ?? true, chauffeurId: o.truck.chauffeurId } : null) },
+      truck: { findFirst: async () => (o.truck ? { id: "t1", companyId: "c", active: o.truck.active ?? true, archivedAt: o.truck.archivedAt ?? null, chauffeurId: o.truck.chauffeurId } : null) },
+      employeeModuleGrant: { findMany: async () => (o.grants ?? []).map((moduleKey) => ({ moduleKey })) },
     } as never
   }
   const session = { userId: "u", companyId: "c", role: "EMPLOYEE" }
@@ -140,6 +141,19 @@ describe("autorité chauffeur", () => {
     await assert.rejects(authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: "emp1" }, employee: null }), "t1", session))
     await assert.rejects(authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: "emp1" }, user: { active: false, role: "EMPLOYEE" } }), "t1", session), /UNAUTHENTICATED/)
   })
+  it("coche « Ticket carburant / péage » : tout camion actif de la société, mêmes limites", async () => {
+    const r = await authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: "emp2" }, grants: ["ticket-carburant"] }), "t1", session)
+    assert.deepEqual(r.categories, ["EXPENSE_RECEIPT"])
+    await assert.rejects(authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: null }, grants: [] }), "t1", session), /TRUCK_NOT_FOUND/)
+    await assert.rejects(authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: "emp2", active: false }, grants: ["ticket-carburant"] }), "t1", session), /TRUCK_NOT_FOUND/)
+    await assert.rejects(authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: "emp2", archivedAt: new Date() }, grants: ["ticket-carburant"] }), "t1", session), /TRUCK_NOT_FOUND/)
+    await assert.rejects(authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: "emp2" }, grants: ["ticket-carburant"], employee: { id: "emp1", active: false, role: "EMPLOYEE" } }), "t1", session))
+  })
+  it("administrateur : tout camion actif sans coche", async () => {
+    const admin = { userId: "u", companyId: "c", role: "ADMIN" }
+    const r = await authorizeDriverReceipt(fakeTx({ truck: { chauffeurId: "emp2" }, employee: { id: "emp1", active: true, role: "ADMIN" } }), "t1", admin)
+    assert.deepEqual(r.categories, ["EXPENSE_RECEIPT"])
+  })
 })
 
 describe("menu", () => {
@@ -148,5 +162,19 @@ describe("menu", () => {
     const i = items.findIndex((x) => x.href === "/ticket-carburant")
     assert.equal(items[i - 1].href, "/mes-notes-de-frais")
     assert.equal(withFuelTicketNavItem(getNavItems("EMPLOYEE"), false).some((x) => x.href === "/ticket-carburant"), false)
+  })
+})
+
+describe("camions proposés au ticket", () => {
+  const t = (id: string, chauffeurId: string | null, teamId: string | null) => ({ id, matricule: id.toUpperCase(), marque: null, modele: null, chauffeurId, teamId })
+  it("son camion et celui de son équipe passent en tête, marqués suggérés ; ni chauffeur ni équipe renvoyés", async () => {
+    const { rankDriverTrucks } = await import("@/lib/vehicules/v3/driver-receipt-authority")
+    const out = rankDriverTrucks([t("a", null, null), t("b", null, "team1"), t("c", "emp1", null), t("d", "emp2", "team9")], "emp1", ["team1"])
+    assert.deepEqual(out.map((x) => [x.id, x.suggested]), [["b", true], ["c", true], ["a", false], ["d", false]])
+    assert.ok(out.every((x) => !("chauffeurId" in x) && !("teamId" in x)))
+  })
+  it("aucune équipe ni camion attitré : rien de suggéré, ordre conservé", async () => {
+    const { rankDriverTrucks } = await import("@/lib/vehicules/v3/driver-receipt-authority")
+    assert.deepEqual(rankDriverTrucks([t("a", null, "x"), t("b", null, null)], "emp1", []).map((x) => x.suggested), [false, false])
   })
 })

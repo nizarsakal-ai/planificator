@@ -8,7 +8,7 @@ import {
   getNavItems, withAccountingNavItem, withAssistantConnectorNavItems, withBillingNavItems, withBudgetNavItem,
   withCrmAutomationNavItems, withDocumentStudioNavItem, withEquipmentNavItem, withHrDocumentNavItems, withImprimerieNavItem,
   withMarketingShopNavItems, withPayrollPrepNavItem, withHrHoursNavItem, withReservesNavItem, withSalesDashboardNavItem,
-  withStockPurchasingNavItems, withWorksitePhotosNavItem, type NavItem,
+  withStockPurchasingNavItems, withWorksitePhotosNavItem, withFuelTicketNavItem, type NavItem,
 } from "@/lib/navigation/nav-config"
 import { getActiveNavHref } from "@/lib/navigation/nav-config"
 import { getActiveNavCategoryId, groupNavItems, type GroupedNav, type NavCategoryId } from "@/lib/navigation/nav-categories"
@@ -36,6 +36,7 @@ function adminNavPool(): NavItem[] {
   items = withBudgetNavItem(items, true)
   items = withReservesNavItem(items, true)
   items = withSalesDashboardNavItem(items, true)
+  items = withFuelTicketNavItem(items, true)
   return [...items, SUPPLIER_LEDGER_NAV_ITEM]
 }
 

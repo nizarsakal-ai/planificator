@@ -99,6 +99,25 @@ test("ticket du chauffeur : complète le plein bancaire, sinon crée ; refus hor
     await assert.rejects(submitDriverTicket({ truckId: f.truck.id, amount: "10", day: "2099-01-01" }, file(5), randomUUID(), hassen.deps), /TICKET_DATE_INVALID/)
     assert.equal(blobs.size, before)
 
+    // 4 bis. Coche « Ticket carburant / péage » : Bilel (non chauffeur) voit tous les camions actifs de SA société,
+    // celui de son équipe en tête et suggéré, et peut y déposer un ticket ; coche retirée : refus, rien stocké.
+    const team = await db.team.create({ data: { name: "Équipe Sud", companyId: f.company.id, leaderId: hassen.employee.id } })
+    await db.teamMember.create({ data: { teamId: team.id, employeeId: bilel.employee.id } })
+    await db.truck.update({ where: { id: f.truck.id }, data: { teamId: team.id } })
+    await db.employeeModuleGrant.create({ data: { employeeId: bilel.employee.id, companyId: f.company.id, moduleKey: "ticket-carburant" } })
+    const granted = (await readMyTrucks(bilel.deps)).trucks
+    assert.ok(granted.some((t) => t.id === f.truck.id && t.suggested === true))
+    assert.ok(!granted.some((t) => t.id === f.otherTruck.id), "jamais un camion d'une autre société")
+    assert.equal(granted[0].id, f.truck.id)
+    const viaGrant = await submitDriverTicket({ truckId: f.truck.id, kind: "TOLL", amount: "8,20", day: "2026-11-10", station: "Sanef" }, file(8), randomUUID(), bilel.deps)
+    assert.equal(viaGrant.outcome, "CREATED")
+    assert.equal((await db.vehicleExpense.findUniqueOrThrow({ where: { id: viaGrant.expenseId } })).createdById, bilel.user.id)
+    await db.employeeModuleGrant.deleteMany({ where: { employeeId: bilel.employee.id } })
+    const beforeRevoke = blobs.size
+    await assert.rejects(submitDriverTicket({ truckId: f.truck.id, amount: "10", day: "2026-11-10" }, file(9), randomUUID(), bilel.deps), /TRUCK_NOT_FOUND/)
+    assert.deepEqual((await readMyTrucks(bilel.deps)).trucks, [])
+    assert.equal(blobs.size, beforeRevoke)
+
     // 5. Chauffeur retiré du camion : plus aucun droit.
     await db.truck.update({ where: { id: f.truck.id }, data: { chauffeurId: null } })
     await assert.rejects(submitDriverTicket({ truckId: f.truck.id, amount: "10", day: "2026-11-10" }, file(6), randomUUID(), hassen.deps), /TRUCK_NOT_FOUND/)

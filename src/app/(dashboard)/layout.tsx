@@ -37,6 +37,8 @@ import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-fla
 import { isGlobalSearchEnabled } from "@/lib/search/search-feature-flag"
 import { imprimerieProductionMenuVisible } from "@/lib/imprimerie/production"
 import { availableModuleKeys } from "@/lib/access/module-availability"
+import { hasModuleGrant } from "@/lib/access/module-grants"
+import { MODULE_TICKET_CARBURANT } from "@/lib/access/module-catalog"
 import type { Role } from "@prisma/client"
 
 export default async function DashboardLayout({
@@ -76,9 +78,13 @@ export default async function DashboardLayout({
   // Matériel et location (Lot B V2) : même règle d'affichage, drapeau distinct.
   const budgetNavVisible = isWorksiteBudgetEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const equipmentNavVisible = isEquipmentRentalEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
-  // Ticket carburant : chauffeur attitré d'un camion actif de la société ; affichage seulement.
-  const fuelTicketNavVisible = isVehiclesV3Enabled() && !!companyId && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role)
-    && (await prisma.truck.count({ where: { companyId, active: true, archivedAt: null, chauffeur: { userId: session.user.id, companyId, active: true } } }).catch(() => 0)) > 0
+  // Ticket carburant / péage : chauffeur attitré d'un camion actif, ou accès « tous véhicules » (ADMIN / SUPER_ADMIN,
+  // ou coche « Ticket carburant / péage » relue en base) avec au moins un camion actif ; affichage seulement.
+  const fuelTicketRole = isVehiclesV3Enabled() && !!companyId && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role)
+  const fuelTicketAnyTruck = fuelTicketRole && (role === "ADMIN" || role === "SUPER_ADMIN"
+    || await hasModuleGrant(prisma, session.user.id, companyId, [MODULE_TICKET_CARBURANT]))
+  const fuelTicketNavVisible = fuelTicketRole
+    && (await prisma.truck.count({ where: { companyId, active: true, archivedAt: null, ...(fuelTicketAnyTruck ? {} : { chauffeur: { userId: session.user.id, companyId, active: true } }) } }).catch(() => 0)) > 0
   // Lot E V2 : opportunités CRM et automatisations ; même règle d'affichage, drapeaux distincts.
   const crmNavVisible = isCrmEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const automationNavVisible = isAutomationsEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
