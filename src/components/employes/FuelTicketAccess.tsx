@@ -1,7 +1,6 @@
 "use client"
 
 import { createContext, useContext, useState, useTransition } from "react"
-import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { Fuel, Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
@@ -11,6 +10,7 @@ import { setAllEmployeesFuelTicketAccess, setEmployeeFuelTicketAccess } from "@/
  * Coche « Ticket carburant / péage » dans la liste des employés (ADMIN / SUPER_ADMIN seulement, calcul serveur).
  * - "on" / "off" : fiche EMPLOYEE ou TEAM_LEADER, cochable ;
  * - "admin" : administrateur, accès d'office (case cochée, non modifiable).
+ * L'action serveur rafraîchit la page (revalidatePath) ; aucun routeur client requis.
  * La case n'autorise rien par elle-même : le serveur relit la coche à chaque lecture et à chaque envoi de ticket.
  */
 export type FuelTicketState = "on" | "off" | "admin"
@@ -29,7 +29,6 @@ export function FuelTicketAccessProvider({ value, children }: { value: FuelTicke
 
 export function FuelTicketToggle({ employeeId, fullName, compact = false }: { employeeId: string; fullName: string; compact?: boolean }) {
   const data = useContext(FuelTicketContext)
-  const router = useRouter()
   const initial = data?.states[employeeId]
   const [checked, setChecked] = useState(initial === "on" || initial === "admin")
   const [pending, startTransition] = useTransition()
@@ -44,7 +43,6 @@ export function FuelTicketToggle({ employeeId, fullName, compact = false }: { em
       const result = await setEmployeeFuelTicketAccess(employeeId, next)
       if ("error" in result) { setChecked(!next); toast.error(result.error); return }
       toast.success(next ? `Ticket carburant ouvert à ${fullName}.` : `Ticket carburant retiré à ${fullName}.`)
-      router.refresh()
     })
   }
 
@@ -80,14 +78,12 @@ export function FuelTicketToggle({ employeeId, fullName, compact = false }: { em
 
 /** Bandeau au-dessus de la liste : compte des accès et coche de toutes les fiches actives en un clic. */
 export function FuelTicketBulkBar({ activeCount, grantedCount }: { activeCount: number; grantedCount: number }) {
-  const router = useRouter()
   const [pending, startTransition] = useTransition()
   const run = (enabled: boolean) => startTransition(async () => {
     if (!enabled && !window.confirm("Retirer le ticket carburant à tous les employés ? Les chauffeurs attitrés gardent l'accès à leur camion.")) return
     const result = await setAllEmployeesFuelTicketAccess(enabled)
     if ("error" in result) { toast.error(result.error); return }
     toast.success(enabled ? `Ticket carburant ouvert à ${result.count} employé(s).` : `Ticket carburant retiré à ${result.count} employé(s).`)
-    router.refresh()
   })
   const all = activeCount > 0 && grantedCount >= activeCount
   return (
