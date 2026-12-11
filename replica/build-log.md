@@ -1013,3 +1013,20 @@ recon (planifier une équipe) : le planning montrait l'écart avec le contrat, m
 - Limites dites : pas de dérogation par accord ou convention (12 h par jour, repos réduit), pas de moyenne de 44 h sur
   12 semaines, pas de repos hebdomadaire de 35 h, pas de règle propre aux salariés mineurs ; pas d'alerte au moment de
   l'ajout du créneau, seulement dans la vue de la semaine.
+
+## Lot 35 : repos hebdomadaire et septième jour signalés dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 34, même cas limite « dépassement d'heures » du
+parcours F03 : il manquait le repos hebdomadaire.
+
+- Colonne de la semaine : « Pas de repos de 35 h » quand le salarié n'a aucune période de 35 h d'affilée sans travail
+  entre le lundi 0 h et le lundi suivant 0 h (heure de la société) ; « 7 jours travaillés » quand il a un créneau
+  chacun des 7 jours. Le bandeau rouge du lot 34 compte aussi ces salariés.
+- Un créneau de nuit du dimanche d'avant qui déborde sur le lundi occupe ce temps (lecture déjà bornée du lot 34).
+  Seuls les salariés qui ont un créneau dans la semaine sont regardés.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration.
+- Vérifié : 536 tests sur 536 ; sur base jetable 1 test pour ce lot, plus les suites du lot 34 et du planning ; types ;
+  compilation ; démo locale (un salarié 7 jours sur 7, un autre du lundi au samedi 8 h – 20 h).
+- Limites dites : le repos est cherché dans la semaine civile seulement (un repos à cheval sur deux semaines n'est pas
+  compté en entier) ; pas de dérogation (travail du dimanche autorisé, repos par roulement, jeunes travailleurs) ;
+  alerte dans la vue de la semaine seulement.
