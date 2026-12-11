@@ -963,3 +963,19 @@ indépendante du lot 29.
 - Vérifié : 500 tests sur 500 ; sur base jetable 4 tests pour ce lot (transport factice), plus les lots 30 (4), 28 (6)
   et 10 (15) ; types ; compilation.
 - Limites dites : pas de démo d'un vrai e-mail (impossible en local).
+
+## Lot 33 : créneau placé hors des disponibilités signalé dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Cas limite du parcours F03 de la recon (planifier une équipe) :
+jusqu'ici les disponibilités déclarées ne servaient qu'au classement des remplaçants ; un responsable pouvait placer
+un créneau en dehors sans rien voir.
+
+- Dans le planning de la semaine, un créneau qui sort des plages déclarées par le salarié porte « Hors disponibilités »,
+  et un bandeau sous le tableau compte ces créneaux, avec un lien vers la page des disponibilités.
+- Information seule : rien n'est refusé ni bloqué. Un salarié qui n'a rien déclaré n'est jamais signalé. Créneau de
+  nuit : les deux jours doivent être couverts (même règle que les suggestions de remplaçants) ; pause comprise.
+- Plages lues pour les seuls salariés affichés, dans la société de la session. Drapeau du confort (HR_COMFORT_ENABLED).
+  Pas de migration.
+- Vérifié : 507 tests sur 507 ; sur base jetable 1 test pour ce lot plus la suite existante du confort (20) ; types ;
+  compilation ; démo locale (un créneau du soir signalé, salarié sans disponibilité non signalé).
+- Limite dite : pas d'alerte au moment de l'ajout du créneau, seulement dans la vue de la semaine.

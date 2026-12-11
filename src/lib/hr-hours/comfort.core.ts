@@ -83,6 +83,18 @@ export function coversShift(slots: readonly Slot[], weekday: number, startMinute
   return left <= 0
 }
 
+/**
+ * Lot 33 : créneau du planning placé en dehors des disponibilités déclarées par le salarié (cas limite F03 de la recon).
+ * Information seule. Un salarié qui n'a rien déclaré n'est jamais signalé ; jour civil « AAAA-MM-JJ » de la société.
+ */
+export function outsideAvailability(slots: readonly Slot[], day: string, startMinute: number, lengthMinutes: number): boolean {
+  if (slots.length === 0 || lengthMinutes <= 0) return false
+  const d = new Date(`${day}T00:00:00Z`)
+  if (Number.isNaN(d.getTime())) return false
+  return !coversShift(slots, weekdayOf(d), startMinute, lengthMinutes)
+}
+export const outsideLabel = (n: number) => `${n} créneau${n > 1 ? "x" : ""} placé${n > 1 ? "s" : ""} en dehors des disponibilités déclarées par le salarié cette semaine.`
+
 // ───────────────────────────── remplaçants ─────────────────────────────
 
 export type AvailabilityStatus = "COVERS" | "NONE_DECLARED" | "NOT_COVERING"
