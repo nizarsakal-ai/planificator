@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { BedDouble, MapPin, KeyRound, Phone, User, CalendarDays, FileText } from "@/components/icons/icones"
+import { BedDouble, MapPin, KeyRound, Phone, User, CalendarDays, FileText, Receipt } from "@/components/icons/icones"
 import { NouveauLogementDialog } from "@/components/logements/NouveauLogementDialog"
 import { LogementDeleteButton } from "@/components/logements/LogementDeleteButton"
 import { PendingBookingsBanner } from "@/components/logements/PendingBookingsBanner"
@@ -192,6 +192,12 @@ export default async function LogementsPage() {
 
                         {/* Infos accès */}
                         <div className="flex flex-wrap gap-3">
+                          {acc.bookingReference && (
+                            <div className="flex items-center gap-1 text-xs text-slate-500" title="Numéro de réservation Booking">
+                              <Receipt className="h-3.5 w-3.5 text-slate-400" />
+                              Booking n° <span className="tabular-nums select-all">{acc.bookingReference}</span>
+                            </div>
+                          )}
                           {acc.doorCode && (
                             <div className="flex items-center gap-1 text-xs text-slate-500">
                               <KeyRound className="h-3.5 w-3.5 text-slate-400" />
