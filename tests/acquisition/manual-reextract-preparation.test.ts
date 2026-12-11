@@ -1,6 +1,6 @@
 /**
  * PLAN-ACQ-MULTIMODAL — Relance manuelle autonome : contenu + pièces manquants.
- * Gmail / Cloudinary / DB : mocks injectés uniquement.
+ * Gmail / stockage / DB : mocks injectés uniquement.
  */
 process.env.DATABASE_URL ??= "postgresql://test:test@localhost:5432/test"
 

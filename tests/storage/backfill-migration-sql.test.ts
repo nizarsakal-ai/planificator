@@ -1,7 +1,7 @@
 /**
  * Migration 20261224090000_file_storage_relocation — contrat du SQL, sans connexion : les deux déclencheurs sont repris
- * mot pour mot, à la seule exception de la relocalisation Cloudinary → OVH. Le rejeu réel est couvert par
- * tests/storage/backfill.pg.test.ts (base PostgreSQL jetable en CI).
+ * mot pour mot, à la seule exception de la relocalisation Cloudinary → OVH (copie terminée ; migration conservée
+ * telle quelle dans l'historique).
  */
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"

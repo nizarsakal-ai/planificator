@@ -95,7 +95,7 @@ function policyFailureStatus(code: AttachmentDownloadErrorCode): "FAILED" | "REJ
   return "FAILED"
 }
 
-async function compensateCloudinaryUpload(
+async function compensateStorageUpload(
   storage: AttachmentStoragePort,
   stored: AttachmentStorageResult,
   log: (event: string, payload?: Record<string, unknown>) => void,
@@ -428,7 +428,7 @@ export async function downloadAcquisitionAttachment(
 
   if (persist.status === "ALREADY_STORED") {
     if (!isUpload) {
-      await compensateCloudinaryUpload(storage, stored, log, input.attachmentId)
+      await compensateStorageUpload(storage, stored, log, input.attachmentId)
     }
     return alreadyStoredResult(
       persist.attachment.id,
@@ -458,7 +458,7 @@ export async function downloadAcquisitionAttachment(
     return failureResult(input.attachmentId, "ATTACHMENT_STORAGE_FAILED")
   }
 
-  await compensateCloudinaryUpload(storage, stored, log, input.attachmentId)
+  await compensateStorageUpload(storage, stored, log, input.attachmentId)
   await markFail("FAILED", "ATTACHMENT_PERSISTENCE_FAILED")
   return failureResult(input.attachmentId, "ATTACHMENT_PERSISTENCE_FAILED")
 }

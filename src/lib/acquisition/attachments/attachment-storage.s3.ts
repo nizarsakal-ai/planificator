@@ -1,25 +1,17 @@
 /**
- * Pièces jointes Acquisition chez OVH (conteneur privé) et aiguillage Cloudinary / OVH.
- *
- * - Écriture : selon FILE_STORAGE_PROVIDER (Cloudinary par défaut).
- * - Suppression et vérification : selon la référence enregistrée (`ovh-s3:` → OVH, sinon Cloudinary), pour que les
- *   pièces jointes déjà stockées chez Cloudinary restent gérées par Cloudinary.
+ * Pièces jointes Acquisition chez OVH (conteneur privé, compatible S3), seul stockage de l'application.
  *
  * Clé OVH : companies/{companyId}/acquisition/{messageId}/{attachmentId}/{nom généré}, référence `ovh-s3:<clé>`
  * enregistrée dans storagePublicId (et storageUrl, qui n'est jamais servi tel quel).
  */
 import { createHash } from "node:crypto"
-import {
-  cloudinaryAttachmentStorage,
-  type AttachmentStoragePort,
-} from "@/lib/acquisition/attachments/attachment-storage.port"
+import type { AttachmentStoragePort } from "@/lib/acquisition/attachments/attachment-storage.port"
 import type {
   AttachmentStorageDestroyInput,
   AttachmentStorageInput,
   AttachmentStorageResult,
 } from "@/lib/acquisition/attachments/attachment.types"
 import {
-  getFileStorageProvider,
   getObjectStorage,
   parseObjectStorageRef,
   toObjectStorageRef,
@@ -84,26 +76,4 @@ export class S3AttachmentStorageAdapter implements AttachmentStoragePort {
   }
 }
 
-/** Écrit chez le fournisseur choisi ; supprime et vérifie chez celui qui détient l'objet. */
-export class SwitchingAttachmentStorage implements AttachmentStoragePort {
-  constructor(
-    private readonly cloudinary: AttachmentStoragePort = cloudinaryAttachmentStorage,
-    private readonly s3: AttachmentStoragePort = new S3AttachmentStorageAdapter(),
-    private readonly provider: () => "cloudinary" | "ovh" = () => getFileStorageProvider(),
-  ) {}
-
-  store(input: AttachmentStorageInput): Promise<AttachmentStorageResult> {
-    return (this.provider() === "ovh" ? this.s3 : this.cloudinary).store(input)
-  }
-
-  async verifyExisting(input: VerifyExistingInput): Promise<{ storageUrl: string } | null> {
-    const target = parseObjectStorageRef(input.storagePublicId) ? this.s3 : this.cloudinary
-    return target.verifyExisting ? target.verifyExisting(input) : null
-  }
-
-  destroy(input: AttachmentStorageDestroyInput): Promise<void> {
-    return (parseObjectStorageRef(input.storagePublicId) ? this.s3 : this.cloudinary).destroy(input)
-  }
-}
-
-export const defaultAttachmentStorage: AttachmentStoragePort = new SwitchingAttachmentStorage()
+export const defaultAttachmentStorage: AttachmentStoragePort = new S3AttachmentStorageAdapter()

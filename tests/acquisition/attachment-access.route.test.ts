@@ -75,7 +75,7 @@ describe("GET /api/acquisition/attachments/[id] handler", () => {
     })
     assert.equal(res.status, 404)
     const text = await res.text()
-    assert.ok(!text.includes("cloudinary"))
+    assert.ok(!text.includes("s3.example.test"))
     assert.ok(!text.includes("internal/public"))
   })
 
@@ -83,7 +83,7 @@ describe("GET /api/acquisition/attachments/[id] handler", () => {
     const res = await handleAcquisitionAttachmentAccess(new Request("http://localhost/api/x"), STORED.id, {
       auth: session("ADMIN"),
       repository: { findConsultableAttachment: async () => STORED },
-      signer: { createSignedUrl: async () => ({ url: "https://api.cloudinary.com/signed" }) },
+      signer: { createSignedUrl: async () => ({ url: "https://s3.example.test/signed" }) },
       fetcher: {
         fetchSignedResource: async () => ({
           ok: true,
@@ -100,7 +100,7 @@ describe("GET /api/acquisition/attachments/[id] handler", () => {
     assert.match(res.headers.get("Content-Disposition") ?? "", /^inline/)
     const body = await res.text()
     assert.equal(body, "hello-world")
-    assert.ok(!body.includes("cloudinary"))
+    assert.ok(!body.includes("s3.example.test"))
     assert.ok(!JSON.stringify([...res.headers.entries()]).includes("internal/public"))
   })
 
@@ -111,7 +111,7 @@ describe("GET /api/acquisition/attachments/[id] handler", () => {
       {
         auth: session("ADMIN"),
         repository: { findConsultableAttachment: async () => STORED },
-        signer: { createSignedUrl: async () => ({ url: "https://api.cloudinary.com/signed" }) },
+        signer: { createSignedUrl: async () => ({ url: "https://s3.example.test/signed" }) },
         fetcher: {
           fetchSignedResource: async () => ({
             ok: true,

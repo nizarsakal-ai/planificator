@@ -1,7 +1,6 @@
 /**
  * Actions serveur réelles (documents de chantier, signature, note de frais, photo de profil) avec
- * FILE_STORAGE_PROVIDER=ovh : le fichier part chez OVH (stockage en mémoire) et la base reçoit un chemin
- * /api/fichiers/… ; aucune requête Cloudinary. Doubles : @/auth, @/lib/prisma, next/cache (mock.module).
+ * Le fichier part chez OVH (stockage en mémoire, seul stockage) et la base reçoit un chemin /api/fichiers/…. Doubles : @/auth, @/lib/prisma, next/cache (mock.module).
  *
  * Exécution : npm run test:storage (drapeau --experimental-test-module-mocks).
  */
@@ -40,16 +39,10 @@ mock.module("@/lib/prisma", { namedExports: { prisma: prismaDouble } })
 mock.module("next/cache", { namedExports: { revalidatePath: () => undefined } })
 
 const storage = new MemoryObjectStorage()
-let previousProvider: string | undefined
-
 before(() => {
-  previousProvider = process.env.FILE_STORAGE_PROVIDER
-  process.env.FILE_STORAGE_PROVIDER = "ovh"
   setObjectStorageForTests(storage)
 })
 after(() => {
-  if (previousProvider === undefined) delete process.env.FILE_STORAGE_PROVIDER
-  else process.env.FILE_STORAGE_PROVIDER = previousProvider
   setObjectStorageForTests(null)
 })
 beforeEach(() => {
@@ -66,7 +59,7 @@ function keyOf(url: string) {
   return url.replace("/api/fichiers/", "")
 }
 
-describe("FILE_STORAGE_PROVIDER=ovh — actions historiques", () => {
+describe("Stockage OVH — actions historiques", () => {
   it("document de chantier : objet OVH sous le chantier, chemin /api/fichiers en base", async () => {
     const { uploadDocument } = await import("@/lib/actions/document.actions")
     state.session = ADMIN

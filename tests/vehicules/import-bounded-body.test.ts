@@ -16,14 +16,6 @@ test("upload and review deny unauthenticated and wrong-tenant callers without re
  try{for(const wrongTenant of [false,true]){const deps={auth:async()=>wrongTenant?{user:{id:"actor",role:"ADMIN",companyId:"company"}}:null,db:{$transaction:async(fn:any)=>fn({$queryRaw:async()=>[]})}} as any
  for(const kind of ["upload","review"]){const request=new Request("https://app.test/api",{method:"POST",headers:{origin:"https://app.test","content-type":"application/json"},body:"this body must not be read"});const response=kind==="upload"?await handleImportUpload(request,"truck",deps):await handleImportReview(request,"truck","import",deps);assert.equal(response.status,wrongTenant?404:401);assert.equal(request.bodyUsed,false)}}}finally{delete process.env.PLANIFICATOR_VEHICLES_V3_ENABLED}
 })
-test("private source download rejects oversized chunked body and forbids redirects",async()=>{
- const {readImportSource}=await import("../../src/lib/vehicules/import-storage")
- const previous=[process.env.CLOUDINARY_CLOUD_NAME,process.env.CLOUDINARY_API_KEY,process.env.CLOUDINARY_API_SECRET]
- process.env.CLOUDINARY_CLOUD_NAME="fixture-cloud";process.env.CLOUDINARY_API_KEY="fixture-key";process.env.CLOUDINARY_API_SECRET="fixture-secret"
- let cancelled=false
- try{await assert.rejects(readImportSource(`vehicle-imports/${"a".repeat(24)}/${"b".repeat(24)}/00000000-0000-4000-8000-000000000000`,(async(_url:any,options:any)=>{assert.equal(options.redirect,"error");const signed=new URL(String(_url));assert.equal(signed.pathname.endsWith("/download"),true);assert.ok(Number(signed.searchParams.get("expires_at"))>Math.floor(Date.now()/1000));assert.ok(Number(signed.searchParams.get("expires_at"))<=Math.floor(Date.now()/1000)+300);assert.ok(signed.searchParams.get("signature"));return new Response(new ReadableStream({pull(c){c.enqueue(new Uint8Array(1048576))},cancel(){cancelled=true}}))}) as any),/SOURCE_SIZE_LIMIT/);assert.equal(cancelled,true)}finally{for(const [i,key] of ["CLOUDINARY_CLOUD_NAME","CLOUDINARY_API_KEY","CLOUDINARY_API_SECRET"].entries()){if(previous[i]===undefined)delete process.env[key];else process.env[key]=previous[i]}}
-})
-
 test("decoded provider responses use actual bytes while incoming encoded requests keep strict length checks",async()=>{
  const small=streamed([8],"3");small.input.headers.set("Content-Encoding","gzip")
  assert.equal((await readImportBoundedBody(small.input,{maxBytes:8,decodedContent:true})).length,8)

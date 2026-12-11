@@ -159,6 +159,7 @@ export function documentUiError(code?: string): string {
     DOCUMENT_STORAGE_FAILED: "Le fichier n'a pas pu être enregistré. Réessayez dans un instant.",
     DOCUMENT_SIGN_FAILED: "Le fichier est momentanément indisponible.",
     DOCUMENT_FETCH_FAILED: "Le fichier est momentanément indisponible.",
+    DOCUMENT_FILE_UNAVAILABLE: "Ce fichier n'est plus disponible.",
     REMINDER_SETTINGS_CONFLICT: "Les seuils ont été modifiés entre-temps. Actualisez puis vérifiez votre saisie.",
   }
   return errors[code ?? ""] ?? "Impossible de terminer l'opération. Actualisez puis réessayez."

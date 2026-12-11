@@ -50,7 +50,7 @@ describe("V3 UI — logique d'affichage pure", () => {
     assert.equal(formatBytes(245_760), "240 Ko")
     for (const code of ["DOCUMENT_ACTIVE_CONTENT", "DOCUMENT_REVISION_CONFLICT", "INVALID_ORIGIN", "FEATURE_DISABLED", undefined]) {
       const message = documentUiError(code)
-      assert.doesNotMatch(message, /SQL|Prisma|Cloudinary|HTTP|JSON|idempot/i, message)
+      assert.doesNotMatch(message, /SQL|Prisma|OVH|HTTP|JSON|idempot/i, message)
     }
   })
 })
@@ -71,7 +71,7 @@ describe("V3 UI — rendu statique", () => {
     assert.match(html, />Modifier<\/button>/)
     assert.match(html, /Remplacer le fichier/)
     assert.match(html, /Historique/)
-    assert.doesNotMatch(html, /cloudinary|signature|storageKey/i)
+    assert.doesNotMatch(html, /ovh-s3|signature|storageKey/i)
   })
 
   it("lecture seule : aucune action d'écriture pour un chef d'équipe ni sur un camion archivé ; rubrique vide = manquant", () => {
