@@ -30,6 +30,7 @@ import { addDays, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hou
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
 import { NO_HOURS, computeHoursDetail, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
+import { AUDIT_EXPENSES_IMPORTED, NOTHING_TO_IMPORT, importedMessage, importedRefs, planExpenseImport } from "@/lib/payroll-prep/expense-import.core"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
@@ -69,6 +70,40 @@ export const snapshotSha256 = (s: PeriodSnapshot) => sha256Hex(canonicalJson(s))
 /** Détails génériques du journal pour la saisie et la suppression d'une variable (aucune donnée salarié ni montant). */
 export const AUDIT_VARIABLE_ADDED = "Variable de pré-paie ajoutée."
 export const AUDIT_VARIABLE_REMOVED = "Variable de pré-paie supprimée."
+
+/**
+ * Lot 32 : notes de frais VALIDÉES datées du mois, de salariés actifs de la société, pas encore reprises dans la période
+ * (référence portée par le libellé des variables « Frais »). Lecture seule : sert à l'aperçu et à la reprise.
+ */
+async function expenseCandidates(tx: Pick<Tx, "expenseReport" | "payrollManualVariable">, companyId: string, period: { id: string; year: number; month: number }) {
+  const { start, end } = monthBounds(period.year, period.month)
+  const [reports, vars] = await Promise.all([
+    tx.expenseReport.findMany({
+      where: { companyId, status: "APPROVED", date: { gte: start, lt: end }, employee: { companyId, active: true } },
+      select: { id: true, employeeId: true, date: true, category: true, amount: true }, orderBy: [{ date: "asc" }, { id: "asc" }], take: 2000,
+    }),
+    tx.payrollManualVariable.findMany({ where: { companyId, periodId: period.id, kind: "EXPENSE" }, select: { label: true } }),
+  ])
+  return planExpenseImport(reports, importedRefs(vars.map((v) => v.label)))
+}
+/** Lot 32 : aperçu (nombre et total) des notes de frais validées à reprendre dans une période ouverte. */
+export async function previewExpenseImport(db: Db, companyId: string, period: { id: string; year: number; month: number }): Promise<{ count: number; totalCents: bigint; invalid: number }> {
+  const plan = await expenseCandidates(db, companyId, period)
+  return { count: plan.rows.length, totalCents: plan.totalCents, invalid: plan.invalid }
+}
+/** Lot 32 : reprise, sous le verrou de la période ouverte ; une variable « Frais » par note, jamais deux fois. */
+export async function importExpenseReports(db: Db, ctx: PrepayContext, periodId: string): Promise<PrepayResultT<{ count: number; invalid: number }>> {
+  return inTx(db, async (tx) => {
+    const p = await lockOpen(tx, ctx, periodId)
+    const plan = await expenseCandidates(tx, ctx.companyId, p)
+    if (plan.rows.length === 0) fail(plan.invalid > 0 ? importedMessage(0, plan.invalid) : NOTHING_TO_IMPORT)
+    await tx.payrollManualVariable.createMany({ data: plan.rows.map((r) => ({ companyId: ctx.companyId, periodId: p.id, employeeId: r.employeeId, kind: "EXPENSE" as const, amountCents: r.amountCents, label: r.label, createdById: ctx.userId })) })
+    await touchPeriod(tx, ctx, p.id)
+    // Journal minimal, comme une saisie : ni salarié, ni libellé, ni montant.
+    await audit(tx, ctx, "UPDATED", p.id, AUDIT_EXPENSES_IMPORTED)
+    return { count: plan.rows.length, invalid: plan.invalid }
+  })
+}
 
 export async function openPeriod(db: Db, ctx: PrepayContext, year: number, month: number, now: Date = serverNow()): Promise<PrepayResultT<{ id: string }>> {
   const v = validatePeriod(year, month, parisToday(now))
