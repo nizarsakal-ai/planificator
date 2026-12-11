@@ -1,12 +1,12 @@
 # Note d'information des salariés : pointage avec position sur Planificator
 
-*Modèle du 25/11/2026, mis à jour le 09/12/2026, à relire par un juriste. Base : Code du travail L1222-4 et L2312-38, RGPD art. 13, recommandations de la CNIL sur la géolocalisation des salariés.*
+*Modèle du 25/11/2026, mis à jour le 11/12/2026 (avis Ordalie), à relire par un juriste. Base : Code du travail L1121-1, L1222-4, L2312-8 et L2312-38, RGPD art. 13, recommandations de la CNIL sur la géolocalisation des salariés.*
 
-*À remettre à chaque salarié concerné (contre signature ou par e-mail avec accusé de lecture), à afficher, et à présenter au CSE avant la mise en service s'il en existe un.*
+*À remettre à chaque salarié concerné **avant la première utilisation** (contre signature ou par e-mail avec accusé de lecture), et à afficher. Avant la mise en service, l'entreprise doit aussi : consulter son CSE s'il a des attributions consultatives (en pratique à partir de 50 salariés) ; réaliser son analyse d'impact (modèle : `modele-aipd-pointage-gps.md`) ; inscrire le traitement à son registre. Ne pas affirmer dans cette note ce qui n'est pas vérifié dans le fonctionnement réel.*
 
 ---
 
-**Société :** [À COMPLÉTER : raison sociale, adresse]
+**Société (responsable du traitement) :** [À COMPLÉTER : raison sociale, adresse]
 **Date de mise en service :** [À COMPLÉTER]
 
 Madame, Monsieur,
@@ -38,12 +38,12 @@ Le téléphone ne demande l'accès à votre position que pendant l'utilisation d
 1. **Décompter votre temps de travail**, comme la loi l'exige (Code du travail L3171-2 et suivants), et calculer correctement votre paie.
 2. **Prouver la présence de l'équipe sur le chantier**, auprès de nos clients.
 
-La position n'est **pas** utilisée pour vous sanctionner pour un écart de quelques minutes ou quelques mètres. Elle n'est pas non plus utilisée pour un autre but que ceux indiqués ci-dessus.
+La position n'est **pas** utilisée pour vous sanctionner pour un écart de quelques minutes ou quelques mètres. La mention « Loin du chantier » ne suffit **jamais**, à elle seule, à justifier une sanction : votre responsable vérifie d'abord la situation avec vous (le GPS peut être imprécis, un chantier peut être étendu). La position n'est pas non plus utilisée pour un autre but que ceux indiqués ci-dessus.
 
 ## Sur quelle base
 
 - Le décompte du temps de travail est une **obligation légale** de l'employeur.
-- La preuve de présence sur le chantier relève de l'**intérêt légitime** de la société.
+- La vérification de la présence sur le chantier relève de l'**intérêt légitime** de la société : [À COMPLÉTER : pourquoi la tablette ou le badge ne suffisent pas pour ces chantiers]. L'autorisation de localisation donnée au téléphone n'est pas la base de ce traitement.
 - [À COMPLÉTER : « Le CSE a été informé et consulté le … » ou « La société n'a pas de CSE ».]
 
 ## Qui y a accès
@@ -51,7 +51,7 @@ La position n'est **pas** utilisée pour vous sanctionner pour un écart de quel
 - Votre responsable et la direction : [À COMPLÉTER : fonctions].
 - Le service paie de la société ou son expert-comptable [À COMPLÉTER : nom du cabinet, le cas échéant], qui peut préparer la paie avec le module de pré-paie de Planificator.
 - L'inspection du travail, si elle le demande.
-- Les prestataires techniques de Planificator (hébergement à Francfort, en Allemagne), tenus par contrat à la confidentialité.
+- L'éditeur de Planificator, qui agit comme **sous-traitant** de la société, et ses prestataires techniques (application et base de données hébergées à Francfort, en Allemagne ; fichiers en France), tenus par contrat à la confidentialité.
 
 ## Combien de temps
 
