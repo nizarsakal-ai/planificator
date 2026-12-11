@@ -9,11 +9,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { ChoiceChips, Counter, StarPicker, YesNoChips } from "@/components/logements/ChoiceChips"
-import { updateHousingPlace } from "@/lib/actions/carnet-logements.actions"
+import { createHousingPlace, updateHousingPlace } from "@/lib/actions/carnet-logements.actions"
 import { HOUSING_PLACE_KINDS, HOUSING_PLACE_KIND_LABELS } from "@/lib/validations/housing-place"
 
 export interface HousingPlaceFormValues {
-  id: string
+  /** null : nouvelle fiche saisie à la main. */
+  id: string | null
   name: string | null
   kind: (typeof HOUSING_PLACE_KINDS)[number]
   address: string
@@ -46,7 +47,20 @@ export function HousingPlaceForm({ place, suppliers }: { place: HousingPlaceForm
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setSaving(true)
-    const result = await updateHousingPlace(place.id, new FormData(e.currentTarget))
+    const formData = new FormData(e.currentTarget)
+    if (place.id === null) {
+      const result = await createHousingPlace(formData)
+      setSaving(false)
+      if ("error" in result) {
+        toast.error(result.error)
+        if (result.existingId) router.push(`/logements/carnet/${result.existingId}`)
+        return
+      }
+      toast.success("Logement ajouté au carnet.")
+      router.push(`/logements/carnet/${result.id}`)
+      return
+    }
+    const result = await updateHousingPlace(place.id, formData)
     setSaving(false)
     if (result?.error) toast.error(result.error)
     else { toast.success("Fiche enregistrée."); router.refresh() }
@@ -160,8 +174,34 @@ export function HousingPlaceForm({ place, suppliers }: { place: HousingPlaceForm
       </fieldset>
 
       <Button type="submit" disabled={saving}>
-        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Enregistrer
+        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} {place.id === null ? "Ajouter au carnet" : "Enregistrer"}
       </Button>
     </form>
   )
+}
+
+/** Valeurs d'une fiche vide, pour l'ajout manuel. */
+export const EMPTY_HOUSING_PLACE: HousingPlaceFormValues = {
+  id: null,
+  name: null,
+  kind: "UNKNOWN",
+  address: "",
+  city: null,
+  zipCode: null,
+  beds: null,
+  bedrooms: null,
+  singleBeds: null,
+  doubleBeds: null,
+  truckParking: null,
+  kitchen: null,
+  wifi: null,
+  nightlyPriceCents: null,
+  bookingUrl: null,
+  hostName: null,
+  hostPhone: null,
+  hostEmail: null,
+  supplierId: null,
+  rating: null,
+  ratingComment: null,
+  notes: null,
 }
