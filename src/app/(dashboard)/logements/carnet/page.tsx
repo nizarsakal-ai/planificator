@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { ArrowLeft, BedDouble, MapPin, Phone, Search, Truck, Wifi } from "@/components/icons/icones"
+import { ArrowLeft, BedDouble, MapPin, Phone, Plus, Search, Truck, Wifi } from "@/components/icons/icones"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 import { simplifyText } from "@/lib/housing/housing-place-key"
 import { bedsSummary } from "@/lib/housing/housing-geo"
@@ -60,9 +60,14 @@ export default async function CarnetLogementsPage({ searchParams }: { searchPara
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button asChild variant="outline" size="sm">
-          <Link href="/logements"><ArrowLeft className="h-4 w-4" /> Logements</Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/logements"><ArrowLeft className="h-4 w-4" /> Logements</Link>
+          </Button>
+          <Button asChild size="sm">
+            <Link href="/logements/carnet/nouveau"><Plus className="h-4 w-4" /> Ajouter un logement</Link>
+          </Button>
+        </div>
         <form className="flex w-full items-center gap-2 sm:w-auto" role="search">
           <Input name="q" defaultValue={q} placeholder="Ville, adresse, nom…" aria-label="Rechercher dans le carnet" className="min-w-0 flex-1 sm:w-64 sm:flex-none" />
           <Button type="submit" variant="outline" size="sm"><Search className="h-4 w-4" /> Chercher</Button>
