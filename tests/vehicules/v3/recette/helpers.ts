@@ -21,7 +21,7 @@ export function recetteDb() {
 export function memoryStorage() {
   const blobs = new Map<string, Uint8Array>()
   const storage: DocumentStoragePort = {
-    provider: "cloudinary",
+    provider: "ovh-s3",
     async store(location, bytes) { const storageKey = buildDocumentStorageKey(location); blobs.set(storageKey, Uint8Array.from(bytes)); return { storageKey, created: true } },
     async destroy(key) { blobs.delete(key) },
     async createSignedUrl(key) { return `https://storage.example.test/${encodeURIComponent(key)}` },
