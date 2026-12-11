@@ -928,6 +928,23 @@ recon (choisir le modèle et le salarié, envoyer, suivre le refus, relancer).
 - Limites dites : relance dans l'application seulement, sans e-mail ; pas de date limite de signature (document
   « expiré ») : seulement le signalement après 7 jours.
 
+## Lot 29 : date limite de signature (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Dernier cas limite du parcours F08 de la recon : le document
+expiré. La ligne « Signature électronique » reste partielle (pas de certificat qualifié ni de prestataire).
+
+- Champ facultatif « À signer au plus tard le » dans les trois formulaires d'envoi (page des signatures, contrat ou
+  avenant et attestation depuis la fiche) : de aujourd'hui à un an plus tard, jour de la société (fuseau des réglages).
+- Le dernier jour est inclus. Le lendemain, la demande est « Délai dépassé » : le salarié ne peut plus signer (le refus
+  reste possible) et voit pourquoi dans « Mon contrat » ; le responsable ne peut plus relancer.
+- Renvoyer le même type de document retire d'elle-même l'ancienne demande au délai dépassé, avec une trace au journal ;
+  une demande encore dans les délais bloque toujours un nouvel envoi.
+- Date et état affichés sur la page des signatures, la fiche du salarié, la page Contrats et « Mon contrat ».
+- Migration additive `20261228090000_hr_signature_due_date` : une colonne `dueDate` (DATE) facultative, vide partout.
+- Vérifié : 493 tests sur 493 ; sur base jetable 4 tests pour ce lot (dont le passage de minuit à Paris), plus les
+  suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation ; démo locale (côté salarié : signature masquée après
+  le délai ; côté responsable : badge, relance masquée, renvoi qui retire l'ancienne demande).
+- Limites dites : aucun rappel automatique avant l'échéance ; pas d'e-mail.
 ## Lot 30 : e-mail pour un document à signer (10/12/2026)
 
 Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Comble la limite dite aux lots 28 et 29 (« relance dans

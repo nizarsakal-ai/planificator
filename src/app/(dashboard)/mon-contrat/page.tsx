@@ -6,9 +6,9 @@ import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import { serverNow } from "@/lib/billing/clock"
 import { hrSelfContractPageAccess } from "@/lib/hr-hours/access"
-import { localParts, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { formatDay, localParts, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { companyTimeZone } from "@/lib/hr-hours/hr-hours.service"
-import { SIGNATURE_KIND_LABEL, isContractKind, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
+import { SIGNATURE_KIND_LABEL, dueLabel, isContractKind, isExpired, SIGNATURE_STATE_BADGE, SIGNATURE_STATE_LABEL, contractTerms, shortHash, signatureState } from "@/lib/hr-hours/staff.core"
 import { getMyContractView } from "@/lib/hr-hours/staff.service"
 import { declineMyContractAction, signMyContractAction } from "@/lib/actions/hr-staff.actions"
 import { Button } from "@/components/ui/button"
@@ -56,16 +56,20 @@ export default async function MyContractPage({ searchParams }: { searchParams: P
         {pending.map((s) => {
           // Lot 27 : une attestation ne porte pas les termes du contrat : elle reste signable si le contrat change.
           const changed = isContractKind(s.kind) && termsOf.get(s.contractId) !== s.terms
+          // Lot 29 : après la date limite, le document ne peut plus être signé.
+          const expired = isExpired(s, formatDay(today))
           return (
             <section key={s.id} aria-label={s.title} className="space-y-3 rounded-md border border-slate-200 p-3">
               <div>
-                <p className="text-xs font-medium text-slate-500">{SIGNATURE_KIND_LABEL[s.kind]} · envoyé le {STAMP.format(s.requestedAt)}</p>
+                <p className="text-xs font-medium text-slate-500">{SIGNATURE_KIND_LABEL[s.kind]} · envoyé le {STAMP.format(s.requestedAt)}{s.dueDate ? ` · ${dueLabel(s.dueDate)}` : ""}</p>
                 <h3 className="break-words text-base font-semibold text-slate-900">{s.title}</h3>
               </div>
               {s.terms && <p className="rounded-md bg-slate-50 p-3 text-sm text-slate-800"><span className="font-medium">Termes :</span> {s.terms}</p>}
               {s.body && <div className="max-h-96 overflow-y-auto whitespace-pre-wrap break-words rounded-md border border-slate-200 p-3 text-sm text-slate-800">{s.body}</div>}
               <p className="text-xs text-slate-500">Empreinte du document : <span className="font-mono">{shortHash(s.contentHash)}</span></p>
-              {changed ? (
+              {expired ? (
+                <p className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">Le délai pour signer ce document est dépassé. Votre responsable doit vous le renvoyer.</p>
+              ) : changed ? (
                 <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">Le contrat a été modifié depuis cet envoi : ce document ne peut plus être signé. Votre responsable doit vous en renvoyer un.</p>
               ) : (
                 <FormulaireRetour action={signMyContractAction} className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
