@@ -85,6 +85,15 @@ export async function listMyAvailability(db: Db, companyId: string, employeeId: 
   return db.employeeAvailability.findMany({ where: { companyId, employeeId }, orderBy: [{ weekday: "asc" }, { startMinute: "asc" }], take: MAX_SLOTS_PER_EMPLOYEE + 1, select: { id: true, employeeId: true, weekday: true, startMinute: true, endMinute: true } })
 }
 
+/** Lot 33 : plages déclarées des salariés affichés dans le planning (société de la session), par salarié. */
+export async function availabilityByEmployee(db: Db, companyId: string, employeeIds: readonly string[]): Promise<Map<string, Slot[]>> {
+  const out = new Map<string, Slot[]>()
+  if (employeeIds.length === 0) return out
+  const rows = await db.employeeAvailability.findMany({ where: { companyId, employeeId: { in: [...employeeIds] } }, take: 20000, select: { employeeId: true, weekday: true, startMinute: true, endMinute: true } })
+  for (const r of rows) out.set(r.employeeId, [...(out.get(r.employeeId) ?? []), { weekday: r.weekday, startMinute: r.startMinute, endMinute: r.endMinute }])
+  return out
+}
+
 // ───────────────────────────── créneau à remplacer ─────────────────────────────
 
 /** Marque (ou démarque) un créneau « à remplacer » : le salarié prévu ne peut pas venir. */
