@@ -964,6 +964,23 @@ indépendante du lot 29.
   et 10 (15) ; types ; compilation.
 - Limites dites : pas de démo d'un vrai e-mail (impossible en local).
 
+## Lot 32 : notes de frais validées reprises dans la pré-paie (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Parcours F09 de la recon (« repris dans l'export ») : jusqu'ici
+la colonne « Frais » de la pré-paie ne se remplissait qu'à la main, même pour une note de frais déjà validée.
+
+- Sur une période ouverte, la pré-paie annonce les notes de frais validées du mois pas encore reprises (nombre et
+  total) et propose « Reprendre en « Frais » ». Chaque note devient une variable « Frais » du salarié, visible et
+  supprimable comme une saisie, puis part dans l'export avec les autres frais.
+- Seulement les notes VALIDÉES, datées du mois, de salariés actifs de la société. Jamais d'office : bouton du
+  responsable. Jamais deux fois : la variable porte la référence de sa note ; la supprimer libère la note.
+- Sous le verrou de la période ouverte (période clôturée refusée) ; journal minimal sans salarié ni montant. Montant
+  invalide (nul ou négatif) mis de côté et signalé. Drapeau des heures RH (HR_PAYROLL_ENABLED). Pas de migration.
+- Vérifié : 505 tests sur 505 ; sur base jetable 4 tests pour ce lot, plus les suites existantes de la pré-paie (10) et
+  de la paie RH (14) ; types ; compilation ; démo locale (2 notes validées reprises, la note en attente laissée).
+- Limites dites : la référence de la note est portée par le libellé (pas de lien en base) ; une note modifiée après
+  reprise n'est pas mise à jour (supprimer puis reprendre).
+
 ## Lot 33 : créneau placé hors des disponibilités signalé dans le planning (11/12/2026)
 
 Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Cas limite du parcours F03 de la recon (planifier une équipe) :
