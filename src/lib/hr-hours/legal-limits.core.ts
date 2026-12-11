@@ -10,6 +10,9 @@
  *    mesurées du lundi 0 h au lundi suivant 0 h, heure de la société ; un créneau de la semaine d'avant qui déborde
  *    sur le lundi occupe ce temps ;
  *  - 6 jours de travail au plus par semaine (L3132-1).
+ * Lot 36 — durée moyenne :
+ *  - 44 h en moyenne au plus sur 12 semaines consécutives (L3121-22), vérifiée sur la semaine affichée et les 11
+ *    précédentes : total des heures de travail planifiées divisé par 12 (une semaine sans créneau compte pour 0 h).
  * Les dérogations prévues par accord ou par la convention (12 h par jour, repos réduit) ne sont pas prises en compte :
  * le signalement reste une alerte à lire par le responsable.
  */
@@ -19,6 +22,8 @@ export const MAX_WEEKLY_WORK_MINUTES = 48 * 60
 export const MIN_DAILY_REST_MINUTES = 11 * 60
 export const MIN_WEEKLY_REST_MINUTES = 35 * 60
 export const MAX_WORKED_DAYS = 6
+export const MAX_AVERAGE_WEEKLY_MINUTES = 44 * 60
+export const AVERAGE_WEEKS = 12
 
 export interface TimedShift {
   id: string
@@ -41,6 +46,8 @@ export interface LegalAlerts {
   noWeeklyRest: Set<string>
   /** Salariés qui travaillent les 7 jours de la semaine. */
   sevenDays: Set<string>
+  /** Salariés au-delà de 44 h en moyenne sur 12 semaines, avec leur moyenne hebdomadaire en minutes. */
+  longAverage: Map<string, number>
 }
 
 /** Bornes de la semaine affichée, en millisecondes : [lundi 0 h, lundi suivant 0 h[. */
@@ -50,7 +57,11 @@ export interface WeekBounds { fromMs: number; toMs: number }
  * `week` : créneaux de la semaine affichée. `before` : créneaux qui finissent juste avant la semaine (ils ne servent
  * qu'au calcul du repos du premier jour, jamais aux totaux).
  */
-export function legalAlerts(week: readonly TimedShift[], before: readonly TimedShift[] = [], bounds?: WeekBounds): LegalAlerts {
+/**
+ * `twelveWeeks` : minutes de travail planifiées par salarié sur la semaine affichée et les 11 précédentes (lot 36) ;
+ * seuls les salariés qui ont un créneau dans la semaine affichée sont regardés.
+ */
+export function legalAlerts(week: readonly TimedShift[], before: readonly TimedShift[] = [], bounds?: WeekBounds, twelveWeeks?: ReadonlyMap<string, number>): LegalAlerts {
   const longDay = new Set<string>(), shortRest = new Set<string>(), longWeek = new Set<string>()
   const perDay = new Map<string, TimedShift[]>(), perWeek = new Map<string, number>()
   for (const s of week) {
@@ -88,7 +99,14 @@ export function legalAlerts(week: readonly TimedShift[], before: readonly TimedS
       if (longestRestMinutes(perEmployee.get(employeeId) ?? [], bounds) < MIN_WEEKLY_REST_MINUTES) noWeeklyRest.add(employeeId)
     }
   }
-  return { longDay, shortRest, longWeek, noWeeklyRest, sevenDays }
+  const longAverage = new Map<string, number>()
+  if (twelveWeeks) {
+    for (const employeeId of daysWorked.keys()) {
+      const average = Math.round(Math.max(0, twelveWeeks.get(employeeId) ?? 0) / AVERAGE_WEEKS)
+      if (average > MAX_AVERAGE_WEEKLY_MINUTES) longAverage.set(employeeId, average)
+    }
+  }
+  return { longDay, shortRest, longWeek, noWeeklyRest, sevenDays, longAverage }
 }
 
 /** Plus long temps sans travail, en minutes, entre les bornes de la semaine (les créneaux sont rognés aux bornes). */
@@ -114,6 +132,8 @@ export function legalAlertsLabel(a: LegalAlerts): string | null {
   if (weeks > 0) parts.push(`${weeks} salarié${weeks > 1 ? "s" : ""} au-delà de 48 h sur la semaine`)
   const rest = a.noWeeklyRest.size, seven = a.sevenDays.size
   if (rest > 0) parts.push(`${rest} salarié${rest > 1 ? "s" : ""} sans 35 h de repos d'affilée dans la semaine`)
+  const avg = a.longAverage.size
+  if (avg > 0) parts.push(`${avg} salarié${avg > 1 ? "s" : ""} au-delà de 44 h en moyenne sur 12 semaines`)
   if (seven > 0) parts.push(`${seven} salarié${seven > 1 ? "s" : ""} planifié${seven > 1 ? "s" : ""} les 7 jours`)
   return parts.length === 0 ? null : `À vérifier avant publication : ${parts.join(" ; ")}. Limites légales hors dérogation par accord ou convention.`
 }
