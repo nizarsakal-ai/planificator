@@ -45,6 +45,7 @@ describe("export comptable des factures fournisseurs", () => {
   it("la liste donne accès à toutes ses pages, filtres conservés", () => {
     assert.equal(supplierListHref({ q: "", status: undefined, page: 1 }), "/comptabilite/fournisseurs")
     assert.equal(supplierListHref({ q: "kolt", status: "PENDING", page: 3 }), "/comptabilite/fournisseurs?q=kolt&statut=PENDING&page=3")
+    assert.equal(supplierListHref({ status: "PENDING", sort: "DEPOSIT", page: 2 }), "/comptabilite/fournisseurs?statut=PENDING&tri=depot&page=2")
     const page = read("src/app/(dashboard)/comptabilite/fournisseurs/page.tsx")
     assert.match(page, /<Link href=\{pageHref\(list\.page \+ 1\)\}>Suivante<\/Link>/)
     assert.match(page, /<Link href=\{pageHref\(list\.page - 1\)\}>Précédente<\/Link>/)
