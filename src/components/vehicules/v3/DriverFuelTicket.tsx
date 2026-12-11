@@ -24,7 +24,7 @@ type Pending = { key: string; blob: Blob; previewUrl: string }
 
 const input = "block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-black"
 const ERRORS: Record<string, string> = {
-  TRUCK_NOT_FOUND: "Ce camion ne vous est pas attribué.",
+  TRUCK_NOT_FOUND: "Ce camion ne vous est pas ouvert pour les tickets.",
   TICKET_DATE_INVALID: "Date du ticket invalide (ni future, ni de plus de 2 mois).",
   INVALID_PAYLOAD: "Vérifiez le montant, les litres et la date.",
   DOCUMENT_TOO_LARGE: "Photo trop lourde : reprenez-la.",
@@ -138,7 +138,7 @@ export function DriverFuelTicket() {
   }
 
   if (trucks === null) return <p role="status" className="text-sm text-slate-500">Chargement…</p>
-  if (trucks.length === 0) return <p className="rounded-xl bg-white p-4 text-slate-700">Aucun camion ne vous est attribué comme chauffeur. Demandez au bureau de vous affecter au camion.</p>
+  if (trucks.length === 0) return <p className="rounded-xl bg-white p-4 text-slate-700">Aucun camion ne vous est ouvert pour les tickets. Demandez au bureau de vous affecter un camion ou de cocher « Ticket carburant / péage » sur votre fiche.</p>
 
   if (done) {
     return (

@@ -60,6 +60,8 @@ export interface GroupedNav {
  */
 export const NAV_CATEGORY_EXTENSIONS: readonly { href: string; id: NavCategoryId; rank: number }[] = [
   { href: "/crm/opportunites", id: "commercial", rank: 2.5 },
+  // Ticket carburant / péage : juste après « Mes notes de frais ».
+  { href: "/ticket-carburant", id: "rh", rank: 10.5 },
   { href: "/automatisations", id: "administration", rank: 1.5 },
 ]
 

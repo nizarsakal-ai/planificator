@@ -28,6 +28,8 @@ export interface ModuleDefinition {
   routes: readonly string[]
   /** `true` : habilitation propre au module, alimentée par la coche (aucune élévation hors de `routes`). */
   capability?: true
+  /** `true` : un ADMIN (et le SUPER_ADMIN) détient déjà ce droit d'office ; la coche ne vaut que pour EMPLOYEE / TEAM_LEADER. */
+  implicitForAdmins?: true
 }
 
 export const MODULE_CATEGORIES: readonly { id: ModuleCategoryId; label: string }[] = [
@@ -46,6 +48,7 @@ export const MODULE_COMPTABILITE = "comptabilite"
 export const MODULE_VEHICULES = "vehicules"
 export const MODULE_CONSULTATIONS = "consultations"
 export const MODULE_EMPLOYES = "employes"
+export const MODULE_TICKET_CARBURANT = "ticket-carburant"
 
 export const MODULE_CATALOG: readonly ModuleDefinition[] = [
   // ── Pilotage ──
@@ -57,6 +60,7 @@ export const MODULE_CATALOG: readonly ModuleDefinition[] = [
   { key: "chantiers", label: "Chantiers", hint: "Tous les chantiers : création, affectations, documents.", category: "terrain", navHrefs: ["/chantiers"], routes: ["/chantiers", "/api/pdf/chantier", "/api/pdf/signature"] },
   { key: "photos-engins", label: "Photos engins (validation)", hint: "Relecture et validation des photos déposées.", category: "terrain", navHrefs: ["/photos-engins"], routes: ["/photos-engins", "/api/worksite-photos"] },
   { key: MODULE_VEHICULES, label: "Véhicules", hint: "Parc, documents, kilométrage, entretien, tournées.", category: "terrain", navHrefs: ["/vehicules"], routes: ["/vehicules", "/api/trucks", "/api/vehicle-documents"] },
+  { key: MODULE_TICKET_CARBURANT, label: "Ticket carburant / péage", hint: "Photo des tickets de carburant et de péage, pour tous les véhicules actifs.", category: "terrain", navHrefs: ["/ticket-carburant"], routes: [], capability: true, implicitForAdmins: true },
   { key: "stock-achats", label: "Stock & achats", hint: "Stock, mouvements et bons de commande fournisseurs.", category: "terrain", navHrefs: ["/stock", "/achats"], routes: ["/stock", "/achats", "/api/pdf/bon-commande-fournisseur"] },
   { key: "materiel", label: "Matériel", hint: "Matériel, réservations et locations.", category: "terrain", navHrefs: ["/materiel"], routes: ["/materiel"] },
   { key: "logements", label: "Logements", hint: "Logements des équipes en déplacement.", category: "terrain", navHrefs: ["/logements"], routes: ["/logements"] },
@@ -130,7 +134,7 @@ export function sanitizeModuleKeys(input: unknown): string[] {
 /** Clés qu'une fiche de ce rôle peut détenir : tout pour EMPLOYEE / TEAM_LEADER, les seules habilitations propres pour ADMIN. */
 export function grantableKeysForRole(role: string): string[] {
   if (GRANTABLE_ROLES.includes(role)) return [...MODULE_KEYS]
-  if (role === "ADMIN") return MODULE_CATALOG.filter((m) => m.capability && m.routes.length === 0).map((m) => m.key)
+  if (role === "ADMIN") return MODULE_CATALOG.filter((m) => m.capability && m.routes.length === 0 && !m.implicitForAdmins).map((m) => m.key)
   return []
 }
 
