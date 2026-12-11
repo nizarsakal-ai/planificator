@@ -267,7 +267,7 @@ export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string, 
   })
 }
 
-export interface WeekShift { id: string; employeeId: string; day: string; startMinute: number; endMinute: number; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; status: "DRAFT" | "PUBLISHED"; toReplace: boolean }
+export interface WeekShift { id: string; employeeId: string; day: string; startMinute: number; endMinute: number; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; status: "DRAFT" | "PUBLISHED"; toReplace: boolean; startMs: number; endMs: number }
 /** Semaine de planning : salariés actifs, créneaux rangés par jour local, contrat en vigueur et absences validées. */
 export async function getWeekView(db: Db, companyId: string, monday: Date, opts: { departmentId?: string | null } = {}) {
   const { timeZone, from, to } = await weekBounds(db, companyId, monday)
@@ -282,11 +282,11 @@ export async function getWeekView(db: Db, companyId: string, monday: Date, opts:
   const weekShifts: WeekShift[] = shifts.map((s) => {
     const start = localParts(s.startAt, timeZone), end = localParts(s.endAt, timeZone)
     const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
-    return { id: s.id, employeeId: s.employeeId, day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, status: s.status, toReplace: s.toReplace }
+    return { id: s.id, employeeId: s.employeeId, day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, status: s.status, toReplace: s.toReplace, startMs: s.startAt.getTime(), endMs: s.endAt.getTime() }
   })
   const absentDays = new Set<string>(), halfAbsentDays = new Set<string>()
   for (const a of absences) for (let d = a.startDate.getTime() < monday.getTime() ? monday : a.startDate; d.getTime() <= Math.min(a.endDate.getTime(), sunday.getTime()); d = addDays(d, 1)) (coversWholeDay(a, d) ? absentDays : halfAbsentDays).add(`${a.employeeId}|${formatDay(d)}`)
-  return { timeZone, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, halfAbsentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
+  return { timeZone, from, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, halfAbsentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
 }
 
 export const MY_SHIFTS_DAYS = 28
