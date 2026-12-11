@@ -996,3 +996,20 @@ un créneau en dehors sans rien voir.
 - Vérifié : 507 tests sur 507 ; sur base jetable 1 test pour ce lot plus la suite existante du confort (20) ; types ;
   compilation ; démo locale (un créneau du soir signalé, salarié sans disponibilité non signalé).
 - Limite dite : pas d'alerte au moment de l'ajout du créneau, seulement dans la vue de la semaine.
+
+## Lot 34 : durées maximales et repos quotidien signalés dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Cas limite « dépassement d'heures » du parcours F03 de la
+recon (planifier une équipe) : le planning montrait l'écart avec le contrat, mais rien sur les limites légales.
+
+- Dans le planning de la semaine, un créneau porte « Journée de plus de 10 h » quand le salarié dépasse 10 h de travail
+  ce jour-là (pause déduite), et « Repos de moins de 11 h » quand il commence moins de 11 h après la fin de la journée
+  précédente. La colonne de la semaine porte « Plus de 48 h ». Un bandeau rouge sous le tableau résume le tout.
+- Le repos du lundi tient compte des créneaux du dimanche soir (lus pour les seuls salariés affichés, dans la société de
+  la session). Journée coupée le même jour : pas un repos quotidien. Créneau de nuit : repos compté depuis sa vraie fin.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration.
+- Vérifié : 524 tests sur 524 ; sur base jetable 1 test pour ce lot, plus les suites des lots 33, 12, 8 et du planning ;
+  types ; compilation ; démo locale (journée de 11 h, repos de 8 h 30 après un dimanche soir, semaine de 54 h).
+- Limites dites : pas de dérogation par accord ou convention (12 h par jour, repos réduit), pas de moyenne de 44 h sur
+  12 semaines, pas de repos hebdomadaire de 35 h, pas de règle propre aux salariés mineurs ; pas d'alerte au moment de
+  l'ajout du créneau, seulement dans la vue de la semaine.
