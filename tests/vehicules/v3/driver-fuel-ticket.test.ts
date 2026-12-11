@@ -164,3 +164,17 @@ describe("menu", () => {
     assert.equal(withFuelTicketNavItem(getNavItems("EMPLOYEE"), false).some((x) => x.href === "/ticket-carburant"), false)
   })
 })
+
+describe("camions proposés au ticket", () => {
+  const t = (id: string, chauffeurId: string | null, teamId: string | null) => ({ id, matricule: id.toUpperCase(), marque: null, modele: null, chauffeurId, teamId })
+  it("son camion et celui de son équipe passent en tête, marqués suggérés ; ni chauffeur ni équipe renvoyés", async () => {
+    const { rankDriverTrucks } = await import("@/lib/vehicules/v3/driver-receipt-authority")
+    const out = rankDriverTrucks([t("a", null, null), t("b", null, "team1"), t("c", "emp1", null), t("d", "emp2", "team9")], "emp1", ["team1"])
+    assert.deepEqual(out.map((x) => [x.id, x.suggested]), [["b", true], ["c", true], ["a", false], ["d", false]])
+    assert.ok(out.every((x) => !("chauffeurId" in x) && !("teamId" in x)))
+  })
+  it("aucune équipe ni camion attitré : rien de suggéré, ordre conservé", async () => {
+    const { rankDriverTrucks } = await import("@/lib/vehicules/v3/driver-receipt-authority")
+    assert.deepEqual(rankDriverTrucks([t("a", null, "x"), t("b", null, null)], "emp1", []).map((x) => x.suggested), [false, false])
+  })
+})

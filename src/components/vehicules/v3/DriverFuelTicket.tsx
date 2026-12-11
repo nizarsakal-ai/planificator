@@ -9,7 +9,7 @@ import { Camera, Loader2, CheckCircle2 } from "@/components/icons/icones"
 import { compressImage, PhotoCompressionError } from "@/lib/worksite-photos/client/compress-image"
 import { earliestTicketDay, frenchDay, ticketDayFromReading } from "@/lib/vehicules/v3/driver-ticket-date"
 
-type Truck = { id: string; matricule: string; marque: string | null; modele: string | null }
+type Truck = { id: string; matricule: string; marque: string | null; modele: string | null; suggested?: boolean }
 type Proposal = {
   readable: boolean
   fuel: boolean
@@ -60,7 +60,13 @@ export function DriverFuelTicket() {
   useEffect(() => {
     fetch("/api/me/trucks", { cache: "no-store" })
       .then(async (r) => { if (!r.ok) throw new Error(); return r.json() as Promise<{ trucks: Truck[]; recognitionEnabled: boolean }> })
-      .then((d) => { setTrucks(d.trucks); setRecognition(d.recognitionEnabled); if (d.trucks.length === 1) setTruckId(d.trucks[0].id) })
+      .then((d) => {
+        setTrucks(d.trucks); setRecognition(d.recognitionEnabled)
+        // Un seul camion, ou un seul camion suggéré (le sien ou celui de son équipe) : présélectionné, modifiable.
+        const suggested = d.trucks.filter((t) => t.suggested === true)
+        if (d.trucks.length === 1) setTruckId(d.trucks[0].id)
+        else if (suggested.length === 1) setTruckId(suggested[0].id)
+      })
       .catch(() => setTrucks([]))
   }, [])
 
@@ -159,7 +165,16 @@ export function DriverFuelTicket() {
         <label className="block text-sm font-medium">Camion
           <select className={input} value={truckId} onChange={(e) => { setTruckId(e.target.value); reset() }}>
             <option value="">Choisir le camion</option>
-            {trucks.map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
+            {trucks.some((t) => t.suggested) && trucks.some((t) => !t.suggested) ? (
+              <>
+                <optgroup label="Votre camion / votre équipe">
+                  {trucks.filter((t) => t.suggested).map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
+                </optgroup>
+                <optgroup label="Autres camions">
+                  {trucks.filter((t) => !t.suggested).map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
+                </optgroup>
+              </>
+            ) : trucks.map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
           </select>
         </label>
       )}

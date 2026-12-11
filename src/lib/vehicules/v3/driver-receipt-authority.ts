@@ -64,14 +64,31 @@ async function hasAllTrucksAccess(tx: Prisma.TransactionClient, employeeId: stri
 
 const usableTruck = { active: true, archivedAt: null } as const
 
-/** Camions ouverts au ticket : ceux dont l'utilisateur est chauffeur attitré, ou tous les actifs (accès « tous véhicules »). */
+/**
+ * Camions ouverts au ticket : ceux dont l'utilisateur est chauffeur attitré, ou tous les actifs (accès « tous véhicules »).
+ * `suggested` : son camion (chauffeur attitré) ou celui de son équipe actuelle ; ils passent en tête et le seul suggéré
+ * est présélectionné à l'écran. Simple aide à la saisie : l'autorisation ne dépend jamais de ce marqueur.
+ */
 export async function findDriverTrucks(tx: Prisma.TransactionClient, session: DriverSession) {
   const { employee, anyTruck } = await lockedDriverIdentity(tx, session)
-  return tx.truck.findMany({
+  const trucks = await tx.truck.findMany({
     where: { companyId: session.companyId, ...usableTruck, ...(anyTruck ? {} : { chauffeurId: employee.id }) },
-    select: { id: true, matricule: true, marque: true, modele: true },
+    select: { id: true, matricule: true, marque: true, modele: true, chauffeurId: true, teamId: true },
     orderBy: { matricule: "asc" },
   })
+  const memberships = anyTruck
+    ? await tx.teamMember.findMany({ where: { employeeId: employee.id, leftAt: null, team: { companyId: session.companyId } }, select: { teamId: true } })
+    : []
+  return rankDriverTrucks(trucks, employee.id, memberships.map((m) => m.teamId))
+}
+
+type RankableTruck = { id: string; matricule: string; marque: string | null; modele: string | null; chauffeurId: string | null; teamId: string | null }
+
+/** Marque et ordonne (suggérés d'abord, ordre des matricules conservé) ; ne renvoie ni chauffeur ni équipe. */
+export function rankDriverTrucks(trucks: readonly RankableTruck[], employeeId: string, teamIds: readonly string[]) {
+  const teams = new Set(teamIds)
+  const marked = trucks.map(({ chauffeurId, teamId, ...t }) => ({ ...t, suggested: chauffeurId === employeeId || (teamId !== null && teams.has(teamId)) }))
+  return [...marked.filter((t) => t.suggested), ...marked.filter((t) => !t.suggested)]
 }
 
 /**
