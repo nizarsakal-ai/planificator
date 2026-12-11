@@ -1047,3 +1047,20 @@ parcours F03 : il manquait le repos hebdomadaire.
 - Limites dites : le repos est cherché dans la semaine civile seulement (un repos à cheval sur deux semaines n'est pas
   compté en entier) ; pas de dérogation (travail du dimanche autorisé, repos par roulement, jeunes travailleurs) ;
   alerte dans la vue de la semaine seulement.
+
+## Lot 36 : 44 h en moyenne sur 12 semaines signalées dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 et 35 : il manquait la durée moyenne.
+
+- Colonne de la semaine : « Moyenne au-delà de 44 h sur 12 semaines » quand les heures planifiées du salarié sur la
+  semaine affichée et les 11 précédentes dépassent 528 h (moyenne au survol). Une semaine sans créneau compte pour 0 h.
+  Le bandeau rouge compte aussi ces salariés.
+- Les totaux sont lus en une requête groupée, bornée à la société et aux salariés affichés, à l'heure de la société
+  (changement d'heure compris) ; pause déduite. Seuls les salariés qui ont un créneau dans la semaine affichée sont
+  regardés.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration.
+- Vérifié : 549 tests sur 549 ; sur base jetable 1 test pour ce lot, plus les suites des lots 35 et 34 et du planning ;
+  types ; compilation ; démo locale (salariée à 47 h cette semaine, au-delà de 44 h en moyenne sur 12 semaines).
+- Limites dites : seule la période de 12 semaines qui finit avec la semaine affichée est vérifiée (pas toutes les
+  périodes glissantes) ; heures planifiées, pas pointées ; congés et absences comptés pour 0 h ; pas de dérogation
+  (46 h par accord, décret de branche).

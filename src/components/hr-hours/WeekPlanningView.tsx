@@ -12,7 +12,7 @@ import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
 import { outsideAvailability, outsideLabel } from "@/lib/hr-hours/comfort.core"
 import { legalAlerts, legalAlertsLabel } from "@/lib/hr-hours/legal-limits.core"
-import { shiftsJustBefore } from "@/lib/hr-hours/legal-limits.service"
+import { shiftsJustBefore, workMinutesOverTwelveWeeks } from "@/lib/hr-hours/legal-limits.service"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -42,7 +42,11 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   const slots = comfort ? await availabilityByEmployee(prisma, ctx.companyId, v.employees.map((e) => e.id)) : new Map()
   const outside = new Set(v.shifts.filter((s) => outsideAvailability(slots.get(s.employeeId) ?? [], s.day, s.startMinute, s.workMinutes + s.breakMinutes)).map((s) => s.id))
   // Lot 34 : 10 h par jour, 48 h par semaine, 11 h de repos entre deux journées (information seule).
-  const legal = comfort ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, v.employees.map((e) => e.id), v.from, v.timeZone), { fromMs: v.from.getTime(), toMs: v.to.getTime() }) : legalAlerts([])
+  // Lots 35 et 36 : repos de 35 h, 7 jours travaillés, 44 h en moyenne sur 12 semaines.
+  const shown = v.employees.map((e) => e.id)
+  const legal = comfort
+    ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, shown, v.from, v.timeZone), { fromMs: v.from.getTime(), toMs: v.to.getTime() }, await workMinutesOverTwelveWeeks(prisma, ctx.companyId, shown, monday, v.timeZone))
+    : legalAlerts([])
   const legalLabel = legalAlertsLabel(legal)
   return (
     <ZoneRetour rendu={Date.now()}>
@@ -188,6 +192,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                           : <a href="/planning-horaire/contrats" className="block text-xs text-pf-primary-ink underline">Contrat à saisir</a>}
                         {legal.longWeek.has(e.id) && <span className="block text-xs font-semibold text-red-700">Plus de 48 h</span>}
                         {legal.noWeeklyRest.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Aucune période de 35 h d'affilée sans travail entre lundi 0 h et dimanche minuit">Pas de repos de 35 h</span>}
+                        {legal.longAverage.has(e.id) && <span className="block text-xs font-semibold text-red-700" title={`Moyenne de ${fmtMinutes(legal.longAverage.get(e.id) ?? 0)} par semaine sur cette semaine et les 11 précédentes`}>Moyenne au-delà de 44 h sur 12 semaines</span>}
                         {legal.sevenDays.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Au plus 6 jours de travail par semaine">7 jours travaillés</span>}
                       </td>
                     </tr>
