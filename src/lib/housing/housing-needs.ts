@@ -98,7 +98,16 @@ export interface HousingNeed extends HousingNeedSpan {
   worksiteAddress: string
   bookingUrl: string
   /** Logement du carnet le plus proche du chantier (moins de 30 km), s'il y en a un. */
-  nearestPlace: { id: string; name: string | null; city: string | null; distanceKm: number } | null
+  nearestPlace: {
+    id: string
+    name: string | null
+    city: string | null
+    distanceKm: number
+    address: string
+    zipCode: string | null
+    hostName: string | null
+    hostPhone: string | null
+  } | null
   nearbyPlaces: number
 }
 
@@ -287,7 +296,7 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
 
   const places = await db.housingPlace.findMany({
     where: { companyId, latitude: { not: null }, longitude: { not: null } },
-    select: { id: true, name: true, city: true, latitude: true, longitude: true },
+    select: { id: true, name: true, city: true, latitude: true, longitude: true, address: true, zipCode: true, hostName: true, hostPhone: true },
   })
   const teamById = new Map(teams.map((t) => [t.id, t]))
 
@@ -297,7 +306,16 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
     const people = Math.max(1, team?._count.members ?? 1)
     const target = position(s.worksiteId)!
     const near = places
-      .map((p) => ({ id: p.id, name: p.name, city: p.city, distanceKm: Math.round(distanceKm(target, { latitude: p.latitude!, longitude: p.longitude! }) * 10) / 10 }))
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        city: p.city,
+        address: p.address,
+        zipCode: p.zipCode,
+        hostName: p.hostName,
+        hostPhone: p.hostPhone,
+        distanceKm: Math.round(distanceKm(target, { latitude: p.latitude!, longitude: p.longitude! }) * 10) / 10,
+      }))
       .filter((p) => p.distanceKm <= HOUSING_SUGGESTION_RADIUS_KM)
       .sort((a, b) => a.distanceKm - b.distanceKm)
     const address = w.address?.trim() || w.name
@@ -319,4 +337,37 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
     }
   })
   return { needs, unlocatedWorksites, depotKnown: true, timeline, staysToCheck }
+}
+
+// ─── Pré-remplissage « Créer le séjour » depuis l'alerte ─────────────────────
+
+export interface StayPrefill {
+  teamId: string
+  startDate: string
+  endDate: string
+  address: string
+  city: string
+  zipCode: string
+  contactName: string
+  contactPhone: string
+  notes: string
+}
+
+/**
+ * Formulaire de séjour pré-rempli pour un besoin : équipe, arrivée la première nuit, départ le lendemain
+ * de la dernière nuit ; adresse et hôte du logement du carnet le plus proche s'il y en a un.
+ */
+export function stayPrefillForNeed(need: Pick<HousingNeed, "teamId" | "from" | "to" | "worksiteName" | "nearestPlace">): StayPrefill {
+  const p = need.nearestPlace
+  return {
+    teamId: need.teamId,
+    startDate: need.from,
+    endDate: nextDay(need.to),
+    address: p?.address ?? "",
+    city: p?.city ?? "",
+    zipCode: p?.zipCode ?? "",
+    contactName: p?.hostName ?? "",
+    contactPhone: p?.hostPhone ?? "",
+    notes: `Chantier : ${need.worksiteName}`,
+  }
 }
