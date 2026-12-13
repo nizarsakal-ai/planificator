@@ -111,7 +111,7 @@ describe("câblage", () => {
   it("calculs : règles lues pour la société de la session, au rapport et à la pré-paie", () => {
     assert.match(read("src/lib/hr-hours/hours-rules.service.ts"), /findUnique\(\{ where: \{ companyId \}/)
     assert.match(read("src/lib/hr-hours/hr-hours.service.ts"), /const rules = await getHoursRules\(db, companyId\)[\s\S]*isRetainedHoliday\(d, rules\) \}, rules \}\)/)
-    assert.match(read("src/lib/payroll-prep/prepay.service.ts"), /safeTimeZone\(settings\?\.timezone\), await getHoursRules\(db, companyId\)\)/)
+    assert.match(read("src/lib/payroll-prep/prepay.service.ts"), /safeTimeZone\(settings\?\.timezone\), (?:rules = )?await getHoursRules\(db, companyId\)/)
     assert.match(read("src/app/(dashboard)/planning-horaire/rapport/[mois]/export/route.ts"), /rules: report\.rules/)
   })
   it("écrans et classeur : règle dite ; plafond au tiers : seul le tiers est signalé", () => {

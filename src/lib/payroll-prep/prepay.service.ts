@@ -28,7 +28,7 @@ import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { addDays, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
-import { NO_HOURS, computeHoursDetail, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
+import { NO_HOURS, computeHoursDetail, yearOvertimeMinutes, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { AUDIT_EXPENSES_IMPORTED, NOTHING_TO_IMPORT, importedMessage, importedRefs, planExpenseImport } from "@/lib/payroll-prep/expense-import.core"
 
@@ -164,7 +164,8 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const { start, end } = monthBounds(period.year, period.month)
   const payroll = isHrPayrollEnabled()
   // Lot 4 : les pointages sont lus depuis le lundi de la première semaine, pour des semaines entières.
-  const wideStart = payroll ? mondayOf(start) : start
+  // Lot 47 : depuis le lundi de la semaine du 1er janvier, pour les heures supplémentaires de l'année (contingent annuel).
+  const wideStart = payroll ? mondayOf(parseDay(`${period.year}-01-01`) as Date) : start
   const summaries = await db.timeclock.findMany({ where: { companyId, date: { gte: wideStart, lt: end } }, orderBy: [{ date: "asc" }, { id: "asc" }], select: { employeeId: true, date: true, checkInAt: true, checkOutAt: true } })
   let pointed: TimeclockFact[] = summaries
   if (payroll && isHrAttendanceEnabled()) {
@@ -190,7 +191,11 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const contracts = await db.employeeContract.findMany({ where: { companyId, startDate: { lt: end } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true, weeklyMinutes: true } })
   const segments: WorkedSegment[] = pointed.flatMap((t) => (t.checkInAt && t.checkOutAt ? [{ employeeId: t.employeeId, day: formatDay(t.date), startAt: t.checkInAt, endAt: t.checkOutAt }] : []))
   // Lot 23 : règles de la convention collective de la société (absentes : règle légale).
-  const details = computeHoursDetail(period.year, period.month, segments, contracts, safeTimeZone(settings?.timezone), await getHoursRules(db, companyId))
+  const timeZone = safeTimeZone(settings?.timezone), rules = await getHoursRules(db, companyId)
+  const details = computeHoursDetail(period.year, period.month, segments, contracts, timeZone, rules)
+  // Lot 47 : heures supplémentaires pointées depuis le 1er janvier, gardées seulement s'il y en a.
+  const year = yearOvertimeMinutes(period.year, period.month, segments, contracts, timeZone, rules)
+  for (const [id, minutes] of year) details.set(id, { ...(details.get(id) ?? NO_HOURS), yearOvertimeMinutes: minutes })
   const granted = new Map<string, bigint>()
   const firstDay = formatDay(start)
   for (const a of advances) {
