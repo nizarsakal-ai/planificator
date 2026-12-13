@@ -28,6 +28,7 @@ import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { addDays, mandatoryRestMinutes, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
+import { compRestTakenMinutes } from "@/lib/hr-hours/mandatory-rest.core"
 import { NO_HOURS, computeHoursDetail, yearOvertimeMinutes, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { AUDIT_EXPENSES_IMPORTED, NOTHING_TO_IMPORT, importedMessage, importedRefs, planExpenseImport } from "@/lib/payroll-prep/expense-import.core"
@@ -200,6 +201,17 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   for (const [id, minutes] of year) {
     const rest = mandatoryRestMinutes(minutes, headcount)
     details.set(id, { ...(details.get(id) ?? NO_HOURS), yearOvertimeMinutes: minutes, ...(rest > 0 ? { mandatoryRestMinutes: rest } : {}) })
+  }
+  // Lot 51 : repos compensateurs validés pris dans l'année, pour les salariés qui doivent du repos.
+  const owing = [...details].filter(([, d]) => (d.mandatoryRestMinutes ?? 0) > 0).map(([id]) => id)
+  if (owing.length > 0) {
+    const lastDay = addDays(end, -1)
+    const rests = await db.absence.findMany({
+      where: { companyId, employeeId: { in: owing }, type: "COMP_REST", status: "APPROVED", startDate: { lte: lastDay }, endDate: { gte: parseDay(`${period.year}-01-01`) as Date } },
+      take: 5000, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true },
+    })
+    const taken = compRestTakenMinutes(rests, contracts, lastDay)
+    for (const id of owing) details.set(id, { ...(details.get(id) ?? NO_HOURS), restTakenMinutes: taken.get(id) ?? 0 })
   }
   const granted = new Map<string, bigint>()
   const firstDay = formatDay(start)

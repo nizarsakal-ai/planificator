@@ -1249,3 +1249,13 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 48.
 - Vérifié : 650 tests sur 650 ; types ; compilation ; démo locale (décembre 2026 : 145 h de repos dû, 5 jours de repos compensateur validés = 35 h pris, reste 110 h ; une demande en attente n'est pas comptée).
 - Limites dites : pas encore dans la pré-paie ; tous les repos compensateurs sont comptés (pas de distinction avec le
   repos de remplacement des heures supplémentaires).
+
+## Lot 51 : repos pris et reste dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 49 et 50.
+
+- Détail des heures de la période : sous « Repos dû », « pris … · reste … » = repos compensateurs validés depuis le
+  1er janvier jusqu'au dernier jour du mois, et repos encore à donner (même conversion que le rapport, lot 50).
+- Requête des repos seulement pour les salariés qui doivent du repos. Pas de migration.
+- Vérifié : 653 tests sur 653 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : 242,50 h de repos dû, 5 jours validés en septembre = 35 h pris, reste 207,50 h ; un repos de décembre n'est pas compté).
+- Limite dite : pas d'élément à part dans l'export pour le logiciel de paie.
