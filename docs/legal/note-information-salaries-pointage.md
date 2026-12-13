@@ -56,7 +56,7 @@ La position n'est **pas** utilisée pour vous sanctionner pour un écart de quel
 ## Combien de temps
 
 - **Position GPS :** 2 mois, puis effacement automatique.
-- **Heures d'arrivée et de départ :** 5 ans.
+- **Heures d'arrivée et de départ :** 6 ans (justificatifs des cotisations sociales).
 
 ## Vos droits
 
