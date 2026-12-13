@@ -42,6 +42,7 @@ describe("adresse du service d'IA fixée", () => {
         assert.match(args, /baseURL:\s*ANTHROPIC_API_BASE_URL/, `${file} : new Anthropic(...) sans baseURL: ANTHROPIC_API_BASE_URL`)
       }
     }
-    assert.ok(sites.length >= 8, `trop peu de clients trouvés (${sites.length}) : le test ne voit plus le code`)
+    // 7 depuis décembre 2026 : la lecture séparée des lignes d'achat a été fusionnée dans l'extraction comptable.
+    assert.ok(sites.length >= 7, `trop peu de clients trouvés (${sites.length}) : le test ne voit plus le code`)
   })
 })

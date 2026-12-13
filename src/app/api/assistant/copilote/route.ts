@@ -18,6 +18,7 @@ import { isCrmEnabled } from "@/lib/crm/crm-feature-flag"
 import { reserveCopilotRequest } from "@/lib/copilot/copilot-quota"
 import { parisToday } from "@/lib/copilot/copilot-date"
 import { buildSystemPrompt, CopilotEmptyError, CopilotInputError, parseHistory, parseImage, parsePage, runCopilot } from "@/lib/copilot/copilot.core"
+import { stripCopilotImageMetadata } from "@/lib/copilot/copilot-image"
 
 export const dynamic = "force-dynamic"
 export const maxDuration = 120
@@ -46,6 +47,8 @@ export async function POST(request: Request): Promise<Response> {
     history = parseHistory(body.messages)
     page = parsePage(body.page)
     image = parseImage(body.image)
+    // Métadonnées de la photo (EXIF : position GPS, date, appareil) retirées avant tout envoi à l'IA.
+    if (image) image = await stripCopilotImageMetadata(image)
   } catch (error) {
     return json({ error: error instanceof CopilotInputError ? error.message : "Requête invalide." }, 400)
   }

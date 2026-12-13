@@ -110,10 +110,14 @@ describe("branchement des appels à l'IA", () => {
       "src/lib/accounting/c5/supplier-invoice.service.ts",
       "src/lib/invoice-import/import.service.ts",
       "src/lib/actions/accounting-c5.actions.ts",
-      "src/lib/actions/purchase-import.actions.ts",
       "src/lib/actions/logement.actions.ts",
       "src/lib/vehicules/import-service.ts",
     ]) assert.match(read(f), /checkAiAccess\(/, f)
+  })
+  it("import d'une facture d'achat : un seul envoi, par l'extraction comptable qui vérifie l'accès", () => {
+    const src = read("src/lib/actions/purchase-import.actions.ts")
+    assert.match(src, /extractSupplierInvoice\(/)
+    assert.doesNotMatch(src, /messages\.create|new Anthropic|getInvoiceLinesReader/)
   })
   it("l'assistant vérifie l'accès avant le quota et avant le modèle", () => {
     const src = read("src/app/api/assistant/copilote/route.ts")

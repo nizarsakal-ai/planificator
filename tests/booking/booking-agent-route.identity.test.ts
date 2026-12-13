@@ -505,3 +505,19 @@ describe("handler POST Agent — interrupteur IA non fourni = pas d'IA", () => {
     assert.equal(fetchCalls, 1)
   })
 })
+
+describe("minimisation IA (AITD §5) — agent de réservation", () => {
+  it("l'extraction reçoit le texte sans e-mail ni IBAN ; téléphone gardé", async () => {
+    process.env.CRON_SECRET = SECRET
+    const { db } = makeFakeDb()
+    const seen: string[] = []
+    const res = await handleBookingAgentPost(
+      authReq({ companyId: "co1", rawEmailText: "Réservation Hotel. Hôte +33 6 12 34 56 78, hote@exemple.fr, IBAN FR76 3000 6000 0112 3456 7890 189", externalEventId: "evt-minimisation" }),
+      { db, anthropicApiKey: null, extractFromEmail: async (input) => { seen.push(input.rawEmailText); return extractPendingPath() } }
+    )
+    assert.equal(res.status, 200)
+    assert.equal(seen.length, 1)
+    assert.match(seen[0], /\+33 6 12 34 56 78/)
+    assert.doesNotMatch(seen[0], /hote@exemple\.fr|FR76/)
+  })
+})
