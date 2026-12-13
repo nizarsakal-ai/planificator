@@ -50,6 +50,7 @@ import {
   Megaphone,
   Store,
   ClipboardCheck,
+  MessageSquare,
   TrendingUp,
   Printer,
 } from "lucide-react"
@@ -500,5 +501,22 @@ export function withTasksNavItem(items: readonly NavItem[], visible: boolean): N
   if (visible !== true || result.some(i => i.href === TASKS_NAV_ITEM.href)) return result
   const dashboard = result.findIndex(i => i.href === "/dashboard")
   result.splice(dashboard < 0 ? 0 : dashboard + 1, 0, TASKS_NAV_ITEM)
+  return result
+}
+
+/**
+ * 13/12/2026 — entrée « Messagerie » (drapeaux serveur HR_HOURS_ENABLED et HR_MESSAGING_ENABLED, tout rôle rattaché à une
+ * société), placée après « Tâches » ou, à défaut, après le tableau de bord ; rangée dans « Pilotage » (href « /messagerie »).
+ * Affichage seulement : la page, le flux et les actions de la messagerie refusent côté serveur.
+ */
+export const MESSAGING_NAV_ITEM: NavItem = { label: "Messagerie", href: "/messagerie", icon: MessageSquare }
+
+export function withMessagingNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === MESSAGING_NAV_ITEM.href)) return result
+  const tasks = result.findIndex(i => i.href === TASKS_NAV_ITEM.href)
+  const dashboard = result.findIndex(i => i.href === "/dashboard")
+  const anchor = tasks >= 0 ? tasks : dashboard
+  result.splice(anchor < 0 ? 0 : anchor + 1, 0, MESSAGING_NAV_ITEM)
   return result
 }

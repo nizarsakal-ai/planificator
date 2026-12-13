@@ -31,6 +31,7 @@ import { isConnectorCenterEnabledForCompany } from "@/lib/connectors/connector-f
 import { isDocumentStudioEnabled } from "@/lib/document-studio/studio-feature-flag"
 import { isPayrollPrepEnabledForCompany } from "@/lib/payroll-prep/prepay-feature-flag"
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 import { isMarketingShopEnabledForCompany } from "@/lib/marketing-shop/marketing-shop-feature-flag"
 import { isWorksiteReservesEnabled } from "@/lib/reserves/reserves-feature-flag"
 import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-flag"
@@ -105,6 +106,8 @@ export default async function DashboardLayout({
   // Lot D V2 : réserves, indicateurs commerciaux et recherche globale ; même règle d'affichage, drapeaux distincts (désactivés par défaut).
   const reservesNavVisible = isWorksiteReservesEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const salesDashboardNavVisible = isSalesDashboardEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
+  // 13/12/2026 — « Messagerie » dans le menu : drapeaux du lot et société ; la page vérifie elle-même la fiche salarié.
+  const messagingNavVisible = isHrMessagingEnabled() && !!companyId
   const searchVisible = isGlobalSearchEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   // IA-1 : copilote en lecture seule ; drapeau + société cible + clé + quota valides, rôle ADMIN/SUPER_ADMIN. Affichage seulement.
   // IA-6 : rôles ouverts par COPILOT_ROLES (administration seule par défaut) ; public du panneau selon le rôle.
@@ -145,7 +148,7 @@ export default async function DashboardLayout({
     // Heures RH, lot 1 : l'entrée « Planning horaire » des administrateurs passe par le même mécanisme d'affichage que les
     // modules cochés (la chaîne de composition du menu, figée par ses tests, reste inchangée).
     : hrHoursNavVisible ? ["planning-horaire"] : []
-  const user = { ...hrNavigation, ...session.user, role, companyId, moduleAccessKeys, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
+  const user = { ...hrNavigation, ...session.user, role, companyId, messagingNavVisible, moduleAccessKeys, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
 
   return (
     <div data-app-backdrop="" className="pf-backdrop flex h-screen overflow-hidden">
