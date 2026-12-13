@@ -21,7 +21,7 @@ export async function hoursReportWorkbook(input: { rows: readonly ReportRow[]; m
   const header = [
     "Nom", "Prénom", "Poste", "Contrat", "Heures / semaine", "Taux horaire (€)", "Base mensuelle (heures)", "Base mensuelle (€)",
     ...input.mondays.map((m) => `Sem. du ${m}`),
-    "Heures prévues", "Pauses déduites", "Heures normales", "Heures complémentaires", "dont complémentaires à 25 %", capLabel, "Heures supplémentaires", "Heures supplémentaires depuis le 1er janvier", "Repos obligatoire dû (au-delà du contingent)", "Heures de nuit", "Heures du dimanche", "Heures un jour férié", "Heures du 1er mai (payé double)", "Jours prévus", "Heures pointées", "Écart pointé − prévu",
+    "Heures prévues", "Pauses déduites", "Heures normales", "Heures complémentaires", "dont complémentaires à 25 %", capLabel, "Heures supplémentaires", "Heures supplémentaires depuis le 1er janvier", "Repos obligatoire dû (au-delà du contingent)", "Repos compensateur pris depuis le 1er janvier", "Heures de nuit", "Heures du dimanche", "Heures un jour férié", "Heures du 1er mai (payé double)", "Jours prévus", "Heures pointées", "Écart pointé − prévu",
   ]
   ws.addRow(header).font = { bold: true }
   for (const r of input.rows) {
@@ -30,7 +30,7 @@ export async function hoursReportWorkbook(input: { rows: readonly ReportRow[]; m
       r.contract ? CONTRACT_TYPE_LABEL[r.contract.type] : "", r.contract ? hours(r.contract.weeklyMinutes) : null,
       r.contract?.hourlyRateCents != null ? r.contract.hourlyRateCents / 100 : null, r.contract ? hours(monthlyBaseMinutes(r.contract.weeklyMinutes)) : null, r.contract?.monthlyBaseCents != null ? r.contract.monthlyBaseCents / 100 : null,
       ...r.weeks.map((w) => hours(w.plannedMinutes)),
-      hours(r.plannedMinutes), hours(r.breakMinutes), hours(r.normalMinutes), hours(r.complementaryMinutes), hours(r.complementary25Minutes), rules.complementaryCap === "THIRD" ? r.complementaryOverThirdWeeks : r.complementaryOverTenthWeeks, hours(r.overtimeMinutes), r.yearOvertimeMinutes === undefined ? null : hours(r.yearOvertimeMinutes), r.mandatoryRestMinutes === undefined ? null : hours(r.mandatoryRestMinutes), hours(r.nightMinutes), hours(r.sundayMinutes), hours(r.holidayMinutes), hours(r.mayDayMinutes), r.plannedDays, hours(r.workedMinutes),
+      hours(r.plannedMinutes), hours(r.breakMinutes), hours(r.normalMinutes), hours(r.complementaryMinutes), hours(r.complementary25Minutes), rules.complementaryCap === "THIRD" ? r.complementaryOverThirdWeeks : r.complementaryOverTenthWeeks, hours(r.overtimeMinutes), r.yearOvertimeMinutes === undefined ? null : hours(r.yearOvertimeMinutes), r.mandatoryRestMinutes === undefined ? null : hours(r.mandatoryRestMinutes), r.restTakenMinutes === undefined ? null : hours(r.restTakenMinutes), hours(r.nightMinutes), hours(r.sundayMinutes), hours(r.holidayMinutes), hours(r.mayDayMinutes), r.plannedDays, hours(r.workedMinutes),
       r.gapMinutes === null ? null : hours(r.gapMinutes),
     ])
   }
