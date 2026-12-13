@@ -63,12 +63,20 @@ Anthropic, fournisseur de services de communications électroniques au sens de l
 - *(13/12/2026)* IBAN, BIC, adresses e-mail, numéros de téléphone et numéros de carte masqués avant envoi dans les textes libres, quand la fonction n'en a pas besoin : résumé d'une demande client (tout masqué) ; extraction des demandes clients (e-mail et téléphone du contact gardés car ce sont des champs à remplir, IBAN, BIC et cartes masqués) ; réservations Booking et texte libre d'un logement (téléphone de l'hôte, adresse et code d'accès gardés car extraits, le reste masqué) ;
 - *(13/12/2026)* facture d'achat importée envoyée une seule fois : l'en-tête et les lignes sont lus dans la même réponse (au lieu de deux lectures en parallèle du même fichier) ;
 - *(13/12/2026)* photo jointe à l'assistant : métadonnées (EXIF, dont la position GPS, la date et l'appareil) retirées sur notre serveur avant l'envoi ;
-- *(13/12/2026, prévu, interrupteur à allumer)* durées pour les extraits d'e-mails stockés : demandes clients non transformées en chantier effacées 12 mois après réception (`ACQUISITION_EMAILS_PURGE_ENABLED`), extraits des réservations Booking effacés 12 mois après la fin du séjour (`BOOKING_SNIPPETS_PURGE_ENABLED`). En place dès que les deux interrupteurs sont allumés.
+- *(13/12/2026, activé le 13/12/2026)* durées pour les extraits d'e-mails stockés : demandes clients non transformées en chantier effacées 12 mois après réception (`ACQUISITION_EMAILS_PURGE_ENABLED`), extraits des réservations Booking effacés 12 mois après la fin du séjour (`BOOKING_SNIPPETS_PURGE_ENABLED`) ; les deux interrupteurs sont allumés en production ;
+- *(13/12/2026, prévu, interrupteur à allumer)* documents (PDF et photos) réduits avant envoi, derrière l'interrupteur `AI_DOCUMENT_MINIMIZATION_ENABLED` (éteint par défaut, pour comparer la qualité de lecture avant de l'allumer). Une fois allumé :
+  - **factures fournisseurs (lecture de l'en-tête : fournisseur, SIRET, numéro, date, totaux)** : un PDF qui contient du texte n'est plus envoyé ; on envoie son texte, lu sur notre serveur (lignes et colonnes reconstituées), limité aux 2 premières pages et à la dernière, avec IBAN, BIC, e-mails, téléphones et numéros de carte masqués (aucun de ces champs n'est demandé) ;
+  - **factures importées** : un PDF avec du texte est déjà lu sur notre serveur sans IA ; un PDF scanné part en PDF, réduit aux 2 premières pages et à la dernière ;
+  - **lignes d'achat (achat importé : en-tête et lignes d'articles)** : le PDF est gardé, car la lecture du tableau d'articles dépend de la mise en page ; il est réduit aux 9 premières pages et à la dernière (10 pages ; les lignes lues sont plafonnées à 60, soit 2 à 4 pages sur une facture courante) ;
+  - **photos** (factures, relevés bancaires, pièces jointes des demandes clients, import d'adresses des véhicules) : métadonnées retirées sur notre serveur (EXIF : position GPS, date, appareil) ; une photo illisible n'est pas envoyée ;
+  - **import d'adresses des véhicules** : un PDF avec du texte part en texte masqué (adresses gardées, coordonnées bancaires, e-mails et téléphones masqués) ;
+  - un PDF réduit est un nouveau fichier : les métadonnées du document d'origine (auteur, titre, logiciel) ne sont pas recopiées.
+
+  **Ce qui n'est pas couvert :** les PDF scannés (sans texte) partent tels quels, sans masquage possible (seul le nombre de pages est réduit pour les factures) ; les relevés bancaires scannés partent entiers et sans masquage (toutes les opérations sont demandées et le sens débit/crédit dépend des colonnes) ; les plans et documents scannés joints aux demandes clients partent tels quels (déjà limités à 5 pièces et 10 pages) ; le contenu visible d'une photo (IBAN, nom, adresse imprimés) n'est pas masqué, seules ses métadonnées sont retirées. **Risque sur la qualité :** pour l'en-tête des factures, le texte reconstitué peut être moins bien compris que le PDF quand la mise en page est complexe (totaux dans des cadres) ; les montants restent toujours vérifiés par l'utilisateur et la cohérence HT + TVA = TTC est contrôlée. Comparer sur des factures réelles avant d'allumer l'interrupteur.
 
 **À mettre en place (par ordre de priorité) :**
 1. Demander à Anthropic la **conservation zéro** et l'inscrire dans le registre.
-2. Allumer les deux interrupteurs d'effacement des extraits d'e-mails (voir « En place », prévu).
-3. Si possible, n'envoyer que les pages utiles des factures d'achat ; étendre le masquage aux relevés et documents envoyés en image ou PDF (aujourd'hui seuls les textes sont masqués).
+2. Allumer l'interrupteur de réduction des documents (`AI_DOCUMENT_MINIMIZATION_ENABLED`, voir « En place », prévu) après comparaison sur des factures réelles.
 
 ## 6. Information des personnes
 
