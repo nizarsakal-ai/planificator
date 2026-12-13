@@ -4,7 +4,6 @@
  * oracle d'adresses, description d'erreurs sans message fournisseur, redaction de la sortie.
  */
 import { createHash } from "node:crypto"
-import { isCloudinaryUploadApiError } from "@/lib/acquisition/attachments/attachment-storage.port"
 import { mapAnthropicSdkError, type AnthropicExtractionClient } from "@/lib/acquisition/extraction/anthropic-extraction.client"
 import { ANTHROPIC_EXTRACTION_MODEL_ALLOWLIST } from "@/lib/acquisition/extraction/anthropic-extraction.config"
 import { MileageDomainError } from "@/lib/vehicules/mileage-domain"
@@ -78,17 +77,17 @@ export function validateRunPrefix(prefix: string | null): Refusal | null {
 
 /* ------------------------------------------------------------------ hygiène d'environnement */
 
-const CLOUDINARY_VARS = ["CLOUDINARY_URL", "CLOUDINARY_CLOUD_NAME", "CLOUDINARY_API_KEY", "CLOUDINARY_API_SECRET", "CLOUDINARY_ACCOUNT_URL"]
+const OVH_S3_VARS = ["OVH_S3_ENDPOINT", "OVH_S3_REGION", "OVH_S3_BUCKET", "OVH_S3_ACCESS_KEY_ID", "OVH_S3_SECRET_ACCESS_KEY"]
 const ANTHROPIC_VARS = ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_BASE_URL"]
 /** Jamais nécessaires : leur présence signale un environnement non épuré. */
 const ALWAYS_FORBIDDEN = ["ANTHROPIC_BASE_URL", "ANTHROPIC_AUTH_TOKEN", "DATABASE_URL", "DIRECT_URL", "VEHICULE_V2_DATABASE_URL", "RESEND_API_KEY", "AUTH_SECRET", "NEXTAUTH_SECRET", "CRON_SECRET", "GOOGLE_CLIENT_SECRET", "AWS_SECRET_ACCESS_KEY"]
 
 export function checkEnvironmentHygiene(mode: RunMode, env: NodeJS.ProcessEnv): Refusal | null {
   const defined = (name: string) => typeof env[name] === "string" && env[name]!.length > 0
-  const forbidden = [...ALWAYS_FORBIDDEN, ...(mode === "storage" ? ANTHROPIC_VARS : mode === "ocr" ? CLOUDINARY_VARS : [...ANTHROPIC_VARS, ...CLOUDINARY_VARS])].filter(defined)
+  const forbidden = [...ALWAYS_FORBIDDEN, ...(mode === "storage" ? ANTHROPIC_VARS : mode === "ocr" ? OVH_S3_VARS : [...ANTHROPIC_VARS, ...OVH_S3_VARS])].filter(defined)
   if (forbidden.length) return { code: "ENV_NOT_MINIMAL", detail: forbidden.join(",") }
   if (mode === "ocr" && !defined("ANTHROPIC_API_KEY")) return { code: "ENV_ANTHROPIC_API_KEY_MISSING" }
-  if (mode === "storage" && !CLOUDINARY_VARS.some(defined)) return { code: "ENV_CLOUDINARY_MISSING" }
+  if (mode === "storage" && !OVH_S3_VARS.every(defined)) return { code: "ENV_OVH_S3_MISSING" }
   if (mode === "ocr") {
     const model = (env.ACQUISITION_EXTRACTION_MODEL ?? "").trim()
     if (model && !(ANTHROPIC_EXTRACTION_MODEL_ALLOWLIST as readonly string[]).includes(model)) return { code: "OCR_MODEL_NOT_ALLOWLISTED" }
@@ -170,7 +169,6 @@ export interface SafeError { kind: string; code?: string; status?: number; httpC
 /** Forme sûre : jamais `message`, `stack`, corps ou en-têtes fournisseur. */
 export function describeError(error: unknown): SafeError {
   if (error instanceof MileageDomainError) return { kind: "DOMAIN", code: error.code, status: error.status }
-  if (isCloudinaryUploadApiError(error)) return { kind: "CLOUDINARY", httpCode: error.http_code }
   const anthropic = mapAnthropicSdkError(error)
   if (anthropic.kind !== "UNKNOWN") return { kind: `ANTHROPIC_${anthropic.kind}`, ...("status" in anthropic && anthropic.status !== undefined ? { status: anthropic.status } : {}) }
   if (error instanceof Error) {
@@ -182,18 +180,18 @@ export function describeError(error: unknown): SafeError {
 
 /* ------------------------------------------------------------------ redaction */
 
-/** Valeurs à masquer dans toute sortie : secrets, nom du cloud, URLs (signées ou non). */
+/** Valeurs à masquer dans toute sortie : secrets, conteneur, URLs (signées ou non). */
 export function collectSensitiveValues(env: NodeJS.ProcessEnv): string[] {
   const values = new Set<string>()
-  for (const name of [...CLOUDINARY_VARS, ...ANTHROPIC_VARS, ...ALWAYS_FORBIDDEN]) {
+  for (const name of [...OVH_S3_VARS, ...ANTHROPIC_VARS, ...ALWAYS_FORBIDDEN]) {
     const value = env[name]
     if (typeof value === "string" && value.trim().length >= 4) values.add(value.trim())
   }
-  const url = env.CLOUDINARY_URL?.trim()
+  const url = env.OVH_S3_ENDPOINT?.trim()
   if (url) {
     try {
       const parsed = new URL(url)
-      for (const part of [parsed.hostname, parsed.username, parsed.password]) if (part && part.length >= 4) values.add(decodeURIComponent(part))
+      if (parsed.hostname.length >= 4) values.add(parsed.hostname)
     } catch { /* forme invalide : la valeur brute est déjà masquée */ }
   }
   return [...values].sort((a, b) => b.length - a.length)

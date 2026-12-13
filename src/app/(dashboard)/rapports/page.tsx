@@ -1,9 +1,10 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { CheckCircle2, XCircle, Clock3, Users, HardHat, TrendingUp, FileText, Download } from "lucide-react"
+import { CheckCircle2, XCircle, Clock3, Users, HardHat, TrendingUp, FileText, Download } from "@/components/icons/icones"
 import { RapportFilters } from "@/components/rapports/RapportFilters"
 
 const WEATHER_EMOJI: Record<string, string> = {
@@ -101,11 +102,8 @@ export default async function RapportsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Rapports</h1>
-          <p className="text-sm text-slate-500 mt-1">Statistiques et exports des 30 derniers jours</p>
-        </div>
+      <PageBanner theme="rapports" title="Rapports" subtitle="Statistiques et exports des 30 derniers jours" />
+      <div className="flex items-start justify-end gap-4 flex-wrap">
         <div className="flex items-center gap-2">
           <a
             href="/rapports/mensuel"
@@ -130,9 +128,7 @@ export default async function RapportsPage() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-              <TrendingUp className="h-5 w-5 text-slate-500" />
-            </div>
+            <TrendingUp className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalAssignments}</p>
               <p className="text-xs text-slate-500">Affectations</p>
@@ -141,9 +137,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-green-50 flex items-center justify-center shrink-0">
-              <CheckCircle2 className="h-5 w-5 text-green-500" />
-            </div>
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{confirmed}</p>
               <p className="text-xs text-slate-500">Confirmées</p>
@@ -152,9 +146,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-red-50 flex items-center justify-center shrink-0">
-              <XCircle className="h-5 w-5 text-red-400" />
-            </div>
+            <XCircle className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{refused}</p>
               <p className="text-xs text-slate-500">Refusées</p>
@@ -163,9 +155,7 @@ export default async function RapportsPage() {
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
-              <Clock3 className="h-5 w-5 text-amber-500" />
-            </div>
+            <Clock3 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{pending}</p>
               <p className="text-xs text-slate-500">En attente</p>

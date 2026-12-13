@@ -3,7 +3,7 @@ import { before, beforeEach, describe, it, mock } from "node:test"
 import { supplierOcrMetadata } from "@/lib/supplier-intake/ocr-metadata"
 import { setOcrProviderForTests } from "@/lib/accounting/c5/ocr-provider"
 const ctx = { userId: "intake-test-user", companyId: "intake-test-company" }
-const state = { allowed: true, owner: ctx.userId, company: ctx.companyId, status: "PENDING", writes: 0, creates: 0, duplicate: false, transactionMode: "", fileWhere: null as unknown }
+const state = { allowed: true, owner: ctx.userId, company: ctx.companyId, status: "PENDING", writes: 0, creates: 0, duplicate: false, transactionMode: "", fileWhere: null as unknown, aiConsent: true }
 const matches = (where: any) => where.companyId === state.company && (!where.createdById || where.createdById === state.owner) && (!where.status || typeof where.status !== "string" || where.status === state.status)
 const prisma = {
   supplierInvoice: {
@@ -20,6 +20,9 @@ const prisma = {
   },
   accountingAccount: { findFirst: async () => ({ id: "expense1" }) },
   historyLog: { create: async () => ({ id: "log1" }) },
+  // Accès à l'IA (accord de l'utilisateur, interrupteur de la société) vérifié avant la lecture automatique.
+  companySettings: { findUnique: async () => null },
+  user: { findUnique: async () => ({ aiConsentAt: state.aiConsent ? new Date() : null }) },
   $transaction: async (fn: (tx: any) => Promise<any>, options: any) => { state.transactionMode = options.isolationLevel; return fn(prisma) },
 }
 let actions: typeof import("@/lib/actions/supplier-intake.actions")
@@ -37,7 +40,7 @@ before(async () => {
   proof = await import("@/lib/supplier-intake/file-proof")
 })
 beforeEach(() => {
-  Object.assign(state, { allowed: true, owner: ctx.userId, company: ctx.companyId, status: "PENDING", writes: 0, creates: 0, duplicate: false, transactionMode: "", fileWhere: null })
+  Object.assign(state, { allowed: true, owner: ctx.userId, company: ctx.companyId, status: "PENDING", writes: 0, creates: 0, duplicate: false, transactionMode: "", fileWhere: null, aiConsent: true })
   setOcrProviderForTests(null)
   delete process.env.BILLING_OCR_ENABLED
   process.env.AUTH_SECRET = "test-only-signing-secret-at-least-thirty-two-characters"
@@ -81,6 +84,19 @@ describe("real restricted supplier actions", () => {
     assert.equal(r.extraction, null)
     assert.ok(r.extractionError)
     assert.equal(proof.verifyFileProof(ctx, r.fileId, r.fileProof, process.env.AUTH_SECRET!), true)
+  })
+  it("without the user's AI consent, the document is not read and the message points to Mon profil", async () => {
+    let calls = 0
+    setOcrProviderForTests({ name: "synthetic-test", extract: async () => { calls++; throw Error("must not be called") } })
+    state.aiConsent = false
+    const form = new FormData(); form.set("file", new File(["%PDF-1.4 test"], "test.pdf", { type: "application/pdf" }))
+    const r = await actions.uploadIntakeFileAction(form)
+    assert.equal(r.ok, true)
+    if (!r.ok) throw Error("upload failed")
+    assert.equal(r.extraction, null)
+    assert.match(String(r.extractionError), /Mon profil/)
+    assert.equal(calls, 0)
+    setOcrProviderForTests(null)
   })
   it("round-trips imported OCR metadata through the real creation action", async () => {
     setOcrProviderForTests({ name: "synthetic-test", extract: async () => ({

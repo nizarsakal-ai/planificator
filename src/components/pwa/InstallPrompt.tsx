@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { Download, X, Share } from "lucide-react"
+import { Download, X, Share } from "@/components/icons/icones"
 import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 
 interface BeforeInstallPromptEvent extends Event {

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Download, Loader2, Trash2, Upload } from "lucide-react"
+import { Download, Loader2, Trash2, Upload } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { removeCompanyLogo, uploadCompanyLogo } from "@/lib/actions/company-logo.actions"
 

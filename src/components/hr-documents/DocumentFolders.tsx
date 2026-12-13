@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { ChevronDown, Folder } from "lucide-react"
+import { ChevronDown, Folder } from "@/components/icons/icones"
 import { categoryDefinition } from "@/lib/hr-documents/catalog"
 
 const FOLDERS = [

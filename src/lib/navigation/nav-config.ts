@@ -12,6 +12,7 @@ import type { ElementType } from "react"
 import type { Role } from "@prisma/client"
 import {
   LayoutDashboard,
+  Clock,
   Building2,
   Users,
   Layers,
@@ -42,13 +43,14 @@ import {
   Fuel,
   Target,
   Workflow,
-  Sparkles,
+  Lightbulb,
   PlugZap,
   FilePenLine,
   CalendarCheck,
   Megaphone,
   Store,
   ClipboardCheck,
+  MessageSquare,
   TrendingUp,
   Printer,
 } from "lucide-react"
@@ -284,6 +286,17 @@ export function withSupplierIntakeNavItem(items: readonly NavItem[], visible: bo
   return result
 }
 
+/** Dépôt délégué de factures clients (SPEC-INVOICE-IMPORT-001 §12) : capacité résolue côté serveur ; l'affichage n'autorise rien. */
+export function withInvoiceDepositNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === "/depot-factures-clients")) return result
+  const profile = result.findIndex(i => i.href === "/profil")
+  result.splice(profile < 0 ? result.length : profile, 0, {
+    label: "Dépôt factures clients", href: "/depot-factures-clients", icon: FileText,
+  })
+  return result
+}
+
 /** RH documents: supplemental server-resolved capabilities, never authority by menu visibility. */
 export function withHrDocumentNavItems(items: readonly NavItem[], own: boolean, manage: boolean): NavItem[] {
   const result = [...items]
@@ -363,7 +376,7 @@ export function withCrmAutomationNavItems(items: readonly NavItem[], crmVisible:
  * Affichage seulement : chaque page et action du module refuse côté serveur. Drapeau strictement `true`, idempotent.
  */
 // 24/11/2026 : libellé « Propositions » (le mot « Assistant » désigne désormais le copilote IA) ; route /assistant inchangée.
-export const ASSISTANT_NAV_ITEM: NavItem = { label: "Propositions", href: "/assistant", icon: Sparkles }
+export const ASSISTANT_NAV_ITEM: NavItem = { label: "Propositions", href: "/assistant", icon: Lightbulb }
 export const CONNECTORS_NAV_ITEM: NavItem = { label: "Connecteurs", href: "/connecteurs", icon: PlugZap }
 
 export function withAssistantConnectorNavItems(items: readonly NavItem[], assistantVisible: boolean, connectorsVisible: boolean): NavItem[] {
@@ -403,6 +416,21 @@ export function withPayrollPrepNavItem(items: readonly NavItem[], visible: boole
   if (visible !== true || result.some((i) => i.href === PAYROLL_PREP_NAV_ITEM.href)) return result
   const profile = result.findIndex((i) => i.href === "/profil")
   result.splice(profile < 0 ? result.length : profile, 0, PAYROLL_PREP_NAV_ITEM)
+  return result
+}
+
+/**
+ * Heures RH, lot 1 : entrée « Planning horaire » (HR_HOURS_ENABLED, catégorie Planning, route `/planning-horaire`), ADMIN
+ * et SUPER_ADMIN avec société ; insérée avant « Profil ». Navigation native du document, comme la pré-paie.
+ * Affichage seulement : chaque page, action et export du module refuse côté serveur.
+ */
+export const HR_HOURS_NAV_ITEM: NavItem = { label: "Planning horaire", href: "/planning-horaire", icon: Clock, documentNavigation: true }
+
+export function withHrHoursNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some((i) => i.href === HR_HOURS_NAV_ITEM.href)) return result
+  const profile = result.findIndex((i) => i.href === "/profil")
+  result.splice(profile < 0 ? result.length : profile, 0, HR_HOURS_NAV_ITEM)
   return result
 }
 
@@ -459,5 +487,36 @@ export function withSalesDashboardNavItem(items: readonly NavItem[], visible: bo
   if (visible !== true || result.some(i => i.href === "/tableaux-de-bord")) return result
   const profile = result.findIndex(i => i.href === "/profil")
   result.splice(profile < 0 ? result.length : profile, 0, { label: "Indicateurs commerciaux", href: "/tableaux-de-bord", icon: TrendingUp })
+  return result
+}
+
+/**
+ * 13/12/2026 — entrée « Tâches » (ADMIN et SUPER_ADMIN avec société, sans drapeau), placée juste après le tableau de
+ * bord et rangée dans « Pilotage » (href « /taches »). Affichage seulement : la page et ses actions refusent côté serveur.
+ */
+export const TASKS_NAV_ITEM: NavItem = { label: "Tâches", href: "/taches", icon: ClipboardCheck }
+
+export function withTasksNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === TASKS_NAV_ITEM.href)) return result
+  const dashboard = result.findIndex(i => i.href === "/dashboard")
+  result.splice(dashboard < 0 ? 0 : dashboard + 1, 0, TASKS_NAV_ITEM)
+  return result
+}
+
+/**
+ * 13/12/2026 — entrée « Messagerie » (drapeaux serveur HR_HOURS_ENABLED et HR_MESSAGING_ENABLED, tout rôle rattaché à une
+ * société), placée après « Tâches » ou, à défaut, après le tableau de bord ; rangée dans « Pilotage » (href « /messagerie »).
+ * Affichage seulement : la page, le flux et les actions de la messagerie refusent côté serveur.
+ */
+export const MESSAGING_NAV_ITEM: NavItem = { label: "Messagerie", href: "/messagerie", icon: MessageSquare }
+
+export function withMessagingNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === MESSAGING_NAV_ITEM.href)) return result
+  const tasks = result.findIndex(i => i.href === TASKS_NAV_ITEM.href)
+  const dashboard = result.findIndex(i => i.href === "/dashboard")
+  const anchor = tasks >= 0 ? tasks : dashboard
+  result.splice(anchor < 0 ? 0 : anchor + 1, 0, MESSAGING_NAV_ITEM)
   return result
 }

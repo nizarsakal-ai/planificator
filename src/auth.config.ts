@@ -36,6 +36,9 @@ export async function edgeSessionCallback({
     session.user.id = token.id as string
     session.user.role = token.role as Session["user"]["role"]
     session.user.companyId = (token.companyId as string | null) ?? null
+    // Accès délégués par module : rôle réel et coches de la fiche active (l'élévation éventuelle est appliquée par auth()).
+    session.user.baseRole = token.role as Session["user"]["role"]
+    session.user.moduleGrants = Array.isArray(token.moduleGrants) ? token.moduleGrants.filter((k): k is string => typeof k === "string") : []
   }
   return session
 }
@@ -58,6 +61,15 @@ export function authorizedCallback({
 
   // Lot 2a juridique : pages légales publiques, connecté ou non, sans redirection (stores et RGPD : lien toujours accessible).
   if (isLegalPublicPath(pathname)) return true
+
+  // SEO : la page d'accueil est publique (exactement « / »). Un visiteur connecté en est redirigé par la page elle-même
+  // selon son rôle ; sans cette règle, tout visiteur (et tout robot d'indexation) était renvoyé vers /login.
+  if (pathname === "/") return true
+
+  // Heures RH, lot 3 : écran de la tablette de pointage, exactement « /tablette ». Public, connecté ou non, sans
+  // redirection : la seule autorité est le jeton de la tablette (cookie), vérifié par la page et par son action ;
+  // 404 si HR_ATTENDANCE_ENABLED est absent.
+  if (pathname === "/tablette") return true
 
   // ── Routes publiques ────────────────────────────────────────────────
   if (

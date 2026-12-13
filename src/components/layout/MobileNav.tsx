@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react"
 import { usePathname } from "next/navigation"
-import { Menu, X } from "lucide-react"
+import { Menu, X } from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 import { PlanificatorLogo } from "@/components/brand/PlanificatorLogo"
-import { getActiveNavHref, getNavItems, withHrDocumentNavItems, withAccountingNavItem, withBillingNavItems, withSupplierIntakeNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withFuelTicketNavItem, withCrmAutomationNavItems, withAssistantConnectorNavItems, withDocumentStudioNavItem, withPayrollPrepNavItem, withMarketingShopNavItems, withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem } from "@/lib/navigation/nav-config"
+import { getActiveNavHref, getNavItems, withHrDocumentNavItems, withAccountingNavItem, withBillingNavItems, withSupplierIntakeNavItem, withInvoiceDepositNavItem, withWorksitePhotosNavItem, withProspectionNavItem, withStockPurchasingNavItems, withEquipmentNavItem, withBudgetNavItem, withTasksNavItem, withMessagingNavItem, withFuelTicketNavItem, withCrmAutomationNavItems, withAssistantConnectorNavItems, withDocumentStudioNavItem, withPayrollPrepNavItem, withMarketingShopNavItems, withReservesNavItem, withSalesDashboardNavItem, withImprimerieNavItem } from "@/lib/navigation/nav-config"
 import { getActiveNavCategoryId, groupNavItems } from "@/lib/navigation/nav-categories"
+import { withModuleAccessNavView } from "@/lib/access/module-nav"
 import { NavCategories } from "@/components/layout/NavCategories"
 import type { Role } from "@prisma/client"
 
@@ -16,6 +17,10 @@ interface MobileNavUser {
   email?: string | null
   image?: string | null
   role: Role
+  companyId?: string | null
+  messagingNavVisible?: boolean // 13/12/2026 : messagerie interne (drapeaux serveur + société)
+  /** Accès délégués : modules cochés et disponibles (calcul serveur) ; affichage seulement. */
+  moduleAccessKeys?: string[]
   /** Calculé côté serveur (flag + rôle + société) ; affichage seulement, pas une autorisation. */
   accountingNavVisible?: boolean
   imprimerieNavVisible?: boolean
@@ -24,6 +29,7 @@ interface MobileNavUser {
   hrDocumentsNavVisible?: boolean
   hrDocumentsManageNavVisible?: boolean
   supplierIntakeNavVisible?: boolean
+  invoiceDepositNavVisible?: boolean
   worksitePhotosNavVisible?: boolean
   fuelTicketNavVisible?: boolean
   prospectionNavVisible?: boolean
@@ -67,13 +73,16 @@ export function focusableIn(root: HTMLElement): HTMLElement[] {
 export function MobileNav({ user }: { user: MobileNavUser }) {
   const [open, setOpen] = useState(false)
   const pathname = usePathname()
-  const navItems = withBudgetNavItem(withMarketingShopNavItems(withPayrollPrepNavItem(withDocumentStudioNavItem(withAssistantConnectorNavItems(withFuelTicketNavItem(withStockPurchasingNavItems(withProspectionNavItem(withHrDocumentNavItems(withEquipmentNavItem(withWorksitePhotosNavItem(withSupplierIntakeNavItem(withCrmAutomationNavItems(withBillingNavItems(withAccountingNavItem(withImprimerieNavItem(getNavItems(user.role), user.imprimerieNavVisible === true), user.accountingNavVisible === true), user.billingNavVisible === true), user.crmNavVisible === true, user.automationNavVisible === true), user.supplierIntakeNavVisible === true), user.worksitePhotosNavVisible === true), user.equipmentNavVisible === true), user.hrDocumentsNavVisible === true, user.hrDocumentsManageNavVisible === true), user.prospectionNavVisible === true), user.stockPurchasingNavVisible === true), user.fuelTicketNavVisible === true), user.assistantNavVisible === true && user.assistantMenuReplaced !== true, user.connectorsNavVisible === true), user.documentStudioNavVisible === true), user.payrollPrepNavVisible === true), user.marketingShopNavVisible === true), user.budgetNavVisible === true)
+  const navItems = withBudgetNavItem(withMarketingShopNavItems(withPayrollPrepNavItem(withDocumentStudioNavItem(withAssistantConnectorNavItems(withFuelTicketNavItem(withStockPurchasingNavItems(withProspectionNavItem(withHrDocumentNavItems(withEquipmentNavItem(withWorksitePhotosNavItem(withSupplierIntakeNavItem(withCrmAutomationNavItems(withBillingNavItems(withAccountingNavItem(withImprimerieNavItem(withInvoiceDepositNavItem(getNavItems(user.role), user.invoiceDepositNavVisible === true), user.imprimerieNavVisible === true), user.accountingNavVisible === true), user.billingNavVisible === true), user.crmNavVisible === true, user.automationNavVisible === true), user.supplierIntakeNavVisible === true), user.worksitePhotosNavVisible === true), user.equipmentNavVisible === true), user.hrDocumentsNavVisible === true, user.hrDocumentsManageNavVisible === true), user.prospectionNavVisible === true), user.stockPurchasingNavVisible === true), user.fuelTicketNavVisible === true), user.assistantNavVisible === true && user.assistantMenuReplaced !== true, user.connectorsNavVisible === true), user.documentStudioNavVisible === true), user.payrollPrepNavVisible === true), user.marketingShopNavVisible === true), user.budgetNavVisible === true)
   // Lot D V2 : composition de main (navItems, inchangée), puis entrées « Réserves » et « Indicateurs commerciaux » (visibilités serveur).
-  const menuItems = withSalesDashboardNavItem(withReservesNavItem(navItems, user.reservesNavVisible === true), user.salesDashboardNavVisible === true)
+  // 13/12/2026 — « Tâches » : ajoutée en dernier (administrateur avec société), sans toucher aux compositions précédentes.
+  const menuItems = withMessagingNavItem(withTasksNavItem(withSalesDashboardNavItem(withReservesNavItem(navItems, user.reservesNavVisible === true), user.salesDashboardNavVisible === true), (user.role === "ADMIN" || user.role === "SUPER_ADMIN") && !!user.companyId), user.messagingNavVisible === true)
   const activeHref = getActiveNavHref(menuItems, pathname)
   // Mêmes catégories que la Sidebar, regroupées APRÈS la composition des drapeaux.
   const grouped = groupNavItems(menuItems)
   const activeCategoryId = getActiveNavCategoryId(grouped, activeHref)
+  // Accès délégués : entrées des modules cochés par le SUPER_ADMIN (liste calculée côté serveur) ; sans coche, vue inchangée.
+  const view = withModuleAccessNavView(menuItems, user.moduleAccessKeys, pathname, { activeHref, grouped, activeCategoryId })
   const close = () => setOpen(false)
   const openButtonRef = useRef<HTMLButtonElement>(null)
   const closeButtonRef = useRef<HTMLButtonElement>(null)
@@ -116,7 +125,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Overlay */}
       {open && (
         <div
-          className="fixed inset-0 z-40 bg-[rgb(14_17_33/0.45)] backdrop-blur-[2px] md:hidden"
+          className="fixed inset-0 z-40 bg-[rgb(14_17_33/0.45)]-[2px] md:hidden"
           onClick={closeAndRestoreFocus}
         />
       )}
@@ -125,7 +134,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
       {/* Fermé : hors de l'ordre de tabulation et des technologies d'assistance (inert + aria-hidden). */}
       <div
         className={cn(
-          "fixed bottom-2 left-2 top-2 z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto rounded-[24px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_28px_60px_-20px_rgb(var(--pf-primary)/0.4)] transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
+          "fixed bottom-[max(0.5rem,env(safe-area-inset-bottom))] left-2 top-[max(0.5rem,env(safe-area-inset-top))] z-50 flex w-[19rem] max-w-[calc(100vw-1rem)] flex-col overflow-hidden [@media(max-height:640px)]:overflow-y-auto rounded-lg border border-pf-line bg-pf-card text-pf-ink transition-transform duration-300 ease-out motion-reduce:transition-none md:hidden",
           open ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]"
         )}
         data-appearance-scope=""
@@ -152,7 +161,7 @@ export function MobileNav({ user }: { user: MobileNavUser }) {
         {/* Navigation */}
         <nav className="flex-1 overflow-y-auto [@media(max-height:640px)]:flex-none [@media(max-height:640px)]:overflow-visible px-3 pb-3" aria-label="Menu principal">
           {/* Un clic sur un lien ferme le menu (comportement existant conservé) ; replier une catégorie ne le ferme pas. */}
-          <NavCategories categories={grouped.categories} activeHref={activeHref} activeCategoryId={activeCategoryId} navigationKey={pathname} onNavigate={close} touch assistantEntry={user.copilotVisible === true} />
+          <NavCategories categories={view.grouped.categories} activeHref={view.activeHref} activeCategoryId={view.activeCategoryId} navigationKey={pathname} onNavigate={close} touch assistantEntry={user.copilotVisible === true} />
         </nav>
       </div>
     </>

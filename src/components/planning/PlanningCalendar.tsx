@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { ChevronLeft, ChevronRight, Users, HardHat } from "lucide-react"
+import { ChevronLeft, ChevronRight, Users, HardHat } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 

@@ -3,6 +3,8 @@
 // (société + utilisateur issus de requireAccountingAdmin) ; elles ne lisent jamais d'entrée société client.
 import { Prisma } from "@prisma/client"
 import { resolveCompanyAccess } from "@/lib/company-access"
+import { MODULE_COMPTABILITE, MODULE_FACTURES_FOURNISSEURS } from "@/lib/access/module-catalog"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 import { canonicalJson, entryHash, genesisHash, sha256Hex } from "./canonical"
 import { validateEntry, type JournalKind, type LineInput, type ValidationError } from "./validate"
 
@@ -39,7 +41,7 @@ export async function assertStillAccountingAdmin(tx: Tx, ctx: AccountingContext)
     select: {
       role: true, active: true, companyId: true,
       company: { select: { active: true } },
-      employeeProfiles: { select: { companyId: true, active: true, role: true, company: { select: { active: true } } } },
+      employeeProfiles: { select: { id: true, companyId: true, active: true, role: true, company: { select: { active: true } } } },
     },
   })
   const first = await read()
@@ -53,7 +55,13 @@ export async function assertStillAccountingAdmin(tx: Tx, ctx: AccountingContext)
   // ADMIN de la société, ou SUPER_ADMIN pour sa seule société de rattachement (décision du 25/10/2026).
   const allowed = access.role === "ADMIN"
     || (access.role === "SUPER_ADMIN" && user.companyId === ctx.companyId && user.company?.active === true)
-  if (!allowed) throw new AccountingError("ACCESS_REVOKED")
+  if (allowed) return
+  // Accès délégués : fiche EMPLOYEE / TEAM_LEADER active qui détient la coche « Comptabilité » ou « Factures fournisseurs »
+  // (relue ici, sous les mêmes verrous ; la garde de session a déjà borné la route au module coché).
+  const profile = user.employeeProfiles.find((p) => p.companyId === ctx.companyId && p.active && p.company.active)
+  const grants = profile && profile.role === access.role
+    ? await readEmployeeModuleGrants(tx, profile.id, ctx.companyId, profile.role) : []
+  if (!grants.includes(MODULE_COMPTABILITE) && !grants.includes(MODULE_FACTURES_FOURNISSEURS)) throw new AccountingError("ACCESS_REVOKED")
 }
 
 export interface DraftInput {

@@ -84,9 +84,14 @@ const config: Config = {
         display: ["var(--font-display)", "var(--font-sans)", "system-ui", "sans-serif"],
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
+        // Charte graphique : trois rayons seulement (4, 6 et 8 px). Les anciens grands arrondis (xl, 2xl, 3xl) écrits
+        // dans les pages sont ramenés à 8 px ; `rounded-full` reste réservé aux avatars et aux points d'état.
         sm: "calc(var(--radius) - 4px)",
+        md: "calc(var(--radius) - 2px)",
+        lg: "var(--radius)",
+        xl: "var(--radius)",
+        "2xl": "var(--radius)",
+        "3xl": "var(--radius)",
       },
       keyframes: {
         "accordion-down": {

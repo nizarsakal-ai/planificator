@@ -11,6 +11,8 @@ export const createLogementSchema = z.object({
   contactName:  z.string().optional(),
   contactPhone: z.string().optional(),
   notes:        z.string().optional(),
+  /** Logement du carnet choisi (création depuis l'alerte) : rattachement direct, sans passer par l'adresse. */
+  housingPlaceId: z.string().optional(),
 }).refine(
   (d) => new Date(d.endDate) >= new Date(d.startDate),
   { message: "La date de départ doit être après la date d'arrivée", path: ["endDate"] }

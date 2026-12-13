@@ -10,7 +10,7 @@ import { randomBytes } from "node:crypto"
 import { after, before, describe, it } from "node:test"
 import { PrismaClient } from "@prisma/client"
 import * as svc from "@/lib/connectors/connectors.service"
-import { SYNC_ERROR_LABEL } from "@/lib/connectors/connectors.core"
+import { CONNECTOR_ERRORS, SYNC_ERROR_LABEL } from "@/lib/connectors/connectors.core"
 import type { FetchLike } from "@/lib/integration/connectors/live/live-http"
 import { revokeLiveConnector, type LiveDeps } from "@/lib/integration/connectors/live/live-connection.service"
 import { runLiveConnectorSync } from "@/lib/integration/connectors/live/live-sync.service"
@@ -205,7 +205,9 @@ describe("retour Google et coffre", () => {
 
 describe("synchronisation réelle (lecture seule)", () => {
   it("jeton d'accès par rafraîchissement, événements en zone de transit, curseur de synchronisation", async () => {
-    ok(await svc.setConnectorMode(db, A, "google_calendar", "LIVE", undefined, { liveAllowed: true }))
+    // 05/12/2026 : le retour OAuth a déjà activé la connexion réelle (plus d'étape manuelle).
+    assert.equal((await svc.readConnectorSetting(db, A, "google_calendar"))!.mode, "LIVE")
+    assert.deepEqual(await svc.setConnectorMode(db, A, "google_calendar", "LIVE", undefined, { liveAllowed: true }), { ok: false, error: CONNECTOR_ERRORS.sameMode })
     google.events = [ev(1), ev(2, { start: { date: "2026-12-24" }, end: { date: "2026-12-25" } })]
     const r = ok(await runLiveConnectorSync(db, A, "google_calendar", liveDeps()))
     assert.deepEqual({ received: r.received, created: r.created }, { received: 2, created: 2 })

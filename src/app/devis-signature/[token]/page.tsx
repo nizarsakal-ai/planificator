@@ -45,7 +45,7 @@ export default async function SignaturePage({ params }: { params: Promise<{ toke
         </div>
         <div className="overflow-x-auto rounded-lg border bg-white">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2 text-right">Qté</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">TVA</th><th className="px-3 py-2 text-right">Total HT</th></tr></thead>
+            <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2 text-right">Qté</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">TVA</th><th className="px-3 py-2 text-right">Total HT</th></tr></thead>
             <tbody>{pdfLines.map((l, i) => <tr key={i} className="border-t"><td className="px-3 py-2">{l.designation}{l.description && <div className="text-xs text-slate-500">{l.description}</div>}{l.discount && <div className="text-xs text-slate-500">Remise {l.discount}</div>}</td><td className="px-3 py-2 text-right">{l.quantity} {l.unit}</td><td className="px-3 py-2 text-right">{l.unitPrice}</td><td className="px-3 py-2 text-right">{l.vatRate}</td><td className="px-3 py-2 text-right">{l.lineHT}</td></tr>)}</tbody>
           </table>
           <div className="flex justify-end border-t p-4"><dl className="w-72 space-y-1 text-sm">

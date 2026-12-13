@@ -33,7 +33,7 @@ let baseline = ""
 
 before(async () => {
   await db.$executeRawUnsafe(`INSERT INTO companies(id,name,slug,siret,"updatedAt") VALUES ('impA','GALYA TEST','imp-a','12345678900012',now()),('impB','Autre Société','imp-b','98765432100011',now())`)
-  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt") VALUES ('impAdmA','imp-a@example.test','x','ADMIN','impA',now()),('impAdmB','imp-b@example.test','x','ADMIN','impB',now())`)
+  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt","aiConsentAt") VALUES ('impAdmA','imp-a@example.test','x','ADMIN','impA',now(),now()),('impAdmB','imp-b@example.test','x','ADMIN','impB',now(),now())`)
   await db.$executeRawUnsafe(`INSERT INTO clients(id,"companyId",name,"updatedAt") VALUES ('impClA','impA','Mairie de Testville',now()),('impClA2','impA','Dupont Événements',now()),('impClB','impB','Mairie de Testville',now())`)
   await db.$executeRawUnsafe(`INSERT INTO worksites(id,"companyId","clientId","createdById",name,"updatedAt") VALUES ('impWA','impA','impClA','impAdmA','Fête de la ville',now()),('impWB','impB','impClB','impAdmB','Chantier B',now())`)
   // Pièce émise par Planificator : sert au rattachement d'un avoir importé et au contrôle de collision de numéro.

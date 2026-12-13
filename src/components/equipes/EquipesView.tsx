@@ -1,7 +1,7 @@
 "use client"
 
 import { useDeferredValue, useMemo, useState } from "react"
-import { Layers } from "lucide-react"
+import { Layers } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   applyEquipeView,

@@ -1,13 +1,15 @@
 import Link from "next/link"
 import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 import { LoginForm } from "@/components/auth/LoginForm"
+import { GOOGLE_SIGNIN_ERROR_MESSAGE } from "@/lib/auth/google-signin"
 
 /**
  * Page de connexion, sobre : logo, une phrase, le formulaire. Pas de décor (ni grille, ni halo, ni pastille) ; couleurs
  * du design violet bleuté. Seul l'habillage change : formulaire, liens et routes identiques. La carte suit Apparence
  * (`data-appearance-scope`).
  */
-export function LoginExperience() {
+/** Lot 19 : `googleAction` (action serveur fournie par la page) affiche « Continuer avec Google » ; absente, rien ne change. */
+export function LoginExperience({ googleAction, googleRefused = false }: { googleAction?: () => Promise<void>; googleRefused?: boolean } = {}) {
   return (
     // Pleine page : annule le cadrage centré du layout d'authentification (p-4).
     <div className="relative -m-4 flex min-h-[100dvh] flex-1 flex-col self-stretch bg-pf-bg text-pf-ink md:flex-row">
@@ -35,10 +37,14 @@ export function LoginExperience() {
 
       <section
         data-appearance-scope=""
-        className="mx-3 mb-3 flex flex-col justify-center rounded-[16px] border border-pf-line bg-pf-card px-6 py-8 text-pf-ink sm:mx-8 sm:px-10 md:m-4 md:w-[440px] md:shrink-0 md:px-12 lg:w-[480px]"
+        className="mx-3 mb-3 flex flex-col justify-center rounded-lg border border-pf-line bg-pf-card px-6 py-8 text-pf-ink sm:mx-8 sm:px-10 md:m-4 md:w-[440px] md:shrink-0 md:px-12 lg:w-[480px]"
       >
         <h1 className="text-[28px] font-bold leading-none tracking-[-0.02em]">Connexion</h1>
         <p className="mb-7 mt-2.5 text-[14.5px] text-pf-muted">Retrouvez vos chantiers et vos équipes.</p>
+
+        {googleRefused && (
+          <p role="alert" className="mb-5 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-[13.5px] text-red-800">{GOOGLE_SIGNIN_ERROR_MESSAGE}</p>
+        )}
 
         <LoginForm
           passwordAside={
@@ -47,6 +53,21 @@ export function LoginExperience() {
             </Link>
           }
         />
+
+        {/* Lot 19 : connexion avec Google, pour un compte qui existe déjà (affichée seulement si elle est allumée). */}
+        {googleAction && (
+          <>
+            <div className="my-5 flex items-center gap-3 text-[12.5px] text-pf-muted" aria-hidden="true">
+              <span className="h-px flex-1 bg-pf-line" />ou<span className="h-px flex-1 bg-pf-line" />
+            </div>
+            <form action={googleAction}>
+              <button type="submit" className="flex h-11 w-full items-center justify-center rounded-md border border-pf-line bg-pf-card text-[14.5px] font-semibold text-pf-ink outline-none transition-colors hover:bg-pf-bg focus-visible:ring-2 focus-visible:ring-pf-primary/60">
+                Continuer avec Google
+              </button>
+            </form>
+            <p className="mt-2 text-center text-[12.5px] text-pf-muted">Pour un compte déjà créé avec la même adresse e-mail.</p>
+          </>
+        )}
 
         <p className="mt-6 text-center text-[13.5px] text-pf-muted">
           Nouvelle entreprise ?{" "}

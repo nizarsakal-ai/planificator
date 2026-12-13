@@ -11,7 +11,7 @@ import {
   BedDouble,
   AlertTriangle,
   Save,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import {
   Dialog,
   DialogContent,

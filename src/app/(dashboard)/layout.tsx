@@ -1,5 +1,6 @@
 import { resolveHrDocumentNavigation } from "@/lib/hr-documents/navigation"
 import { resolveSupplierIntakeAccess } from "@/lib/supplier-intake/access"
+import { resolveInvoiceDepositAccess } from "@/lib/invoice-import/deposit-access"
 import { CompanyBrand } from "@/components/company/CompanyBrand"
 import { prisma } from "@/lib/prisma"
 import { companyLogoDisplaySrc } from "@/lib/company-logo"
@@ -29,11 +30,16 @@ import { isAssistantMenuReplaced } from "@/lib/navigation/assistant-entry"
 import { isConnectorCenterEnabledForCompany } from "@/lib/connectors/connector-feature-flag"
 import { isDocumentStudioEnabled } from "@/lib/document-studio/studio-feature-flag"
 import { isPayrollPrepEnabledForCompany } from "@/lib/payroll-prep/prepay-feature-flag"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 import { isMarketingShopEnabledForCompany } from "@/lib/marketing-shop/marketing-shop-feature-flag"
 import { isWorksiteReservesEnabled } from "@/lib/reserves/reserves-feature-flag"
 import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-flag"
 import { isGlobalSearchEnabled } from "@/lib/search/search-feature-flag"
 import { imprimerieProductionMenuVisible } from "@/lib/imprimerie/production"
+import { availableModuleKeys } from "@/lib/access/module-availability"
+import { hasModuleGrant } from "@/lib/access/module-grants"
+import { MODULE_TICKET_CARBURANT } from "@/lib/access/module-catalog"
 import type { Role } from "@prisma/client"
 
 export default async function DashboardLayout({
@@ -45,7 +51,9 @@ export default async function DashboardLayout({
 
   if (!session?.user) redirect("/login")
 
-  const role = session.user.role as Role
+  // Rôle RÉEL de l'appartenance : le menu ne dépend pas de la page affichée (sur une route d'un module coché, la session
+  // est présentée ADMIN ; voir src/lib/access/module-session.ts).
+  const role = (session.user.baseRole ?? session.user.role) as Role
   const companyId = session.user.companyId
   // Les clients ont leur propre portail
   if (role === "CLIENT") redirect("/mes-chantiers")
@@ -60,6 +68,8 @@ export default async function DashboardLayout({
   // Lien « Devis » (Lot C) : drapeau serveur + rôle ADMIN/SUPER_ADMIN + société ; affichage seulement.
   const billingNavVisible = isBillingCompleteEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const supplierIntakeNavVisible = !!(await resolveSupplierIntakeAccess())
+  // Dépôt délégué de factures clients (SPEC-INVOICE-IMPORT-001 §12) : habilitation résolue côté serveur ; affichage seulement.
+  const invoiceDepositNavVisible = !!(await resolveInvoiceDepositAccess())
   // Photos d'engins (SPEC-WORKSITE-PHOTOS-001) : drapeau serveur + rôle interne + société ; affichage seulement.
   const worksitePhotosNavVisible = isWorksitePhotosEnabled() && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role) && !!companyId
   // Opportunités (veille prospection V1) : drapeau serveur + SUPER_ADMIN + société ; affichage seulement.
@@ -69,9 +79,13 @@ export default async function DashboardLayout({
   // Matériel et location (Lot B V2) : même règle d'affichage, drapeau distinct.
   const budgetNavVisible = isWorksiteBudgetEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const equipmentNavVisible = isEquipmentRentalEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
-  // Ticket carburant : chauffeur attitré d'un camion actif de la société ; affichage seulement.
-  const fuelTicketNavVisible = isVehiclesV3Enabled() && !!companyId && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role)
-    && (await prisma.truck.count({ where: { companyId, active: true, archivedAt: null, chauffeur: { userId: session.user.id, companyId, active: true } } }).catch(() => 0)) > 0
+  // Ticket carburant / péage : chauffeur attitré d'un camion actif, ou accès « tous véhicules » (ADMIN / SUPER_ADMIN,
+  // ou coche « Ticket carburant / péage » relue en base) avec au moins un camion actif ; affichage seulement.
+  const fuelTicketRole = isVehiclesV3Enabled() && !!companyId && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role)
+  const fuelTicketAnyTruck = fuelTicketRole && (role === "ADMIN" || role === "SUPER_ADMIN"
+    || await hasModuleGrant(prisma, session.user.id, companyId, [MODULE_TICKET_CARBURANT]))
+  const fuelTicketNavVisible = fuelTicketRole
+    && (await prisma.truck.count({ where: { companyId, active: true, archivedAt: null, ...(fuelTicketAnyTruck ? {} : { chauffeur: { userId: session.user.id, companyId, active: true } }) } }).catch(() => 0)) > 0
   // Lot E V2 : opportunités CRM et automatisations ; même règle d'affichage, drapeaux distincts.
   const crmNavVisible = isCrmEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const automationNavVisible = isAutomationsEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
@@ -84,12 +98,16 @@ export default async function DashboardLayout({
   // Lot H V2 : pré-paie ; drapeau strict ET société active exactement égale à la société pilote (configuration serveur
   // partagée avec la garde H) ; rôle ADMIN/SUPER_ADMIN. Affichage seulement : pages, actions et export refusent côté serveur.
   const payrollPrepNavVisible = isPayrollPrepEnabledForCompany(companyId) && (role === "ADMIN" || role === "SUPER_ADMIN")
+  // Heures RH, lot 1 : planning horaire ; même règle d'affichage, drapeau distinct. Affichage seulement (voir moduleAccessKeys).
+  const hrHoursNavVisible = isHrHoursEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   // Lot I V2 : marketing et boutique ; société active exactement égale à la société pilote d'un module activé (même cible
   // que la garde I, lue côté serveur seulement) ; rôle ADMIN/SUPER_ADMIN. Affichage seulement : pages et actions refusent.
   const marketingShopNavVisible = isMarketingShopEnabledForCompany(companyId) && (role === "ADMIN" || role === "SUPER_ADMIN")
   // Lot D V2 : réserves, indicateurs commerciaux et recherche globale ; même règle d'affichage, drapeaux distincts (désactivés par défaut).
   const reservesNavVisible = isWorksiteReservesEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const salesDashboardNavVisible = isSalesDashboardEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
+  // 13/12/2026 — « Messagerie » dans le menu : drapeaux du lot et société ; la page vérifie elle-même la fiche salarié.
+  const messagingNavVisible = isHrMessagingEnabled() && !!companyId
   const searchVisible = isGlobalSearchEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   // IA-1 : copilote en lecture seule ; drapeau + société cible + clé + quota valides, rôle ADMIN/SUPER_ADMIN. Affichage seulement.
   // IA-6 : rôles ouverts par COPILOT_ROLES (administration seule par défaut) ; public du panneau selon le rôle.
@@ -123,7 +141,14 @@ export default async function DashboardLayout({
   const companyLogo = companyLogoDisplaySrc(company?.logoUrl)
   const hrNavigation = await resolveHrDocumentNavigation()
   const imprimerieNavVisible = imprimerieProductionMenuVisible({ role, companyId })
-  const user = { ...hrNavigation, ...session.user, role, companyId, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
+  // Accès délégués : modules cochés pour la fiche ET disponibles pour la société ; affichage seulement.
+  const availableModules = new Set(availableModuleKeys(companyId))
+  const moduleAccessKeys = (role === "EMPLOYEE" || role === "TEAM_LEADER")
+    ? (session.user.moduleGrants ?? []).filter((key) => availableModules.has(key))
+    // Heures RH, lot 1 : l'entrée « Planning horaire » des administrateurs passe par le même mécanisme d'affichage que les
+    // modules cochés (la chaîne de composition du menu, figée par ses tests, reste inchangée).
+    : hrHoursNavVisible ? ["planning-horaire"] : []
+  const user = { ...hrNavigation, ...session.user, role, companyId, messagingNavVisible, moduleAccessKeys, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
 
   return (
     <div data-app-backdrop="" className="pf-backdrop flex h-screen overflow-hidden">

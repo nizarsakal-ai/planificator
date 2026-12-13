@@ -1,7 +1,7 @@
 // Lot D Planificator V2 : réserves de réception de l'entreprise (filtre d'état), synthèse par chantier.
 // Drapeau WORKSITE_RESERVES_ENABLED + ADMIN/SUPER_ADMIN.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { ClipboardCheck } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { reservePageAccess } from "@/lib/reserves/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -30,11 +30,8 @@ export default async function ReservesPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><ClipboardCheck className="h-6 w-6 text-pf-primary-ink" /> Réserves et réception</h1>
-          <p className="mt-1 text-sm text-slate-500">{openTotal} réserve{openTotal > 1 ? "s" : ""} ouverte{openTotal > 1 ? "s" : ""} · procès-verbaux signés et figés</p>
-        </div>
+      <PageBanner theme="reserves" title="Réserves et réception" subtitle={<>{openTotal} réserve{openTotal > 1 ? "s" : ""} ouverte{openTotal > 1 ? "s" : ""} · procès-verbaux signés et figés</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <form className="flex flex-wrap gap-2" action="/reserves">
           <select name="etat" defaultValue={status ?? "tous"} className={SELECT_CLASS} aria-label="État des réserves">
             <option value="OPEN">Ouvertes</option><option value="LIFTED">Levées</option><option value="CANCELLED">Annulées</option><option value="tous">Toutes</option>
@@ -58,7 +55,7 @@ export default async function ReservesPage({ searchParams }: { searchParams: Pro
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="sr-only">Réserves de réception</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">N°</th><th scope="col" className="px-3 py-2">Réserve</th><th scope="col" className="hidden px-3 py-2 md:table-cell">Chantier</th><th scope="col" className="hidden px-3 py-2 md:table-cell">Gravité</th><th scope="col" className="hidden px-3 py-2 lg:table-cell">Échéance</th><th scope="col" className="px-3 py-2">État</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">N°</th><th scope="col" className="px-3 py-2">Réserve</th><th scope="col" className="hidden px-3 py-2 md:table-cell">Chantier</th><th scope="col" className="hidden px-3 py-2 md:table-cell">Gravité</th><th scope="col" className="hidden px-3 py-2 lg:table-cell">Échéance</th><th scope="col" className="px-3 py-2">État</th></tr></thead>
           <tbody>
             {reserves.length === 0 && <tr><td colSpan={6} className="px-3 py-8 text-center text-slate-400">Aucune réserve.</td></tr>}
             {reserves.map((r) => (

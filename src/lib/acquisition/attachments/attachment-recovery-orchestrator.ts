@@ -66,7 +66,7 @@ function aggregateStatus(
 
 /**
  * Moteur Recovery & Retry — transitions d'état uniquement (PLAN-ACQ-004D).
- * Aucun Gmail / Cloudinary / downloadAcquisitionAttachment.
+ * Aucun Gmail / stockage / downloadAcquisitionAttachment.
  */
 export async function runAcquisitionAttachmentRecoveryOrchestrator(
   input: RunAttachmentRecoveryOrchestratorInput

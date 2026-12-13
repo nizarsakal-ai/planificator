@@ -75,12 +75,12 @@ export default async function DevisDetailPage({ params }: { params: Promise<{ id
       <CommercialLinksCard companyId={ctx.companyId} source="QUOTE" id={q.id} canDeliver={q.status === "ACCEPTED" || q.status === "CONVERTED"} canOrder={q.status === "ACCEPTED" || q.status === "CONVERTED"} defaultAddress={q.client.deliveryAddress ?? ""} />
       <div className="grid gap-3 md:grid-cols-3">
         <Card><CardContent className="p-4 text-sm">
-          <p className="text-xs uppercase text-slate-500">Client</p>
+          <p className="text-xs text-slate-500">Client</p>
           <p className="font-medium">{q.client.name}</p>
           <p className="text-slate-600">{q.client.email ?? "aucun e-mail"}</p>
           {q.client.address && <p className="text-slate-600">{q.client.address}</p>}
           <ClientBillingIdsForm clientId={q.client.id} siret={q.client.siret} vatNumber={q.client.vatNumber} />
-          <p className="mt-2 text-xs uppercase text-slate-500">Destinataire du devis</p>
+          <p className="mt-2 text-xs text-slate-500">Destinataire du devis</p>
           {q.recipientEmail ? (
             <><p className="font-medium">{q.recipientName ?? "(nom non renseigné)"}</p><p className="text-slate-600">{q.recipientEmail}</p>{q.recipientSource && <p className="text-xs text-slate-500">{RECIPIENT_SOURCE_LABEL[q.recipientSource as RecipientSource] ?? q.recipientSource}</p>}</>
           ) : q.status === "DRAFT" ? (
@@ -88,11 +88,11 @@ export default async function DevisDetailPage({ params }: { params: Promise<{ id
           ) : (
             <p className="text-slate-600">Adresse du client (envoi antérieur)</p>
           )}
-          <p className="mt-2 text-xs uppercase text-slate-500">Chantier</p>
+          <p className="mt-2 text-xs text-slate-500">Chantier</p>
           <p>{q.worksite.name}</p>
         </CardContent></Card>
         <Card><CardContent className="p-4 text-sm">
-          <p className="text-xs uppercase text-slate-500">Dates</p>
+          <p className="text-xs text-slate-500">Dates</p>
           <p>Émis le {fmtDate(q.issueDate)}</p>
           <p>Valable jusqu&apos;au {fmtDate(q.validUntil)}</p>
           {q.sentAt && <p>Envoyé le {fmtDate(q.sentAt)}</p>}
@@ -103,7 +103,7 @@ export default async function DevisDetailPage({ params }: { params: Promise<{ id
           {q.convertedAt && <p>Converti le {fmtDate(q.convertedAt)}{invoice ? <> — <Link className="underline" href={`/factures/${invoice.id}`}>{invoice.number}</Link></> : null}</p>}
         </CardContent></Card>
         <Card><CardContent className="p-4 text-sm">
-          <p className="text-xs uppercase text-slate-500">Signature et relances</p>
+          <p className="text-xs text-slate-500">Signature et relances</p>
           {q.status === "SENT" && <p>Lien de signature {q.signatureTokenExpiresAt && q.signatureTokenExpiresAt > new Date() ? `valable jusqu'au ${fmtDate(q.signatureTokenExpiresAt)}` : "expiré (renvoyer le devis)"}</p>}
           <p className="text-slate-600">Relances : {[q.reminderJ3SentAt && "J+3", q.reminderJ7SentAt && "J+7", q.reminderJ15SentAt && "J+15"].filter(Boolean).join(", ") || "aucune"}</p>
           {q.vatReverseCharge && <p className="mt-2 font-medium text-amber-700">Autoliquidation de la TVA</p>}
@@ -112,7 +112,7 @@ export default async function DevisDetailPage({ params }: { params: Promise<{ id
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2">Unité</th><th className="px-3 py-2 text-right">Qté</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">Remise</th><th className="px-3 py-2 text-right">TVA</th><th className="px-3 py-2 text-right">Total HT</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">Désignation</th><th className="px-3 py-2">Unité</th><th className="px-3 py-2 text-right">Qté</th><th className="px-3 py-2 text-right">PU HT</th><th className="px-3 py-2 text-right">Remise</th><th className="px-3 py-2 text-right">TVA</th><th className="px-3 py-2 text-right">Total HT</th></tr></thead>
           <tbody>{pdfLines.map((l, i) => (
             <tr key={i} className="border-t"><td className="px-3 py-2">{l.designation}{l.description && <div className="text-xs text-slate-500">{l.description}</div>}</td><td className="px-3 py-2">{l.unit}</td><td className="px-3 py-2 text-right tabular-nums">{l.quantity}</td><td className="px-3 py-2 text-right tabular-nums">{l.unitPrice}</td><td className="px-3 py-2 text-right">{l.discount}</td><td className="px-3 py-2 text-right">{l.vatRate}</td><td className="px-3 py-2 text-right tabular-nums">{l.lineHT}</td></tr>
           ))}</tbody>

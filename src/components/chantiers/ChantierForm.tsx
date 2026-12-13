@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2, Plus } from "lucide-react"
+import { Loader2, Plus } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { ClientForm } from "@/components/clients/ClientForm"

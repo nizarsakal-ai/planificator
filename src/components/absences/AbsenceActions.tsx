@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
-import { Check, X, Trash2, Loader2 } from "lucide-react"
+import { Check, X, Trash2, Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import {

@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Loader2 } from "lucide-react"
+import { Plus, Loader2 } from "@/components/icons/icones"
 
 export function CreateCompanyDialog() {
   const router = useRouter()

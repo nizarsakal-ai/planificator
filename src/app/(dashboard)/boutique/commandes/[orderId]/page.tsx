@@ -40,7 +40,7 @@ export default async function ShopOrderPage({ params, searchParams }: { params: 
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Lignes</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr>
             <th scope="col" className="px-3 py-2">Article</th><th scope="col" className="px-3 py-2 text-right">Quantité</th><th scope="col" className="px-3 py-2 text-right">Prix HT</th>
             <th scope="col" className="px-3 py-2 text-right">Brut HT</th><th scope="col" className="px-3 py-2 text-right">Remise</th><th scope="col" className="px-3 py-2 text-right">Net HT</th>
             <th scope="col" className="px-3 py-2 text-right">TVA</th><th scope="col" className="px-3 py-2 text-right">Montant TVA</th>

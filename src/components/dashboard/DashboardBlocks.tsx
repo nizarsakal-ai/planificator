@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import { cn, formatDate, getInitials } from "@/lib/utils"
 import { travelLabel, type InterventionExtras } from "@/lib/dashboard/next-intervention-extras"
 import { CountUp } from "@/components/dashboard/DashboardMotion"
@@ -23,11 +24,11 @@ export const TINTS = {
 
 export type Tint = keyof typeof TINTS
 
-/** Pastille d'icône en forme de feuille (rappel du logo). */
-export const LEAF = "rounded-[58%_16%_58%_16%]"
+/** Ancienne pastille en forme de feuille : simple coin de 6 px (charte graphique). */
+export const LEAF = "rounded-md"
 
 /** Surface de carte du tableau de bord (remplace la carte partagée : vrai thème sombre via les jetons). */
-export const PANEL = "rounded-[20px] border border-pf-line bg-pf-card text-pf-ink shadow-[0_1px_2px_rgb(var(--pf-ink)/0.04),0_18px_36px_-26px_rgb(var(--pf-primary)/0.35)]"
+export const PANEL = "rounded-lg border border-pf-line bg-pf-card text-pf-ink"
 
 export interface HeroProps {
   greeting: string
@@ -41,18 +42,21 @@ export function DashboardHero({
   greeting, firstName, dateLabel, roleLabel, lead, actions,
 }: HeroProps & { lead?: string; actions?: React.ReactNode }) {
   return (
-    <section className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-      <div>
-        <p className="text-[11.5px] font-bold uppercase tracking-[0.12em] text-pf-muted">{dateLabel}</p>
-        <h1 className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 font-display text-[28px] font-extrabold leading-tight tracking-[-0.035em] text-pf-ink [overflow-wrap:anywhere] md:text-[32px]">
-          {firstName ? `${greeting} ${firstName}` : greeting}
-          <span className="rounded-full bg-pf-primary-soft px-3 py-1 text-[11.5px] font-bold tracking-normal text-pf-primary-ink">
-            {roleLabel}
+    <section className="space-y-4">
+      <PageBanner
+        theme="dashboard"
+        eyebrow={dateLabel}
+        title={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
+            {firstName ? `${greeting} ${firstName}` : greeting}
+            <span className="rounded border border-white/40 px-2 py-0.5 text-[12px] font-semibold tracking-normal text-white">
+              {roleLabel}
+            </span>
           </span>
-        </h1>
-        {lead && <p className="mt-1 text-[14.5px] text-pf-muted">{lead}</p>}
-      </div>
-      {actions && <div className="shrink-0 [&_button]:w-full md:[&_button]:w-auto">{actions}</div>}
+        }
+        subtitle={lead}
+      />
+      {actions && <div className="flex justify-end [&_button]:w-full md:[&_button]:w-auto">{actions}</div>}
     </section>
   )
 }
@@ -60,7 +64,7 @@ export function DashboardHero({
 export function SectionHeading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3 px-1">
-      <h2 className="text-[11.5px] font-bold uppercase tracking-[0.09em] text-pf-muted">{title}</h2>
+      <h2 className="text-[13px] font-semibold text-pf-muted">{title}</h2>
       {children}
     </div>
   )
@@ -80,10 +84,8 @@ export function StatCard({
   color?: Tint
 }) {
   return (
-    <div className={cn(PANEL, "group flex items-center gap-3 p-3.5 transition-transform duration-300 hover:-translate-y-0.5 motion-reduce:transition-none")}>
-      <div className={cn("grid h-11 w-11 shrink-0 place-items-center transition-[border-radius,transform] duration-500 group-hover:rounded-[16%_58%_16%_58%] motion-reduce:transition-none", LEAF, TINTS[color])}>
-        <Icon className="h-5 w-5" aria-hidden="true" />
-      </div>
+    <div className={cn(PANEL, "flex items-center gap-3 p-3.5")}>
+      <Icon className="h-5 w-5 shrink-0 text-pf-muted" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold text-pf-ink">{title}</p>
         {description && <p className="truncate text-xs text-pf-muted">{description}</p>}
@@ -113,9 +115,7 @@ export function MonthCell({
   return (
     <div className={`flex flex-col gap-2 border-pf-line p-4 md:px-5 md:py-[18px] ${MONTH_CELL_BORDERS[index]}`}>
       <p className="flex items-center gap-2 text-[12.5px] font-bold text-pf-ink">
-        <span className={cn("grid h-7 w-7 shrink-0 place-items-center", LEAF, TINTS[color])}>
-          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-        </span>
+        <Icon className="h-4 w-4 shrink-0 text-pf-muted" aria-hidden="true" />
         {title}
       </p>
       <p className={cn("font-display text-[28px] font-extrabold leading-none tracking-[-0.03em] tabular-nums md:text-[32px]", warn ? "text-pf-hotel" : "text-pf-ink")}>
@@ -129,11 +129,11 @@ export function MonthCell({
 
 export function DateTile({ date }: { date: Date }) {
   return (
-    <div className={cn("flex h-[50px] w-12 shrink-0 flex-col items-center justify-center rounded-[14px] bg-pf-primary-soft")}>
+    <div className={cn("flex h-[50px] w-12 shrink-0 flex-col items-center justify-center rounded-lg bg-pf-primary-soft")}>
       <span className="font-display text-lg font-extrabold leading-none text-pf-primary-ink">
         {new Intl.DateTimeFormat("fr-FR", { day: "2-digit" }).format(date)}
       </span>
-      <span className="mt-1 text-[10px] font-bold uppercase tracking-wider text-pf-muted">
+      <span className="mt-1 text-[10px] font-bold text-pf-muted">
         {new Intl.DateTimeFormat("fr-FR", { month: "short" }).format(date)}
       </span>
     </div>

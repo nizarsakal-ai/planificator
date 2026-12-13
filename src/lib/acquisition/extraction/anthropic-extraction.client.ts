@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 /**
  * PLAN-ACQ-005B-3 — Wrapper SDK Anthropic (testable, sans logique métier).
  */
@@ -74,6 +75,7 @@ export function mapAnthropicSdkError(error: unknown): AnthropicMappedError {
 
 export function createAnthropicExtractionClient(apiKey: string): AnthropicExtractionClient {
   const client = new Anthropic({
+    baseURL: ANTHROPIC_API_BASE_URL,
     apiKey,
     // Les retries métier sont gérés par l'adapter (0–1). SDK = 0.
     maxRetries: 0,

@@ -44,6 +44,12 @@ export type BlockDeps = {
   /** Doit lever en cas de conflit d'unicité (employeeId, date), comme Prisma. */
   createEmployeeAssignment: (data: { assignmentId: string; employeeId: string; date: Date }) => Promise<unknown>
   findConflicts: (where: Prisma.EmployeeAssignmentWhereInput) => Promise<ConflictRow[]>
+  /**
+   * Jours où l'employé est déjà affecté (toutes affectations confondues, comme la contrainte unique). Fourni par l'action :
+   * ces jours sont écartés AVANT l'écriture, pour ne pas provoquer d'erreur d'unicité (journalisée par Prisma comme une
+   * erreur alors qu'il s'agit d'un conflit attendu). Les écritures restent protégées par la contrainte en cas de course.
+   */
+  findTakenDates?: (employeeId: string, dates: Date[]) => Promise<Date[]>
   revalidate: (path: string) => void
 }
 
@@ -110,7 +116,14 @@ export async function addEmployeeToBlockCore(
 
   let added = 0
   const skippedDates: Date[] = []
+  const taken = deps.findTakenDates && assignments.length > 0
+    ? new Set((await deps.findTakenDates(employee.id, assignments.map((a) => a.date))).map((d) => d.getTime()))
+    : new Set<number>()
   for (const assignment of assignments) {
+    if (taken.has(assignment.date.getTime())) {
+      skippedDates.push(assignment.date)
+      continue
+    }
     try {
       await deps.createEmployeeAssignment({ assignmentId: assignment.id, employeeId: employee.id, date: assignment.date })
       added++

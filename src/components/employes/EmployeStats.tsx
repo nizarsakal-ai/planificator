@@ -1,7 +1,7 @@
-import { Archive, HardHat, ShieldCheck, UserCheck, Wrench } from "lucide-react"
+import { Archive, HardHat, ShieldCheck, UserCheck, Wrench } from "@/components/icons/icones"
 import type { EmployeeStats } from "@/lib/employes/employes-view"
 
-/** Pastels sobres : fond très léger + bordure assortie ; l'icône porte la couleur. */
+/** Tuiles neutres (charte graphique) ; les champs `tile` et `icon` ne sont plus utilisés à l'affichage. */
 const TILES: {
   key: keyof EmployeeStats
   label: string
@@ -20,14 +20,12 @@ const TILES: {
 export function EmployeStats({ stats }: { stats: EmployeeStats }) {
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-      {TILES.map(({ key, label, Icon, tile, icon }) => (
+      {TILES.map(({ key, label, Icon }) => (
         <div
           key={key}
-          className={`flex items-center gap-3 rounded-xl border px-3.5 py-2.5 last:col-span-2 sm:last:col-span-1 ${tile}`}
+          className={`flex items-center gap-3 rounded-lg border border-pf-line bg-white px-3.5 py-2.5 last:col-span-2 sm:last:col-span-1`}
         >
-          <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${icon}`} aria-hidden="true">
-            <Icon className="h-4 w-4" />
-          </span>
+          <Icon className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
           <div className="flex min-w-0 flex-col-reverse">
             <dt className="truncate text-xs text-slate-500">{label}</dt>
             <dd className="text-xl font-bold tabular-nums leading-tight text-slate-900">{stats[key]}</dd>

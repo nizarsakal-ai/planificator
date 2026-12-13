@@ -1,23 +1,11 @@
-"use client"
-
-import { useState } from "react"
-import { LayoutList, Map } from "lucide-react"
-import dynamic from "next/dynamic"
-
-const PointagesMap = dynamic(
-  () => import("./PointagesMap").then((m) => m.PointagesMap),
-  { ssr: false, loading: () => <div className="h-[400px] bg-slate-50 rounded-xl animate-pulse" /> }
-)
+// Liste des pointages du jour. La carte des positions a été retirée (13/12/2026, avis Ordalie : minimisation) :
+// les coordonnées GPS ne sont plus envoyées au navigateur ; l'écran Présences indique seulement « dans / hors zone ».
 
 interface PointageEntry {
   id:          string
   date:        Date
   checkInAt:   Date | null
-  checkInLat:  number | null
-  checkInLng:  number | null
   checkOutAt:  Date | null
-  checkOutLat: number | null
-  checkOutLng: number | null
   employee:    { firstName: string; lastName: string; avatarUrl: string | null }
   worksite:    { name: string } | null
 }
@@ -43,35 +31,8 @@ function initials(firstName: string, lastName: string) {
 }
 
 export function PointagesAdminView({ pointages }: Props) {
-  const [view, setView] = useState<"list" | "map">("list")
-
   return (
     <div className="space-y-4">
-      {/* Toggle */}
-      <div className="flex justify-end">
-        <div className="flex bg-slate-100 rounded-lg p-1 gap-1">
-          <button
-            onClick={() => setView("list")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              view === "list" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            <LayoutList className="h-4 w-4" /> Liste
-          </button>
-          <button
-            onClick={() => setView("map")}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
-              view === "map" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
-            }`}
-          >
-            <Map className="h-4 w-4" /> Carte
-          </button>
-        </div>
-      </div>
-
-      {view === "map" ? (
-        <PointagesMap pointages={pointages} />
-      ) : (
         <div className="divide-y divide-slate-50">
           {pointages.map((p) => {
             const hasOut = !!p.checkOutAt
@@ -115,7 +76,6 @@ export function PointagesAdminView({ pointages }: Props) {
             )
           })}
         </div>
-      )}
     </div>
   )
 }

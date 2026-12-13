@@ -2,7 +2,7 @@
 // 20/11/2026 — sélecteur du design des PDF : modèle (4 cartes avec vignette), 2 couleurs (palettes prêtes ou code libre),
 // format Rapide / Complet, options d'affichage, aperçu PDF. Contrôlé : l'état appartient au parent (paramètres ou brouillon).
 // La lisibilité est vérifiée ici pour guider la saisie ; le serveur revalide toujours (validateDesign).
-import { Check, Eye } from "lucide-react"
+import { Check, Eye } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {

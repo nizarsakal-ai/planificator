@@ -234,7 +234,7 @@ export class V3MemoryDb {
 
 /** Stockage mémoire : clés déterministes, objets conservés, liens signés factices jamais exposés par le service. */
 export class MemoryDocumentStorage implements DocumentStoragePort {
-  readonly provider = "cloudinary" as const
+  readonly provider = "ovh-s3" as const
   objects = new Map<string, Uint8Array>()
   stored: string[] = []
   destroyed: string[] = []
@@ -244,7 +244,7 @@ export class MemoryDocumentStorage implements DocumentStoragePort {
 
   async store(location: DocumentStorageLocation, bytes: Uint8Array): Promise<DocumentStorageStoreResult> {
     if (this.failNextStore) { this.failNextStore = false; throw new Error("DOCUMENT_STORAGE_FAILED") }
-    const storageKey = buildDocumentStorageKey(location, { VEHICLE_DOCUMENT_CLOUDINARY_FOLDER_PREFIX: "test" } as unknown as NodeJS.ProcessEnv)
+    const storageKey = buildDocumentStorageKey(location)
     const created = !this.objects.has(storageKey)
     if (created) this.objects.set(storageKey, new Uint8Array(bytes))
     this.stored.push(storageKey)

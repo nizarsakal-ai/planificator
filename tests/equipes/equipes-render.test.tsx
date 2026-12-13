@@ -63,7 +63,7 @@ const render = (props: Partial<Parameters<typeof EquipesView>[0]> = {}) =>
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")
 
 describe("Équipes — en-tête KPI", () => {
-  it("4 tuiles pastel avec libellés et valeurs", () => {
+  it("4 tuiles neutres (charte graphique) avec libellés et valeurs", () => {
     const html = renderToStaticMarkup(
       createElement(EquipeStats, {
         stats: { activeTeams: 2, totalTeams: 3, assignedMembers: 7, employeesWithoutTeam: 4, teamsWithVehicle: 1 },
@@ -74,7 +74,8 @@ describe("Équipes — en-tête KPI", () => {
       assert.ok(t.includes(label), label)
     }
     assert.equal((html.match(/<dd/g) ?? []).length, 4)
-    assert.match(html, /bg-blue-50\/60/)
+    assert.match(html, /border-pf-line/)
+    assert.equal(/bg-blue-50/.test(html), false, "plus de fond pastel")
   })
 })
 

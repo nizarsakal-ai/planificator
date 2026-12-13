@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Archive, ArchiveRestore } from "lucide-react"
+import { Archive, ArchiveRestore } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { archiveEquipe, unarchiveEquipe } from "@/lib/actions/equipe.actions"
 

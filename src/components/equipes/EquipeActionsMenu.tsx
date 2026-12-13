@@ -4,7 +4,7 @@ import { Fragment, useRef, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Archive, ArchiveRestore, Eye, MoreHorizontal, Pencil, Truck, Users } from "lucide-react"
+import { Archive, ArchiveRestore, Eye, MoreHorizontal, Pencil, Truck, Users } from "@/components/icons/icones"
 import {
   DropdownMenu,
   DropdownMenuContent,

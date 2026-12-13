@@ -14,6 +14,9 @@ import { acceptQuoteManually, convertQuote, createQuote, sendQuote } from "@/lib
 import { createCreditNoteCore, transitionInvoiceCore } from "@/lib/billing/invoice-lifecycle.core"
 import { nextDocumentNumber } from "@/lib/billing/numbering"
 import { flushDeferredConstraints } from "@/lib/deferred-constraints"
+import React from "react"
+// Le courrier de facture joint le PDF : même amorçage que les autres tests de rendu (JSX classique sous tsx).
+;(globalThis as { React?: typeof React }).React = React
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL requis (base PostgreSQL jetable migrée)")
 const db = new PrismaClient()
@@ -151,9 +154,34 @@ describe("Courriers et relances", () => {
     assert.equal((await sendManualReminder(db, A, ids.d2, now)).ok, true)
     assert.equal(mailer.sent.length, before + 2)
     assert.equal(await db.billingMailLog.count({ where: { documentId: ids.d2, status: "SIMULATED" } }), 2)
+    // Retour 06/12/2026 : la facture est jointe en PDF, envoyée au nom de la société, réponses vers la société.
+    const company = await db.company.findUniqueOrThrow({ where: { id: A.companyId }, select: { name: true } })
+    const number = (await db.invoice.findUniqueOrThrow({ where: { id: ids.d2 }, select: { number: true } })).number
+    for (const m of mailer.sent.slice(before, before + 2)) {
+      assert.equal(m.attachments?.length, 1)
+      assert.equal(m.attachments?.[0].filename, `${number}.pdf`)
+      assert.equal(m.attachments?.[0].content.subarray(0, 5).toString("latin1"), "%PDF-")
+      assert.ok(m.text.includes("pièce jointe"))
+      assert.ok(m.from?.startsWith(`"${company.name}" <`) && m.from.endsWith("@planificatorpro.fr>"), m.from)
+    }
+    // PDF impossible à produire : aucun courrier, aucune ligne de journal, refus explicite.
+    const failed = await sendInvoiceMail(db, A, ids.d2, async () => { throw new Error("rendu impossible") })
+    assert.deepEqual(failed, { ok: false, error: "Le PDF de la facture n'a pas pu être généré : courrier non envoyé." })
+    assert.equal(mailer.sent.length, before + 2)
+    assert.equal(await db.billingMailLog.count({ where: { documentId: ids.d2 } }), 2)
     const t45 = new Date("2026-05-25T10:00:00Z") // échéance 09/04 + 46 j
+    // PDF impossible : aucune relance automatique, aucun palier consommé (nouvel essai au passage suivant).
+    const sentBefore = mailer.sent.length
+    const r0 = await runInvoiceReminders(db, t45, 200, async () => null)
+    assert.ok(r0.reminders.every((x) => x.sent === 0) && r0.reminders.find((x) => x.step === 30)!.failed >= 1, JSON.stringify(r0))
+    assert.equal(mailer.sent.length, sentBefore)
+    assert.equal((await db.invoice.findUniqueOrThrow({ where: { id: ids.d2 } })).reminderDue30SentAt, null)
     const r1 = await runInvoiceReminders(db, t45)
     const due = r1.reminders
+    const auto = mailer.sent.slice(sentBefore).filter((m) => m.attachments?.[0]?.filename === `${number}.pdf`)
+    assert.equal(auto.length, 2, "relances J+30 et J+45 de la facture, PDF joint")
+    for (const m of auto) { assert.equal(m.attachments?.[0].content.subarray(0, 5).toString("latin1"), "%PDF-"); assert.ok(m.text.includes("pièce jointe")) }
+    assert.ok(mailer.sent.slice(sentBefore).every((m) => m.attachments?.length === 1))
     assert.ok(due.find((x) => x.step === 30)!.sent >= 1 && due.find((x) => x.step === 45)!.sent >= 1 && due.find((x) => x.step === 60)!.sent === 0)
     const r2 = await runInvoiceReminders(db, t45)
     assert.deepEqual(r2.reminders.map((x) => x.sent), [0, 0, 0])

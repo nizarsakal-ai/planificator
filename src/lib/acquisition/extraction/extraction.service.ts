@@ -21,6 +21,9 @@ import {
 import { isExtractionProviderError } from "@/lib/acquisition/extraction/extraction-provider.errors"
 import type { ExtractionProviderPort } from "@/lib/acquisition/extraction/extraction-provider.port"
 import { resolveExtractionProvider } from "@/lib/acquisition/extraction/extraction-provider.factory"
+import { getExtractionProviderId } from "@/lib/acquisition/extraction/extraction-feature-flag"
+import { checkAiAccess as defaultCheckAiAccess, type AiAccess } from "@/lib/ai/ai-access"
+import { prisma } from "@/lib/prisma"
 import { preExtractionWorkPeriod } from "@/lib/acquisition/policy/pre-extraction-work-period"
 import { classifyWorkPeriod } from "@/lib/acquisition/policy/work-period-classification"
 import { evidenceQuoteInHaystack } from "@/lib/acquisition/extraction/anthropic-extraction.prompt"
@@ -107,6 +110,11 @@ export interface ExtractionServiceDeps {
    * libéré en FAILED retryable (jamais EXTRACTING orphelin).
    */
   deadlineAt?: number
+  /**
+   * Accès à l'IA (interrupteur de la société + accord de l'utilisateur), vérifié par le chemin manuel avant tout
+   * envoi au service d'IA. Injectable (tests). Défaut : `checkAiAccess(prisma, …)`.
+   */
+  checkAiAccess?: (input: { companyId: string; userId: string | null }) => Promise<AiAccess>
 }
 
 function defaultLog(event: string, payload?: Record<string, unknown>): void {
@@ -1118,6 +1126,25 @@ export async function runDraftExtraction(
     !input.actor.companyId
   ) {
     return fail("FORBIDDEN", "EXTRACTION_FORBIDDEN", "Accès refusé")
+  }
+  // Extraction par l'IA (Anthropic) : mêmes verrous que les autres fonctions d'IA, avant tout envoi.
+  // Le fournisseur déterministe (sans IA) reste utilisable sans accord.
+  // Acteur SYSTEM : seul l'interrupteur de la société compte (pas d'utilisateur pour donner son accord).
+  if (getExtractionProviderId() !== "deterministic") {
+    const check =
+      deps.checkAiAccess ??
+      ((args: { companyId: string; userId: string | null }) => defaultCheckAiAccess(prisma, args))
+    const access = await check({
+      companyId: input.actor.companyId,
+      userId: input.actor.role === "SYSTEM" ? null : input.actor.userId,
+    })
+    if (!access.ok) {
+      return fail(
+        access.code === "AI_DISABLED_FOR_COMPANY" ? "DISABLED" : "FORBIDDEN",
+        access.code,
+        access.message
+      )
+    }
   }
   return runDraftExtractionCore(
     {

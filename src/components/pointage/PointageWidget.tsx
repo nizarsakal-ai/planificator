@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { MapPin, LogIn, LogOut, Loader2, Navigation } from "lucide-react"
+import { MapPin, LogIn, LogOut, Loader2, Navigation } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { clockIn, clockOut } from "@/lib/actions/timeclock.actions"
 

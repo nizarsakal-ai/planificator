@@ -1,17 +1,24 @@
 /**
- * Ombres bleues Planificator, partagées par la barre latérale et les composants d'interface (cartes, boutons). Ombres portées seulement, sans effet de relief (ni reflet intérieur, ni creux, ni soulèvement).
- * Écrites en entier pour que `cn` (tailwind-merge) les reconnaisse comme des ombres : une classe `shadow-*` passée
- * par une page les remplace au lieu de s'y ajouter.
+ * Ombres de l'interface (charte graphique, docs/charte-graphique). Les surfaces posées (cartes, boutons, menu) sont à
+ * plat : une bordure suffit à les détacher du fond. Seuls les éléments qui passent au-dessus de la page (menus
+ * déroulants, fenêtres) portent une ombre, neutre et courte.
+ * Les constantes restent des classes `shadow-*` complètes pour que `cn` (tailwind-merge) laisse une page les remplacer.
  */
 
-/** Pastille ou élément blanc posé sur une surface (lien actif du pied, curseur Apparence, bouton contour). */
-export const SHADOW_RAISED = "shadow-[0_2px_4px_rgba(29,78,216,0.12),0_10px_20px_-10px_rgba(29,78,216,0.5)]"
+/** Élément posé sur une surface (bouton contour, lien actif) : à plat. */
+export const SHADOW_RAISED = "shadow-none"
 
-/** Carte de contenu. */
-export const SHADOW_CARD = "shadow-[0_2px_6px_-2px_rgba(29,78,216,0.14),0_18px_36px_-20px_rgba(29,78,216,0.45)]"
+/** Carte de contenu : à plat. */
+export const SHADOW_CARD = "shadow-none"
 
-/** Bouton plein. */
-export const SHADOW_BUTTON = "shadow-[0_2px_4px_rgba(15,40,120,0.2),0_10px_20px_-10px_rgba(29,78,216,0.7)]"
+/** Bouton plein : à plat. */
+export const SHADOW_BUTTON = "shadow-none"
 
-/** Pastille glissante de la navigation (violet pâle) : ombre très légère de la couleur principale. */
-export const SHADOW_SLIDER = "shadow-[0_1px_2px_rgb(var(--pf-primary)/0.12),0_6px_14px_-8px_rgb(var(--pf-primary)/0.45)]"
+/** Repère du lien actif dans le menu : à plat. */
+export const SHADOW_SLIDER = "shadow-none"
+
+/** Menu déroulant, liste de choix. */
+export const SHADOW_MENU = "shadow-[0_4px_12px_rgb(15_23_42/0.12)]"
+
+/** Fenêtre de dialogue. */
+export const SHADOW_DIALOG = "shadow-[0_12px_32px_rgb(15_23_42/0.18)]"

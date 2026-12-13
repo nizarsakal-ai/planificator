@@ -19,7 +19,7 @@ import { computeVat } from "@/lib/accounting/c5/vat"
 import { declareVat } from "@/lib/accounting/c5/vat-declaration"
 import { buildFec } from "@/lib/accounting/c5/fec"
 import { autoReconcile, importBankStatement, matchTransaction } from "@/lib/accounting/c5/bank.service"
-import { createSupplierInvoice, storeSupplierFile, validateSupplierInvoice, extractSupplierInvoice } from "@/lib/accounting/c5/supplier-invoice.service"
+import { cancelSupplierInvoice, createSupplierInvoice, storeSupplierFile, validateSupplierInvoice, extractSupplierInvoice } from "@/lib/accounting/c5/supplier-invoice.service"
 import { setOcrProviderForTests, type OcrExtraction } from "@/lib/accounting/c5/ocr-provider"
 
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL requis (base PostgreSQL jetable migrée)")
@@ -48,7 +48,7 @@ before(async () => {
   process.env.BILLING_COMPLETE_ENABLED = "true"
   setBillingMailerForTests(new RecordingMailer())
   await db.$executeRawUnsafe(`INSERT INTO companies(id,name,slug,siret,address,"updatedAt") VALUES ('coA','Société A','a','12345678900012','1 rue A',now()),('coB','Société B','b','98765432100011','2 rue B',now())`)
-  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt") VALUES ('admA','a@x','x','ADMIN','coA',now()),('admB','b@x','x','ADMIN','coB',now())`)
+  await db.$executeRawUnsafe(`INSERT INTO users(id,email,password,role,"companyId","updatedAt","aiConsentAt") VALUES ('admA','a@x','x','ADMIN','coA',now(),now()),('admB','b@x','x','ADMIN','coB',now(),now())`)
   await db.$executeRawUnsafe(`INSERT INTO clients(id,"companyId",name,email,address,"updatedAt") VALUES ('clA','coA','Client A','client-a@example.test','10 rue',now()),('clB','coB','Client B','client-b@example.test','11 rue',now())`)
   await db.$executeRawUnsafe(`INSERT INTO worksites(id,"companyId","clientId","createdById",name,"updatedAt") VALUES ('wA','coA','clA','admA','Maison A',now()),('wB','coB','clB','admB','Maison B',now())`)
   for (const ctx of [A, B]) {
@@ -172,7 +172,8 @@ describe("Banque et factures fournisseurs", () => {
     const c = await createSupplierInvoice(db, A, { supplierName: fake.supplier!, siret: fake.siret, number: "FZ-1", date: D("2026-03-05"), dueDate: null, totalHTCents: BigInt(25000), vatCents: BigInt(5000), totalTTCCents: BigInt(30000), vatRateBp: 2000, category: "services", expenseAccountId: null, notes: null }, { fileId: f.value.fileId, ocr: fake })
     assert.ok(c.ok); if (!c.ok) return
     assert.deepEqual(await storeSupplierFile(db, A, png, "facture.png"), { ok: false, error: "Ce fichier a déjà été importé." })
-    assert.equal((await createSupplierInvoice(db, A, { supplierName: "x", siret: null, number: "n", date: now, dueDate: null, totalHTCents: BigInt(1), vatCents: BigInt(1), totalTTCCents: BigInt(3), vatRateBp: null, category: null, expenseAccountId: null, notes: null }, { fileId: null, ocr: null })).ok, false)
+    // Écart au-delà de l'arrondi toléré (2 c) : refusé. Un écart de 1-2 c est accepté (tests/accounting/c5/supplier-amounts.test.ts).
+    assert.equal((await createSupplierInvoice(db, A, { supplierName: "x", siret: null, number: "n", date: now, dueDate: null, totalHTCents: BigInt(1), vatCents: BigInt(1), totalTTCCents: BigInt(10), vatRateBp: null, category: null, expenseAccountId: null, notes: null }, { fileId: null, ocr: null })).ok, false)
     const v1 = await validateSupplierInvoice(db, A, c.value.id); assert.ok(v1.ok); if (!v1.ok) return
     const v2 = await validateSupplierInvoice(db, A, c.value.id); assert.deepEqual(v2, v1)
     assert.equal(await db.supplier.count({ where: { companyId: "coA", siret: "11111111100011" } }), 1)
@@ -184,5 +185,103 @@ describe("Banque et factures fournisseurs", () => {
     const prlv = await db.bankTransaction.findFirstOrThrow({ where: { companyId: "coA", status: "PENDING", amountCents: BigInt(-30000) } })
     assert.equal((await matchTransaction(db, A, prlv.id, { supplierInvoiceId: c.value.id })).ok, true)
     assert.ok((await db.supplierInvoice.findUniqueOrThrow({ where: { id: c.value.id } })).paidAt)
+  })
+  it("ticket TTC seul : l'extraction complète HT et TVA, et les champs estimés sont conservés pour la revue", async () => {
+    const ticket: OcrExtraction = { supplier: "Le Bistrot du Port", siret: null, invoiceNumber: "T-12", date: "2026-03-06", totalHTCents: null, vatCents: null, totalTTCCents: BigInt(4800), vatRateBp: null, category: "restauration", confidence: {}, amountsAdjusted: false, rawText: "", postalCode: "13002" }
+    setOcrProviderForTests({ name: "fake", extract: async () => ticket })
+    const jpg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.from("ticket-restaurant")])
+    const f = await storeSupplierFile(db, A, jpg, "ticket.jpg"); assert.ok(f.ok); if (!f.ok) return
+    const ocr = await extractSupplierInvoice(db, A, f.value.fileId); assert.ok(ocr.ok); if (!ocr.ok) return
+    // L'annuaire des entreprises n'est jamais interrogé en test : seul le calcul des montants s'applique.
+    assert.equal(ocr.value.totalHTCents, BigInt(4364)); assert.equal(ocr.value.vatCents, BigInt(436)); assert.equal(ocr.value.vatRateBp, 1000)
+    assert.equal(ocr.value.siret, null); assert.deepEqual(ocr.value.estimated, ["amounts", "vatRate"])
+    const c = await createSupplierInvoice(db, A, { supplierName: "Le Bistrot du Port", siret: null, number: "T-12", date: D("2026-03-06"), dueDate: null, totalHTCents: BigInt(4364), vatCents: BigInt(436), totalTTCCents: BigInt(4800), vatRateBp: 1000, category: "restauration", expenseAccountId: null, notes: null }, { fileId: f.value.fileId, ocr: ocr.value })
+    assert.ok(c.ok); if (!c.ok) return
+    const row = await db.supplierInvoice.findUniqueOrThrow({ where: { id: c.value.id } })
+    assert.equal(row.status, "PENDING")
+    assert.deepEqual((row.ocrRaw as { estimated?: string[] }).estimated, ["amounts", "vatRate"])
+    assert.equal((row.ocrRaw as Record<string, unknown>).postalCode, undefined)
+  })
+  it("doublon : même numéro et même TTC sous deux libellés de fournisseur ⇒ seconde validation refusée, une seule écriture", async () => {
+    const mk = (supplierName: string, number: string, date: string, ttc = 520) => createSupplierInvoice(db, A, { supplierName, siret: null, number, date: D(date), dueDate: null, totalHTCents: BigInt(ttc - 87), vatCents: BigInt(87), totalTTCCents: BigInt(ttc), vatRateBp: 2000, category: "services", expenseAccountId: null, notes: null }, { fileId: null, ocr: null })
+    const first = await mk("VINCI Autoroutes (Réseau Escota)", "12342687312 - 274", "2026-03-01"); assert.ok(first.ok); if (!first.ok) return
+    const second = await mk("VINCI Autoroutes", "12342687312-274", "2026-03-04"); assert.ok(second.ok); if (!second.ok) return
+    assert.ok((await validateSupplierInvoice(db, A, first.value.id)).ok)
+    const refused = await validateSupplierInvoice(db, A, second.value.id)
+    assert.equal(refused.ok, false); if (refused.ok) return
+    assert.match(refused.error, /^Doublon/)
+    // Refus = ROLLBACK complet : la pièce reste à valider, aucun fournisseur « VINCI Autoroutes » créé, aucune écriture.
+    assert.equal((await db.supplierInvoice.findUniqueOrThrow({ where: { id: second.value.id } })).status, "PENDING")
+    assert.equal(await db.supplier.count({ where: { companyId: A.companyId, name: "VINCI Autoroutes" } }), 0)
+    // Même numéro mais autre montant : autre pièce, validée normalement.
+    const other = await mk("VINCI Autoroutes", "12342687312 - 274", "2026-03-05", 1040); assert.ok(other.ok); if (!other.ok) return
+    assert.ok((await validateSupplierInvoice(db, A, other.value.id)).ok)
+    // Deux validations simultanées du même document sous deux libellés : une seule passe.
+    const x = await mk("TOTAL", "TK-77", "2026-03-06", 506); const y = await mk("TotalEnergies", "TK-77", "2026-03-06", 506); assert.ok(x.ok && y.ok); if (!x.ok || !y.ok) return
+    const race = await Promise.all([validateSupplierInvoice(db, A, x.value.id), validateSupplierInvoice(db, A, y.value.id)])
+    assert.equal(race.filter((r) => r.ok).length, 1)
+  })
+  it("annulation d'une facture validée : contre-passation équilibrée, pièce conservée, doublon libéré ; refus si réglée, imputée, TVA déclarée, autre société", async () => {
+    const mk = (supplierName: string, number: string, date: string, ttc = 1200) => createSupplierInvoice(db, A, { supplierName, siret: null, number, date: D(date), dueDate: null, totalHTCents: BigInt(ttc - 200), vatCents: BigInt(200), totalTTCCents: BigInt(ttc), vatRateBp: 2000, category: "services", expenseAccountId: null, notes: "Ticket caisse", }, { fileId: null, ocr: null })
+    const [b401, b44566] = [await balance(A, "401000"), await balance(A, "445660")]
+    const first = await mk("ESCOTA", "AN-1", "2026-02-10"); const twin = await mk("Escota SA", "AN-1", "2026-02-10"); assert.ok(first.ok && twin.ok); if (!first.ok || !twin.ok) return
+    const v = await validateSupplierInvoice(db, A, first.value.id); assert.ok(v.ok); if (!v.ok) return
+    assert.equal((await validateSupplierInvoice(db, A, twin.value.id)).ok, false) // doublon tant que la première est validée
+    // Refus : motif absent, autre société, pièce non validée.
+    assert.equal((await cancelSupplierInvoice(db, A, first.value.id, "  ")).ok, false)
+    assert.equal((await cancelSupplierInvoice(db, B, first.value.id, "doublon")).ok, false)
+    assert.equal((await cancelSupplierInvoice(db, A, twin.value.id, "doublon")).ok, false)
+    // Refus : réglée ; imputée à un chantier. La pièce reste validée, aucune contre-passation.
+    await db.supplierInvoice.update({ where: { id: first.value.id }, data: { paidAt: D("2026-02-20") } })
+    const paid = await cancelSupplierInvoice(db, A, first.value.id, "doublon"); assert.equal(paid.ok, false); if (!paid.ok) assert.match(paid.error, /réglée/)
+    await db.supplierInvoice.update({ where: { id: first.value.id }, data: { paidAt: null } })
+    const alloc = await db.supplierInvoiceAllocation.create({ data: { companyId: "coA", supplierInvoiceId: first.value.id, worksiteId: "wA", nature: "OTHER", amountHTCents: BigInt(1000), createdById: "admA" } })
+    const allocated = await cancelSupplierInvoice(db, A, first.value.id, "doublon"); assert.equal(allocated.ok, false); if (!allocated.ok) assert.match(allocated.error, /imputation/)
+    await db.supplierInvoiceAllocation.update({ where: { id: alloc.id }, data: { cancelledAt: now, cancelledById: "admA" } })
+    assert.equal((await db.supplierInvoice.findUniqueOrThrow({ where: { id: first.value.id } })).status, "VALIDATED")
+    assert.equal(await db.journalEntry.count({ where: { companyId: "coA", reversalOfId: v.value.entryId } }), 0)
+    // Annulation : statut, date de validation conservée, motif ajouté aux notes, écriture miroir validée au jour de l'annulation.
+    const c = await cancelSupplierInvoice(db, A, first.value.id, "doublon du ticket AN-1"); assert.ok(c.ok); if (!c.ok) return
+    const row = await db.supplierInvoice.findUniqueOrThrow({ where: { id: first.value.id } })
+    assert.equal(row.status, "REJECTED"); assert.ok(row.validatedAt); assert.equal(row.notes, "Ticket caisse\nAnnulation : doublon du ticket AN-1")
+    const rev = await db.journalEntry.findFirstOrThrow({ where: { companyId: "coA", reversalOfId: v.value.entryId }, include: { lines: true } })
+    assert.equal(rev.id, c.value.reversalEntryId); assert.equal(rev.status, "VALIDATED"); assert.equal(rev.entryDate.toISOString().slice(0, 10), "2026-03-10")
+    const orig = await db.journalEntry.findUniqueOrThrow({ where: { id: v.value.entryId }, include: { lines: true } })
+    assert.equal(orig.status, "VALIDATED") // l'écriture d'origine n'est ni modifiée ni supprimée
+    const sum = (ls: { debitCents: bigint; creditCents: bigint }[], k: "debitCents" | "creditCents") => ls.reduce((t, l) => t + l[k], BigInt(0))
+    assert.equal(sum(rev.lines, "debitCents"), sum(orig.lines, "creditCents")); assert.equal(sum(rev.lines, "creditCents"), sum(orig.lines, "debitCents")); assert.equal(sum(rev.lines, "debitCents"), BigInt(1200))
+    assert.equal(await balance(A, "401000"), b401); assert.equal(await balance(A, "445660"), b44566)
+    assert.equal((await db.$transaction((tx) => verifyChain(tx, A, rev.journalId))).ok, true)
+    assert.equal(await db.historyLog.count({ where: { companyId: "coA", entityType: "SupplierInvoice", entityId: first.value.id, detail: { contains: "annulée" } } }), 1)
+    // Seconde annulation refusée, une seule contre-passation ; la pièce jumelle n'est plus un doublon.
+    assert.equal((await cancelSupplierInvoice(db, A, first.value.id, "encore")).ok, false)
+    assert.equal(await db.journalEntry.count({ where: { companyId: "coA", reversalOfId: v.value.entryId } }), 1)
+    assert.ok((await validateSupplierInvoice(db, A, twin.value.id)).ok)
+    // TVA déjà déclarée (mars 2026) : refus, régularisation hors application.
+    const march = await mk("Péage Mars", "AN-2", "2026-03-15"); assert.ok(march.ok); if (!march.ok) return
+    assert.ok((await validateSupplierInvoice(db, A, march.value.id)).ok)
+    const late = await cancelSupplierInvoice(db, A, march.value.id, "erreur"); assert.equal(late.ok, false); if (!late.ok) assert.match(late.error, /déjà déclarée/)
+    assert.equal((await db.supplierInvoice.findUniqueOrThrow({ where: { id: march.value.id } })).status, "VALIDATED")
+  })
+})
+
+describe("IA : accord de l'utilisateur et interrupteur de la société avant la lecture automatique", () => {
+  it("sans accord ou société coupée : aucune lecture, message lisible", async () => {
+    const fake: OcrExtraction = { supplier: "IA", siret: null, invoiceNumber: "IA-1", date: "2026-03-06", totalHTCents: BigInt(100), vatCents: BigInt(20), totalTTCCents: BigInt(120), vatRateBp: 2000, category: "services", confidence: {}, amountsAdjusted: false, rawText: "{}" }
+    let calls = 0
+    setOcrProviderForTests({ name: "fake", extract: async () => { calls++; return fake } })
+    const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from("ia-consent-png")])
+    const f = await storeSupplierFile(db, A, png, "ia.png"); assert.ok(f.ok); if (!f.ok) return
+    await db.user.update({ where: { id: "admA" }, data: { aiConsentAt: null } })
+    const noConsent = await extractSupplierInvoice(db, A, f.value.fileId)
+    assert.equal(noConsent.ok, false); if (!noConsent.ok) assert.match(noConsent.error, /Mon profil/)
+    await db.user.update({ where: { id: "admA" }, data: { aiConsentAt: new Date() } })
+    await db.companySettings.upsert({ where: { companyId: "coA" }, create: { companyId: "coA", aiEnabled: false }, update: { aiEnabled: false } })
+    const off = await extractSupplierInvoice(db, A, f.value.fileId)
+    assert.equal(off.ok, false); if (!off.ok) assert.match(off.error, /désactivées pour votre société/)
+    await db.companySettings.update({ where: { companyId: "coA" }, data: { aiEnabled: true } })
+    assert.equal(calls, 0, "aucun envoi à la lecture automatique tant que l'accès est refusé")
+    assert.equal((await extractSupplierInvoice(db, A, f.value.fileId)).ok, true)
+    assert.equal(calls, 1)
   })
 })

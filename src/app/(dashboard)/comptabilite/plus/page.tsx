@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import Link from "next/link"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight } from "@/components/icons/icones"
 import { requireAccountingPage } from "@/lib/accounting/ui/page-context"
 import { PLUS_SECTIONS } from "@/lib/accounting/ui/accounting-nav"
 import { Card, CardContent } from "@/components/ui/card"

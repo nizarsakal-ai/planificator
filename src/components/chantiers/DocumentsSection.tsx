@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef } from "react"
-import { Upload, Trash2, FileText, Image, FileImage, Loader2, Download, MapPin } from "lucide-react"
+import { Upload, Trash2, FileText, Image, FileImage, Loader2, Download, MapPin } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"

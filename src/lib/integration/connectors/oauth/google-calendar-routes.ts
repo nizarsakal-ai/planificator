@@ -8,7 +8,7 @@
 import type { PrismaClient } from "@prisma/client"
 import { stockAccessMessage, type StockAccessResult } from "@/lib/stock/access"
 import { isConnectorLiveEnabled } from "@/lib/connectors/connector-feature-flag"
-import { ensureLiveConnection } from "@/lib/integration/connectors/live/live-connection.service"
+import { activateLiveConnector, ensureLiveConnection } from "@/lib/integration/connectors/live/live-connection.service"
 import { checkOAuthStartLimit } from "@/lib/integration/connectors/live/live-rate-limits"
 import type { FetchLike } from "@/lib/integration/connectors/live/live-http"
 import type { SecretProviderDeps } from "@/lib/integration/persistence/secret-provider.service"
@@ -72,5 +72,8 @@ export async function handleGoogleCalendarCallback(request: Request, d: GoogleRo
   const r = await completeGoogleCalendarOAuth(d.db, g.ctx, cfg,
     { code: q.get("code"), state: q.get("state"), error: q.get("error"), browserNonce: readCookie(request, OAUTH_COOKIE) },
     { post: d.post, fetch: d.fetch, secrets: d.secrets, now, ensureConnection: (config) => ensureLiveConnection(d.db, g.ctx, "google_calendar", config, now()) })
-  return backToConnectors(request, r.ok, r.message)
+  if (!r.ok) return backToConnectors(request, false, r.message)
+  // 05/12/2026 : autorisation accordée ⇒ connexion réelle activée dans la foulée (plus d'étape manuelle).
+  const activated = await activateLiveConnector(d.db, g.ctx, "google_calendar", now())
+  return activated.ok ? backToConnectors(request, true, r.message) : backToConnectors(request, false, activated.error)
 }

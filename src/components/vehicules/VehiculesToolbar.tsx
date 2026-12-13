@@ -1,6 +1,6 @@
 "use client"
 
-import { LayoutGrid, List, RotateCcw, Search, X } from "lucide-react"
+import { LayoutGrid, List, RotateCcw, Search, X } from "@/components/icons/icones"
 import { Input } from "@/components/ui/input"
 import {
   NO_DRIVER,

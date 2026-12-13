@@ -5,10 +5,11 @@
  * Le ticket devient le justificatif comptable du plein et complète le plein du relevé bancaire s'il existe.
  */
 import { useEffect, useState } from "react"
-import { Camera, Loader2, CheckCircle2 } from "lucide-react"
+import { Camera, Loader2, CheckCircle2 } from "@/components/icons/icones"
 import { compressImage, PhotoCompressionError } from "@/lib/worksite-photos/client/compress-image"
+import { earliestTicketDay, frenchDay, ticketDayFromReading } from "@/lib/vehicules/v3/driver-ticket-date"
 
-type Truck = { id: string; matricule: string; marque: string | null; modele: string | null }
+type Truck = { id: string; matricule: string; marque: string | null; modele: string | null; suggested?: boolean }
 type Proposal = {
   readable: boolean
   fuel: boolean
@@ -23,7 +24,7 @@ type Pending = { key: string; blob: Blob; previewUrl: string }
 
 const input = "block w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-base text-black"
 const ERRORS: Record<string, string> = {
-  TRUCK_NOT_FOUND: "Ce camion ne vous est pas attribué.",
+  TRUCK_NOT_FOUND: "Ce camion ne vous est pas ouvert pour les tickets.",
   TICKET_DATE_INVALID: "Date du ticket invalide (ni future, ni de plus de 2 mois).",
   INVALID_PAYLOAD: "Vérifiez le montant, les litres et la date.",
   DOCUMENT_TOO_LARGE: "Photo trop lourde : reprenez-la.",
@@ -59,7 +60,13 @@ export function DriverFuelTicket() {
   useEffect(() => {
     fetch("/api/me/trucks", { cache: "no-store" })
       .then(async (r) => { if (!r.ok) throw new Error(); return r.json() as Promise<{ trucks: Truck[]; recognitionEnabled: boolean }> })
-      .then((d) => { setTrucks(d.trucks); setRecognition(d.recognitionEnabled); if (d.trucks.length === 1) setTruckId(d.trucks[0].id) })
+      .then((d) => {
+        setTrucks(d.trucks); setRecognition(d.recognitionEnabled)
+        // Un seul camion, ou un seul camion suggéré (le sien ou celui de son équipe) : présélectionné, modifiable.
+        const suggested = d.trucks.filter((t) => t.suggested === true)
+        if (d.trucks.length === 1) setTruckId(d.trucks[0].id)
+        else if (suggested.length === 1) setTruckId(suggested[0].id)
+      })
       .catch(() => setTrucks([]))
   }, [])
 
@@ -98,11 +105,14 @@ export function DriverFuelTicket() {
       if (body.refund) { setReadNote("Ce ticket ressemble à un remboursement : vérifiez avant d’envoyer."); return }
       if (body.amount) setAmount(body.amount.value.replace(".", ","))
       if (body.litres && kind === "FUEL") setLitres(body.litres.value.replace(".", ","))
-      if (body.day && body.day.value <= today()) setDay(body.day.value)
+      // Date lue hors des 2 derniers mois (mal lue, ou autre date imprimée) : jamais pré-remplie, elle serait refusée.
+      const dated = ticketDayFromReading(body.day?.value, today())
+      setDay(dated.day)
       if (body.station) setStation(body.station.value)
       if (body.mileage && kind === "FUEL") setMileage(String(body.mileage.value))
-      const found = [body.amount && "montant", kind === "FUEL" && body.litres && "litres", body.day && "date", body.station && (kind === "TOLL" ? "société d’autoroute" : "station"), kind === "FUEL" && body.mileage && "compteur"].filter(Boolean)
-      setReadNote(found.length ? `Lu automatiquement : ${found.join(", ")}. Vérifiez avant d’envoyer.` : "Rien n’a pu être lu : saisissez les montants.")
+      const found = [body.amount && "montant", kind === "FUEL" && body.litres && "litres", body.day && !dated.ignored && "date", body.station && (kind === "TOLL" ? "société d’autoroute" : "station"), kind === "FUEL" && body.mileage && "compteur"].filter(Boolean)
+      const ignoredNote = dated.ignored ? ` Date lue sur le ticket (${frenchDay(dated.ignored)}) ignorée : hors des 2 derniers mois, la date du jour est proposée. Vérifiez-la.` : ""
+      setReadNote((found.length ? `Lu automatiquement : ${found.join(", ")}. Vérifiez avant d’envoyer.` : "Rien n’a pu être lu : saisissez les montants.") + ignoredNote)
     } catch {
       setReadNote("Lecture automatique indisponible : saisissez les montants.")
     } finally {
@@ -119,6 +129,7 @@ export function DriverFuelTicket() {
       form.append("payload", JSON.stringify({ truckId, amount: amount.trim(), litres: litres.trim() || null, kind, day, station: station.trim() || null, ...(kind === "FUEL" ? { mileage: mileage.trim() || null } : { litres: null }) }))
       const r = await fetch("/api/me/fuel-ticket", { method: "POST", headers: { "Idempotency-Key": pending.key }, body: form })
       const body = (await r.json().catch(() => ({}))) as { outcome?: string; code?: string }
+      if (!r.ok && body.code === "TICKET_DATE_INVALID") { setError(`Date du ticket ${frenchDay(day)} refusée : choisissez une date entre le ${frenchDay(earliestTicketDay(today()))} et aujourd’hui.`); return }
       if (!r.ok) { setError(ERRORS[body.code ?? ""] ?? `Envoi impossible, réessayez (le même ticket ne sera pas enregistré deux fois).${body.code ? ` Code : ${body.code}` : ""}`); return }
       setDone(kind === "TOLL"
         ? "Ticket de péage enregistré : il est transmis au bureau pour validation."
@@ -133,7 +144,7 @@ export function DriverFuelTicket() {
   }
 
   if (trucks === null) return <p role="status" className="text-sm text-slate-500">Chargement…</p>
-  if (trucks.length === 0) return <p className="rounded-xl bg-white p-4 text-slate-700">Aucun camion ne vous est attribué comme chauffeur. Demandez au bureau de vous affecter au camion.</p>
+  if (trucks.length === 0) return <p className="rounded-xl bg-white p-4 text-slate-700">Aucun camion ne vous est ouvert pour les tickets. Demandez au bureau de vous affecter un camion ou de cocher « Ticket carburant / péage » sur votre fiche.</p>
 
   if (done) {
     return (
@@ -154,7 +165,16 @@ export function DriverFuelTicket() {
         <label className="block text-sm font-medium">Camion
           <select className={input} value={truckId} onChange={(e) => { setTruckId(e.target.value); reset() }}>
             <option value="">Choisir le camion</option>
-            {trucks.map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
+            {trucks.some((t) => t.suggested) && trucks.some((t) => !t.suggested) ? (
+              <>
+                <optgroup label="Votre camion / votre équipe">
+                  {trucks.filter((t) => t.suggested).map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
+                </optgroup>
+                <optgroup label="Autres camions">
+                  {trucks.filter((t) => !t.suggested).map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
+                </optgroup>
+              </>
+            ) : trucks.map((t) => <option key={t.id} value={t.id}>{t.matricule}{t.marque ? ` · ${t.marque}` : ""}</option>)}
           </select>
         </label>
       )}
@@ -185,7 +205,7 @@ export function DriverFuelTicket() {
             <label className="text-sm font-medium">Montant (€)<input className={input} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="95,50" aria-invalid={!!amount && !amountOk} /></label>
             {kind === "FUEL" && <label className="text-sm font-medium">Litres<input className={input} inputMode="decimal" value={litres} onChange={(e) => setLitres(e.target.value)} placeholder="52,3" aria-invalid={!litresOk} /></label>}
           </div>
-          <label className="block text-sm font-medium">Date<input type="date" className={input} value={day} max={today()} onChange={(e) => setDay(e.target.value)} /></label>
+          <label className="block text-sm font-medium">Date<input type="date" className={input} value={day} min={earliestTicketDay(today())} max={today()} onChange={(e) => setDay(e.target.value)} /></label>
           {kind === "FUEL" && <label className="block text-sm font-medium">Compteur du camion (km), facultatif
             <input className={input} inputMode="numeric" value={mileage} onChange={(e) => setMileage(e.target.value.replace(/[^\d\s]/g, ""))} placeholder="Si vous l’avez noté" maxLength={9} />
             <span className="mt-1 block text-xs font-normal text-slate-500">Pas obligatoire : le ticket s’enregistre aussi sans.</span>

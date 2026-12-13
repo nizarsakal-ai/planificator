@@ -1,16 +1,11 @@
 "use client"
 
-import { useEffect, useRef } from "react"
-import { animate, useInView, useReducedMotion } from "motion/react"
 import { cn } from "@/lib/utils"
 
 /**
- * Animations du tableau de bord : apparition des blocs l'un après l'autre (CSS) et chiffres qui comptent jusqu'à leur
- * valeur (bibliothèque Motion). Le contenu est rendu par le serveur ; seule l'entrée est animée. Avec « réduire les
- * animations », tout s'affiche directement.
+ * Enveloppes du tableau de bord conservées pour leurs appelants. Charte graphique : plus d'apparition en cascade ni de
+ * chiffres qui défilent, le contenu rendu par le serveur est affiché tel quel.
  */
-
-const EASE = [0.2, 0.8, 0.2, 1] as const
 
 /**
  * Conteneur : ses blocs apparaissent en cascade. Animation CSS (aucune attente du JavaScript : le contenu rendu par le
@@ -25,21 +20,7 @@ export function Reveal({ children, className }: { children: React.ReactNode; cla
   return <div className={className}>{children}</div>
 }
 
-/** Nombre entier qui compte de 0 à sa valeur quand il devient visible ; le rendu serveur affiche déjà la valeur. */
+/** Nombre entier affiché d'emblée à sa valeur, au format français (charte : pas de chiffres qui défilent). */
 export function CountUp({ value, className }: { value: number; className?: string }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const inView = useInView(ref, { once: true })
-  const reduce = useReducedMotion()
-  useEffect(() => {
-    const node = ref.current
-    if (!node || !inView || reduce || value <= 0) return
-    const format = new Intl.NumberFormat("fr-FR")
-    const controls = animate(0, value, {
-      duration: Math.min(1.4, 0.6 + value / 400),
-      ease: EASE,
-      onUpdate: (latest) => { node.textContent = format.format(Math.round(latest)) },
-    })
-    return () => controls.stop()
-  }, [inView, reduce, value])
-  return <span ref={ref} className={className}>{new Intl.NumberFormat("fr-FR").format(value)}</span>
+  return <span className={className}>{new Intl.NumberFormat("fr-FR").format(value)}</span>
 }

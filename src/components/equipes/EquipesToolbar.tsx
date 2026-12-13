@@ -11,7 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { ArrowUpDown, LayoutGrid, List, Search, SlidersHorizontal, X } from "lucide-react"
+import { ArrowUpDown, LayoutGrid, List, Search, SlidersHorizontal, X } from "@/components/icons/icones"
 import {
   EQUIPE_SORT_LABELS,
   EQUIPE_TAB_LABELS,
@@ -121,7 +121,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-52">
-            <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <DropdownMenuLabel className="text-xs font-semibold text-slate-500">
               Véhicule
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
@@ -144,7 +144,7 @@ export function EquipesToolbar(props: EquipesToolbarProps) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">Trier</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs font-semibold text-slate-500">Trier</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuRadioGroup value={sort} onValueChange={(v) => onSortChange(v as EquipeSort)}>
               {(Object.keys(EQUIPE_SORT_LABELS) as EquipeSort[]).map((s) => (

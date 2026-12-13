@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Loader2 } from "lucide-react"
+import { Plus, Loader2 } from "@/components/icons/icones"
 
 const TYPE_LABELS: Record<string, string> = {
   VACATION: "Congé payé",
@@ -24,9 +24,12 @@ const TYPE_LABELS: Record<string, string> = {
   OTHER:    "Autre",
 }
 
+/** Heures RH, lot 2 : types proposés seulement si la société les a activés (liste passée par la page). */
+const EXTRA_TYPE_LABELS: Record<string, string> = { RTT: "RTT", COMP_REST: "Repos compensateur" }
+
 const today = new Date().toISOString().split("T")[0]
 
-export function DemanderAbsenceDialog() {
+export function DemanderAbsenceDialog({ extraTypes = [], halfDays = false }: { extraTypes?: readonly string[]; halfDays?: boolean }) {
   const router = useRouter()
   const [open,    setOpen]    = useState(false)
   const [loading, setLoading] = useState(false)
@@ -69,6 +72,9 @@ export function DemanderAbsenceDialog() {
               {Object.entries(TYPE_LABELS).map(([v, l]) => (
                 <option key={v} value={v}>{l}</option>
               ))}
+              {extraTypes.filter((v) => EXTRA_TYPE_LABELS[v]).map((v) => (
+                <option key={v} value={v}>{EXTRA_TYPE_LABELS[v]}</option>
+              ))}
             </select>
           </div>
 
@@ -82,6 +88,14 @@ export function DemanderAbsenceDialog() {
               <Input type="date" name="endDate" defaultValue={today} required className="h-9 text-sm" />
             </div>
           </div>
+
+          {halfDays && (
+            <fieldset className="space-y-1.5">
+              <legend className="text-sm font-medium text-slate-700">Demi-journées <span className="font-normal text-slate-400">(optionnel)</span></legend>
+              <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="startsAfternoon" value="oui" /> Le premier jour : l&apos;après-midi seulement</label>
+              <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="endsAtNoon" value="oui" /> Le dernier jour : le matin seulement</label>
+            </fieldset>
+          )}
 
           <div className="space-y-1.5">
             <Label className="text-sm">Motif <span className="text-slate-400">(optionnel)</span></Label>

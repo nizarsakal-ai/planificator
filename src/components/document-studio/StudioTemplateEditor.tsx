@@ -155,7 +155,7 @@ export function StudioTemplateEditor({ initial, companyName, today, submitLabel 
       </div>
 
       <section aria-label="Aperçu du document" className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-        <h3 className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-600">Aperçu avec des valeurs d&apos;exemple</h3>
+        <h3 className="mb-1 text-xs font-semibold text-slate-600">Aperçu avec des valeurs d&apos;exemple</h3>
         <div className="max-h-[75vh] space-y-2 overflow-y-auto rounded-lg border border-slate-200 bg-white p-4 text-sm shadow-sm">
           <p className="text-base font-bold text-pf-primary-ink">{preview.title || "Titre du document"}</p>
           {preview.blocks.length === 0 ? <p className="text-slate-400">Le corps du document apparaîtra ici.</p> : <StudioBlocks blocks={preview.blocks} />}

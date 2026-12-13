@@ -42,20 +42,26 @@ const DOC = "docs/acquisition-ops-002-scheduling.md"
 describe("PLAN-ACQ-OPS-002 vercel.json (Hobby-safe)", () => {
   const config = JSON.parse(readFileSync(join(ROOT, "vercel.json"), "utf8")) as VercelJson
 
-  it("contient uniquement les deux crons Booking/chantiers existants", () => {
+  // Le plan Hobby d'origine n'autorisait que deux crons ; le projet a depuis d'autres tâches planifiées. Ce test garde
+  // ce qui compte encore : les deux crons Booking/chantiers inchangés, et l'Acquisition planifiée uniquement par
+  // l'orchestrateur (une fois par heure, depuis e619b7ed), jamais par ses étapes une à une.
+  it("garde les deux crons Booking/chantiers à l'identique", () => {
     assert.ok(Array.isArray(config.crons))
-    assert.equal(config.crons.length, 2)
     const byPath = Object.fromEntries(config.crons.map((c) => [c.path, c.schedule]))
     for (const [path, schedule] of Object.entries(BOOKING_ONLY)) {
       assert.equal(byPath[path], schedule, `cron inchangé: ${path}`)
     }
   })
 
-  it("ne déclare aucun path Acquisition", () => {
+  it("planifie l'Acquisition par l'orchestrateur seul, une fois par heure", () => {
     const paths = config.crons.map((c) => c.path)
     for (const path of ACQUISITION_PATHS) {
-      assert.equal(paths.includes(path), false, `Acquisition absent de vercel.json: ${path}`)
+      if (path === "/api/cron/acquisition-orchestrator") continue
+      assert.equal(paths.includes(path), false, `étape Acquisition jamais planifiée seule: ${path}`)
     }
+    const orchestrator = config.crons.filter((c) => c.path === "/api/cron/acquisition-orchestrator")
+    assert.equal(orchestrator.length, 1)
+    assert.equal(orchestrator[0].schedule, "0 * * * *")
   })
 
   it("n’introduit pas de doublon de path", () => {

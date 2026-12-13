@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { MapPin, Calendar, Clock, Users, HardHat, FileText, Download, Mail, Truck, AlertTriangle } from "lucide-react"
+import { MapPin, Calendar, Clock, Users, HardHat, FileText, Download, Mail, Truck, AlertTriangle } from "@/components/icons/icones"
 import { initialRecipientState } from "@/lib/chantiers/photo-recipients"
 import { canReadPhotoRecipients } from "@/lib/chantiers/photo-recipients-access"
 import { consultationPhotoRecipients } from "@/lib/acquisition/conversion/consultation-photo-recipients"
@@ -25,6 +25,8 @@ import { AssignTruckToTeam } from "@/components/chantiers/AssignTruckToTeam"
 import { imprimerieWorksiteHref } from "@/lib/imprimerie/production"
 import { isVehiclesV3Enabled } from "@/lib/vehicules/v3/v3-feature-flag"
 import Link from "next/link"
+import { ChantierHousingCostCard } from "@/components/chantiers/ChantierHousingCostCard"
+import { loadWorksiteHousingCost, type WorksiteHousingCost } from "@/lib/housing/housing-cost-by-worksite"
 
 export const metadata: Metadata = { title: "Détail chantier" }
 
@@ -110,6 +112,14 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
   ])
 
   if (!chantier) notFound()
+
+  // Coût des logements des équipes : réservé aux administrateurs, jamais bloquant pour la page.
+  const housingCost: WorksiteHousingCost | null = isAdmin
+    ? await loadWorksiteHousingCost(prisma, session.user.companyId!, chantier.id).catch((err) => {
+        console.error("[chantier] coût logements", err instanceof Error ? err.name : "Error")
+        return null
+      })
+    : null
 
   const imprimerieHref = chantier.company.active
     ? imprimerieWorksiteHref(session.user, chantier)
@@ -317,6 +327,8 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
               )}
             </CardContent>
           </Card>
+
+          {housingCost && <ChantierHousingCostCard cost={housingCost} />}
 
           {isAdmin && (
             <ChantierStatusActions

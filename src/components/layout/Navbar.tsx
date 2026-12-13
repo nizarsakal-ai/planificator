@@ -17,11 +17,13 @@ interface NavbarUser {
   displayName?: string | null
   role: Role
   companyId: string | null
+  moduleAccessKeys?: string[]
   accountingNavVisible?: boolean
   imprimerieNavVisible?: boolean
   hrDocumentsNavVisible?: boolean
   hrDocumentsManageNavVisible?: boolean
   supplierIntakeNavVisible?: boolean
+  invoiceDepositNavVisible?: boolean
   /** Lot D V2 : recherche globale (drapeau serveur + ADMIN/SUPER_ADMIN + société), calculée par le layout. */
   searchVisible?: boolean
 }

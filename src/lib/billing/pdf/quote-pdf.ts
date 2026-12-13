@@ -32,6 +32,8 @@ export async function buildQuotePdfData(db: Db, companyId: string, quoteId: stri
   const vatExempt = !settings.vatNumber && raw.totalVATCents === BigInt(0) && !q.vatReverseCharge
   return {
     title: draft ? "DEVIS (brouillon)" : "DEVIS",
+    // 13/12/2026 — colonne « Remise » masquée quand aucune ligne ne porte de remise, quel que soit le modèle.
+    hideEmptyDiscountColumn: true,
     number: q.number,
     meta: [{ label: "Date", value: fmtDate(q.issueDate) }, { label: "Valable jusqu'au", value: fmtDate(q.validUntil) }, { label: "Chantier", value: q.worksite.name }],
     seller: sellerParty(q.company, settings), buyer: buyerParty(q.client),

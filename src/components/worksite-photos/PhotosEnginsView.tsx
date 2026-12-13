@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
-import { Camera, Loader2, RefreshCw, CheckCircle2, Clock, Send, Trash2 } from "lucide-react"
+import { Camera, Loader2, RefreshCw, CheckCircle2, Clock, Send, Trash2 } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"

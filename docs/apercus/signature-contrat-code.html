@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aperçu — signature du contrat avec code</title>
+<style>
+  /* Reprend les classes Tailwind des écrans réels (slate, amber, emerald, rose ; cartes blanches arrondies). Données fictives. */
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f1f5f9; color: #0f172a; font-size: 14px; line-height: 1.45; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .intro { color: #475569; margin: 0 0 24px; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; margin-bottom: 8px; }
+  .tag.before { background: #e2e8f0; color: #334155; }
+  .tag.after { background: #dbeafe; color: #1e40af; }
+  .screen { font-size: 12px; color: #64748b; margin: 0 0 6px; }
+  .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 1px 2px rgba(0,0,0,.04); padding: 16px; margin-bottom: 16px; }
+  .card h2 { font-size: 14px; font-weight: 600; margin: 0 0 12px; }
+  .section { border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; display: grid; gap: 12px; }
+  .muted { font-size: 12px; color: #64748b; margin: 0; }
+  .doc-title { font-size: 16px; font-weight: 600; margin: 0; }
+  .terms { background: #f8fafc; border-radius: 6px; padding: 12px; margin: 0; color: #1e293b; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  label { display: grid; gap: 4px; font-size: 14px; font-weight: 500; color: #334155; }
+  label.check { display: flex; gap: 8px; align-items: flex-start; font-weight: 400; }
+  input[type=text] { height: 36px; border: 1px solid #cbd5e1; border-radius: 6px; padding: 0 10px; font-size: 14px; width: 100%; background: #fff; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: end; }
+  .row3 { display: grid; grid-template-columns: 9rem 1fr auto; gap: 12px; align-items: end; }
+  .btn { height: 36px; padding: 0 16px; border-radius: 6px; border: 1px solid #0f172a; background: #0f172a; color: #fff; font-weight: 500; font-size: 14px; white-space: nowrap; }
+  .btn.sm { height: 32px; padding: 0 12px; font-size: 13px; }
+  .btn.outline { background: #fff; color: #0f172a; border-color: #cbd5e1; }
+  .step { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #f8fafc; border-radius: 6px; padding: 12px; }
+  .step p { margin: 0; flex: 1; min-width: 0; color: #334155; }
+  .link { color: #1d4ed8; text-decoration: underline; font-size: 12px; font-weight: 500; }
+  .flash { border-radius: 6px; padding: 8px 12px; font-size: 14px; }
+  .flash.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+  .badge { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 12px; font-weight: 500; }
+  .b-amber { background: #fef3c7; color: #92400e; }
+  .b-emerald { background: #d1fae5; color: #065f46; }
+  .b-green { background: #f0fdf4; color: #15803d; }
+  .sig { background: #f8fafc; border-radius: 6px; padding: 8px; margin-top: 8px; font-size: 12px; color: #475569; display: grid; gap: 6px; }
+  .sig .head { font-weight: 600; color: #334155; margin: 0; }
+  .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px; display: grid; gap: 6px; }
+  .warn { border: 1px solid #fde68a; background: #fffbeb; color: #92400e; border-radius: 6px; padding: 4px 8px; margin: 0; }
+  .alert { border: 1px solid #fecdd3; background: #fff1f2; color: #9f1239; border-radius: 6px; padding: 8px 12px; margin: 0; }
+  .ok-line { color: #065f46; margin: 0; }
+  .contract { border: 1px solid #e2e8f0; border-radius: 6px; padding: 12px; }
+  .contract .t { font-weight: 500; font-size: 14px; margin-right: 8px; }
+  .contract p { margin: 4px 0 0; color: #475569; }
+  .flow { display: flex; gap: 8px; align-items: center; color: #475569; font-size: 13px; margin: 0 0 12px; flex-wrap: wrap; }
+  .arrow { color: #94a3b8; }
+  hr { border: 0; border-top: 1px dashed #cbd5e1; margin: 28px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Signature du contrat : avec un code reçu par e-mail, et signée par les deux parties</h1>
+  <p class="intro">Aperçu à valider avant fusion. Données fictives (Léo Petit, Atelier Démo). Tout cela n'apparaît que si l'interrupteur <span class="mono">CONTRACT_SIGNATURE_OTP_ENABLED</span> est allumé ; éteint, les écrans restent comme aujourd'hui (colonne de gauche).</p>
+
+  <!-- ─────────────── 1. Salarié : page « Mon contrat » ─────────────── -->
+  <h2 style="font-size:16px;margin:0 0 10px">1. Le salarié signe (page « Mon contrat »)</h2>
+  <div class="cols">
+    <div>
+      <span class="tag before">Avant</span>
+      <p class="screen">Mon contrat · À signer</p>
+      <div class="card">
+        <h2>À signer</h2>
+        <div class="section">
+          <div>
+            <p class="muted">Contrat de travail · envoyé le 14 décembre 2026 à 09:00</p>
+            <p class="doc-title">Contrat de travail</p>
+          </div>
+          <p class="terms"><b>Termes :</b> CDD à partir du 14 décembre 2026 jusqu'au 31 mars 2027 · 35 h par semaine · 12,50 € brut de l'heure</p>
+          <p class="muted">Empreinte du document : <span class="mono">3f9a1c07be52</span></p>
+          <div class="row">
+            <label class="check" style="grid-column:1/-1"><input type="checkbox"> J'ai lu ce document en entier et je l'accepte.</label>
+            <label>Pour signer, écrivez votre prénom et votre nom<input type="text" value=""></label>
+            <button class="btn">Signer</button>
+          </div>
+          <a class="link">Je ne veux pas signer</a>
+        </div>
+        <p class="muted" style="margin-top:12px">Votre signature est enregistrée avec votre compte, la date et l'heure. C'est une signature électronique simple : elle ne remplace pas une signature qualifiée quand la loi en exige une.</p>
+      </div>
+    </div>
+    <div>
+      <span class="tag after">Après</span>
+      <p class="screen">Mon contrat · À signer — étape 1 : recevoir le code ; étape 2 : code + nom</p>
+      <div class="card">
+        <h2>À signer</h2>
+        <div class="flash ok" style="margin-bottom:12px">Code envoyé à l•••@exemple.fr. Il est valable 10 minutes.</div>
+        <div class="section">
+          <div>
+            <p class="muted">Contrat de travail · envoyé le 14 décembre 2026 à 09:00</p>
+            <p class="doc-title">Contrat de travail</p>
+          </div>
+          <p class="terms"><b>Termes :</b> CDD à partir du 14 décembre 2026 jusqu'au 31 mars 2027 · 35 h par semaine · 12,50 € brut de l'heure</p>
+          <p class="muted">Empreinte du document : <span class="mono">3f9a1c07be52</span></p>
+          <div class="step">
+            <p>Code envoyé à <b>l•••@exemple.fr</b>, valable jusqu'à 09:12.</p>
+            <button class="btn sm outline">Renvoyer un code</button>
+          </div>
+          <div class="row3">
+            <label class="check" style="grid-column:1/-1"><input type="checkbox" checked> J'ai lu ce document en entier et je l'accepte.</label>
+            <label>Code reçu par e-mail<input type="text" class="mono" value="482 913"></label>
+            <label>Écrivez votre prénom et votre nom<input type="text" value="Léo Petit"></label>
+            <button class="btn">Signer</button>
+          </div>
+          <a class="link">Je ne veux pas signer</a>
+        </div>
+        <p class="muted" style="margin-top:12px">Votre signature est enregistrée avec votre compte, le code reçu par e-mail, la date et l'heure. C'est une signature électronique simple : elle ne remplace pas une signature qualifiée quand la loi en exige une.</p>
+      </div>
+      <p class="muted">Limites : un code par minute, 5 par heure ; 5 essais par code ; un code ne sert qu'une fois. Sans adresse e-mail sur le compte, le salarié signe comme avant (nom seul) et l'employeur voit que la preuve est plus faible.</p>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ─────────────── 2. Employeur : fiche du salarié, carte « Contrat de travail » ─────────────── -->
+  <h2 style="font-size:16px;margin:0 0 10px">2. L'employeur contresigne puis le contrat est remis (fiche du salarié, carte « Contrat de travail »)</h2>
+  <p class="flow"><span class="badge b-amber">Signé par le salarié</span><span class="arrow">→</span><span class="badge b-emerald">Signé par les deux parties</span><span class="arrow">→</span><span>Remis au salarié le …</span></p>
+  <div class="cols">
+    <div>
+      <span class="tag before">Avant</span>
+      <p class="screen">Fiche de Léo Petit · Contrat de travail</p>
+      <div class="card">
+        <h2>Contrat de travail</h2>
+        <div class="contract">
+          <span class="t">CDD</span><span class="badge b-green">En cours</span>
+          <p>Depuis le 14 décembre 2026 jusqu'au 31 mars 2027 · 35 h · 12,50 € de l'heure</p>
+          <div class="sig">
+            <p class="head">Signatures du salarié (contrat, avenants, attestations)</p>
+            <div><span class="badge b-emerald">Signé</span> Contrat de travail · signé le 14 décembre 2026 à 09:16 par Léo Petit · empreinte <span class="mono">3f9a1c07be52</span> · <a class="link">Télécharger le PDF</a></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="tag after">Après — juste après la signature du salarié</span>
+      <p class="screen">Fiche de Léo Petit · Contrat de travail</p>
+      <div class="card">
+        <h2>Contrat de travail</h2>
+        <div class="contract">
+          <span class="t">CDD</span><span class="badge b-green">En cours</span>
+          <p>Depuis le 14 décembre 2026 jusqu'au 31 mars 2027 · 35 h · 12,50 € de l'heure</p>
+          <div class="sig">
+            <p class="head">Signatures du salarié (contrat, avenants, attestations)</p>
+            <div><span class="badge b-emerald">Signé</span> Contrat de travail · signé le 14 décembre 2026 à 09:16 par Léo Petit · empreinte <span class="mono">3f9a1c07be52</span> · <a class="link">Télécharger le PDF</a></div>
+            <div class="box">
+              <div><span class="badge b-amber">Signé par le salarié</span> Salarié : code reçu par e-mail et nom retapé (l•••@exemple.fr, code vérifié le 14 décembre 2026 à 09:16)</div>
+              <div class="row">
+                <label>Votre prénom et votre nom<input type="text" value="Ana Martin"></label>
+                <button class="btn sm">Contresigner</button>
+                <label class="check" style="grid-column:1/-1;font-size:12px"><input type="checkbox" checked> Je signe pour l'employeur</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <span class="tag after">Après — signé par les deux parties et remis</span>
+      <div class="card">
+        <h2>Contrat de travail</h2>
+        <div class="flash ok" style="margin-bottom:12px">Contrat signé par les deux parties. Le salarié a reçu le PDF par e-mail.</div>
+        <div class="contract">
+          <span class="t">CDD</span><span class="badge b-green">En cours</span>
+          <p>Depuis le 14 décembre 2026 jusqu'au 31 mars 2027 · 35 h · 12,50 € de l'heure</p>
+          <div class="sig">
+            <p class="head">Signatures du salarié (contrat, avenants, attestations)</p>
+            <div><span class="badge b-emerald">Signé</span> Contrat de travail · signé le 14 décembre 2026 à 09:16 par Léo Petit · empreinte <span class="mono">3f9a1c07be52</span> · <a class="link">Télécharger le PDF</a></div>
+            <div class="box">
+              <div><span class="badge b-emerald">Signé par les deux parties</span> Salarié : code reçu par e-mail et nom retapé (l•••@exemple.fr, code vérifié le 14 décembre 2026 à 09:16)</div>
+              <p style="margin:0">Signé pour l'employeur le 14 décembre 2026 à 10:02 par Ana Martin.</p>
+              <p class="ok-line">Remis au salarié le 14 décembre 2026 à 10:02 (PDF envoyé par e-mail).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ─────────────── 3. Alertes ─────────────── -->
+  <h2 style="font-size:16px;margin:0 0 10px">3. Les alertes que voit l'employeur</h2>
+  <div class="cols">
+    <div>
+      <p class="screen">CDD pas remis dans les 2 jours ouvrables après l'embauche (article L1242-13)</p>
+      <div class="card">
+        <div class="contract">
+          <span class="t">CDD</span><span class="badge b-green">En cours</span>
+          <p>Depuis le 14 décembre 2026 jusqu'au 31 mars 2027 · 35 h</p>
+          <div class="sig">
+            <p class="head">Signatures du salarié (contrat, avenants, attestations)</p>
+            <p class="alert">CDD pas encore remis au salarié : le délai légal de 2 jours ouvrables après l'embauche est dépassé (date limite : 16 décembre 2026).</p>
+            <div class="box">
+              <div><span class="badge b-emerald">Signé par les deux parties</span> Salarié : code reçu par e-mail et nom retapé (l•••@exemple.fr, code vérifié le 14 décembre 2026 à 09:16)</div>
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="color:#92400e">Pas encore remis au salarié.</span><button class="btn sm outline">Envoyer le contrat signé au salarié</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="screen">Salarié sans adresse e-mail : il a signé avec son nom seulement</p>
+      <div class="card">
+        <div class="contract">
+          <span class="t">CDI</span><span class="badge b-green">En cours</span>
+          <p>Depuis le 2 mars 2026 · 35 h</p>
+          <div class="sig">
+            <p class="head">Signatures du salarié (contrat, avenants, attestations)</p>
+            <div class="box">
+              <div><span class="badge b-amber">Signé par le salarié</span> Salarié : nom retapé seulement (sans code)</div>
+              <p class="warn">Preuve plus faible : le salarié a signé sans code (pas d'adresse e-mail, ou signature d'avant le code). Ajoutez une adresse à son compte et refaites signer si besoin.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr>
+
+  <!-- ─────────────── 4. PDF ─────────────── -->
+  <h2 style="font-size:16px;margin:0 0 10px">4. Le PDF signé (bas de page)</h2>
+  <div class="card" style="max-width:640px;font-family:Helvetica,Arial,sans-serif;font-size:12px">
+    <div style="border:1px solid #cbd5e1;border-radius:4px;padding:12px;margin-bottom:10px">
+      <b>Signature du salarié : Léo Petit</b><br>
+      Le 14 décembre 2026 à 09:16 (heure de Paris), depuis son compte personnel.<br>
+      Méthode : code reçu par e-mail et nom retapé (code envoyé à l•••@exemple.fr, vérifié le 14 décembre 2026 à 09:16).<br>
+      Document envoyé à la signature le 14 décembre 2026 à 09:00.<br>
+      Empreinte SHA-256 du contenu signé :<br><span class="mono" style="font-size:10px">3f9a1c07be52d0…(64 caractères)</span>
+    </div>
+    <div style="border:1px solid #cbd5e1;border-radius:4px;padding:12px">
+      <b>Signature de l'employeur : Ana Martin, pour Atelier Démo</b><br>
+      Le 14 décembre 2026 à 10:02 (heure de Paris), depuis son compte d'administrateur.<br>
+      Même contenu signé, même empreinte SHA-256 :<br><span class="mono" style="font-size:10px">3f9a1c07be52d0…(64 caractères)</span>
+    </div>
+  </div>
+</main>
+</body>
+</html>

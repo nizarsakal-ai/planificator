@@ -12,7 +12,7 @@ interface EquipeListProps {
   canManage: boolean
 }
 
-const TH = "px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"
+const TH = "px-4 py-2.5 text-left text-xs font-semibold  text-slate-500"
 const TD = "px-4 py-3 text-sm"
 
 /** Vue Liste : tableau défilant horizontalement sur petit écran (la page, elle, ne défile pas). */

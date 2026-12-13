@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { requireSupplierIntake } from "@/lib/supplier-intake/access"
 import { issueFileProof, verifyFileProof } from "@/lib/supplier-intake/file-proof"
 import { parseSupplierForm } from "@/lib/supplier-intake/input"
-import { createSupplierInvoice, updateSupplierInvoice, storeSupplierFile, extractSupplierInvoice, findValidatedDuplicates } from "@/lib/accounting/c5/supplier-invoice.service"
+import { createSupplierInvoice, updateSupplierInvoice, storeSupplierFile, extractSupplierInvoice, findValidatedDuplicates, euroInputToCentsOrNull } from "@/lib/accounting/c5/supplier-invoice.service"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 const denied = { ok: false as const, error: "Opération refusée ou accès indisponible." }
 const signingSecret = () => process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? ""
@@ -36,7 +36,7 @@ export async function createIntakeInvoiceAction(raw: unknown, fileProof?: string
     const ocr: Parameters<typeof createSupplierInvoice>[3]["ocr"] = o ? {
       supplier: o.supplier ?? null, siret: o.siret ?? null, invoiceNumber: o.invoiceNumber ?? null, date: o.date ?? null,
       totalHTCents: big(o.totalHTCents), vatCents: big(o.vatCents), totalTTCCents: big(o.totalTTCCents),
-      vatRateBp: o.vatRateBp ?? null, category: o.category ?? null, confidence: o.confidence ?? {}, amountsAdjusted: o.amountsAdjusted === true, rawText: "",
+      vatRateBp: o.vatRateBp ?? null, category: o.category ?? null, confidence: o.confidence ?? {}, amountsAdjusted: o.amountsAdjusted === true, rawText: "", estimated: o.estimated ?? [],
     } : null
     // 29/10/2026 (M2) : la course sur la même pièce arbitrée par l'index partiel lève LifecycleAbort dans la transaction (ROLLBACK) ;
     // convertie ici en erreur explicite au lieu du refus générique.
@@ -75,12 +75,12 @@ export async function updateIntakeInvoiceAction(id: unknown, raw: unknown) {
 export async function checkIntakeDuplicateAction(raw: unknown): Promise<{ duplicate: boolean }> {
   try {
     const ctx = await requireSupplierIntake()
-    const r = raw as { number?: unknown; supplierName?: unknown; siret?: unknown; excludeId?: unknown } | null
+    const r = raw as { number?: unknown; supplierName?: unknown; siret?: unknown; totalTTC?: unknown; excludeId?: unknown } | null
     const str = (v: unknown, max: number) => typeof v === "string" && v.trim() && v.length <= max ? v.trim() : null
     const number = str(r?.number, 100), supplierName = str(r?.supplierName, 200)
     if (!number || !supplierName) return { duplicate: false }
     const excludeId = str(r?.excludeId, 64)
-    const [hit] = await findValidatedDuplicates(prisma, ctx, [{ number, supplierName, siret: str(r?.siret, 20) }], excludeId ? [excludeId] : [])
+    const [hit] = await findValidatedDuplicates(prisma, ctx, [{ number, supplierName, siret: str(r?.siret, 20), totalTTCCents: euroInputToCentsOrNull(str(r?.totalTTC, 24)) }], excludeId ? [excludeId] : [])
     return { duplicate: !!hit }
   } catch { return { duplicate: false } }
 }

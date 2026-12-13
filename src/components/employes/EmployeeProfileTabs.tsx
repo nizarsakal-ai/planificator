@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Briefcase, Calendar, ClipboardList, Receipt, FileText } from "lucide-react"
+import { Briefcase, Calendar, ClipboardList, Receipt, FileText } from "@/components/icons/icones"
 import Link from "next/link"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { EmployeEditForm } from "@/components/employes/EmployeEditForm"
@@ -10,7 +10,7 @@ import type { Category } from "@/components/hr-documents/space-client"
 
 const TYPE_LABELS: Record<string, string> = {
   VACATION: "Congé payé", SICK: "Maladie", UNPAID: "Congé sans solde",
-  TRAINING: "Formation", OTHER: "Autre",
+  TRAINING: "Formation", OTHER: "Autre", RTT: "RTT", COMP_REST: "Repos compensateur",
 }
 const STATUS_STYLE: Record<string, string> = {
   PENDING:  "bg-amber-100 text-amber-700",

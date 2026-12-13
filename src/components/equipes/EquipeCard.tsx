@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Crown, HardHat, Truck, Users } from "lucide-react"
+import { Crown, HardHat, Truck, Users } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getInitials } from "@/lib/utils"

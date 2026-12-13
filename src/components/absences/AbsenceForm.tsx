@@ -3,7 +3,7 @@
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -20,7 +20,10 @@ const TYPE_LABELS: Record<string, string> = {
   OTHER:    "Autre",
 }
 
-export function AbsenceForm({ employees, onSuccess }: { employees: Employee[]; onSuccess: () => void }) {
+/** Heures RH, lot 2 : types proposés seulement si la société les a activés (liste passée par la page). */
+const EXTRA_TYPE_LABELS: Record<string, string> = { RTT: "RTT", COMP_REST: "Repos compensateur" }
+
+export function AbsenceForm({ employees, onSuccess, extraTypes = [], halfDays = false }: { employees: Employee[]; onSuccess: () => void; extraTypes?: readonly string[]; halfDays?: boolean }) {
   const today = new Date().toISOString().split("T")[0]
 
   const {
@@ -82,6 +85,9 @@ export function AbsenceForm({ employees, onSuccess }: { employees: Employee[]; o
           {Object.entries(TYPE_LABELS).map(([val, label]) => (
             <option key={val} value={val}>{label}</option>
           ))}
+          {extraTypes.filter((v) => EXTRA_TYPE_LABELS[v]).map((v) => (
+            <option key={v} value={v}>{EXTRA_TYPE_LABELS[v]}</option>
+          ))}
         </select>
         {errors.type && <p className="text-xs text-red-500">{errors.type.message}</p>}
       </div>
@@ -99,6 +105,16 @@ export function AbsenceForm({ employees, onSuccess }: { employees: Employee[]; o
           {errors.endDate && <p className="text-xs text-red-500">{errors.endDate.message}</p>}
         </div>
       </div>
+
+      {/* Heures RH, lot 8 : demi-journées */}
+      {halfDays && (
+        <fieldset className="space-y-1.5">
+          <legend className="text-sm font-medium text-slate-700">Demi-journées (optionnel)</legend>
+          <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" {...register("startsAfternoon")} /> Le premier jour : l&apos;après-midi seulement</label>
+          <label className="flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" {...register("endsAtNoon")} /> Le dernier jour : le matin seulement</label>
+          {errors.endsAtNoon && <p className="text-xs text-red-500">{errors.endsAtNoon.message}</p>}
+        </fieldset>
+      )}
 
       {/* Raison */}
       <div className="space-y-1.5">

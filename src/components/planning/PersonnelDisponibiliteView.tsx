@@ -1,6 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { CheckCircle2, AlertCircle, XCircle, Users } from "lucide-react"
+import { CheckCircle2, AlertCircle, XCircle, Users } from "@/components/icons/icones"
 import Link from "next/link"
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -179,7 +179,7 @@ function EmployeeSection({
 }) {
   return (
     <section>
-      <h2 className="text-sm font-semibold text-slate-500 uppercase tracking-wider mb-3 flex items-center gap-2">
+      <h2 className="text-sm font-semibold text-slate-500 mb-3 flex items-center gap-2">
         {icon}
         {title}
       </h2>

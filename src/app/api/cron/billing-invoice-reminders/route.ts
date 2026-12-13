@@ -6,6 +6,8 @@ import { isBillingCompleteEnabled, isBillingRemindersEnabled } from "@/lib/billi
 import { runInvoiceReminders } from "@/lib/billing/invoices/invoice.service"
 
 export const dynamic = "force-dynamic"
+// Chaque relance produit le PDF de la facture : marge de temps pour un lot complet.
+export const maxDuration = 300
 
 export async function GET(req: Request) {
   if (!isBillingCompleteEnabled() || !isBillingRemindersEnabled()) return new NextResponse(null, { status: 404 })

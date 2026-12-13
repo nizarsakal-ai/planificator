@@ -15,7 +15,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react"
+import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, X } from "@/components/icons/icones"
 import {
   EMPLOYEE_FUNCTION_LABELS,
   EMPLOYEE_FUNCTIONS,
@@ -146,7 +146,7 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-2rem))]">
-              <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <DropdownMenuLabel className="text-xs font-semibold text-slate-500">
                 Filtrer
               </DropdownMenuLabel>
 
