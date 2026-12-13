@@ -11,6 +11,7 @@ import type { PrismaClient } from "@prisma/client"
 import type { GeocodePort } from "@/lib/geo/geocode.port"
 import { HOUSING_SUGGESTION_RADIUS_KM, buildBookingSearchUrl, distanceKm, type LatLng } from "./housing-geo"
 import { PLANNED_MILEAGE_DEPOT, hasPlannedMileageDepot } from "@/lib/vehicules/planned-mileage-domain"
+import { findStaysToCheck, type StayToCheck } from "./housing-stay-check"
 
 /** Au-delà de cette distance du point de départ, l'équipe dort sur place. */
 export const HOUSING_NEED_MIN_KM = 100
@@ -186,6 +187,8 @@ export interface HousingNeedsResult {
   unlocatedWorksites: number
   depotKnown: boolean
   timeline: HousingTimeline
+  /** Séjours réservés sans chantier, ou loin de tout chantier, sur leurs nuits à venir. */
+  staysToCheck: Array<StayToCheck & { teamName: string }>
 }
 
 const isoUtc = (d: Date) => d.toISOString().slice(0, 10)
@@ -213,7 +216,10 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
     }),
     db.accommodation.findMany({
       where: { companyId, status: { not: "CANCELLED" }, startDate: { lte: to }, endDate: { gte: from } },
-      select: { teamId: true, startDate: true, endDate: true, city: true, address: true, housingPlace: { select: { name: true } } },
+      select: {
+        id: true, teamId: true, startDate: true, endDate: true, city: true, address: true, freeCancellationUntil: true,
+        housingPlace: { select: { name: true, latitude: true, longitude: true } },
+      },
     }),
   ])
 
@@ -257,10 +263,27 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
   })
   const timeline = buildHousingTimeline({ dates, teams, days: workDays, stays: teamStays, depot })
   const unlocatedWorksites = worksites.filter((w) => w.latitude === null || w.longitude === null).length
-  if (!depot) return { needs: [], unlocatedWorksites, depotKnown: false, timeline }
+  const teamNameById = new Map(teams.map((t) => [t.id, t.name.trim() || "Équipe"]))
+  const staysToCheck = findStaysToCheck({
+    from: dates[0],
+    to: dates[dates.length - 1],
+    days: workDays,
+    stays: stays.map((s, i) => ({
+      id: s.id,
+      teamId: s.teamId,
+      start: teamStays[i].start,
+      end: teamStays[i].end,
+      label: teamStays[i].label,
+      position: s.housingPlace?.latitude != null && s.housingPlace.longitude != null
+        ? { latitude: s.housingPlace.latitude, longitude: s.housingPlace.longitude }
+        : null,
+      freeCancellationUntil: s.freeCancellationUntil ? isoUtc(s.freeCancellationUntil) : null,
+    })),
+  }).map((c) => ({ ...c, teamName: teamNameById.get(c.teamId) ?? "Équipe" }))
+  if (!depot) return { needs: [], unlocatedWorksites, depotKnown: false, timeline, staysToCheck }
 
   const spans = findHousingNeeds({ depot, days: workDays, stays: teamStays })
-  if (spans.length === 0) return { needs: [], unlocatedWorksites, depotKnown: true, timeline }
+  if (spans.length === 0) return { needs: [], unlocatedWorksites, depotKnown: true, timeline, staysToCheck }
 
   const places = await db.housingPlace.findMany({
     where: { companyId, latitude: { not: null }, longitude: { not: null } },
@@ -295,5 +318,5 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
       nearbyPlaces: near.length,
     }
   })
-  return { needs, unlocatedWorksites, depotKnown: true, timeline }
+  return { needs, unlocatedWorksites, depotKnown: true, timeline, staysToCheck }
 }
