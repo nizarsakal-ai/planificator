@@ -325,7 +325,7 @@ export default async function LogementsPage() {
       )}
 
       {/* Équipes sans logement */}
-      <HousingNeedsAlert result={housingNeeds} />
+      <HousingNeedsAlert result={housingNeeds} teams={teams} />
 
       {/* Séjours qui ne servent peut-être plus */}
       <HousingStaysToCheck stays={housingNeeds.staysToCheck} />

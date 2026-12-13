@@ -91,7 +91,7 @@ test("lecture en base : besoin enrichi (équipe, personnes, carnet proche, lien 
     team: { findMany: async () => [{ id: "t1", name: "BILEL A COMPO ", _count: { members: 3 } }] },
     housingPlace: {
       findMany: async () => [
-        { id: "p1", name: "Hôtel Bron", city: "Bron", latitude: 45.74, longitude: 4.91 },
+        { id: "p1", name: "Hôtel Bron", city: "Bron", latitude: 45.74, longitude: 4.91, address: "3 avenue X", zipCode: "69500", hostName: "Accueil", hostPhone: "04 00 00 00 00" },
         { id: "p2", name: "Loin", city: "Paris", latitude: 48.85, longitude: 2.35 },
       ],
     },
@@ -151,4 +151,22 @@ test("frise : séjour, chantier loin sans logement, chantier proche ; équipes s
   assert.deepEqual(cells.map((c) => c.starts), [true, false, true, false, true])
   assert.equal(cells[0].label, "Lyon")
   assert.equal(cells[2].label, "Salon Lyon")
+})
+
+import { stayPrefillForNeed } from "../../src/lib/housing/housing-needs"
+
+test("créer le séjour depuis l'alerte : départ le lendemain de la dernière nuit, logement du carnet repris", () => {
+  const base = { teamId: "t1", from: "2026-12-13", to: "2026-12-16", worksiteName: "Chantier A" }
+  assert.deepEqual(stayPrefillForNeed({ ...base, nearestPlace: null }), {
+    teamId: "t1", startDate: "2026-12-13", endDate: "2026-12-17",
+    address: "", city: "", zipCode: "", contactName: "", contactPhone: "", notes: "Chantier : Chantier A",
+  })
+  const withPlace = stayPrefillForNeed({
+    ...base,
+    to: "2026-12-31",
+    nearestPlace: { id: "p1", name: "Hôtel", city: "Bron", distanceKm: 2, address: "3 avenue X", zipCode: "69500", hostName: "Accueil", hostPhone: "04 00 00 00 00" },
+  })
+  assert.equal(withPlace.endDate, "2027-01-01")
+  assert.equal(withPlace.address, "3 avenue X")
+  assert.equal(withPlace.contactPhone, "04 00 00 00 00")
 })

@@ -1,6 +1,7 @@
 import Link from "next/link"
-import { AlertTriangle, BedDouble, Search } from "@/components/icons/icones"
-import { HOUSING_NEED_HORIZON_DAYS, HOUSING_NEED_MIN_KM, type HousingNeedsResult } from "@/lib/housing/housing-needs"
+import { AlertTriangle, BedDouble, Plus, Search } from "@/components/icons/icones"
+import { NouveauLogementDialog } from "@/components/logements/NouveauLogementDialog"
+import { HOUSING_NEED_HORIZON_DAYS, HOUSING_NEED_MIN_KM, stayPrefillForNeed, type HousingNeedsResult } from "@/lib/housing/housing-needs"
 
 const day = (iso: string) =>
   new Intl.DateTimeFormat("fr-FR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`))
@@ -9,10 +10,10 @@ const day = (iso: string) =>
  * Encadré « Équipes sans logement » : chantiers loin du départ dans les deux prochaines semaines
  * sans séjour réservé. Proposé : le logement du carnet le plus proche, ou une recherche Booking déjà remplie.
  */
-export function HousingNeedsAlert({ result }: { result: HousingNeedsResult }) {
+export function HousingNeedsAlert({ result, teams }: { result: HousingNeedsResult; teams: { id: string; name: string }[] }) {
   const { needs, unlocatedWorksites } = result
   if (needs.length === 0) return null
-  const teams = new Set(needs.map((n) => n.teamId)).size
+  const teamCount = new Set(needs.map((n) => n.teamId)).size
 
   return (
     <section
@@ -21,7 +22,7 @@ export function HousingNeedsAlert({ result }: { result: HousingNeedsResult }) {
     >
       <h2 id="housing-needs-title" className="flex items-center gap-2 text-sm font-semibold text-amber-900 dark:text-amber-200">
         <AlertTriangle className="h-4 w-4" />
-        {teams} équipe{teams > 1 ? "s" : ""} sans logement dans les {HOUSING_NEED_HORIZON_DAYS} prochains jours
+        {teamCount} équipe{teamCount > 1 ? "s" : ""} sans logement dans les {HOUSING_NEED_HORIZON_DAYS} prochains jours
       </h2>
       <p className="mt-1 text-xs text-amber-800/80 dark:text-amber-200/70">
         Chantiers à plus de {HOUSING_NEED_MIN_KM} km du départ, sans séjour réservé pour ces nuits-là.
@@ -59,6 +60,21 @@ export function HousingNeedsAlert({ result }: { result: HousingNeedsResult }) {
                 <Search className="h-3.5 w-3.5" />
                 Chercher sur Booking
               </a>
+              {teams.some((t) => t.id === n.teamId) && (
+                <NouveauLogementDialog
+                  teams={teams}
+                  prefill={stayPrefillForNeed(n)}
+                  trigger={
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-amber-100 dark:border-amber-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-amber-900/40"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      Créer le séjour
+                    </button>
+                  }
+                />
+              )}
             </div>
           </li>
         ))}
