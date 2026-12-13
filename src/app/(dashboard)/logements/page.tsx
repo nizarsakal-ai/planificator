@@ -20,6 +20,8 @@ import { HousingStaysToCheck } from "@/components/logements/HousingStaysToCheck"
 import { loadHousingNeeds, type HousingNeedsResult } from "@/lib/housing/housing-needs"
 import { housingGeocoder } from "@/lib/housing/housing-geocode"
 import { HousingCostsPanel } from "@/components/logements/HousingCostsPanel"
+import { HousingCostByWorksite } from "@/components/logements/HousingCostByWorksite"
+import { loadHousingCostByWorksite, type HousingCostByWorksite as CostByWorksiteData } from "@/lib/housing/housing-cost-by-worksite"
 import { LogementCostDialog } from "@/components/logements/LogementCostDialog"
 import { dayKey, formatCents, stayNights, summarizeHousingCosts } from "@/lib/housing/housing-costs"
 
@@ -56,7 +58,13 @@ export default async function LogementsPage() {
     return emptyNeeds
   })
 
-  const [accommodations, teams, pendingAccommodations, housingNeeds] = await Promise.all([
+  // Coût des logements par chantier (jamais bloquant pour la page).
+  const costByWorksitePromise = loadHousingCostByWorksite(prisma, session.user.companyId!, today).catch((err): CostByWorksiteData => {
+    console.error("[logements] coût par chantier", err instanceof Error ? err.name : "Error")
+    return { months: [], rows: [], staysWithoutPrice: 0 }
+  })
+
+  const [accommodations, teams, pendingAccommodations, housingNeeds, costByWorksite] = await Promise.all([
     prisma.accommodation.findMany({
       where: { companyId: session.user.companyId! },
       include: { team: { select: { name: true, color: true } } },
@@ -88,6 +96,7 @@ export default async function LogementsPage() {
       orderBy: { createdAt: "desc" },
     }),
     needsPromise,
+    costByWorksitePromise,
   ])
 
   const pendingsForUi = pendingAccommodations.map((p) => ({
@@ -166,6 +175,7 @@ export default async function LogementsPage() {
 
       {/* Coûts et annulations */}
       <HousingCostsPanel summary={costSummary} />
+      <HousingCostByWorksite data={costByWorksite} />
 
       {/* KPI */}
       <div className="grid grid-cols-3 gap-4">
