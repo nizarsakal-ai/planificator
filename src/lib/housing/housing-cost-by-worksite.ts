@@ -141,3 +141,86 @@ export async function loadHousingCostByWorksite(db: Db, companyId: string, today
   rows.sort((a, b) => (a.worksiteId === null ? 1 : b.worksiteId === null ? -1 : b.totalCents - a.totalCents))
   return { months, rows, staysWithoutPrice }
 }
+
+// ── Coût logement d'un seul chantier (fiche chantier) ────────────────────────
+
+export interface WorksiteStayInput {
+  teamId: string
+  start: string
+  end: string
+  totalPriceCents: number | null
+}
+
+export interface WorksiteHousingCost {
+  /** Part des prix des séjours imputée à ce chantier, en centimes. */
+  cents: number
+  /** Nuits passées par une équipe pour ce chantier (avec ou sans prix). */
+  nights: number
+  /** Séjours qui ont au moins une nuit pour ce chantier. */
+  stays: number
+  /** Parmi eux, ceux sans prix saisi (non comptés dans `cents`). */
+  staysWithoutPrice: number
+}
+
+/** Même règle que le tableau par chantier : chaque nuit va au chantier du jour, partagée s'il y en a plusieurs. */
+export function worksiteStayCost(input: { worksiteId: string; stays: WorksiteStayInput[]; days: CostWorkDay[] }): WorksiteHousingCost {
+  const worksitesByTeamDay = new Map<string, string[]>()
+  for (const d of input.days) {
+    const key = `${d.teamId}|${d.date}`
+    const list = worksitesByTeamDay.get(key) ?? []
+    if (!list.includes(d.worksiteId)) list.push(d.worksiteId)
+    worksitesByTeamDay.set(key, list)
+  }
+  const out: WorksiteHousingCost = { cents: 0, nights: 0, stays: 0, staysWithoutPrice: 0 }
+  for (const s of input.stays) {
+    const nights: string[] = []
+    for (let d = s.start; d < s.end; d = nextDay(d)) nights.push(d)
+    if (nights.length === 0) nights.push(s.start)
+    const perNight = s.totalPriceCents != null ? split(s.totalPriceCents, nights.length) : null
+    let used = false
+    nights.forEach((night, i) => {
+      const sites = [...(worksitesByTeamDay.get(`${s.teamId}|${night}`) ?? [])].sort()
+      const idx = sites.indexOf(input.worksiteId)
+      if (idx < 0) return
+      used = true
+      out.nights++
+      if (perNight) out.cents += split(perNight[i], sites.length)[idx]
+    })
+    if (used) {
+      out.stays++
+      if (!perNight) out.staysWithoutPrice++
+    }
+  }
+  return out
+}
+
+/** Séjours des équipes affectées au chantier, sur toute la durée de leurs affectations. */
+export async function loadWorksiteHousingCost(db: Db, companyId: string, worksiteId: string): Promise<WorksiteHousingCost> {
+  const own = await db.assignment.findMany({
+    where: { worksiteId, worksite: { companyId }, status: { not: "REFUSED" } },
+    select: { teamId: true, date: true },
+  })
+  const empty = { cents: 0, nights: 0, stays: 0, staysWithoutPrice: 0 }
+  if (own.length === 0) return empty
+  const teamIds = [...new Set(own.map((a) => a.teamId))]
+  const times = own.map((a) => a.date.getTime())
+  const from = new Date(Math.min(...times))
+  const to = new Date(Math.max(...times))
+
+  const stays = await db.accommodation.findMany({
+    where: { companyId, teamId: { in: teamIds }, status: { not: "CANCELLED" }, startDate: { lte: to }, endDate: { gt: from } },
+    select: { teamId: true, startDate: true, endDate: true, totalPriceCents: true },
+  })
+  if (stays.length === 0) return empty
+  const spanFrom = new Date(Math.min(...stays.map((s) => s.startDate.getTime())))
+  const spanTo = new Date(Math.max(...stays.map((s) => s.endDate.getTime())))
+  const days = await db.assignment.findMany({
+    where: { teamId: { in: teamIds }, team: { companyId }, date: { gte: spanFrom, lte: spanTo }, status: { not: "REFUSED" } },
+    select: { teamId: true, date: true, worksiteId: true },
+  })
+  return worksiteStayCost({
+    worksiteId,
+    stays: stays.map((s) => ({ teamId: s.teamId, start: isoUtc(s.startDate), end: isoUtc(s.endDate), totalPriceCents: s.totalPriceCents })),
+    days: days.map((a) => ({ teamId: a.teamId, date: isoUtc(a.date), worksiteId: a.worksiteId })),
+  })
+}

@@ -74,3 +74,25 @@ test("loadHousingCostByWorksite : lignes triées, sans chantier en dernier, séj
     ],
   )
 })
+
+import { worksiteStayCost } from "../../src/lib/housing/housing-cost-by-worksite"
+
+test("fiche chantier : part du chantier, nuits partagées, séjours sans prix signalés", () => {
+  const r = worksiteStayCost({
+    worksiteId: "A",
+    stays: [
+      // 4 nuits à 400,00 € : 2 nuits sur A, 1 partagée A/B, 1 sur B.
+      { teamId: "t", start: "2026-12-01", end: "2026-12-05", totalPriceCents: 40000 },
+      // Sans prix, 1 nuit sur A.
+      { teamId: "u", start: "2026-12-02", end: "2026-12-03", totalPriceCents: null },
+      // Aucune nuit sur A : ignoré.
+      { teamId: "t", start: "2026-12-10", end: "2026-12-11", totalPriceCents: 9900 },
+    ],
+    days: [
+      day("t", "2026-12-01", "A"), day("t", "2026-12-02", "A"),
+      day("t", "2026-12-03", "A"), day("t", "2026-12-03", "B"),
+      day("t", "2026-12-04", "B"), day("u", "2026-12-02", "A"), day("t", "2026-12-10", "B"),
+    ],
+  })
+  assert.deepEqual(r, { cents: 25000, nights: 4, stays: 2, staysWithoutPrice: 1 })
+})
