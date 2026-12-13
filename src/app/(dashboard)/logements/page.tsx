@@ -62,7 +62,7 @@ export default async function LogementsPage() {
   // Coût des logements par chantier (jamais bloquant pour la page).
   const costByWorksitePromise = loadHousingCostByWorksite(prisma, session.user.companyId!, today).catch((err): CostByWorksiteData => {
     console.error("[logements] coût par chantier", err instanceof Error ? err.name : "Error")
-    return { months: [], rows: [], staysWithoutPrice: 0 }
+    return { months: [], rows: [], staysWithoutPrice: 0, unassigned: [] }
   })
 
   const [accommodations, teams, pendingAccommodations, housingNeeds, costByWorksite] = await Promise.all([
