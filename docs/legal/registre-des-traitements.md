@@ -188,11 +188,11 @@ L'Éditeur est aussi **responsable** d'un traitement propre : la gestion des com
 
 | Prestataire | Rôle | Données concernées | Lieu | Garantie de transfert | DPA signé ? |
 |---|---|---|---|---|---|
-| Vercel Inc. | Hébergement | Toutes (en transit) | Francfort ; société US | DPF | DPA intégré aux conditions |
-| Databricks, Inc. (Neon) | Base de données | Toutes | Francfort (AWS eu-central-1) ; société US | DPF | DPA intégré au contrat |
+| Vercel Inc. | Hébergement | Toutes (en transit) | Francfort ; société US | DPF (données RH comprises, vérifié le 13/12/2026) | DPA intégré aux conditions |
+| Databricks, Inc. (Neon) | Base de données | Toutes | Francfort (AWS eu-central-1) ; société US | DPF pour les données non RH ; ⚠️ données RH : clauses types du DPA à confirmer (vérifié le 13/12/2026) | DPA intégré au contrat |
 | OVH SAS | Fichiers | Photos, justificatifs, pièces jointes, documents | Gravelines (France) | Aucun transfert hors UE | DPA intégré aux conditions OVHcloud |
-| Anthropic PBC | IA | A9, A11, A12 | États-Unis | Clauses contractuelles types | DPA intégré aux conditions commerciales |
-| Plus Five Five, Inc. (Resend) | E-mails | Destinataires et contenu des e-mails envoyés | États-Unis | DPF (active ; renouvellement en cours d'examen, vérifié le 09/12/2026) | DPA automatique |
+| Anthropic PBC | IA | A9, A11, A12 | États-Unis (non inscrit au DPF) | Clauses contractuelles types (module 3) ; AITD du 13/12/2026 (`aitd-intelligence-artificielle.md`) | DPA intégré aux conditions commerciales |
+| Plus Five Five, Inc. (Resend) | E-mails | Destinataires et contenu des e-mails envoyés | États-Unis | DPF pour les données non RH (renouvellement en cours d'examen) ; ⚠️ e-mails aux salariés : clauses types du DPA à confirmer (vérifié le 13/12/2026) | DPA automatique |
 | Google Cloud France / Google LLC | Gmail, Agenda, Drive | A6, A8, A11 | Comptes Gmail grand public (pas de Workspace, vérifié le 10/12/2026) | DPF (Google LLC) | Pas d'avenant CDPA : conditions grand public de Google. Passage à Workspace à étudier |
 | Fondation OpenStreetMap | Cartes, géocodage | Adresse IP, adresses recherchées | Royaume-Uni | Adéquation | n/a (service public) |
 | Shopify Inc. | Connecteur, seulement si la société le connecte | A17 | Canada / États-Unis | Contrat Shopify de la société | Contrat de la société |
