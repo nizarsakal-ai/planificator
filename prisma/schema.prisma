@@ -5870,13 +5870,48 @@ model EmployeeContractSignature {
   signerName    String? // nom retapé par le salarié au moment de signer
   declineReason String?
   dueDate       DateTime?               @db.Date // lot 29 : dernier jour pour signer (inclus) ; vide = sans limite
+  // Signature avec code (13/12/2026, drapeau CONTRACT_SIGNATURE_OTP_ENABLED) : tout reste vide tant que le drapeau est éteint.
+  signMethod         ContractSignMethod? // EMAIL_OTP : code reçu par e-mail et nom retapé ; NAME_ONLY : nom retapé seul
+  signerEmail        String? // adresse qui a reçu le code (montrée masquée à l'écran)
+  otpVerifiedAt      DateTime? // vérification du code
+  employerSignerId   String? // administrateur qui a contresigné pour l'employeur
+  employerSignerName String? // nom retapé par l'administrateur
+  employerSignedAt   DateTime?
+  deliveredAt        DateTime? // e-mail « contrat signé » accepté par le prestataire (remise au salarié)
 
   contract EmployeeContract @relation(fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   employee Employee         @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  otps     ContractSignatureOtp[]
 
   @@index([contractId, status])
   @@index([employeeId, companyId, status])
   @@map("employee_contract_signatures")
+}
+
+enum ContractSignMethod {
+  NAME_ONLY
+  EMAIL_OTP
+}
+
+/// Code à usage unique envoyé par e-mail au salarié qui signe. Seule l'empreinte (HMAC-SHA-256 salé) est stockée ;
+/// le code n'est jamais enregistré ni journalisé. 10 minutes de validité, 5 essais au plus.
+model ContractSignatureOtp {
+  id          String    @id @default(cuid())
+  companyId   String
+  signatureId String
+  userId      String
+  email       String
+  salt        String
+  codeHash    String
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  signature EmployeeContractSignature @relation(fields: [signatureId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([signatureId, userId, createdAt])
+  @@map("contract_signature_otps")
 }
 
 model HrDepartment {
