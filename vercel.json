@@ -59,6 +59,14 @@
       "schedule": "5 4 * * *"
     },
     {
+      "path": "/api/cron/acquisition-emails-retention",
+      "schedule": "15 4 * * *"
+    },
+    {
+      "path": "/api/cron/booking-snippets-retention",
+      "schedule": "25 4 * * *"
+    },
+    {
       "path": "/api/cron/hr-deadline-reminders",
       "schedule": "20 6 * * *"
     }
