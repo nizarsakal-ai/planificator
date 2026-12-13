@@ -67,6 +67,18 @@
       "schedule": "25 4 * * *"
     },
     {
+      "path": "/api/cron/hr-hours-retention",
+      "schedule": "35 4 * * *"
+    },
+    {
+      "path": "/api/cron/residence-permits-retention",
+      "schedule": "45 4 * * *"
+    },
+    {
+      "path": "/api/cron/reception-reports-retention",
+      "schedule": "55 4 * * *"
+    },
+    {
       "path": "/api/cron/hr-deadline-reminders",
       "schedule": "20 6 * * *"
     }

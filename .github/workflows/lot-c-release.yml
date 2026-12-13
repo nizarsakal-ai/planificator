@@ -105,6 +105,7 @@ jobs:
           sh tests/billing/pg/with-disposable-db.sh ci_live_rate_limits npm run -s test:live-rate-limits:pg | tee ci-evidence/live-rate-limits-pg.log
           sh tests/billing/pg/with-disposable-db.sh ci_connector_retention npm run -s test:connector-retention:pg | tee ci-evidence/connector-retention-pg.log
           sh tests/billing/pg/with-disposable-db.sh ci_email_retention npm run -s test:email-retention:pg | tee ci-evidence/email-retention-pg.log
+          sh tests/billing/pg/with-disposable-db.sh ci_hr_pv_retention npm run -s test:hr-pv-retention:pg | tee ci-evidence/hr-pv-retention-pg.log
       - name: PostgreSQL non-regression
         env:
           NODE_ENV: test
