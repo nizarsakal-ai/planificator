@@ -1136,3 +1136,17 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 40
 - Vérifié : 585 tests sur 585 ; types ; compilation ; démo locale (semaine du 27 avril 2026 : les deux créneaux du 1er mai signalés ; contrat de 20 h repéré ; contrat de 35 h sans repère).
 - Limites dites : la majoration du 1er mai n'est pas ajoutée au rapport d'heures ni à l'export de paie ; pas de
   liste des activités qui ne peuvent pas s'interrompre ; jour où commence le créneau.
+
+## Lot 42 : heures du 1er mai dans le rapport d'heures (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 41.
+
+- Rapport d'heures : sous la colonne « Férié », la ligne « 1er mai : … » (en rouge) quand le salarié a des créneaux qui
+  commencent un 1er mai ; ces heures sont payées double si elles sont travaillées (L3133-6). Comptées même si la
+  société n'a pas retenu le 1er mai dans ses jours fériés.
+- Classeur Excel : nouvelle colonne « Heures du 1er mai (payé double) », juste après « Heures un jour férié » ; la note
+  du haut le dit.
+- Pas de migration ni de nouvelle requête.
+- Vérifié : 590 tests sur 590 ; types ; compilation ; démo locale (mai 2026 : 7h00 de 1er mai sur 14h00 fériées pour un salarié qui travaille aussi le 8 mai ; 4h00 pour un temps partiel).
+- Limite dite : la pré-paie et son export ne portent pas encore ces heures à part (elles restent dans les heures de
+  jour férié si le 1er mai est retenu).

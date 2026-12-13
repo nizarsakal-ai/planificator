@@ -254,6 +254,9 @@ export interface ReportRow {
   complementaryOverThirdWeeks: number
   /** Lot 12 — minutes prévues un jour férié (créneaux qui COMMENCENT ce jour-là) ; déjà comptées dans le total prévu. */
   holidayMinutes: number
+  /** Lot 42 — minutes prévues un 1er mai (jour chômé, payé double s'il est travaillé, L3133-6), quel que soit le choix
+   *  des jours fériés retenus ; déjà comptées dans le total prévu. */
+  mayDayMinutes: number
   normalMinutes: number
   /** Minutes pointées (départ − arrivée, pointages complets de 16 h au plus). */
   workedMinutes: number
@@ -297,7 +300,7 @@ export function buildHoursReport(input: {
     const contract = contractAt(contracts, to) ?? contractAt(contracts, from) ?? contracts.filter((c) => c.startDate.getTime() <= to.getTime()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0] ?? null
     const wholeWeek = new Map<string, number>(), periodWeek = new Map<string, number>()
     const days = new Set<string>()
-    let plannedMinutes = 0, night = 0, holidayMinutes = 0, breakMinutes = 0
+    let plannedMinutes = 0, night = 0, holidayMinutes = 0, mayDayMinutes = 0, breakMinutes = 0
     for (const s of input.shifts) {
       if (s.employeeId !== employee.id) continue
       const day = parseDay(localParts(s.startAt, timeZone).day) as Date
@@ -310,6 +313,7 @@ export function buildHoursReport(input: {
       breakMinutes += s.breakMinutes
       night += nightMinutes(s, timeZone, window)
       if (input.isHoliday?.(formatDay(day))) holidayMinutes += minutes
+      if (formatDay(day).slice(5) === "05-01") mayDayMinutes += minutes
     }
     let overtimeMinutes = 0, complementaryMinutes = 0, complementary25Minutes = 0, complementaryOverTenthWeeks = 0, complementaryOverThirdWeeks = 0
     for (const monday of mondays) {
@@ -338,7 +342,7 @@ export function buildHoursReport(input: {
     return {
       employee, contract,
       weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
-      plannedMinutes, plannedDays: days.size, breakMinutes, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
+      plannedMinutes, plannedDays: days.size, breakMinutes, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes, mayDayMinutes,
       complementary25Minutes, complementaryOverTenthWeeks, complementaryOverThirdWeeks,
       normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes - complementaryMinutes), workedMinutes,
       gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
