@@ -117,6 +117,8 @@ const CATEGORY_BY_HREF: ReadonlyMap<string, { id: NavCategoryId; rank: number }>
   ["/bons-de-livraison", { id: "finance", rank: 0.6 }],
   // Accès délégués : suivi des factures fournisseurs, juste après « Comptabilité » (rang 3).
   ["/comptabilite/fournisseurs", { id: "finance", rank: 3.5 }],
+  // Ticket carburant / péage : juste après « Mes notes de frais » (rang 10), sans toucher aux listes figées.
+  ["/ticket-carburant", { id: "rh", rank: 10.5 }],
 ])
 
 /** Catégorie d'un href (cartographie exacte) ; `null` pour une entrée du pied ; « autres » si inconnu. */
