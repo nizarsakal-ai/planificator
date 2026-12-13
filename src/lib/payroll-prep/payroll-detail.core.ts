@@ -57,13 +57,13 @@ export interface WeeklyContract { employeeId: string; startDate: Date; endDate: 
 export function computeHoursDetail(year: number, month: number, segments: readonly WorkedSegment[], contracts: readonly WeeklyContract[], timeZone: string, rules: HoursRules = LEGAL_HOURS_RULES): Map<string, HoursDetail> {
   const { start, end } = monthBounds(year, month)
   const inMonth = (d: Date) => d.getTime() >= start.getTime() && d.getTime() < end.getTime()
-  const acc = new Map<string, { month: number; night: number; holiday: number; weeks: Map<string, number> }>()
+  const acc = new Map<string, { month: number; night: number; holiday: number; mayDay: number; weeks: Map<string, number> }>()
   for (const s of segments) {
     const day = parseDay(s.day)
     if (!day) continue
     const minutes = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
     if (minutes <= 0 || minutes > MAX_WORK_MINUTES_PER_DAY) continue
-    const a = acc.get(s.employeeId) ?? { month: 0, night: 0, holiday: 0, weeks: new Map<string, number>() }
+    const a = acc.get(s.employeeId) ?? { month: 0, night: 0, holiday: 0, mayDay: 0, weeks: new Map<string, number>() }
     acc.set(s.employeeId, a)
     const monday = formatDay(mondayOf(day))
     a.weeks.set(monday, (a.weeks.get(monday) ?? 0) + minutes)
@@ -73,6 +73,8 @@ export function computeHoursDetail(year: number, month: number, segments: readon
     // Lot 15 : un aller-retour compte pour son jour de travail (celui de l'arrivée) ; 11 jours fériés légaux de métropole,
     // lot 24 : ou les seuls jours retenus par la convention.
     if (isRetainedHoliday(day, rules)) a.holiday += minutes
+    // Lot 43 : le 1er mai, payé double s'il est travaillé, à part et quel que soit le choix des jours fériés.
+    if (s.day.slice(5) === "05-01") a.mayDay += minutes
   }
   const out = new Map<string, HoursDetail>()
   for (const [employeeId, a] of acc) {
@@ -98,7 +100,7 @@ export function computeHoursDetail(year: number, month: number, segments: readon
       o25 += first
       o50 += extra - first
     }
-    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary, holidayMinutes: a.holiday, ...(complementary > 0 ? { complementary25Minutes: complementary25, complementaryOverTenthWeeks: overTenthWeeks, ...(overThirdWeeks > 0 ? { complementaryOverThirdWeeks: overThirdWeeks } : {}) } : {}), ...(isLegalRules(rules) ? {} : { rules: { ...rules } }) })
+    out.set(employeeId, { normalMinutes: Math.max(0, a.month - o25 - o50 - complementary), overtime25Minutes: o25, overtime50Minutes: o50, nightMinutes: a.night, complementaryMinutes: complementary, holidayMinutes: a.holiday, ...(a.mayDay > 0 ? { mayDayMinutes: a.mayDay } : {}), ...(complementary > 0 ? { complementary25Minutes: complementary25, complementaryOverTenthWeeks: overTenthWeeks, ...(overThirdWeeks > 0 ? { complementaryOverThirdWeeks: overThirdWeeks } : {}) } : {}), ...(isLegalRules(rules) ? {} : { rules: { ...rules } }) })
   }
   return out
 }

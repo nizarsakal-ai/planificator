@@ -1150,3 +1150,16 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 41.
 - Vérifié : 590 tests sur 590 ; types ; compilation ; démo locale (mai 2026 : 7h00 de 1er mai sur 14h00 fériées pour un salarié qui travaille aussi le 8 mai ; 4h00 pour un temps partiel).
 - Limite dite : la pré-paie et son export ne portent pas encore ces heures à part (elles restent dans les heures de
   jour férié si le 1er mai est retenu).
+
+## Lot 43 : heures du 1er mai dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 41 et 42.
+
+- Détail des heures de la période de pré-paie : sous la colonne des heures de jour férié, la ligne rouge « 1er mai : … »
+  quand le salarié a pointé un 1er mai (payé double, L3133-6), même si la société n'a pas retenu ce jour comme férié.
+- Le chiffre est gardé dans le détail de la période (champ facultatif, présent seulement s'il y en a) : le détail des
+  autres mois et des périodes déjà clôturées ne change pas.
+- Pas de migration ni de nouvelle requête.
+- Vérifié : 595 tests sur 595 ; types ; compilation ; démo locale (pré-paie de mai 2026 : 7,00 h de 1er mai pour un salarié, 4,00 h pour un temps partiel).
+- Limite dite : pas encore d'élément « 1er mai » dans l'export pour le logiciel de paie. La liste des éléments est
+  contrôlée en base : l'ajouter demande une migration (à décider).
