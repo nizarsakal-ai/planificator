@@ -124,3 +124,23 @@ export function summarizeHousingCosts(stays: CostStay[], today: Date): HousingCo
   summary.deadlines.sort((a, b) => a.until.localeCompare(b.until) || a.teamName.localeCompare(b.teamName))
   return summary
 }
+
+export type PaidPriceSummary = {
+  /** Séjours non annulés avec un prix saisi. */
+  stays: number
+  nights: number
+  totalCents: number
+  /** Prix moyen par nuit réellement payé (total / nuits), arrondi au centime. */
+  perNightCents: number
+}
+
+/** Prix réellement payé pour un logement du carnet, sur ses séjours non annulés avec prix. Null s'il n'y en a aucun. */
+export function paidPriceSummary(
+  stays: { startDate: Date; endDate: Date; cancelled: boolean; totalPriceCents: number | null }[],
+): PaidPriceSummary | null {
+  const priced = stays.filter((s) => !s.cancelled && s.totalPriceCents != null)
+  if (priced.length === 0) return null
+  const nights = priced.reduce((n, s) => n + stayNights(s.startDate, s.endDate), 0)
+  const totalCents = priced.reduce((t, s) => t + (s.totalPriceCents ?? 0), 0)
+  return { stays: priced.length, nights, totalCents, perNightCents: Math.round(totalCents / nights) }
+}
