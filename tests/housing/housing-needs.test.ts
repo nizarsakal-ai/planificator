@@ -172,7 +172,7 @@ test("créer le séjour depuis l'alerte : départ le lendemain de la dernière n
   assert.equal(withPlace.housingPlaceId, "p1")
 })
 
-import { housingPlaceIdToSubmit } from "../../src/lib/housing/housing-needs"
+import { housingPlaceIdToSubmit } from "../../src/lib/housing/housing-prefill"
 
 test("séjour créé depuis l'alerte : rattaché au carnet tant que l'adresse proposée est gardée", () => {
   const prefill = { housingPlaceId: "p1", address: "3 avenue X" }

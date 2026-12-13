@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { createLogement, parseLogementText } from "@/lib/actions/logement.actions"
-import { housingPlaceIdToSubmit, type StayPrefill } from "@/lib/housing/housing-needs"
+import { housingPlaceIdToSubmit, type StayPrefill } from "@/lib/housing/housing-prefill"
 
 interface Team {
   id: string

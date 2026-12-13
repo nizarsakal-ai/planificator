@@ -12,6 +12,7 @@ import type { GeocodePort } from "@/lib/geo/geocode.port"
 import { HOUSING_SUGGESTION_RADIUS_KM, buildBookingSearchUrl, distanceKm, type LatLng } from "./housing-geo"
 import { PLANNED_MILEAGE_DEPOT, hasPlannedMileageDepot } from "@/lib/vehicules/planned-mileage-domain"
 import { findStaysToCheck, type StayToCheck } from "./housing-stay-check"
+import type { StayPrefill } from "./housing-prefill"
 
 /** Au-delà de cette distance du point de départ, l'équipe dort sur place. */
 export const HOUSING_NEED_MIN_KM = 100
@@ -341,19 +342,8 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
 
 // ─── Pré-remplissage « Créer le séjour » depuis l'alerte ─────────────────────
 
-export interface StayPrefill {
-  teamId: string
-  /** Logement du carnet proposé (vide s'il n'y en a pas). */
-  housingPlaceId: string
-  startDate: string
-  endDate: string
-  address: string
-  city: string
-  zipCode: string
-  contactName: string
-  contactPhone: string
-  notes: string
-}
+export type { StayPrefill } from "./housing-prefill"
+
 
 /**
  * Formulaire de séjour pré-rempli pour un besoin : équipe, arrivée la première nuit, départ le lendemain
@@ -373,13 +363,4 @@ export function stayPrefillForNeed(need: Pick<HousingNeed, "teamId" | "from" | "
     contactPhone: p?.hostPhone ?? "",
     notes: `Chantier : ${need.worksiteName}`,
   }
-}
-
-/**
- * Logement du carnet à rattacher au séjour envoyé : celui du pré-remplissage, tant que l'adresse
- * n'a pas été changée dans le formulaire (sinon le carnet range le séjour d'après sa nouvelle adresse).
- */
-export function housingPlaceIdToSubmit(prefill: Partial<Pick<StayPrefill, "housingPlaceId" | "address">> | undefined, address: string): string {
-  if (!prefill?.housingPlaceId || !prefill.address) return ""
-  return address.trim() === prefill.address.trim() ? prefill.housingPlaceId : ""
 }
