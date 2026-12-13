@@ -14,6 +14,14 @@ import {
 } from "@/lib/acquisition/extraction/anthropic-extraction.config"
 import { ExtractionProviderError } from "@/lib/acquisition/extraction/extraction-provider.errors"
 import type { NormalizedExtractInput } from "@/lib/acquisition/extraction/extraction-provider.port"
+import { redactForAi, type AiRedactionCategory } from "@/lib/ai/redact"
+
+/**
+ * Minimisation (AITD §5) : l'extraction doit renvoyer e-mails et téléphones du contact et du client
+ * (contactEmail, contactPhone, clientEmail, clientPhone) : ils sont gardés. IBAN/BIC et numéros de carte, jamais
+ * extraits, sont masqués avant envoi. Le texte masqué est aussi celui contre lequel les preuves sont vérifiées.
+ */
+export const EXTRACTION_REDACTION_KEEP: readonly AiRedactionCategory[] = ["email", "phone"]
 
 /** System prompt immuable — jamais concaténer le contenu email ici. */
 export const ANTHROPIC_EXTRACTION_SYSTEM_PROMPT = [
@@ -307,11 +315,13 @@ export function buildAnthropicExtractionPrompt(input: {
   maxPromptBytes: number
 }): BuiltAnthropicPrompt {
   const maxPromptBytes = Math.max(1, Math.floor(input.maxPromptBytes))
+  const subject = input.subject === null ? null : redactForAi(input.subject, { keep: EXTRACTION_REDACTION_KEEP })
+  const body = redactForAi(input.body, { keep: EXTRACTION_REDACTION_KEEP })
   const sanitized = sanitizeAttachments(input.attachmentMetadata)
   let truncated = sanitized.truncated
 
   const fittedMeta = fitSubjectAndAttachments(
-    input.subject ?? "",
+    subject ?? "",
     sanitized.items,
     maxPromptBytes
   )
@@ -319,7 +329,7 @@ export function buildAnthropicExtractionPrompt(input: {
 
   const fittedBody = fitBody(
     fittedMeta.subject,
-    input.body,
+    body,
     fittedMeta.attachments,
     maxPromptBytes
   )

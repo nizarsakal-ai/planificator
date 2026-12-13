@@ -9,6 +9,7 @@ import {
   BOOKING_EMAIL_BODY_PERSIST_MAX,
   BOOKING_SNIPPET_RICH_MIN,
   pickEmailTextForReprocess,
+  redactBookingEmailForAi,
 } from "@/lib/booking/booking-pending-merge"
 import {
   mergeAiWithRegexFallback,
@@ -157,8 +158,9 @@ export async function autoProcessPendingAccommodationsCore(
     }
 
     try {
+      // Minimisation (AITD §5) : e-mails, IBAN/BIC et cartes masqués ; téléphone, adresse et code gardés (extraits).
       const content = await deps.createAiMessage({
-        emailText,
+        emailText: redactBookingEmailForAi(emailText),
         teamNames,
         today,
       })
