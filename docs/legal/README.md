@@ -13,6 +13,7 @@ Ces textes décrivent ce que fait l'application au 25/11/2026, mis à jour le 09
 | [accord-sous-traitance-dpa.md](accord-sous-traitance-dpa.md) | Contrat RGPD obligatoire (art. 28) quand une société extérieure utilise l'appli | Annexe des CGU |
 | [registre-des-traitements.md](registre-des-traitements.md) | Registre obligatoire (RGPD art. 30) | Interne, à garder à jour, à montrer à la CNIL sur demande |
 | [note-information-salaries-pointage.md](note-information-salaries-pointage.md) | Informer les salariés du pointage avec position (Code du travail L1222-4, CNIL) | À remettre aux salariés, à afficher, à présenter au CSE s'il existe |
+| [modele-aipd-pointage-gps.md](modele-aipd-pointage-gps.md) | Modèle d'analyse d'impact (AIPD, RGPD art. 35) du pointage avec position, prérempli par l'éditeur | À compléter et signer par chaque entreprise cliente avant d'activer le pointage avec position (avis Ordalie du 11/12/2026) |
 
 ## Ce que Nizar doit fournir (repéré par « [À COMPLÉTER] »)
 
