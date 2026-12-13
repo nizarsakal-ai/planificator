@@ -163,6 +163,11 @@ describe("onglets et liens du lot 6", () => {
   })
   it("périmètre : le fil privé RH des documents et la navigation figée ne sont pas touchés", () => {
     for (const f of ["src/lib/hr-hours/staff-chat.service.ts", "src/lib/actions/hr-messaging.actions.ts"]) assert.doesNotMatch(code(read(f)), /hrMessage|hr-documents|HrDocument/, f)
-    assert.doesNotMatch(read("src/lib/navigation/nav-config.ts"), /messagerie|pointeuses/)
+    // 13/12/2026 — « Messagerie » entre au menu à la demande du gérant, par une entrée composée (drapeau serveur) ; les listes
+    // de base par rôle restent figées et « pointeuses » reste hors menu.
+    const nav = read("src/lib/navigation/nav-config.ts")
+    assert.doesNotMatch(nav, /pointeuses/)
+    assert.equal(nav.match(/href: "\/messagerie"/g)?.length, 1, "une seule entrée, celle de MESSAGING_NAV_ITEM")
+    assert.match(nav, /export const MESSAGING_NAV_ITEM: NavItem = \{ label: "Messagerie", href: "\/messagerie"/)
   })
 })
