@@ -138,13 +138,13 @@ interface Column { key: keyof PdfLine; label: string; width: number; numeric: bo
  * Colonnes selon le format effectif. Classique : colonnes historiques inchangées. Autres modèles : la colonne « Remise »
  * n'apparaît que si au moins une ligne porte une remise (sa largeur revient à la désignation).
  */
-function columnsFor(layout: PdfLayout, template: PdfDesign["template"], lines: readonly PdfLine[]): Column[] {
+function columnsFor(layout: PdfLayout, template: PdfDesign["template"], lines: readonly PdfLine[], hideEmptyDiscount = false): Column[] {
   if (layout === "QUICK") return [
     { key: "designation", label: "Désignation", width: 70, numeric: false },
     { key: "vatRate", label: "TVA", width: 12, numeric: true },
     { key: "lineHT", label: "Montant HT", width: 18, numeric: true },
   ]
-  const showDiscount = template === "CLASSIC" || lines.some((l) => l.discount.trim() !== "")
+  const showDiscount = (template === "CLASSIC" && !hideEmptyDiscount) || lines.some((l) => l.discount.trim() !== "")
   return [
     { key: "designation", label: "Désignation", width: showDiscount ? 42 : 50, numeric: false },
     { key: "unit", label: "Unité", width: 7, numeric: false },
@@ -233,7 +233,7 @@ function Lines({ data, d, s }: { data: DocumentPdfData; d: PdfDesign; s: Styles 
       </View>
     )
   }
-  const allCols = columnsFor(effectiveLayout(d, data.lines), d.template, data.lines)
+  const allCols = columnsFor(effectiveLayout(d, data.lines), d.template, data.lines, data.hideEmptyDiscountColumn === true)
   // 13/12/2026 — document hors taxes (pro forma HT) : pas de colonne TVA, sa largeur revient à la désignation.
   const vatWidth = allCols.find((c) => c.key === "vatRate")?.width ?? 0
   const cols = data.totalsHtOnly ? allCols.filter((c) => c.key !== "vatRate").map((c) => (c.key === "designation" ? { ...c, width: c.width + vatWidth } : c)) : allCols

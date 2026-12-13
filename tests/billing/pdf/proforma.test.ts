@@ -96,6 +96,17 @@ describe("toProformaPdfData", () => {
     assert.equal(toProformaPdfData(quoteData()).totalsHtOnly, undefined, "version TTC inchangée")
   })
 
+  it("colonne Remise : absente sans remise (TTC et HT), présente dès qu'une ligne en porte une ; devis inchangé", async () => {
+    const text = async (data: DocumentPdfData) => (await extractText(await getDocumentProxy(new Uint8Array(await renderToBuffer(DocumentPdf({ data })))), { mergePages: true })).text
+    const quote = quoteData()
+    assert.ok((await text(quote)).includes("Remise"), "le devis Classique garde sa colonne historique")
+    assert.ok(!(await text(toProformaPdfData(quote))).includes("Remise"), "pro forma TTC sans remise")
+    assert.ok(!(await text(toProformaPdfData(quote, { htOnly: true }))).includes("Remise"), "pro forma HT sans remise")
+    const { pdfLines, totals } = linesAndTotals([{ designation: "Montage", description: null, unit: "U", quantity: dec("1"), unitPrice: dec("1000"), vatRate: dec("20"), lineHT: dec("0"), discountBp: 1000 }], 0, false)
+    const discounted = await text(toProformaPdfData(quoteData({ lines: pdfLines, totals })))
+    assert.ok(discounted.includes("Remise") && discounted.includes("10"), "remise présente : colonne affichée")
+  })
+
   it("version anglaise : titre traduit", async () => {
     const pf = toProformaPdfData(quoteData({ design: { template: "classic", primaryColor: "#0f3460", secondaryColor: "#64748b", layout: "A4", showClientIds: true, showBankDetails: false, showDeliveryAddress: false, language: "EN" } as never }))
     const buf = await renderToBuffer(DocumentPdf({ data: pf }))
