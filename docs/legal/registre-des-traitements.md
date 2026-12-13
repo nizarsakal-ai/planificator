@@ -191,7 +191,7 @@ L'Éditeur est aussi **responsable** d'un traitement propre : la gestion des com
 | Prestataire | Rôle | Données concernées | Lieu | Garantie de transfert | DPA signé ? |
 |---|---|---|---|---|---|
 | Vercel Inc. | Hébergement | Toutes (en transit) | Francfort ; société US | DPF (données RH comprises, vérifié le 13/12/2026) | DPA intégré aux conditions |
-| Databricks, Inc. (Neon) | Base de données | Toutes | Francfort (AWS eu-central-1) ; société US | DPF pour les données non RH ; ⚠️ données RH : clauses types du DPA à confirmer (vérifié le 13/12/2026) | DPA intégré au contrat |
+| Databricks, Inc. (Neon) | Base de données | Toutes | Francfort (AWS eu-central-1) ; société US | DPF pour les données non RH ; données RH : clauses contractuelles types modules 2/3 du DPA Databricks v3, section 8.1 (vérifié le 13/12/2026 ; application sans signature séparée à confirmer auprès de Neon) | DPA intégré au contrat |
 | OVH SAS | Fichiers | Photos, justificatifs, pièces jointes, documents | Gravelines (France) | Aucun transfert hors UE | DPA intégré aux conditions OVHcloud |
 | Anthropic PBC | IA | A9, A11, A12 | États-Unis (non inscrit au DPF) | Clauses contractuelles types (module 3) ; AITD du 13/12/2026 (`aitd-intelligence-artificielle.md`) | DPA intégré aux conditions commerciales |
 | Plus Five Five, Inc. (Resend) | E-mails | Destinataires et contenu des e-mails envoyés | États-Unis | DPF pour les données non RH (renouvellement en cours d'examen) ; ⚠️ e-mails aux salariés : clauses types du DPA à confirmer (vérifié le 13/12/2026) | DPA automatique |

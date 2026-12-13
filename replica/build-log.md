@@ -1225,3 +1225,13 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
 - Vérifié : 639 tests sur 639 ; types ; compilation ; démo locale (décembre 2026, 4 salariés : 510 h dans l'année, soit 290 h au-delà du contingent et 145 h de repos dû ; rien pour une salariée à 65 h).
 - Limites dites : repos dû cumulé sur l'année, pas encore décompté des repos déjà pris ; effectif du jour, pas
   l'effectif moyen ; calcul sur le planning prévu.
+
+## Lot 49 : repos obligatoire dû dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 47 et 48.
+
+- Détail des heures de la période : sous « Année : … / 220 », « Repos dû : … » quand les heures supplémentaires
+  pointées de l'année dépassent le contingent (50 % jusqu'à 20 salariés, 100 % au-delà, même règle que le rapport).
+- Effectif compté seulement s'il y a des heures supplémentaires dans l'année. Pas de migration.
+- Vérifié : 643 tests sur 643 ; types ; compilation ; démo locale (pré-paie de novembre 2026, 4 salariés : 705 h pointées dans l'année, 242,50 h de repos dû ; rien pour une salariée à 60 h).
+- Limites dites : repos déjà pris non déduits ; pas d'élément à part dans l'export pour le logiciel de paie.

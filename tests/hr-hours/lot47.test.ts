@@ -34,7 +34,7 @@ describe("pré-paie : heures supplémentaires de l'année", () => {
   it("service : pointages lus depuis la semaine du 1er janvier, cumul ajouté au détail", () => {
     const svc = readFileSync("src/lib/payroll-prep/prepay.service.ts", "utf8")
     assert.match(svc, /const wideStart = payroll \? mondayOf\(parseDay\(`\$\{period\.year\}-01-01`\) as Date\) : start/)
-    assert.match(svc, /details\.set\(id, \{ \.\.\.\(details\.get\(id\) \?\? NO_HOURS\), yearOvertimeMinutes: minutes \}\)/)
+    assert.match(svc, /details\.set\(id, \{ \.\.\.\(details\.get\(id\) \?\? NO_HOURS\), yearOvertimeMinutes: minutes[ ,}]/)
   })
   it("page : « Année : … / 220 » sous les heures à 50 %, en rouge au-delà du contingent", () => {
     const page = readFileSync("src/app/(dashboard)/pre-paie/[periodId]/page.tsx", "utf8")
