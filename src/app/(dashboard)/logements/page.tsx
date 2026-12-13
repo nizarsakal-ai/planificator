@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 import { HousingNeedsAlert } from "@/components/logements/HousingNeedsAlert"
 import { HousingTimeline } from "@/components/logements/HousingTimeline"
+import { HousingStaysToCheck } from "@/components/logements/HousingStaysToCheck"
 import { loadHousingNeeds, type HousingNeedsResult } from "@/lib/housing/housing-needs"
 import { housingGeocoder } from "@/lib/housing/housing-geocode"
 import { HousingCostsPanel } from "@/components/logements/HousingCostsPanel"
@@ -46,7 +47,7 @@ export default async function LogementsPage() {
   await syncHousingPlacesSafely(prisma, session.user.companyId!)
 
   // Équipes qui travaillent loin dans les deux semaines sans séjour réservé (jamais bloquant pour la page).
-  const emptyNeeds: HousingNeedsResult = { needs: [], unlocatedWorksites: 0, depotKnown: false, timeline: { dates: [], rows: [] } }
+  const emptyNeeds: HousingNeedsResult = { needs: [], unlocatedWorksites: 0, depotKnown: false, timeline: { dates: [], rows: [] }, staysToCheck: [] }
   const needsPromise = loadHousingNeeds(prisma, session.user.companyId!, today, housingGeocoder).catch((err) => {
     console.error("[logements] besoins de logement", err instanceof Error ? err.name : "Error")
     return emptyNeeds
@@ -153,6 +154,9 @@ export default async function LogementsPage() {
 
       {/* Équipes sans logement */}
       <HousingNeedsAlert result={housingNeeds} />
+
+      {/* Séjours qui ne servent peut-être plus */}
+      <HousingStaysToCheck stays={housingNeeds.staysToCheck} />
 
       {/* Frise des deux semaines */}
       <HousingTimeline timeline={housingNeeds.timeline} />
