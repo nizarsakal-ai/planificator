@@ -26,7 +26,7 @@ import {
 } from "@/lib/payroll-prep/prepay.core"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
-import { addDays, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, mandatoryRestMinutes, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
 import { NO_HOURS, computeHoursDetail, yearOvertimeMinutes, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
@@ -195,7 +195,12 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const details = computeHoursDetail(period.year, period.month, segments, contracts, timeZone, rules)
   // Lot 47 : heures supplémentaires pointées depuis le 1er janvier, gardées seulement s'il y en a.
   const year = yearOvertimeMinutes(period.year, period.month, segments, contracts, timeZone, rules)
-  for (const [id, minutes] of year) details.set(id, { ...(details.get(id) ?? NO_HOURS), yearOvertimeMinutes: minutes })
+  // Lot 49 : repos obligatoire dû au-delà du contingent, selon l'effectif (salariés actifs de la société).
+  const headcount = year.size > 0 ? await db.employee.count({ where: { companyId, active: true } }) : 0
+  for (const [id, minutes] of year) {
+    const rest = mandatoryRestMinutes(minutes, headcount)
+    details.set(id, { ...(details.get(id) ?? NO_HOURS), yearOvertimeMinutes: minutes, ...(rest > 0 ? { mandatoryRestMinutes: rest } : {}) })
+  }
   const granted = new Map<string, bigint>()
   const firstDay = formatDay(start)
   for (const a of advances) {
