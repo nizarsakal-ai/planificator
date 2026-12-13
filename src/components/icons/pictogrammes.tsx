@@ -138,6 +138,7 @@ const PICTOGRAMMES_PAR_ADRESSE: Readonly<Record<string, ElementType>> = {
   "/materiel": WrenchPlein,
   "/logements": BedPlein,
   "/reserves": ListChecksPlein,
+  "/taches": ListChecksPlein,
   "/bons-de-commande": ClipboardTextPlein,
   "/bons-de-livraison": TrayPlein,
   "/ticket-carburant": GasPumpPlein,
