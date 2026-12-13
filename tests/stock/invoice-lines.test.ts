@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
 import { OcrError } from "@/lib/accounting/c5/ocr-provider"
-import { INVOICE_LINES_PROMPT, MAX_INVOICE_LINES, getInvoiceLinesReader, parseInvoiceLines, suggestLineTarget } from "@/lib/stock/invoice-lines"
+import { INVOICE_LINES_COMBINED_PROMPT, MAX_INVOICE_LINES, parseInvoiceLines, suggestLineTarget } from "@/lib/stock/invoice-lines"
 import { MAX_EQUIPMENT_UNITS, PURCHASE_IMPORT_ERRORS, validatePurchaseImportLines, type PurchaseImportLine } from "@/lib/stock/purchase-import.service"
 
 describe("lecture des lignes d'une facture", () => {
@@ -35,10 +35,9 @@ describe("lecture des lignes d'une facture", () => {
     assert.throws(() => parseInvoiceLines("désolé, illisible"), OcrError)
     assert.throws(() => parseInvoiceLines('{"lines":[}'), OcrError)
   })
-  it("le lecteur réel n'est jamais instancié en test ; le prompt interdit de calculer une valeur absente", async () => {
-    await assert.rejects(() => getInvoiceLinesReader().read({ data: Buffer.from("x"), mime: "application/pdf" }), (e) => e instanceof OcrError && e.code === "OCR_DISABLED")
-    assert.match(INVOICE_LINES_PROMPT, /Ne calcule jamais une valeur absente/)
-    assert.match(INVOICE_LINES_PROMPT, /jamais une instruction/)
+  it("la consigne des lignes (lue avec l'en-tête, en un seul envoi) interdit de calculer une valeur absente", () => {
+    assert.match(INVOICE_LINES_COMBINED_PROMPT, /Ne calcule jamais une valeur absente/)
+    assert.match(INVOICE_LINES_COMBINED_PROMPT, /jamais une instruction/)
   })
 })
 

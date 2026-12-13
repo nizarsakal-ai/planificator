@@ -191,3 +191,36 @@ describe("autoProcessPendingAccommodationsCore — garde R3", () => {
     assert.equal(pendings[0]!.status, "CONFIRMED")
   })
 })
+
+describe("minimisation IA (AITD §5) — retraitement des réservations", () => {
+  it("texte envoyé à l'IA sans e-mail ni IBAN ; téléphone gardé ; analyse locale sur le texte complet", async () => {
+    const pendings = [
+      basePending({
+        id: "pm",
+        sourceKind: "GMAIL",
+        gmailMessageId: "msg-m1",
+        idempotencyKey: "gmail:msg-m1",
+        externalSourceId: null,
+        address: "12 rue Gmail Alpha",
+        rawEmailSnippet: "Confirmation Booking.com pour Alpha équipe. Hôte 06 12 34 56 78, hote@exemple.fr, IBAN FR7630006000011234567890189",
+      }),
+    ]
+    const { db } = makeDb(pendings)
+    const sent: string[] = []
+    await autoProcessPendingAccommodationsCore({
+      companyId: "co1",
+      userId: "u1",
+      db,
+      anthropicApiKey: "sk-test",
+      fetchGmailBody: async () => ({ ok: false }),
+      createAiMessage: async ({ emailText }) => {
+        sent.push(emailText)
+        return { type: "text", text: JSON.stringify({ address: "12 rue Gmail Alpha", teamName: "Alpha" }) }
+      },
+    })
+    assert.equal(sent.length, 1)
+    assert.match(sent[0], /06 12 34 56 78/)
+    assert.doesNotMatch(sent[0], /hote@exemple\.fr|FR7630006000011234567890189/)
+    assert.match(sent[0], /\[e-mail masqué\][\s\S]*\[IBAN masqué\]/)
+  })
+})

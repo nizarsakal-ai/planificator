@@ -9,7 +9,7 @@ import { createLogementSchema } from "@/lib/validations/logement"
 import { sendLogementCreatedEmail } from "@/lib/email"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 import { parseEuroToCents } from "@/lib/housing/housing-costs"
-import { capLogementAiText, describeAiErrorForLog, LOGEMENT_AI_TEXT_TRUNCATED_NOTICE } from "@/lib/housing/logement-text-cap"
+import { capLogementAiText, describeAiErrorForLog, LOGEMENT_AI_TEXT_TRUNCATED_NOTICE, redactLogementTextForAi } from "@/lib/housing/logement-text-cap"
 
 async function requireAdmin() {
   const session = await auth()
@@ -34,7 +34,9 @@ export async function parseLogementText(rawText: string) {
   }
 
   // Au plus 8 000 caractères envoyés à l'IA ; l'utilisateur est prévenu si le texte a été coupé.
-  const { text: aiText, truncated } = capLogementAiText(rawText)
+  const { text: cappedText, truncated } = capLogementAiText(rawText)
+  // Puis e-mails, IBAN/BIC et cartes masqués (téléphone, adresse et code gardés : champs extraits).
+  const aiText = redactLogementTextForAi(cappedText)
 
   try {
     const Anthropic = (await import("@anthropic-ai/sdk")).default
