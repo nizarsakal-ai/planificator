@@ -83,3 +83,20 @@ test("summarizeHousingCosts : annulations gratuites qui se terminent sous 3 jour
   assert.equal(s.deadlines[1].totalPriceCents, 1000)
   assert.equal(s.deadlines[1].until, "2026-12-16")
 })
+
+import { paidPriceSummary } from "../../src/lib/housing/housing-costs"
+
+test("prix payé d'un logement du carnet : moyenne par nuit, annulés et séjours sans prix exclus", () => {
+  const d = (iso: string) => new Date(`${iso}T00:00:00Z`)
+  assert.equal(paidPriceSummary([]), null)
+  assert.equal(paidPriceSummary([{ startDate: d("2026-12-01"), endDate: d("2026-12-03"), cancelled: false, totalPriceCents: null }]), null)
+  assert.deepEqual(
+    paidPriceSummary([
+      { startDate: d("2026-12-07"), endDate: d("2026-12-10"), cancelled: false, totalPriceCents: 37315 },
+      { startDate: d("2026-11-04"), endDate: d("2026-11-05"), cancelled: false, totalPriceCents: 9000 },
+      { startDate: d("2026-11-22"), endDate: d("2026-12-02"), cancelled: true, totalPriceCents: 163911 },
+      { startDate: d("2026-10-01"), endDate: d("2026-10-03"), cancelled: false, totalPriceCents: null },
+    ]),
+    { stays: 2, nights: 4, totalCents: 46315, perNightCents: 11579 },
+  )
+})
