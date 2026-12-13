@@ -38,7 +38,7 @@ describe("pré-paie : heures supplémentaires de l'année", () => {
   })
   it("page : « Année : … / 220 » sous les heures à 50 %, en rouge au-delà du contingent", () => {
     const page = readFileSync("src/app/(dashboard)/pre-paie/[periodId]/page.tsx", "utf8")
-    assert.match(page, /\(l\.hours\?\.yearOvertimeMinutes \?\? 0\) > ANNUAL_OVERTIME_QUOTA_MINUTES \? "font-semibold text-red-700"/)
-    assert.match(page, /Année : \{hoursDecimal\(l\.hours\?\.yearOvertimeMinutes \?\? 0\)\} \/ 220/)
+    assert.match(page, /\(l\.hours\?\.yearOvertimeMinutes \?\? 0\) > \(?(?:l\.hours\?\.yearOvertimeQuotaMinutes \?\? )?ANNUAL_OVERTIME_QUOTA_MINUTES\)? \? "font-semibold text-red-700"/)
+    assert.match(page, /Année : \{hoursDecimal\(l\.hours\?\.yearOvertimeMinutes \?\? 0\)\} \/ (?:220|\{\(l\.hours\?\.yearOvertimeQuotaMinutes \?\? ANNUAL_OVERTIME_QUOTA_MINUTES\) \/ 60\})/)
   })
 })

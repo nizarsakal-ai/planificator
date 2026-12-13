@@ -1270,3 +1270,16 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
 - Deux requêtes de plus (créneaux de l'année et contrats des salariés affichés). Pas de migration.
 - Vérifié : 656 tests sur 656 ; types ; compilation ; démo locale (semaine du 7 décembre 2026 : Jean, 10 h de plus par semaine depuis janvier, « Contingent annuel dépassé (490h00) » ; Marie, 5 h cette semaine seulement, pas de repère).
 - Limite dite : 220 h fixe.
+
+## Lot 53 : contingent annuel réglable (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite des lots 46 à 52 (220 h fixe).
+
+- Réglages de la pré-paie : champ « Contingent annuel d'heures supplémentaires (h) », de 50 à 600 h ; vide ou 220 = règle
+  légale. Appliqué au rapport (« Année : … / N h », repos dû), à la pré-paie (contingent gardé dans le détail ; les périodes
+  plus anciennes restent sur 220 h) et au planning de la semaine.
+- **Migration** `20270101090000_hr_hours_annual_quota` : une colonne facultative sur `hr_hours_rules`, bornée en base.
+  À passer sur Neon avant la fusion, sur accord de Nizar.
+- Vérifié : 663 tests sur 663 ; types ; compilation ; démo locale (migration passée sur une base vide ; 700 h refusé par la base ; contingent 300 h : Jean 255 h sans alerte, Marie 510 h en rouge avec 105 h de repos dû ; 250 h enregistré depuis le formulaire et relu).
+- Hors lot, déjà en échec sur main avant ce lot : `tests/marketing-shop/lot-i-static.test.ts` et
+  `tests/payroll-prep/migration.test.ts` (un test chacun).

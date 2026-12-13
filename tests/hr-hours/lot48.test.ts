@@ -29,7 +29,7 @@ describe("câblage", () => {
   it("service : effectif = salariés actifs de la société", () => {
     const svc = readFileSync("src/lib/hr-hours/hr-hours.service.ts", "utf8")
     assert.match(svc, /const headcount = await db\.employee\.count\(\{ where: \{ companyId, active: true \} \}\)/)
-    assert.match(svc, /r\.mandatoryRestMinutes = mandatoryRestMinutes\(r\.yearOvertimeMinutes, headcount\)/)
+    assert.match(svc, /r\.mandatoryRestMinutes = mandatoryRestMinutes\(r\.yearOvertimeMinutes, headcount(?:, annualQuotaMinutes\(rules\))?\)/)
   })
   it("rapport : « Repos dû » seulement s'il y en a", () => {
     const view = readFileSync("src/components/hr-hours/HoursReportView.tsx", "utf8")

@@ -29,6 +29,7 @@ import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag
 import { addDays, mandatoryRestMinutes, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
 import { compRestTakenMinutes } from "@/lib/hr-hours/mandatory-rest.core"
+import { annualQuotaMinutes } from "@/lib/hr-hours/hours-rules.core"
 import { NO_HOURS, computeHoursDetail, yearOvertimeMinutes, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { AUDIT_EXPENSES_IMPORTED, NOTHING_TO_IMPORT, importedMessage, importedRefs, planExpenseImport } from "@/lib/payroll-prep/expense-import.core"
@@ -198,9 +199,11 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const year = yearOvertimeMinutes(period.year, period.month, segments, contracts, timeZone, rules)
   // Lot 49 : repos obligatoire dû au-delà du contingent, selon l'effectif (salariés actifs de la société).
   const headcount = year.size > 0 ? await db.employee.count({ where: { companyId, active: true } }) : 0
+  // Lot 53 : contingent de la convention (220 h sans réglage), gardé dans le détail pour l'affichage.
+  const quota = annualQuotaMinutes(rules)
   for (const [id, minutes] of year) {
-    const rest = mandatoryRestMinutes(minutes, headcount)
-    details.set(id, { ...(details.get(id) ?? NO_HOURS), yearOvertimeMinutes: minutes, ...(rest > 0 ? { mandatoryRestMinutes: rest } : {}) })
+    const rest = mandatoryRestMinutes(minutes, headcount, quota)
+    details.set(id, { ...(details.get(id) ?? NO_HOURS), yearOvertimeMinutes: minutes, yearOvertimeQuotaMinutes: quota, ...(rest > 0 ? { mandatoryRestMinutes: rest } : {}) })
   }
   // Lot 51 : repos compensateurs validés pris dans l'année, pour les salariés qui doivent du repos.
   const owing = [...details].filter(([, d]) => (d.mandatoryRestMinutes ?? 0) > 0).map(([id]) => id)

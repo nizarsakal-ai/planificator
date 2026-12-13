@@ -124,10 +124,10 @@ describe("câblage", () => {
     assert.match(page, /\{timeRulesSentence\(rules, PUBLIC_HOLIDAY_NAMES\)\}/)
     const actions = read("src/lib/actions/hr-payroll.actions.ts")
     assert.match(actions, /form\.get\("holidaysShown"\) === "1" \? form\.getAll\("holiday"\)/)
-    assert.match(actions, /planHoursRules\(\{ cap: cap \?\? "", complementaryRate: complementaryRate \?\? "x", overtimeRate: overtimeRate \?\? "x", nightStart, nightEnd, holidays \}\)/)
+    assert.match(actions, /planHoursRules\(\{ cap: cap \?\? "", complementaryRate: complementaryRate \?\? "x", overtimeRate: overtimeRate \?\? "x", nightStart, nightEnd, holidays(?:, annualQuota)? \}\)/)
   })
   it("service : les trois valeurs enregistrées et relues", () => {
-    assert.match(read("src/lib/payroll-prep/payroll-detail.service.ts"), /nightStartMinute: rules\.nightStartMinute, nightEndMinute: rules\.nightEndMinute, holidayMask: rules\.holidayMask, updatedById: ctx\.userId/)
+    assert.match(read("src/lib/payroll-prep/payroll-detail.service.ts"), /nightStartMinute: rules\.nightStartMinute, nightEndMinute: rules\.nightEndMinute, holidayMask: rules\.holidayMask, (?:annualOvertimeQuotaHours: rules\.annualOvertimeQuotaHours \?\? null, )?updatedById: ctx\.userId/)
     assert.match(read("src/lib/hr-hours/hours-rules.service.ts"), /nightStartMinute: true, nightEndMinute: true, holidayMask: true/)
   })
   it("calculs, écrans et classeur : règles de la convention appliquées et dites", () => {
@@ -145,7 +145,7 @@ describe("câblage", () => {
     const i = dirs.indexOf(own)
     assert.ok(i > 0)
     assert.equal(dirs[i - 1], "20261221090000_hr_hours_convention_rules")
-    assert.deepEqual(dirs.slice(i + 1).filter((d) => d.includes("_hr_")), ["20261225090000_hr_signature_attestation", "20261228090000_hr_signature_due_date"]) // lots 25, 26 et 28 sans migration ; lots 27 et 29 ensuite
+    assert.deepEqual(dirs.slice(i + 1).filter((d) => d.includes("_hr_")), ["20261225090000_hr_signature_attestation", "20261228090000_hr_signature_due_date", "20270101090000_hr_hours_annual_quota"]) // lots 25, 26 et 28 sans migration ; lots 27, 29 et 53 ensuite
     const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.trim().startsWith("--")).join("\n")
     assert.deepEqual([...new Set([...sql.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))], ["hr_hours_rules"])
     assert.deepEqual([...sql.matchAll(/ADD COLUMN "([A-Za-z]+)" INTEGER;/g)].map((m) => m[1]), ["nightStartMinute", "nightEndMinute", "holidayMask"])

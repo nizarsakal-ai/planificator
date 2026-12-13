@@ -6,7 +6,7 @@
  * Aucun calcul de salaire ni de cotisation.
  */
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
-import type { HoursRules } from "@/lib/hr-hours/hours-rules.core"
+import { annualQuotaMinutes, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { coversWholeDay, isPublicHoliday, isRetainedHoliday } from "@/lib/hr-hours/leave.core"
 import {
@@ -365,7 +365,7 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
     const headcount = await db.employee.count({ where: { companyId, active: true } })
     for (const r of rows) {
       r.yearOvertimeMinutes = year.get(r.employee.id) ?? 0
-      r.mandatoryRestMinutes = mandatoryRestMinutes(r.yearOvertimeMinutes, headcount)
+      r.mandatoryRestMinutes = mandatoryRestMinutes(r.yearOvertimeMinutes, headcount, annualQuotaMinutes(rules))
     }
     // Lot 50 : repos compensateurs validés pris dans l'année, déduits du repos dû à l'affichage.
     const owing = rows.filter((r) => (r.mandatoryRestMinutes ?? 0) > 0).map((r) => r.employee.id)

@@ -6219,6 +6219,7 @@ model HrHoursRules {
   nightStartMinute     Int? // lot 24 : début de la plage de nuit (minutes depuis minuit) ; vide avec la fin : 21 h – 6 h
   nightEndMinute       Int? // lot 24 : fin de la plage de nuit
   holidayMask          Int? // lot 24 : jours fériés retenus (bit i = i-e des 11 jours légaux) ; vide : les 11
+  annualOvertimeQuotaHours Int? // lot 53 : contingent annuel d'heures supplémentaires fixé par la convention ; vide : 220 h
   updatedById          String
   createdAt            DateTime @default(now())
   updatedAt            DateTime @updatedAt
