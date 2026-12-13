@@ -29,8 +29,8 @@ describe("jours fériés", () => {
     assert.match(view, /colSpan=\{7\} className="border-l px-3 py-1 text-center">Total prévu/)
     assert.match(view, /déjà comptées dans le total/)
     const xlsx = read("src/lib/hr-hours/hours-report-xlsx.ts")
-    assert.match(xlsx, /"Heures de nuit", "Heures un jour férié", "Jours prévus"/)
-    assert.match(xlsx, /hours\(r\.nightMinutes\), hours\(r\.holidayMinutes\), r\.plannedDays/)
+    assert.match(xlsx, /"Heures de nuit", "Heures un jour férié", ("Heures du 1er mai \(payé double\)", )?"Jours prévus"/)
+    assert.match(xlsx, /hours\(r\.nightMinutes\), hours\(r\.holidayMinutes\), (hours\(r\.mayDayMinutes\), )?r\.plannedDays/)
   })
   it("planning : le jour férié est nommé dans l'en-tête de sa colonne", () => {
     const view = read("src/components/hr-hours/WeekPlanningView.tsx")
