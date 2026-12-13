@@ -18,6 +18,10 @@
  *    ou un tiers si la convention ou un accord le prévoit (L3123-20) ;
  *  - heures planifiées qui atteignent 35 h : les heures complémentaires ne peuvent pas porter la durée du travail au
  *    niveau de la durée légale (L3123-9).
+ * Lot 38 — pause :
+ *  - dès 6 h de travail d'affilée, une pause de 20 min au moins (L3121-16). Les créneaux d'un salarié séparés de moins
+ *    de 20 min forment un seul bloc ; un bloc de 6 h de travail ou plus dont aucun créneau n'a une pause saisie de
+ *    20 min est signalé (l'heure de la pause dans le créneau n'est pas connue).
  * Les dérogations prévues par accord ou par la convention (12 h par jour, repos réduit) ne sont pas prises en compte :
  * le signalement reste une alerte à lire par le responsable.
  */
@@ -32,6 +36,8 @@ export const MIN_WEEKLY_REST_MINUTES = 35 * 60
 export const MAX_WORKED_DAYS = 6
 export const MAX_AVERAGE_WEEKLY_MINUTES = 44 * 60
 export const AVERAGE_WEEKS = 12
+export const BREAK_AFTER_MINUTES = 6 * 60
+export const MIN_BREAK_MINUTES = 20
 
 export interface TimedShift {
   id: string
@@ -41,6 +47,8 @@ export interface TimedShift {
   startMs: number
   endMs: number
   workMinutes: number
+  /** Pause saisie sur le créneau, en minutes (lot 38) ; absente : 0. */
+  breakMinutes?: number
 }
 
 export interface LegalAlerts {
@@ -56,6 +64,8 @@ export interface LegalAlerts {
   sevenDays: Set<string>
   /** Salariés au-delà de 44 h en moyenne sur 12 semaines, avec leur moyenne hebdomadaire en minutes. */
   longAverage: Map<string, number>
+  /** Créneaux d'un bloc de 6 h de travail ou plus sans pause de 20 min (lot 38). */
+  noBreak: Set<string>
 }
 
 /** Bornes de la semaine affichée, en millisecondes : [lundi 0 h, lundi suivant 0 h[. */
@@ -114,7 +124,23 @@ export function legalAlerts(week: readonly TimedShift[], before: readonly TimedS
       if (average > MAX_AVERAGE_WEEKLY_MINUTES) longAverage.set(employeeId, average)
     }
   }
-  return { longDay, shortRest, longWeek, noWeeklyRest, sevenDays, longAverage }
+  const noBreak = new Set<string>()
+  for (const list of perEmployee.values()) {
+    // `list` est déjà trié par début ; seuls les créneaux de la semaine affichée sont regardés.
+    const mine = list.filter((s) => weekIds.has(s.id))
+    let block: TimedShift[] = [], blockEnd = -Infinity
+    const close = () => {
+      const work = block.reduce((n, s) => n + Math.max(0, s.workMinutes), 0)
+      if (work >= BREAK_AFTER_MINUTES && !block.some((s) => (s.breakMinutes ?? 0) >= MIN_BREAK_MINUTES)) for (const s of block) noBreak.add(s.id)
+    }
+    for (const s of mine) {
+      if (block.length > 0 && (s.startMs - blockEnd) / 60_000 >= MIN_BREAK_MINUTES) { close(); block = [] }
+      blockEnd = block.length === 0 ? s.endMs : Math.max(blockEnd, s.endMs)
+      block.push(s)
+    }
+    if (block.length > 0) close()
+  }
+  return { longDay, shortRest, longWeek, noWeeklyRest, sevenDays, longAverage, noBreak }
 }
 
 /** Plus long temps sans travail, en minutes, entre les bornes de la semaine (les créneaux sont rognés aux bornes). */
@@ -170,6 +196,8 @@ export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts): string | n
   const avg = a.longAverage.size
   if (avg > 0) parts.push(`${avg} salarié${avg > 1 ? "s" : ""} au-delà de 44 h en moyenne sur 12 semaines`)
   if (seven > 0) parts.push(`${seven} salarié${seven > 1 ? "s" : ""} planifié${seven > 1 ? "s" : ""} les 7 jours`)
+  const breaks = a.noBreak.size
+  if (breaks > 0) parts.push(`${breaks} créneau${breaks > 1 ? "x" : ""} de 6 h ou plus sans pause de 20 min`)
   const cap = p?.overCap.size ?? 0, full = p?.fullTime.size ?? 0
   if (cap > 0) parts.push(`${cap} salarié${cap > 1 ? "s" : ""} à temps partiel au-delà du plafond des heures complémentaires`)
   if (full > 0) parts.push(`${full} salarié${full > 1 ? "s" : ""} à temps partiel planifié${full > 1 ? "s" : ""} 35 h ou plus`)

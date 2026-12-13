@@ -43,7 +43,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   const slots = comfort ? await availabilityByEmployee(prisma, ctx.companyId, v.employees.map((e) => e.id)) : new Map()
   const outside = new Set(v.shifts.filter((s) => outsideAvailability(slots.get(s.employeeId) ?? [], s.day, s.startMinute, s.workMinutes + s.breakMinutes)).map((s) => s.id))
   // Lot 34 : 10 h par jour, 48 h par semaine, 11 h de repos entre deux journées (information seule).
-  // Lots 35 et 36 : repos de 35 h, 7 jours travaillés, 44 h en moyenne sur 12 semaines.
+  // Lots 35 et 36 : repos de 35 h, 7 jours travaillés, 44 h en moyenne sur 12 semaines. Lot 38 : pause de 20 min dès 6 h.
   const shown = v.employees.map((e) => e.id)
   const legal = comfort
     ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, shown, v.from, v.timeZone), { fromMs: v.from.getTime(), toMs: v.to.getTime() }, await workMinutesOverTwelveWeeks(prisma, ctx.companyId, shown, monday, v.timeZone))
@@ -159,6 +159,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                                   {comfort && s.toReplace && <span className="block text-xs font-semibold text-amber-800">À remplacer</span>}
                                   {outside.has(s.id) && <span className="block text-xs font-semibold text-orange-700" title="Ce créneau sort des plages de disponibilité déclarées par le salarié">Hors disponibilités</span>}
                                   {legal.longDay.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Plus de 10 h de travail ce jour-là pour ce salarié">Journée de plus de 10 h</span>}
+                                  {legal.noBreak.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Au moins 20 min de pause dès 6 h de travail d'affilée">Sans pause de 20 min</span>}
                                   {legal.shortRest.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Moins de 11 h de repos depuis la fin de la journée précédente">Repos de moins de 11 h</span>}
                                   <span className="block font-medium tabular-nums text-slate-900">{fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}</span>
                                   <span className="block text-xs text-slate-600">{fmtMinutes(s.workMinutes, "0h00")}{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.status === "DRAFT" ? " · brouillon" : ""}</span>
