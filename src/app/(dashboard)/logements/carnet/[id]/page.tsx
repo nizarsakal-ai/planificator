@@ -5,7 +5,8 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, CalendarDays, HardHat, MapPin } from "@/components/icons/icones"
+import { ArrowLeft, CalendarDays, HardHat, MapPin, Wallet } from "@/components/icons/icones"
+import { formatCents, paidPriceSummary, stayNights } from "@/lib/housing/housing-costs"
 import { HousingPlaceForm } from "@/components/logements/HousingPlaceForm"
 import { RatingStars } from "@/components/logements/RatingStars"
 
@@ -27,7 +28,7 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
       where: { id, companyId },
       include: {
         accommodations: {
-          select: { id: true, startDate: true, endDate: true, status: true, teamId: true, team: { select: { name: true, color: true } } },
+          select: { id: true, startDate: true, endDate: true, status: true, totalPriceCents: true, teamId: true, team: { select: { name: true, color: true } } },
           orderBy: { startDate: "desc" },
         },
       },
@@ -59,6 +60,10 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
     }
     return [...seen.values()]
   }
+
+  const paid = paidPriceSummary(
+    place.accommodations.map((s) => ({ startDate: s.startDate, endDate: s.endDate, cancelled: s.status === "CANCELLED", totalPriceCents: s.totalPriceCents })),
+  )
 
   return (
     <div className="space-y-6">
@@ -113,6 +118,17 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
           <CardHeader><CardTitle className="text-base">Historique des séjours ({place.accommodations.length})</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             {place.accommodations.length === 0 && <p className="text-sm text-slate-400">Aucun séjour rattaché.</p>}
+            {paid && (
+              <div className="rounded-lg bg-slate-50 px-3 py-2 text-sm">
+                <p className="flex items-center gap-1.5 font-semibold text-slate-700">
+                  <Wallet className="h-4 w-4 text-slate-400" />
+                  <span className="tabular-nums">{formatCents(paid.perNightCents)}</span> / nuit payés en moyenne
+                </p>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  <span className="tabular-nums">{formatCents(paid.totalCents)}</span> pour {paid.nights} nuit{paid.nights > 1 ? "s" : ""} · {paid.stays} séjour{paid.stays > 1 ? "s" : ""} avec prix
+                </p>
+              </div>
+            )}
             {place.accommodations.map((s) => {
               const worksites = worksitesForStay(s)
               return (
@@ -124,6 +140,18 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
                   <p className="flex items-center gap-1.5 text-xs text-slate-500">
                     <CalendarDays className="h-3.5 w-3.5" /> {formatDate(s.startDate)} → {formatDate(s.endDate)}
                   </p>
+                  {s.status !== "CANCELLED" && (
+                    <p className="flex items-center gap-1.5 text-xs text-slate-500">
+                      <Wallet className="h-3.5 w-3.5 text-slate-400" />
+                      {s.totalPriceCents != null ? (
+                        <span className="tabular-nums">
+                          {formatCents(s.totalPriceCents)} · {formatCents(Math.round(s.totalPriceCents / stayNights(s.startDate, s.endDate)))}/nuit
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">Prix non saisi</span>
+                      )}
+                    </p>
+                  )}
                   {worksites.map((w) => (
                     <p key={w.id} className="flex items-center gap-1.5 text-xs text-slate-500">
                       <HardHat className="h-3.5 w-3.5 text-slate-400" />
