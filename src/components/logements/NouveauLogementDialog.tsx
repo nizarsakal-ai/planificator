@@ -15,7 +15,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { createLogement, parseLogementText } from "@/lib/actions/logement.actions"
-import type { StayPrefill } from "@/lib/housing/housing-needs"
+import { housingPlaceIdToSubmit, type StayPrefill } from "@/lib/housing/housing-prefill"
 
 interface Team {
   id: string
@@ -120,6 +120,8 @@ export function NouveauLogementDialog({
       formData.append("contactName",  contactName)
       formData.append("contactPhone", contactPhone)
       formData.append("notes",        notes)
+      const placeId = housingPlaceIdToSubmit(prefill, address)
+      if (placeId) formData.append("housingPlaceId", placeId)
 
       const result = await createLogement(formData)
       if (result?.error) {

@@ -158,7 +158,7 @@ import { stayPrefillForNeed } from "../../src/lib/housing/housing-needs"
 test("créer le séjour depuis l'alerte : départ le lendemain de la dernière nuit, logement du carnet repris", () => {
   const base = { teamId: "t1", from: "2026-12-13", to: "2026-12-16", worksiteName: "Chantier A" }
   assert.deepEqual(stayPrefillForNeed({ ...base, nearestPlace: null }), {
-    teamId: "t1", startDate: "2026-12-13", endDate: "2026-12-17",
+    teamId: "t1", housingPlaceId: "", startDate: "2026-12-13", endDate: "2026-12-17",
     address: "", city: "", zipCode: "", contactName: "", contactPhone: "", notes: "Chantier : Chantier A",
   })
   const withPlace = stayPrefillForNeed({
@@ -169,4 +169,15 @@ test("créer le séjour depuis l'alerte : départ le lendemain de la dernière n
   assert.equal(withPlace.endDate, "2027-01-01")
   assert.equal(withPlace.address, "3 avenue X")
   assert.equal(withPlace.contactPhone, "04 00 00 00 00")
+  assert.equal(withPlace.housingPlaceId, "p1")
+})
+
+import { housingPlaceIdToSubmit } from "../../src/lib/housing/housing-prefill"
+
+test("séjour créé depuis l'alerte : rattaché au carnet tant que l'adresse proposée est gardée", () => {
+  const prefill = { housingPlaceId: "p1", address: "3 avenue X" }
+  assert.equal(housingPlaceIdToSubmit(prefill, "3 avenue X "), "p1")
+  assert.equal(housingPlaceIdToSubmit(prefill, "12 rue Autre"), "")
+  assert.equal(housingPlaceIdToSubmit({ housingPlaceId: "", address: "" }, ""), "")
+  assert.equal(housingPlaceIdToSubmit(undefined, "3 avenue X"), "")
 })
