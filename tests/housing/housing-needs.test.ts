@@ -181,3 +181,11 @@ test("séjour créé depuis l'alerte : rattaché au carnet tant que l'adresse pr
   assert.equal(housingPlaceIdToSubmit({ housingPlaceId: "", address: "" }, ""), "")
   assert.equal(housingPlaceIdToSubmit(undefined, "3 avenue X"), "")
 })
+
+import { stayPrefillForPlace } from "../../src/lib/housing/housing-prefill"
+
+test("réserver depuis la fiche du carnet : adresse et hôte repris, rattachement gardé tant que l'adresse ne change pas", () => {
+  const prefill = stayPrefillForPlace({ id: "p1", address: "3 avenue X", city: "Bron", zipCode: null, hostName: null, hostPhone: "04 00 00 00 00" })
+  assert.deepEqual(prefill, { housingPlaceId: "p1", address: "3 avenue X", city: "Bron", zipCode: "", contactName: "", contactPhone: "04 00 00 00 00" })
+  assert.equal(housingPlaceIdToSubmit(prefill, "3 avenue X"), "p1")
+})

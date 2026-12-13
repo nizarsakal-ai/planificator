@@ -22,3 +22,24 @@ export function housingPlaceIdToSubmit(prefill: Partial<Pick<StayPrefill, "housi
   if (!prefill?.housingPlaceId || !prefill.address) return ""
   return address.trim() === prefill.address.trim() ? prefill.housingPlaceId : ""
 }
+
+export interface PrefillPlace {
+  id: string
+  address: string
+  city: string | null
+  zipCode: string | null
+  hostName: string | null
+  hostPhone: string | null
+}
+
+/** Formulaire de séjour pré-rempli depuis la fiche d'un logement du carnet (équipe et dates à choisir). */
+export function stayPrefillForPlace(place: PrefillPlace): Partial<StayPrefill> {
+  return {
+    housingPlaceId: place.id,
+    address: place.address,
+    city: place.city ?? "",
+    zipCode: place.zipCode ?? "",
+    contactName: place.hostName ?? "",
+    contactPhone: place.hostPhone ?? "",
+  }
+}
