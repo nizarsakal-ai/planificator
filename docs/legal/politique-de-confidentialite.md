@@ -73,10 +73,10 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Prestataire | Rôle | Lieu des données | Base du transfert hors UE |
 |---|---|---|---|
 | Vercel Inc. | Hébergement de l'application | Serveurs à Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) |
-| Databricks, Inc. (service Neon) | Base de données | Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) |
+| Databricks, Inc. (service Neon) | Base de données | Francfort (Allemagne) ; société américaine | Data Privacy Framework (certification active) et clauses contractuelles types pour les données des salariés |
 | OVH SAS | Stockage des photos, justificatifs et pièces jointes | Gravelines (France) | Aucun transfert hors de l'Union européenne |
 | Anthropic PBC | Intelligence artificielle | États-Unis | Clauses contractuelles types de la Commission européenne |
-| Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework (certification active, renouvellement en cours d'examen au 09/12/2026) |
+| Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework (certification active, renouvellement en cours d'examen) et clauses contractuelles types pour les e-mails aux salariés |
 | Google | Gmail, Google Agenda et Google Drive, **seulement si la société les connecte** ; les documents RH sont stockés sur le Google Drive de la société | Selon le contrat Google de la société | Contrat Google de la société |
 | Fondation OpenStreetMap | Fonds de carte et recherche d'adresses | Royaume-Uni (pays reconnu « adéquat » par l'UE) | Décision d'adéquation |
 | Shopify, Mailchimp, Slack | **Seulement si la société les connecte** : lecture de ses propres données chez ces services | Selon le contrat de la société avec chaque service | Contrat de la société |
