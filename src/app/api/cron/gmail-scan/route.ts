@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { decrypt, encrypt } from "@/lib/encryption"
@@ -76,7 +77,7 @@ export async function GET(req: Request) {
     ambiguousCount: 0,
   }
   const anthropic = process.env.ANTHROPIC_API_KEY
-    ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+    ? new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: process.env.ANTHROPIC_API_KEY })
     : null
   const lifecycle = bookingGmailMessageLifecycle
 

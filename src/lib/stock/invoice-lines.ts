@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 /**
  * Lecture des LIGNES d'une facture d'achat (désignation, quantité, prix unitaire HT) pour préremplir un achat depuis
  * une facture importée. Lecture séparée de l'extraction comptable (`ocr-provider.ts`) : le prompt des écritures n'est
@@ -105,7 +106,7 @@ export class ClaudeInvoiceLinesReader implements InvoiceLinesReader {
   constructor(private readonly apiKey: string, private readonly model = process.env.BILLING_OCR_MODEL ?? "claude-sonnet-5-5") {}
   async read(file: { data: Buffer; mime: string }): Promise<InvoiceLine[]> {
     const { default: Anthropic } = await import("@anthropic-ai/sdk")
-    const client = new Anthropic({ apiKey: this.apiKey, maxRetries: 0, timeout: 60_000 })
+    const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: this.apiKey, maxRetries: 0, timeout: 60_000 })
     const base64 = file.data.toString("base64")
     const block = file.mime === "application/pdf"
       ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: base64 } }

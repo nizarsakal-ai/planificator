@@ -91,6 +91,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
 
     setTab("form")
     toast.success("Formulaire pré-rempli — vérifiez et validez.")
+    if (result.notice) toast.warning(result.notice)
   }
 
   async function handleSubmit(e: React.FormEvent) {

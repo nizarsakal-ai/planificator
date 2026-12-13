@@ -121,6 +121,22 @@ describe("outils en lecture seule", () => {
     const d = await runCopilotTool(db, "co1", "disponibilites_jour", { date: "2026-11-24" }, TODAY)
     assert.deepEqual((d as { result: { equipes_libres: string[] } }).result.equipes_libres, ["Démontage"])
   })
+  it("absences (admin) : le motif (maladie…) n'est ni lu ni renvoyé à l'IA", async () => {
+    const calls: Array<{ args: { select?: Record<string, unknown> } }> = []
+    const sick = [{ type: "SICK", status: "APPROVED", startDate: TODAY, endDate: TODAY, employee: { firstName: "Léa", lastName: "M" } }]
+    const absence = { findMany: async (args: { select?: Record<string, unknown> }) => { calls.push({ args }); return sick } }
+    const db = { absence, team: { findMany: async () => [] }, assignment: { findMany: async () => [] } } as never
+    const p = await runCopilotTool(db, "co1", "absences_periode", { debut: "2026-11-24", fin: "2026-11-30" }, TODAY)
+    const d = await runCopilotTool(db, "co1", "disponibilites_jour", { date: "2026-11-24" }, TODAY)
+    for (const r of [p, d]) {
+      assert.ok(r.ok)
+      const json = JSON.stringify(r.result)
+      assert.doesNotMatch(json, /SICK|"type"/)
+      assert.match(json, /"motif":"absent"/)
+    }
+    assert.equal(calls.length, 2)
+    for (const c of calls) assert.equal(c.args.select?.type, undefined)
+  })
   it("entrée invalide ou outil inconnu : erreur renvoyée au modèle", async () => {
     const { db } = fakeDb()
     assert.deepEqual(await runCopilotTool(db, "co1", "supprimer_tout", {}, TODAY), { ok: false, error: "Outil inconnu." })

@@ -18,6 +18,7 @@ import type {
 } from "@/lib/acquisition/extraction/extraction.repository"
 import type { ExtractionProviderPort } from "@/lib/acquisition/extraction/extraction-provider.port"
 import { ExtractionProviderError } from "@/lib/acquisition/extraction/extraction-provider.errors"
+import { AI_DENIAL_MESSAGES } from "@/lib/ai/ai-access"
 
 function actor(role: "ADMIN" | "TEAM_LEADER" | "EMPLOYEE" = "ADMIN") {
   return { userId: "u1", role, companyId: "co1" as string | null }
@@ -228,13 +229,50 @@ describe("extraction.service R1", () => {
     const repo = createFakeRepo()
     const result = await runDraftExtraction(
       { actor: actor(), draftId: "draft1" },
-      { repository: repo as never }
+      { repository: repo as never, checkAiAccess: async () => ({ ok: true }) }
     )
     assert.equal(result.ok, false)
     if (!result.ok) assert.equal(result.code, "PROVIDER_NOT_CONFIGURED")
     assert.equal(repo.claimCount, 0)
     assert.equal(repo.draft?.status, "PENDING_EXTRACTION")
     assert.equal(repo.draft?.extractionAttemptCount, 0)
+  })
+
+  it("provider=anthropic sans accord IA de l'administrateur → refus, aucun envoi au provider", async () => {
+    process.env.ACQUISITION_EXTRACTION_PROVIDER = "anthropic"
+    for (const code of ["AI_CONSENT_REQUIRED", "AI_DISABLED_FOR_COMPANY"] as const) {
+      const repo = createFakeRepo()
+      let providerCalls = 0
+      const checks: Array<{ companyId: string; userId: string | null }> = []
+      const result = await runDraftExtraction(
+        { actor: actor(), draftId: "draft1" },
+        {
+          repository: repo as never,
+          provider: { extract: async () => { providerCalls++; throw new Error("provider must not run") } } as ExtractionProviderPort,
+          checkAiAccess: async (args) => { checks.push(args); return { ok: false, code, message: AI_DENIAL_MESSAGES[code] } },
+        }
+      )
+      assert.equal(result.ok, false)
+      if (!result.ok) {
+        assert.equal(result.code, code)
+        assert.equal(result.message, AI_DENIAL_MESSAGES[code])
+      }
+      assert.equal(providerCalls, 0)
+      assert.equal(repo.claimCount, 0)
+      assert.deepEqual(checks, [{ companyId: actor().companyId, userId: actor().userId }])
+    }
+  })
+
+  it("provider deterministic : aucun accord IA demandé", async () => {
+    let checked = 0
+    const repo = createFakeRepo({ content: null })
+    const result = await runDraftExtraction(
+      { actor: actor(), draftId: "draft1" },
+      { repository: repo as never, checkAiAccess: async () => { checked++; return { ok: false, code: "AI_CONSENT_REQUIRED", message: "x" } } }
+    )
+    assert.equal(checked, 0)
+    assert.equal(result.ok, false)
+    if (!result.ok) assert.equal(result.outcome, "CONTENT_MISSING")
   })
 
   it("CONTENT_MISSING sans contenu 005A", async () => {

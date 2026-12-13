@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 // Interface « fournisseur OCR » pour les factures fournisseurs (SPEC-BILLING-C5 §3.6). L'implémentation Claude est
 // présente mais n'est instanciée que si BILLING_OCR_ENABLED=true ET ANTHROPIC_API_KEY présente ; jamais en test.
 import { z } from "zod"
@@ -98,7 +99,7 @@ export class ClaudeSupplierOcrProvider implements SupplierOcrProvider {
   constructor(private readonly apiKey: string, private readonly model = process.env.BILLING_OCR_MODEL ?? "claude-sonnet-5-5") {}
   async extract(file: { data: Buffer; mime: string }): Promise<OcrExtraction> {
     const { default: Anthropic } = await import("@anthropic-ai/sdk")
-    const client = new Anthropic({ apiKey: this.apiKey, maxRetries: 0, timeout: 60_000 })
+    const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: this.apiKey, maxRetries: 0, timeout: 60_000 })
     const base64 = file.data.toString("base64")
     const block = file.mime === "application/pdf"
       ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: base64 } }

@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 /**
  * Handler testable POST /api/booking/agent (deps injectables).
  * La route Next reste un wrapper fin.
@@ -94,7 +95,7 @@ export type BookingAgentHandlerDeps = {
   /** Injecté en tests ; défaut = Anthropic si clé présente. */
   extractFromEmail?: BookingAgentExtractFn
   anthropicApiKey?: string | null
-  /** Interrupteur IA de la société (Paramètres) ; la route le fournit toujours. */
+  /** Interrupteur IA de la société (Paramètres) ; la route le fournit toujours. Absent = aucun envoi à l'IA. */
   isCompanyAiEnabled?: (companyId: string) => Promise<boolean>
 }
 
@@ -102,7 +103,7 @@ async function defaultExtract(
   input: { rawEmailText: string; teamNames: string; today: string },
   apiKey: string
 ): Promise<Record<string, string | null>> {
-  const client = new Anthropic({ apiKey })
+  const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey })
   const msg = await client.messages.create({
     model: "claude-haiku-4-5-20251001",
     max_tokens: 1024,
@@ -227,7 +228,8 @@ export async function handleBookingAgentPost(
 
   if (extract) {
     extracted = await extract({ rawEmailText, teamNames, today })
-  } else if (apiKey && (deps.isCompanyAiEnabled ? await deps.isCompanyAiEnabled(companyId) : true)) {
+  } else if (apiKey && (deps.isCompanyAiEnabled ? await deps.isCompanyAiEnabled(companyId) : false)) {
+    // Sans vérification de l'interrupteur IA de la société (dépendance non fournie), rien n'est envoyé à l'IA.
     try {
       extracted = await defaultExtract(
         { rawEmailText, teamNames, today },
