@@ -95,6 +95,8 @@ export async function buildInvoicePdfData(db: Db, companyId: string, invoiceId: 
   }
   return {
     title: draft ? `${title} (brouillon — non émise)` : title, number: inv.number, meta,
+    // 14/12/2026 — colonne « Remise » masquée quand aucune ligne ne porte de remise (présentation seule : lignes et montants inchangés).
+    hideEmptyDiscountColumn: true,
     seller, buyer, subject: snapshot ? snapshot.document.subject : inv.subject, lines: pdfLines, totals,
     mentions, notes: snapshot ? snapshot.document.notes : inv.notes, footer, extraBlocks,
     reissue: { source: draft ? "DRAFT" : snapshot ? "SNAPSHOT" : "CURRENT_NO_SNAPSHOT", capturedAt: snapshot?.createdAt.toISOString() ?? null },
