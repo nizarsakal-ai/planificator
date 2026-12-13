@@ -282,3 +282,16 @@ describe("nav-config — libellés de rôle inchangés", () => {
     })
   })
 })
+
+describe("entrée « Tâches » (13/12/2026)", () => {
+  it("ajoutée juste après le tableau de bord, une seule fois, seulement si visible ; menu de base inchangé", async () => {
+    const { TASKS_NAV_ITEM, withTasksNavItem } = await import("@/lib/navigation/nav-config")
+    const base = getNavItems("ADMIN")
+    assert.deepEqual(withTasksNavItem(base, false).map((i) => i.href), base.map((i) => i.href))
+    const withTasks = withTasksNavItem(base, true)
+    assert.equal(withTasks.length, base.length + 1)
+    assert.equal(withTasks[withTasks.findIndex((i) => i.href === "/dashboard") + 1], TASKS_NAV_ITEM)
+    assert.equal(withTasksNavItem(withTasks, true).length, withTasks.length, "idempotent")
+    assert.ok(!base.some((i) => i.href === "/taches"))
+  })
+})
