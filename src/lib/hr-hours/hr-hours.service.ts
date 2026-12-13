@@ -310,6 +310,23 @@ export async function listMyUpcomingShifts(db: Db, companyId: string, employeeId
   })
 }
 
+/**
+ * Lot 52 — heures supplémentaires prévues depuis le 1er janvier jusqu'au dimanche `sunday` (semaine affichée comprise),
+ * pour les salariés donnés ; même calcul que le rapport (lot 46). Sert au repère « Contingent annuel dépassé ».
+ */
+export async function yearOvertimeThroughWeek(db: Db, companyId: string, employeeIds: readonly string[], sunday: Date, timeZone: string): Promise<Map<string, number>> {
+  if (employeeIds.length === 0) return new Map()
+  const yearMondays = weeksOf(parseDay(`${sunday.getUTCFullYear()}-01-01`) as Date, sunday)
+  const [shifts, contracts] = await Promise.all([
+    db.workShift.findMany({
+      where: { companyId, employeeId: { in: [...employeeIds] }, startAt: { gte: localToUtc(yearMondays[0], 0, timeZone), lt: localToUtc(addDays(sunday, 1), 0, timeZone) } },
+      take: 100000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true },
+    }),
+    db.employeeContract.findMany({ where: { companyId, employeeId: { in: [...employeeIds] }, startDate: { lte: sunday } }, take: 5000, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
+  ])
+  return yearToDateOvertime({ employeeIds, contracts: contracts as ContractLike[], shifts, to: sunday, timeZone })
+}
+
 // ───────────────────────────── rapport ─────────────────────────────
 
 /** Rapport d'heures de [from, to] (jours civils inclus). Salariés actifs, plus ceux qui ont un créneau dans la période. */

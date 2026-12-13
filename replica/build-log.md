@@ -1259,3 +1259,14 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 49 et 50
 - Requête des repos seulement pour les salariés qui doivent du repos. Pas de migration.
 - Vérifié : 653 tests sur 653 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : 242,50 h de repos dû, 5 jours validés en septembre = 35 h pris, reste 207,50 h ; un repos de décembre n'est pas compté).
 - Limite dite : pas d'élément à part dans l'export pour le logiciel de paie.
+
+## Lot 52 : contingent annuel au planning de la semaine (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
+
+- Planning de la semaine : sur la ligne du salarié, repère rouge « Contingent annuel dépassé (…) » quand ses heures
+  supplémentaires prévues depuis le 1er janvier, semaine affichée comprise, dépassent 220 h. Information seule, comme
+  les autres repères (lot confort allumé).
+- Deux requêtes de plus (créneaux de l'année et contrats des salariés affichés). Pas de migration.
+- Vérifié : 656 tests sur 656 ; types ; compilation ; démo locale (semaine du 7 décembre 2026 : Jean, 10 h de plus par semaine depuis janvier, « Contingent annuel dépassé (490h00) » ; Marie, 5 h cette semaine seulement, pas de repère).
+- Limite dite : 220 h fixe.
