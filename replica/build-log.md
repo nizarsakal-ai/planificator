@@ -1092,3 +1092,19 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 37
 - Vérifié : 565 tests sur 565 ; types ; compilation ; démo locale (7 h sans pause : signalé ; 7 h avec 30 min : non ; journée coupée de 10 min : signalée ; coupée d'1 h : non).
 - Limites dites : l'heure de la pause dans le créneau n'est pas connue (une pause saisie de 20 min suffit) ; pas de
   règle propre aux jeunes de moins de 18 ans (30 min dès 4 h 30), l'âge n'étant pas saisi.
+
+## Lot 39 : travail de nuit signalé dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 38 (limites légales dans le planning).
+
+- Colonne de la semaine : « Travailleur de nuit » quand le salarié a au moins 3 h dans la plage de nuit de la société
+  (réglée au lot 24, 21 h – 6 h par défaut) au moins 2 jours de la semaine affichée (L3122-5).
+- Sur le créneau : « Plus de 8 h (travail de nuit) » quand ce salarié dépasse 8 h de travail sur un jour (L3122-6),
+  jour où commence le créneau. Le bandeau rouge compte ces créneaux.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête (règles de la société déjà lues au lot 37).
+- Au passage : le test du lot 29 exigeait que sa migration soit la dernière du dossier ; une migration des logements
+  arrivée depuis sur main le faisait échouer. Il vérifie maintenant qu'elle est présente.
+- Vérifié : 573 tests sur 573 ; types ; compilation ; démo locale (trois nuits dont une de 9 h : travailleur de nuit et nuit de 9 h signalés ; journée de 9 h d'un salarié de jour : rien).
+- Limites dites : la qualité de travailleur de nuit est jugée sur la seule semaine affichée (pas sur l'horaire habituel
+  ni sur 270 h par an) ; pas de dérogation (12 h par accord) ; heures de nuit pause comprise, changement d'heure ignoré.

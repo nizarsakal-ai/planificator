@@ -70,7 +70,7 @@ describe("câblage", () => {
   it("migration : une colonne facultative, rien d'autre", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
     const own = "20261228090000_hr_signature_due_date"
-    assert.equal(dirs.at(-1), own)
+    assert.ok(dirs.includes(own), "migration du lot 29 présente")
     const sql = read(`prisma/migrations/${own}/migration.sql`).split("\n").filter((l) => !l.trim().startsWith("--") && l.trim()).join("\n")
     assert.equal(sql, `ALTER TABLE "employee_contract_signatures" ADD COLUMN "dueDate" DATE;`)
     assert.match(read("prisma/schema.prisma"), /  dueDate       DateTime\?               @db\.Date/)
