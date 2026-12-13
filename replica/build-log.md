@@ -1163,3 +1163,14 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 41 et 42
 - Vérifié : 595 tests sur 595 ; types ; compilation ; démo locale (pré-paie de mai 2026 : 7,00 h de 1er mai pour un salarié, 4,00 h pour un temps partiel).
 - Limite dite : pas encore d'élément « 1er mai » dans l'export pour le logiciel de paie. La liste des éléments est
   contrôlée en base : l'ajouter demande une migration (à décider).
+
+## Lot 44 : heures du dimanche dans le rapport d'heures (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22.
+
+- Rapport d'heures : nouvelle colonne « Dim. » (avec son total) dans « Total prévu » : heures des créneaux qui
+  commencent un dimanche, déjà comptées dans le total, pour la majoration que prévoit la convention ou le contrat.
+- Classeur Excel : colonne « Heures du dimanche » juste après « Heures de nuit » ; la note du haut le dit.
+- Pas de migration ni de nouvelle requête. Pas de taux de majoration du dimanche (il dépend de la convention).
+- Vérifié : 618 tests sur 618 ; types ; compilation ; démo locale (décembre 2026 : 9h00 de dimanche sur 13h00 pour un salarié ; rien pour un salarié qui ne travaille pas le dimanche).
+- Limites dites : pas encore dans la pré-paie ni dans l'export de paie ; jour où commence le créneau.
