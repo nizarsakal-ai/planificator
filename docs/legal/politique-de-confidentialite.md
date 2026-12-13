@@ -90,9 +90,9 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 |---|---|
 | Compte utilisateur | Pendant l'utilisation du service. Suppression dans les 30 jours après la fermeture du compte, sauf les données ci-dessous que la loi oblige à garder. |
 | Position GPS des pointages | **2 mois**, puis effacement automatique. Les heures restent. |
-| Heures de pointage et absences | 5 ans |
+| Heures de pointage et absences | 6 ans |
 | Bulletins de paie et documents de paie | 5 ans (Code du travail L3243-4) ; plus longtemps si l'employeur choisit de les garder pour le salarié |
-| Copies de titres de travail et pièces d'identité | Durée du contrat de travail, puis suppression [À VÉRIFIER avec le juriste] |
+| Copies de titres de travail et pièces d'identité | 5 ans après le départ du salarié, avec le registre unique du personnel (Code du travail D1221-24 et R1221-26), en accès très restreint |
 | Factures, devis acceptés, notes de frais, pièces comptables | 10 ans (Code de commerce L123-22) |
 | E-mails importés et non transformés en chantier | 12 mois (durée proposée, à confirmer) |
 | Prospects sans réponse | 3 ans après le dernier contact |
@@ -100,7 +100,7 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Propositions de remplacement terminées | 1 an après la fin du créneau, puis suppression automatique |
 | Disponibilités indiquées par le salarié | Tant qu'il les maintient ; il peut les retirer à tout moment |
 | Données reçues des outils connectés | Supprimées si elles ne sont pas resynchronisées pendant 365 jours ; clés d'accès détruites 90 jours après leur révocation |
-| Procès-verbaux de réception et réserves | 10 ans après la réception, durée de la garantie décennale (durée proposée, à confirmer) |
+| Procès-verbaux de réception et réserves | 10 ans à compter de la réception des travaux (garantie décennale) |
 | Journaux de connexion et de sécurité | 1 an |
 | Sauvegardes de la base | Historique de restauration de 7 jours ; une copie de sauvegarde par jour, gardée 14 jours puis supprimée automatiquement |
 

@@ -42,10 +42,10 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Autres moyens de pointage, sans position :**
   - **tablette partagée** sur le chantier : le salarié choisit son nom et tape un code personnel de 4 à 6 chiffres (enregistré sous forme chiffrée irréversible ; blocage 15 minutes après 5 erreurs) ;
   - **import des relevés d'une pointeuse à badge** : numéro de badge du salarié sur l'appareil ; le fichier importé n'est pas conservé.
-- **Distance au chantier :** pour un pointage par téléphone, l'application calcule à l'affichage la distance entre la position et le chantier choisi. Le responsable voit « à 90 m du chantier » ou « Loin du chantier » au-delà de 300 m. C'est un signalement : rien n'est refusé ni sanctionné automatiquement, et rien de plus n'est enregistré.
+- **Zone du chantier :** pour un pointage par téléphone, l'application calcule la distance entre la position et le chantier choisi. Le responsable voit seulement « Dans la zone du chantier » ou « Hors zone (plus de 300 m) » et la mention « Loin du chantier » ; ni la distance exacte ni la position ne sont affichées (carte retirée le 13/12/2026). C'est un signalement : rien n'est refusé ni sanctionné automatiquement.
 - **Destinataires :** encadrement, service paie, inspection du travail sur demande.
-- **Durée :** position **2 mois** (recommandation CNIL), heures 5 ans. ⚠️ **L'effacement automatique des positions n'existe pas encore (constat du 09/12/2026)** : à développer avant la mise en ligne publique.
-- **Préalables :** information individuelle des salariés (note fournie) ; consultation du CSE s'il existe (Code du travail L2312-38). AIPD conseillée.
+- **Durée :** position **2 mois** (recommandation CNIL), effacée automatiquement chaque nuit depuis le 10/12/2026. Heures de pointage : **6 ans** (Code de la sécurité sociale L243-16 : pièces justificatives des cotisations ; Code du travail D3171-16 : 1 an minimum, 3 ans pour les forfaits jours), dont les 5 dernières années en archive à accès restreint. ⚠️ L'archive à accès restreint et l'effacement au-delà de 6 ans restent à développer (avis Ordalie du 11/12/2026).
+- **Préalables :** information individuelle des salariés avant la première utilisation (note fournie) ; consultation du CSE à partir de 50 salariés (Code du travail L2312-8 et L2312-38) ; **AIPD nécessaire** avant d'activer le pointage avec position (modèle fourni : `modele-aipd-pointage-gps.md`).
 
 ### A4. Absences et congés
 - **Finalité :** gérer les absences et les congés.
@@ -72,7 +72,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Signature du contrat par le salarié :** texte du contrat figé et son empreinte, nom retapé par le salarié, date et heure de l'accord ou du refus (avec motif). Pas d'image de signature ni d'adresse IP. Le PDF signé est produit à la demande.
 - **Export de paie :** fichier CSV (matricule, rubrique, valeur, dates) **téléchargé par l'administrateur** et remis par lui au cabinet ou au logiciel de paie. Aucun envoi automatique.
 - **Destinataires :** service RH, salarié concerné, expert-comptable ou prestataire de paie. Fichiers stockés sur le Google Drive de la société.
-- **Durée :** bulletins 5 ans (L3243-4) ; titres de travail : durée du contrat (*proposée*, à vérifier) ; autres documents : durée du contrat + 5 ans (*proposée*).
+- **Durée :** bulletins 5 ans (L3243-4) ; copies des titres de travail : **5 ans après le départ du salarié**, avec le registre unique du personnel (Code du travail D1221-24 et R1221-26), en accès très restreint ; autres documents : durée du contrat + 5 ans (*proposée*). ⚠️ Aucun effacement automatique n'existe encore pour ces documents.
 - **Remarque :** données à risque (identité). Accès restreint et tracé. AIPD conseillée.
 
 ### A7. Véhicules, tournées, kilométrage
@@ -90,7 +90,7 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Personnes :** salariés (auteurs) ; intervenants ; signataires côté client et côté société ; éventuellement des personnes visibles sur les photos.
 - **Données :** photos, date, chantier, auteur, destinataires des envois. Réserves : titre, description, emplacement, nom de l'intervenant, photos du constat et de la levée (stockées dans la base). Procès-verbal : noms des deux signataires, présents, remarques, **image de la signature dessinée sur l'appareil** et son empreinte, état figé du PV.
 - **Destinataires :** encadrement, client du chantier si partage ; stockage OVH (France) ou Google Drive pour les photos de chantier, base de données pour les réserves et le PV.
-- **Durée :** *proposée* 10 ans après réception des travaux (garantie décennale).
+- **Durée :** **10 ans à compter de la date de réception des travaux** (Code civil 1792-4-1 et 1792-6 : garantie décennale), puis effacement ; au-delà de la phase active, archive à accès restreint. ⚠️ Effacement automatique à développer.
 
 ### A9. Clients, devis, factures, comptabilité, banque
 - **Finalité :** gestion commerciale, facturation, recouvrement, comptabilité, TVA.
