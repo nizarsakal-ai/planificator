@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 /**
  * Facture pro forma d'un devis (13/12/2026) — preuves exécutables.
  *  - numéro : préfixe du devis remplacé par « PF » ;
@@ -99,7 +100,9 @@ describe("toProformaPdfData", () => {
   it("colonne Remise : absente sans remise (TTC et HT), présente dès qu'une ligne en porte une ; devis inchangé", async () => {
     const text = async (data: DocumentPdfData) => (await extractText(await getDocumentProxy(new Uint8Array(await renderToBuffer(DocumentPdf({ data })))), { mergePages: true })).text
     const quote = quoteData()
-    assert.ok((await text(quote)).includes("Remise"), "le devis Classique garde sa colonne historique")
+    assert.ok((await text(quote)).includes("Remise"), "sans le réglage, le modèle Classique garde sa colonne historique")
+    assert.ok(!(await text({ ...quote, hideEmptyDiscountColumn: true })).includes("Remise"), "devis : colonne masquée sans remise")
+    assert.match(readFileSync("src/lib/billing/pdf/quote-pdf.ts", "utf8"), /hideEmptyDiscountColumn: true/, "le PDF du devis active le réglage")
     assert.ok(!(await text(toProformaPdfData(quote))).includes("Remise"), "pro forma TTC sans remise")
     assert.ok(!(await text(toProformaPdfData(quote, { htOnly: true }))).includes("Remise"), "pro forma HT sans remise")
     const { pdfLines, totals } = linesAndTotals([{ designation: "Montage", description: null, unit: "U", quantity: dec("1"), unitPrice: dec("1000"), vatRate: dec("20"), lineHT: dec("0"), discountBp: 1000 }], 0, false)
