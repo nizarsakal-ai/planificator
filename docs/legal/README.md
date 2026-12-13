@@ -42,15 +42,16 @@ Anthropic n'est pas certifié DPF : le transfert repose sur les clauses contract
 
 Les textes promettent certaines choses ; l'appli devra les faire avant la mise en ligne :
 
-- Effacer automatiquement les coordonnées GPS des pointages au bout de **2 mois**, en gardant les heures. Le registre et la note salariés l'annoncent ; **aucune purge n'existe encore (revérifié le 09/12/2026)**, ni sur les anciens pointages ni sur ceux des heures RH (plusieurs allers-retours).
-- Messagerie interne : suppression des messages au bout d'un an **codée, à activer** (`STAFF_MESSAGES_PURGE_ENABLED`). Propositions de remplacement terminées : suppression un an après le créneau **codée, à activer** (`SHIFT_OFFERS_PURGE_ENABLED`). Disponibilités : préférences en cours, sans purge par l'âge.
+- ~~Effacer automatiquement les coordonnées GPS des pointages au bout de **2 mois**, en gardant les heures~~ : **en service** (`TIMECLOCK_GPS_PURGE_ENABLED`, tâche quotidienne vue dans les journaux de production les 12 et 13/12/2026).
+- Messagerie interne : suppression des messages au bout d'un an **en service** (`STAFF_MESSAGES_PURGE_ENABLED`, vu dans les journaux le 13/12/2026). Propositions de remplacement terminées : suppression un an après le créneau **en service** (`SHIFT_OFFERS_PURGE_ENABLED`, vu dans les journaux le 13/12/2026). Disponibilités : préférences en cours, sans purge par l'âge.
 - E-mails reçus : demandes clients non transformées en chantier, contenu effacé 12 mois après réception **codé et activé en production le 13/12/2026** (`ACQUISITION_EMAILS_PURGE_ENABLED`) ; extraits des réservations Booking effacés 12 mois après la fin du séjour **codé et activé le 13/12/2026** (`BOOKING_SNIPPETS_PURGE_ENABLED`).
-- Procès-verbaux de réception et réserves (photos et signature stockées en base) : suppression 10 ans après la dernière réception du chantier **codée, à activer** (`RECEPTION_PV_PURGE_ENABLED`), après la migration de base `20261231090000_reception_retention_purge`.
+- Procès-verbaux de réception et réserves (photos et signature stockées en base) : suppression 10 ans après la dernière réception du chantier **codée, à activer** (`RECEPTION_PV_PURGE_ENABLED`), migration de base `20261231090000_reception_retention_purge` appliquée en production et préproduction le 13/12/2026.
 - Heures et pointages des salariés : suppression au-delà de 6 ans (mois entiers, pré-paie clôturée) **codée, à activer** (`HR_HOURS_PURGE_ENABLED`). Titres de séjour : effacement 5 ans après la fin du dernier contrat d'un salarié désactivé **codé, à activer** (`RESIDENCE_PERMIT_PURGE_ENABLED`).
-- Afficher un écran d'information et recueillir l'accord avant d'utiliser l'assistant IA (exigence Apple 5.1.2).
-- Permettre à chaque société de désactiver les fonctions d'IA (le DPA le promet).
+- ~~Afficher un écran d'information et recueillir l'accord avant d'utiliser l'assistant IA (exigence Apple 5.1.2)~~ : fait (accord enregistré par utilisateur, avec sa version ; refus possible).
+- ~~Permettre à chaque société de désactiver les fonctions d'IA (le DPA le promet)~~ : fait (réglage « IA activée » par société).
+- Envoi réduit des PDF et images à l'IA : **codé, à activer** (`AI_DOCUMENT_MINIMIZATION_ENABLED`, PR #434) après comparaison sur des factures réelles.
 - ~~Proposer la suppression du compte et l'export des données~~ : fait au lot 2b (Mon profil, page `/suppression-compte`). Reste à prévoir l'export des données d'une société pendant 30 jours après la fermeture de son espace.
-- Configurer la variable `NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL` sur Vercel : sans elle, la page de suppression affiche « Adresse de contact en cours de configuration ».
+- ~~Configurer la variable `NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL` sur Vercel~~ : fait (présente en production, vérifié le 13/12/2026).
 - ~~Ajouter la case d'acceptation des CGU à l'inscription, et les liens vers les pages légales~~ : fait au lot 2a.
 - ~~Retirer de l'appli iOS la demande de position « toujours »~~ : fait au lot 2a.
 
@@ -75,6 +76,7 @@ Les textes promettent certaines choses ; l'appli devra les faire avant la mise e
 
 ## Points à trancher avec le juriste
 
-- **Rôle de l'éditeur :** pour ses propres salariés, chaque société est responsable du traitement. Pour les sociétés extérieures, l'éditeur est sous-traitant. Les textes suivent ce schéma ; il faut le confirmer.
-- **Analyse d'impact (AIPD) :** elle est conseillée vu le pointage avec position, les documents RH (dont les pièces d'identité) et l'IA. Il faut décider si elle est obligatoire.
-- **Durées de conservation proposées :** elles sont indiquées comme propositions dans le registre.
+Réponses d'Ordalie du 11/12/2026 (détail dans les Livrables, `REPONSES-ORDALIE.md`) :
+- ~~**Rôle de l'éditeur**~~ : confirmé (chaque société responsable pour ses salariés ; l'éditeur sous-traitant pour les sociétés clientes).
+- ~~**Analyse d'impact (AIPD)**~~ : nécessaire pour le pointage avec position ; elle est faite par chaque société cliente, l'éditeur fournit le modèle (`modele-aipd-pointage-gps.md`).
+- ~~**Durées de conservation**~~ : heures 6 ans, titres de séjour 5 ans après le départ, PV 10 ans après la réception ; effacements codés (voir plus haut).
