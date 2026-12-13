@@ -265,6 +265,8 @@ export interface ReportRow {
   yearOvertimeMinutes?: number
   /** Lot 48 — contrepartie obligatoire en repos due au-delà du contingent annuel (minutes) ; absent si non calculé. */
   mandatoryRestMinutes?: number
+  /** Lot 50 — repos compensateurs validés pris depuis le 1er janvier (minutes) ; absent si non calculé. */
+  restTakenMinutes?: number
   normalMinutes: number
   /** Minutes pointées (départ − arrivée, pointages complets de 16 h au plus). */
   workedMinutes: number

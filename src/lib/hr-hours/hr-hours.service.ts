@@ -15,6 +15,7 @@ import {
 } from "@/lib/hr-hours/hr-hours.core"
 
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
+import { compRestTakenMinutes } from "@/lib/hr-hours/mandatory-rest.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
 import { releaseContractSignatures } from "@/lib/hr-hours/staff.service"
 
@@ -348,6 +349,16 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
     for (const r of rows) {
       r.yearOvertimeMinutes = year.get(r.employee.id) ?? 0
       r.mandatoryRestMinutes = mandatoryRestMinutes(r.yearOvertimeMinutes, headcount)
+    }
+    // Lot 50 : repos compensateurs validés pris dans l'année, déduits du repos dû à l'affichage.
+    const owing = rows.filter((r) => (r.mandatoryRestMinutes ?? 0) > 0).map((r) => r.employee.id)
+    if (owing.length > 0) {
+      const rests = await db.absence.findMany({
+        where: { companyId, employeeId: { in: owing }, type: "COMP_REST", status: "APPROVED", startDate: { lte: to }, endDate: { gte: parseDay(`${to.getUTCFullYear()}-01-01`) as Date } },
+        take: 5000, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true },
+      })
+      const taken = compRestTakenMinutes(rests, contracts, to)
+      for (const id of owing) { const r = rows.find((x) => x.employee.id === id); if (r) r.restTakenMinutes = taken.get(id) ?? 0 }
     }
   }
   return { rows, mondays: mondays.map(formatDay), timeZone, rules }

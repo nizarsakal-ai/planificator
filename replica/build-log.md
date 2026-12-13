@@ -1235,3 +1235,17 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 47 et 48
 - Effectif compté seulement s'il y a des heures supplémentaires dans l'année. Pas de migration.
 - Vérifié : 643 tests sur 643 ; types ; compilation ; démo locale (pré-paie de novembre 2026, 4 salariés : 705 h pointées dans l'année, 242,50 h de repos dû ; rien pour une salariée à 60 h).
 - Limites dites : repos déjà pris non déduits ; pas d'élément à part dans l'export pour le logiciel de paie.
+
+## Lot 50 : repos déjà pris déduits du repos dû (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 48.
+
+- Rapport d'heures : sous « Repos dû », « pris … · reste … » = repos compensateurs validés depuis le 1er janvier et
+  repos encore à donner (jamais négatif).
+- Conversion : jours décomptés du lundi au vendredi (fériés exclus, demi-journées comprises) × durée hebdomadaire du
+  contrat ÷ 5 (7 h sans contrat).
+- Classeur Excel : colonne « Repos compensateur pris depuis le 1er janvier ». Une requête de plus, seulement pour les
+  salariés qui doivent du repos. Pas de migration.
+- Vérifié : 650 tests sur 650 ; types ; compilation ; démo locale (décembre 2026 : 145 h de repos dû, 5 jours de repos compensateur validés = 35 h pris, reste 110 h ; une demande en attente n'est pas comptée).
+- Limites dites : pas encore dans la pré-paie ; tous les repos compensateurs sont comptés (pas de distinction avec le
+  repos de remplacement des heures supplémentaires).
