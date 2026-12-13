@@ -8,7 +8,7 @@ import type { PdfLanguage } from "./design"
 
 const EXACT: Readonly<Record<string, string>> = {
   // Titres
-  "FACTURE": "INVOICE", "FACTURE D'ACOMPTE": "DEPOSIT INVOICE", "AVOIR": "CREDIT NOTE", "DEVIS": "QUOTE", "DEVIS (brouillon)": "QUOTE (draft)",
+  "FACTURE": "INVOICE", "FACTURE D'ACOMPTE": "DEPOSIT INVOICE", "AVOIR": "CREDIT NOTE", "DEVIS": "QUOTE", "DEVIS (brouillon)": "QUOTE (draft)", "FACTURE PRO FORMA": "PRO FORMA INVOICE",
   "BON DE COMMANDE": "PURCHASE ORDER", "BON DE COMMANDE CLIENT": "SALES ORDER", "BON DE LIVRAISON": "DELIVERY NOTE",
   // Parties et blocs
   "Émetteur": "From", "Client": "Bill to", "Fournisseur": "Supplier", "Adresse de livraison": "Delivery address", "Livrer à": "Deliver to",
