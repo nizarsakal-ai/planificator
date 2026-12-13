@@ -62,11 +62,12 @@ Anthropic, fournisseur de services de communications électroniques au sens de l
 - aucune conversation de l'assistant enregistrée chez nous (seulement un compteur) ;
 - *(13/12/2026)* IBAN, BIC, adresses e-mail, numéros de téléphone et numéros de carte masqués avant envoi dans les textes libres, quand la fonction n'en a pas besoin : résumé d'une demande client (tout masqué) ; extraction des demandes clients (e-mail et téléphone du contact gardés car ce sont des champs à remplir, IBAN, BIC et cartes masqués) ; réservations Booking et texte libre d'un logement (téléphone de l'hôte, adresse et code d'accès gardés car extraits, le reste masqué) ;
 - *(13/12/2026)* facture d'achat importée envoyée une seule fois : l'en-tête et les lignes sont lus dans la même réponse (au lieu de deux lectures en parallèle du même fichier) ;
-- *(13/12/2026)* photo jointe à l'assistant : métadonnées (EXIF, dont la position GPS, la date et l'appareil) retirées sur notre serveur avant l'envoi.
+- *(13/12/2026)* photo jointe à l'assistant : métadonnées (EXIF, dont la position GPS, la date et l'appareil) retirées sur notre serveur avant l'envoi ;
+- *(13/12/2026, prévu, interrupteur à allumer)* durées pour les extraits d'e-mails stockés : demandes clients non transformées en chantier effacées 12 mois après réception (`ACQUISITION_EMAILS_PURGE_ENABLED`), extraits des réservations Booking effacés 12 mois après la fin du séjour (`BOOKING_SNIPPETS_PURGE_ENABLED`). En place dès que les deux interrupteurs sont allumés.
 
 **À mettre en place (par ordre de priorité) :**
 1. Demander à Anthropic la **conservation zéro** et l'inscrire dans le registre.
-2. Ajouter des durées de conservation pour les extraits d'e-mails stockés (demandes clients, réservations de logement).
+2. Allumer les deux interrupteurs d'effacement des extraits d'e-mails (voir « En place », prévu).
 3. Si possible, n'envoyer que les pages utiles des factures d'achat ; étendre le masquage aux relevés et documents envoyés en image ou PDF (aujourd'hui seuls les textes sont masqués).
 
 ## 6. Information des personnes

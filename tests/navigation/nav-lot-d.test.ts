@@ -97,7 +97,7 @@ describe("Lot D : câblage serveur, drapeaux désactivés par défaut", () => {
       // Intégration sur main 743c5ec (23/11) : la composition de main (navItems, lots A à I, verrouillée par les tests de main) reste telle quelle ;
       // les seules entrées D sont ajoutées ENSUITE (menuItems), qui alimente l'élément actif et les catégories.
       assert.doesNotMatch(src, /navItemsPublies/, `${file} : plus de composition historique dupliquée`)
-      assert.match(src, /const menuItems = withTasksNavItem\(withSalesDashboardNavItem\(withReservesNavItem\(navItems, user\.reservesNavVisible === true\), user\.salesDashboardNavVisible === true\), \(user\.role === "ADMIN" \|\| user\.role === "SUPER_ADMIN"\) && !!user\.companyId\)\n  const activeHref = getActiveNavHref\(menuItems, pathname\)/, file)
+      assert.match(src, /const menuItems = withMessagingNavItem\(withTasksNavItem\(withSalesDashboardNavItem\(withReservesNavItem\(navItems, user\.reservesNavVisible === true\), user\.salesDashboardNavVisible === true\), \(user\.role === "ADMIN" \|\| user\.role === "SUPER_ADMIN"\) && !!user\.companyId\), user\.messagingNavVisible === true\)\n  const activeHref = getActiveNavHref\(menuItems, pathname\)/, file)
       assert.match(src, /groupNavItems\(menuItems\)/, file)
       for (const h of ["withReservesNavItem(", "withSalesDashboardNavItem("]) assert.equal(src.split(h).length - 1, 1, `${file} : ${h} une fois`)
       assert.ok(src.indexOf("const navItems = ") >= 0 && src.indexOf("const navItems = ") < src.indexOf("const menuItems = "), `${file} : entrées D ajoutées APRÈS la composition de main, inchangée`)
