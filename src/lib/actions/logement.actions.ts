@@ -1,5 +1,6 @@
 "use server"
 
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { checkAiAccess } from "@/lib/ai/ai-access"
@@ -8,6 +9,7 @@ import { createLogementSchema } from "@/lib/validations/logement"
 import { sendLogementCreatedEmail } from "@/lib/email"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
 import { parseEuroToCents } from "@/lib/housing/housing-costs"
+import { capLogementAiText, describeAiErrorForLog, LOGEMENT_AI_TEXT_TRUNCATED_NOTICE } from "@/lib/housing/logement-text-cap"
 
 async function requireAdmin() {
   const session = await auth()
@@ -31,9 +33,12 @@ export async function parseLogementText(rawText: string) {
     return { error: "Clé API Anthropic non configurée. Veuillez utiliser le formulaire manuel." }
   }
 
+  // Au plus 8 000 caractères envoyés à l'IA ; l'utilisateur est prévenu si le texte a été coupé.
+  const { text: aiText, truncated } = capLogementAiText(rawText)
+
   try {
     const Anthropic = (await import("@anthropic-ai/sdk")).default
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+    const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: process.env.ANTHROPIC_API_KEY })
 
     const today = new Date().toISOString().split("T")[0]
 
@@ -61,7 +66,7 @@ Format attendu (toutes les valeurs peuvent être null si non trouvées) :
       messages: [
         {
           role: "user",
-          content: `Extrais les informations de réservation depuis ce texte :\n\n${rawText}`,
+          content: `Extrais les informations de réservation depuis ce texte :\n\n${aiText}`,
         },
       ],
     })
@@ -70,9 +75,10 @@ Format attendu (toutes les valeurs peuvent être null si non trouvées) :
     if (content.type !== "text") return { error: "Réponse IA inattendue." }
 
     const parsed = JSON.parse(content.text)
-    return { success: true, data: parsed }
+    return { success: true, data: parsed, notice: truncated ? LOGEMENT_AI_TEXT_TRUNCATED_NOTICE : undefined }
   } catch (err) {
-    console.error("[parseLogementText]", err)
+    // Jamais l'erreur complète : elle peut contenir le texte collé (adresses, codes, téléphones).
+    console.error("[parseLogementText]", describeAiErrorForLog(err))
     return { error: "L'IA n'a pas pu analyser ce texte. Essayez le formulaire manuel." }
   }
 }
@@ -215,7 +221,7 @@ export async function autoProcessPendingAccommodations() {
   // Sans accord de l'utilisateur ou avec l'IA coupée pour la société : traitement sans IA (comme sans clé).
   const access = await checkAiAccess(prisma, { companyId: user.companyId!, userId: user.id })
   const apiKey = access.ok ? process.env.ANTHROPIC_API_KEY : undefined
-  const client = apiKey ? new Anthropic({ apiKey }) : null
+  const client = apiKey ? new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey }) : null
 
   return autoProcessPendingAccommodationsCore({
     companyId: user.companyId!,

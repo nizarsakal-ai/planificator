@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 // Relevés bancaires PDF.
 // 1) Lecture EXACTE : le texte du PDF est repositionné en lignes et en colonnes ; une opération = une ligne qui commence par une
 //    date et porte un montant sous l'en-tête « Débit » ou « Crédit » (ou « Montant » signé). Les montants sont ceux du fichier,
@@ -176,7 +177,7 @@ export function getBankAiReader(): ((file: { data: Buffer; mime: string }) => Pr
   if (process.env.NODE_ENV === "test" || process.env.NODE_TEST_CONTEXT || !isBillingOcrEnabled() || !apiKey) return null
   return async (file) => {
     const { default: Anthropic } = await import("@anthropic-ai/sdk")
-    const client = new Anthropic({ apiKey, maxRetries: 0, timeout: 240_000 })
+    const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey, maxRetries: 0, timeout: 240_000 })
     const data = file.data.toString("base64")
     const block = file.mime === "application/pdf"
       ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } }

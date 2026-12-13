@@ -154,7 +154,8 @@ const handlers: Record<string, Handler> = {
       db.assignment.findMany({ where: { date, worksite: { companyId } }, select: { teamId: true, worksite: { select: { name: true } } } }),
       db.absence.findMany({
         where: { companyId, status: { in: ["APPROVED", "PENDING"] }, startDate: { lte: date }, endDate: { gte: date } },
-        select: { type: true, status: true, employee: { select: { firstName: true, lastName: true } } },
+        // Minimisation : le motif de l'absence (maladie, congé…) n'est ni lu ni envoyé au fournisseur d'IA.
+        select: { status: true, employee: { select: { firstName: true, lastName: true } } },
         take: MAX_ROWS,
       }),
     ])
@@ -163,7 +164,7 @@ const handlers: Record<string, Handler> = {
       date: day(date),
       equipes_libres: teams.filter(t => !busyIds.has(t.id)).map(t => t.name),
       equipes_occupees: teams.filter(t => busyIds.has(t.id)).map(t => t.name),
-      absents: absences.map(a => ({ employe: name(a.employee), type: a.type, statut: a.status })),
+      absents: absences.map(a => ({ employe: name(a.employee), motif: "absent", statut: a.status })),
     }
   },
 
@@ -247,9 +248,10 @@ const handlers: Record<string, Handler> = {
     const rows = await db.absence.findMany({
       where: { companyId, startDate: { lte: to }, endDate: { gte: from }, ...(status ? { status } : {}) },
       orderBy: { startDate: "asc" }, take: MAX_ROWS,
-      select: { type: true, status: true, startDate: true, endDate: true, employee: { select: { firstName: true, lastName: true } } },
+      // Minimisation : le motif de l'absence (maladie, congé…) n'est ni lu ni envoyé au fournisseur d'IA.
+      select: { status: true, startDate: true, endDate: true, employee: { select: { firstName: true, lastName: true } } },
     })
-    return rows.map(a => ({ employe: name(a.employee), type: a.type, statut: a.status, debut: day(a.startDate), fin: day(a.endDate), lien: "/absences" }))
+    return rows.map(a => ({ employe: name(a.employee), motif: "absent", statut: a.status, debut: day(a.startDate), fin: day(a.endDate), lien: "/absences" }))
   },
 
   async stock_bas(db, companyId) {

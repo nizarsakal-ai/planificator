@@ -458,3 +458,50 @@ describe("handler POST Agent — identité R4", () => {
     assert.notEqual(fake.accommodations[0]!.id, fake.accommodations[1]!.id)
   })
 })
+
+describe("handler POST Agent — interrupteur IA non fourni = pas d'IA", () => {
+  const prevSecret = process.env.CRON_SECRET
+  const realFetch = globalThis.fetch
+  let fetchCalls = 0
+
+  beforeEach(() => {
+    process.env.CRON_SECRET = SECRET
+    fetchCalls = 0
+    globalThis.fetch = (async () => {
+      fetchCalls++
+      return new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "test" } }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      })
+    }) as typeof fetch
+  })
+
+  afterEach(() => {
+    globalThis.fetch = realFetch
+    if (prevSecret === undefined) delete process.env.CRON_SECRET
+    else process.env.CRON_SECRET = prevSecret
+  })
+
+  const body = { companyId: "co1", rawEmailText: "email agent", externalEventId: "evt-ia-1" }
+
+  it("sans isCompanyAiEnabled injecté : aucun appel au service d'IA", async () => {
+    const { db } = makeFakeDb()
+    const res = await handleBookingAgentPost(authReq(body), { db, anthropicApiKey: "sk-test-factice" })
+    assert.equal(res.status, 200)
+    assert.equal(fetchCalls, 0)
+  })
+
+  it("isCompanyAiEnabled → false : aucun appel au service d'IA", async () => {
+    const { db } = makeFakeDb()
+    const res = await handleBookingAgentPost(authReq(body), { db, anthropicApiKey: "sk-test-factice", isCompanyAiEnabled: async () => false })
+    assert.equal(res.status, 200)
+    assert.equal(fetchCalls, 0)
+  })
+
+  it("isCompanyAiEnabled → true : l'appel part (témoin du test)", async () => {
+    const { db } = makeFakeDb()
+    const res = await handleBookingAgentPost(authReq(body), { db, anthropicApiKey: "sk-test-factice", isCompanyAiEnabled: async () => true })
+    assert.equal(res.status, 200)
+    assert.equal(fetchCalls, 1)
+  })
+})
