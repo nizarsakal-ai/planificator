@@ -51,7 +51,12 @@ export default async function PointagesPage({ searchParams }: PageProps) {
       date: selectedDate,
       ...(isTeamLeader ? { employeeId: { in: memberIds } } : {}),
     },
-    include: {
+    // Pas de coordonnées GPS : la carte des positions a été retirée (minimisation, 13/12/2026).
+    select: {
+      id: true,
+      date: true,
+      checkInAt: true,
+      checkOutAt: true,
       employee: { select: { firstName: true, lastName: true, avatarUrl: true } },
       worksite: { select: { name: true } },
     },
