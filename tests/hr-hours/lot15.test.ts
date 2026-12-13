@@ -17,7 +17,7 @@ describe("heures d'un jour férié : calcul", () => {
   it("un jour férié travaillé : ses heures sont comptées à part, sans rien retirer aux autres colonnes", () => {
     // Vendredi 1er mai 2026 (férié) 8 h, lundi 4 mai (ordinaire) 7 h.
     const d = computeHoursDetail(2026, 5, [seg("e1", "2026-05-01", "2026-05-01T06:00:00", "2026-05-01T14:00:00"), seg("e1", "2026-05-04", "2026-05-04T06:00:00", "2026-05-04T13:00:00")], contract(2100), TZ).get("e1")
-    assert.deepEqual(d, { normalMinutes: 900, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 480 })
+    assert.deepEqual(d, { normalMinutes: 900, overtime25Minutes: 0, overtime50Minutes: 0, nightMinutes: 0, complementaryMinutes: 0, holidayMinutes: 480, mayDayMinutes: 480 }) // lot 43 : le 1er mai aussi à part
   })
   it("aucun jour férié travaillé : zéro ; plusieurs allers-retours le même jour férié s'additionnent", () => {
     assert.equal(computeHoursDetail(2026, 5, [seg("e1", "2026-05-04", "2026-05-04T06:00:00", "2026-05-04T13:00:00")], contract(2100), TZ).get("e1")?.holidayMinutes, 0)
