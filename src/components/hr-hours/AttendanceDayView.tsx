@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma"
 import { serverNow } from "@/lib/billing/clock"
 import type { HrAttendanceScope } from "@/lib/hr-hours/access"
 import { addDays, fmtMinutes, formatDay, longDay } from "@/lib/hr-hours/hr-hours.core"
-import { ATTENDANCE_STATUSES, DIRECTION_LABEL, FLAG_LABEL, SOURCE_LABEL, STATUS_LABEL, WORKSITE_ZONE_METERS, fmtDistance, validationBlocker, type AttendanceStatus } from "@/lib/hr-hours/attendance.core"
+import { ATTENDANCE_STATUSES, DIRECTION_LABEL, FLAG_LABEL, SOURCE_LABEL, STATUS_LABEL, WORKSITE_ZONE_METERS, validationBlocker, type AttendanceStatus } from "@/lib/hr-hours/attendance.core"
 import { getAttendanceView, type AttendanceRow } from "@/lib/hr-hours/attendance.service"
 import { addManualPunchAction, unvalidateAttendanceAction, validateAllAttendanceAction, validateAttendanceAction, voidPunchAction } from "@/lib/actions/hr-attendance.actions"
 import { Button } from "@/components/ui/button"
@@ -104,7 +104,7 @@ export async function AttendanceDayView({ ctx, day, today, params }: { ctx: HrAt
                     <span className={`font-medium tabular-nums ${p.voided ? "text-slate-400 line-through" : "text-slate-900"}`}>{p.time}{p.nextDay ? " (lendemain)" : ""}</span>
                     <span className={p.voided ? "text-slate-400 line-through" : "text-slate-700"}>{DIRECTION_LABEL[p.direction]}</span>
                     <span className="text-xs text-slate-500">{SOURCE_LABEL[p.source]}{p.note ? ` · ${p.note}` : ""}</span>
-                    {p.distance && <span className={`text-xs ${p.distance.inZone ? "text-slate-500" : "font-medium text-amber-800"}`}>à {fmtDistance(p.distance.meters)} du chantier</span>}
+                    {p.distance && <span className={`text-xs ${p.distance.inZone ? "text-slate-500" : "font-medium text-amber-800"}`}>{p.distance.inZone ? "Dans la zone du chantier" : `Hors zone (plus de ${WORKSITE_ZONE_METERS} m)`}</span>}
                     {p.voided && <span className="text-xs text-slate-500">Annulé : {p.voidReason}</span>}
                     {!p.voided && !r.validated && (
                       <details className="ml-auto">
