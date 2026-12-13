@@ -1702,6 +1702,11 @@ model Accommodation {
   /// Lieu du carnet des logements auquel ce séjour est rattaché (null = pas encore rangé).
   housingPlaceId String?
 
+  /// Prix total du séjour en centimes d'euro (null = inconnu).
+  totalPriceCents       Int?
+  /// Dernier jour où l'annulation est gratuite, inclus (null = inconnu ou non remboursable).
+  freeCancellationUntil DateTime? @db.Date
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
