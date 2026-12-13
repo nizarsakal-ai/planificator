@@ -5,7 +5,7 @@ import { defaultDocumentStorage } from "@/lib/vehicules/v3/document-storage.port
 
 export const dynamic = "force-dynamic"
 
-/** GET /api/me/trucks — camions dont l'utilisateur est le chauffeur attitré. */
+/** GET /api/me/trucks — camions ouverts au ticket (chauffeur attitré, ou tous les actifs avec la coche ou en administrateur). */
 export async function GET(request: Request) {
   return handleMyTrucks(request, { auth, db: prisma, storage: defaultDocumentStorage })
 }

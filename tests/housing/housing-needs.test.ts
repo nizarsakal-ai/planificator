@@ -1,6 +1,6 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { findHousingNeeds, loadHousingNeeds } from "../../src/lib/housing/housing-needs"
+import { buildHousingTimeline, findHousingNeeds, loadHousingNeeds } from "../../src/lib/housing/housing-needs"
 
 const montreuil = { latitude: 48.863728, longitude: 2.449364 }
 const lyon = { latitude: 45.764, longitude: 4.8357 }
@@ -114,8 +114,41 @@ test("lecture en base : besoin enrichi (équipe, personnes, carnet proche, lien 
   assert.equal(saved.length, 1)
 })
 
-test("lecture en base : point de départ inconnu → aucune alerte", async () => {
-  const db = { company: { findUnique: async () => ({ address: null }) } }
+test("lecture en base : point de départ inconnu → aucune alerte, frise quand même", async () => {
+  const db = {
+    company: { findUnique: async () => ({ address: null }) },
+    assignment: { findMany: async () => [] },
+    accommodation: {
+      findMany: async () => [{ teamId: "t1", startDate: new Date("2026-12-12T00:00:00Z"), endDate: new Date("2026-12-13T00:00:00Z"), city: "Bron", address: "1 rue A", housingPlace: null }],
+    },
+    team: { findMany: async () => [{ id: "t1", name: "Équipe 1", _count: { members: 2 } }] },
+  }
   const res = await loadHousingNeeds(db as never, "autre-societe", new Date(2026, 11, 11), { geocodeAddress: async () => null })
-  assert.deepEqual(res, { needs: [], unlocatedWorksites: 0, depotKnown: false })
+  assert.equal(res.depotKnown, false)
+  assert.deepEqual(res.needs, [])
+  assert.equal(res.timeline.dates.length, 14)
+  assert.equal(res.timeline.dates[0], "2026-12-11")
+  assert.deepEqual(res.timeline.rows[0].cells.slice(0, 4).map((c) => c.kind), ["none", "stay", "stay", "none"])
+})
+
+test("frise : séjour, chantier loin sans logement, chantier proche ; équipes sans rien omises", () => {
+  const tl = buildHousingTimeline({
+    dates: ["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"],
+    teams: [{ id: "t1", name: "Équipe 1 " }, { id: "t2", name: "Bureau" }],
+    depot: montreuil,
+    stays: [{ teamId: "t1", start: "2026-12-14", end: "2026-12-15", label: "Lyon" }],
+    days: [
+      { teamId: "t1", date: "2026-12-15", worksiteId: "lyon", position: lyon, worksiteName: "Salon Lyon" },
+      { teamId: "t1", date: "2026-12-16", worksiteId: "lyon", position: lyon, worksiteName: "Salon Lyon" },
+      { teamId: "t1", date: "2026-12-17", worksiteId: "lyon", position: lyon, worksiteName: "Salon Lyon" },
+      { teamId: "t1", date: "2026-12-18", worksiteId: "c", position: creteil, worksiteName: "Créteil" },
+    ],
+  })
+  assert.equal(tl.rows.length, 1)
+  assert.equal(tl.rows[0].teamName, "Équipe 1")
+  const cells = tl.rows[0].cells
+  assert.deepEqual(cells.map((c) => c.kind), ["stay", "stay", "need", "need", "near"])
+  assert.deepEqual(cells.map((c) => c.starts), [true, false, true, false, true])
+  assert.equal(cells[0].label, "Lyon")
+  assert.equal(cells[2].label, "Salon Lyon")
 })

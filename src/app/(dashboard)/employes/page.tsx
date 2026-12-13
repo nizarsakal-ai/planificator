@@ -1,6 +1,9 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
-import { moduleOptionsFor } from "@/lib/access/module-availability"
+import { availableModuleKeys, moduleOptionsFor } from "@/lib/access/module-availability"
+import { MODULE_TICKET_CARBURANT } from "@/lib/access/module-catalog"
+import { baseRoleOf } from "@/lib/access/module-session"
+import type { FuelTicketAccessData, FuelTicketState } from "@/components/employes/FuelTicketAccess"
 import Link from "next/link"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -61,6 +64,7 @@ export default async function EmployesPage() {
   })
 
   const employees = toEmployeeViewItems(rows, companyId)
+  const fuelTicket = await loadFuelTicketAccess(companyId, baseRoleOf(session.user))
   const stats = computeEmployeeStats(employees)
   // Heures RH, lot 9 : courbe des effectifs, réservée aux administrateurs (le chef d'équipe ne voit pas toute la société).
   const headcount = isHrHoursEnabled() && ["ADMIN", "SUPER_ADMIN"].includes(session.user.role) && rows.length > 0
@@ -92,8 +96,33 @@ export default async function EmployesPage() {
           </CardContent>
         </Card>
       ) : (
-        <EmployesView employees={employees} />
+        <EmployesView employees={employees} fuelTicket={fuelTicket} />
       )}
     </div>
   )
+}
+
+/**
+ * Coche « Ticket carburant / péage » de chaque fiche, pour la liste : ADMIN / SUPER_ADMIN réel seulement (jamais une
+ * session d'accès délégué) et module disponible. Lecture seule ; toute erreur ⇒ colonne masquée (repli fermé).
+ */
+async function loadFuelTicketAccess(companyId: string, baseRole: string | null): Promise<FuelTicketAccessData | null> {
+  if (baseRole !== "ADMIN" && baseRole !== "SUPER_ADMIN") return null
+  if (!availableModuleKeys(companyId).includes(MODULE_TICKET_CARBURANT)) return null
+  try {
+    const [profiles, grants, trucks] = await Promise.all([
+      prisma.employee.findMany({ where: { companyId }, select: { id: true, role: true } }),
+      prisma.employeeModuleGrant.findMany({ where: { companyId, moduleKey: MODULE_TICKET_CARBURANT }, select: { employeeId: true } }),
+      prisma.truck.findMany({ where: { companyId, active: true, archivedAt: null, chauffeurId: { not: null } }, select: { chauffeurId: true } }),
+    ])
+    const granted = new Set(grants.map((g) => g.employeeId))
+    const states: Record<string, FuelTicketState> = {}
+    for (const p of profiles) {
+      if (p.role === "ADMIN" || p.role === "SUPER_ADMIN") states[p.id] = "admin"
+      else if (p.role === "EMPLOYEE" || p.role === "TEAM_LEADER") states[p.id] = granted.has(p.id) ? "on" : "off"
+    }
+    return { states, drivers: [...new Set(trucks.map((t) => t.chauffeurId).filter((id): id is string => !!id))] }
+  } catch {
+    return null
+  }
 }

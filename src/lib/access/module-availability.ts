@@ -19,6 +19,7 @@ import { isMarketingShopEnabledForCompany } from "@/lib/marketing-shop/marketing
 import { isWorksiteReservesEnabled } from "@/lib/reserves/reserves-feature-flag"
 import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-flag"
 import { imprimerieProductionMenuVisible } from "@/lib/imprimerie/production"
+import { isVehiclesV3Enabled } from "@/lib/vehicules/v3/v3-feature-flag"
 import { MODULE_CATALOG, MODULE_KEYS } from "./module-catalog"
 
 /** Modules soumis à un drapeau serveur ; tout module absent de cette table est toujours disponible. */
@@ -28,6 +29,7 @@ function flaggedModules(companyId: string): Record<string, boolean> {
   return {
     "propositions": isAssistantEnabledForCompany(companyId),
     "photos-engins": isWorksitePhotosEnabled(),
+    "ticket-carburant": isVehiclesV3Enabled(),
     "stock-achats": isStockPurchasingEnabled(),
     "materiel": isEquipmentRentalEnabled(),
     "reserves": isWorksiteReservesEnabled(),

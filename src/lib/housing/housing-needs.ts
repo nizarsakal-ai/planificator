@@ -1,5 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════════
-// Logements — équipes qui travaillent loin dans les deux prochaines semaines sans séjour réservé.
+// Logements — équipes qui travaillent loin dans les deux prochaines semaines sans séjour réservé,
+// et frise des deux semaines (séjours, chantiers loin sans logement, chantiers proches).
 // Un jour de chantier « loin » (à plus de HOUSING_NEED_MIN_KM du point de départ, à vol d'oiseau)
 // est couvert si un séjour non annulé de l'équipe l'englobe (dates d'arrivée et de départ comprises).
 // Les jours non couverts qui se suivent, pour la même équipe et le même chantier, forment un besoin.
@@ -100,11 +101,91 @@ export interface HousingNeed extends HousingNeedSpan {
   nearbyPlaces: number
 }
 
+// ─── Frise : une ligne par équipe, une case par jour ─────────────────────────
+
+/**
+ * stay : séjour réservé qui englobe le jour ; need : chantier loin sans séjour ;
+ * near : chantier proche du départ (pas besoin de dormir sur place) ; none : rien de prévu.
+ */
+export type TimelineCellKind = "stay" | "need" | "near" | "none"
+
+export interface TimelineCell {
+  date: string
+  kind: TimelineCellKind
+  /** Ville du séjour ou nom du chantier, affiché au début de chaque suite de cases identiques. */
+  label: string | null
+  /** La case commence une nouvelle suite (même genre et même libellé que la veille = suite). */
+  starts: boolean
+}
+
+export interface TimelineRow {
+  teamId: string
+  teamName: string
+  cells: TimelineCell[]
+}
+
+export interface HousingTimeline {
+  dates: string[]
+  rows: TimelineRow[]
+}
+
+export interface TimelineStay extends TeamStay {
+  label: string
+}
+
+export interface TimelineWorkDay extends WorkDay {
+  worksiteName: string
+}
+
+/** Calcul pur de la frise. Sans point de départ connu, les jours de chantier sont classés « proches ». */
+export function buildHousingTimeline(input: {
+  dates: string[]
+  teams: { id: string; name: string }[]
+  days: TimelineWorkDay[]
+  stays: TimelineStay[]
+  depot: LatLng | null
+  minKm?: number
+}): HousingTimeline {
+  const minKm = input.minKm ?? HOUSING_NEED_MIN_KM
+  const rows: TimelineRow[] = []
+  for (const team of input.teams) {
+    const teamDays = input.days.filter((d) => d.teamId === team.id)
+    const teamStays = input.stays.filter((s) => s.teamId === team.id).sort((a, b) => a.start.localeCompare(b.start))
+    if (teamDays.length === 0 && teamStays.length === 0) continue
+    const cells: TimelineCell[] = []
+    for (const date of input.dates) {
+      const stay = teamStays.find((s) => s.start <= date && date <= s.end)
+      let kind: TimelineCellKind = "none"
+      let label: string | null = null
+      if (stay) {
+        kind = "stay"
+        label = stay.label
+      } else {
+        // Le chantier le plus loin du jour décide.
+        let best: { km: number | null; name: string } | null = null
+        for (const d of teamDays.filter((x) => x.date === date)) {
+          const km = input.depot && d.position ? distanceKm(input.depot, d.position) : null
+          if (!best || (km ?? -1) > (best.km ?? -1)) best = { km, name: d.worksiteName }
+        }
+        if (best) {
+          kind = best.km !== null && best.km > minKm ? "need" : "near"
+          label = best.name
+        }
+      }
+      const prev = cells[cells.length - 1]
+      cells.push({ date, kind, label, starts: !prev || prev.kind !== kind || prev.label !== label })
+    }
+    rows.push({ teamId: team.id, teamName: team.name.trim() || "Équipe", cells })
+  }
+  return { dates: input.dates, rows }
+}
+
 export interface HousingNeedsResult {
   needs: HousingNeed[]
   /** Chantiers loin ou proches qu'on n'a pas encore pu situer (adresse absente ou introuvable). */
   unlocatedWorksites: number
   depotKnown: boolean
+  timeline: HousingTimeline
 }
 
 const isoUtc = (d: Date) => d.toISOString().slice(0, 10)
@@ -113,6 +194,8 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
   const from = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()))
   const to = new Date(from)
   to.setUTCDate(to.getUTCDate() + HOUSING_NEED_HORIZON_DAYS - 1)
+  const dates: string[] = []
+  for (let d = isoUtc(from); dates.length < HOUSING_NEED_HORIZON_DAYS; d = nextDay(d)) dates.push(d)
 
   // Point de départ : le siège connu (GALYA EVENTS), sinon l'adresse de la société.
   let depot: LatLng | null = null
@@ -122,7 +205,6 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
     const company = await db.company.findUnique({ where: { id: companyId }, select: { address: true } })
     if (company?.address?.trim()) depot = await geocoder.geocodeAddress(company.address)
   }
-  if (!depot) return { needs: [], unlocatedWorksites: 0, depotKnown: false }
 
   const [assignments, stays] = await Promise.all([
     db.assignment.findMany({
@@ -131,13 +213,12 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
     }),
     db.accommodation.findMany({
       where: { companyId, status: { not: "CANCELLED" }, startDate: { lte: to }, endDate: { gte: from } },
-      select: { teamId: true, startDate: true, endDate: true },
+      select: { teamId: true, startDate: true, endDate: true, city: true, address: true, housingPlace: { select: { name: true } } },
     }),
   ])
-  if (assignments.length === 0) return { needs: [], unlocatedWorksites: 0, depotKnown: true }
 
   const worksiteIds = [...new Set(assignments.map((a) => a.worksiteId))]
-  const worksites = await db.worksite.findMany({
+  const worksites = worksiteIds.length === 0 ? [] : await db.worksite.findMany({
     where: { id: { in: worksiteIds }, companyId },
     select: { id: true, name: true, address: true, latitude: true, longitude: true },
   })
@@ -160,25 +241,31 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
     return w && w.latitude !== null && w.longitude !== null ? { latitude: w.latitude, longitude: w.longitude } : null
   }
 
-  const spans = findHousingNeeds({
-    depot,
-    days: assignments.map((a) => ({ teamId: a.teamId, date: isoUtc(a.date), worksiteId: a.worksiteId, position: position(a.worksiteId) })),
-    stays: stays.map((s) => ({ teamId: s.teamId, start: isoUtc(s.startDate), end: isoUtc(s.endDate) })),
-  })
-  const unlocatedWorksites = worksites.filter((w) => w.latitude === null || w.longitude === null).length
-  if (spans.length === 0) return { needs: [], unlocatedWorksites, depotKnown: true }
+  const workDays: TimelineWorkDay[] = assignments.map((a) => ({
+    teamId: a.teamId, date: isoUtc(a.date), worksiteId: a.worksiteId, position: position(a.worksiteId), worksiteName: byId.get(a.worksiteId)?.name ?? "Chantier",
+  }))
+  const teamStays: TimelineStay[] = stays.map((s) => ({
+    teamId: s.teamId, start: isoUtc(s.startDate), end: isoUtc(s.endDate),
+    label: s.city?.trim() || s.housingPlace?.name?.trim() || s.address,
+  }))
 
-  const teamIds = [...new Set(spans.map((s) => s.teamId))]
-  const [teams, places] = await Promise.all([
-    db.team.findMany({
-      where: { id: { in: teamIds }, companyId },
-      select: { id: true, name: true, _count: { select: { members: { where: { leftAt: null } } } } },
-    }),
-    db.housingPlace.findMany({
-      where: { companyId, latitude: { not: null }, longitude: { not: null } },
-      select: { id: true, name: true, city: true, latitude: true, longitude: true },
-    }),
-  ])
+  const teamIds = [...new Set([...workDays.map((d) => d.teamId), ...teamStays.map((s) => s.teamId)])]
+  const teams = teamIds.length === 0 ? [] : await db.team.findMany({
+    where: { id: { in: teamIds }, companyId },
+    select: { id: true, name: true, _count: { select: { members: { where: { leftAt: null } } } } },
+    orderBy: { name: "asc" },
+  })
+  const timeline = buildHousingTimeline({ dates, teams, days: workDays, stays: teamStays, depot })
+  const unlocatedWorksites = worksites.filter((w) => w.latitude === null || w.longitude === null).length
+  if (!depot) return { needs: [], unlocatedWorksites, depotKnown: false, timeline }
+
+  const spans = findHousingNeeds({ depot, days: workDays, stays: teamStays })
+  if (spans.length === 0) return { needs: [], unlocatedWorksites, depotKnown: true, timeline }
+
+  const places = await db.housingPlace.findMany({
+    where: { companyId, latitude: { not: null }, longitude: { not: null } },
+    select: { id: true, name: true, city: true, latitude: true, longitude: true },
+  })
   const teamById = new Map(teams.map((t) => [t.id, t]))
 
   const needs: HousingNeed[] = spans.map((s) => {
@@ -208,5 +295,5 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
       nearbyPlaces: near.length,
     }
   })
-  return { needs, unlocatedWorksites, depotKnown: true }
+  return { needs, unlocatedWorksites, depotKnown: true, timeline }
 }
