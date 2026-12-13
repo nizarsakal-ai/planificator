@@ -5,6 +5,9 @@ import type { HousingCostByWorksite as Data } from "@/lib/housing/housing-cost-b
 
 const monthFormat = new Intl.DateTimeFormat("fr-FR", { month: "long", timeZone: "UTC" })
 
+const dayFormat = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" })
+const day = (iso: string) => dayFormat.format(new Date(`${iso}T00:00:00Z`))
+
 function monthName(key: string) {
   const name = monthFormat.format(new Date(`${key}-01T00:00:00Z`))
   return name.charAt(0).toUpperCase() + name.slice(1)
@@ -76,6 +79,30 @@ export function HousingCostByWorksite({ data }: { data: Data }) {
           </tfoot>
         </table>
       </div>
+      {data.unassigned.length > 0 && (
+        <details className="mt-3 text-xs">
+          <summary className="cursor-pointer select-none font-medium text-slate-600 hover:text-slate-800">
+            Détail des nuits sans chantier prévu
+          </summary>
+          <p className="mt-1.5 text-slate-500">
+            Nuits payées alors que l&apos;équipe n&apos;a aucun chantier ce jour-là dans le planning.
+          </p>
+          <ul className="mt-1.5 divide-y">
+            {data.unassigned.map((u, i) => (
+              <li key={i} className="flex items-baseline justify-between gap-3 py-1.5">
+                <span className="text-slate-700">
+                  <span className="font-medium">{u.teamName}</span>
+                  <span className="text-slate-500">
+                    {" · "}{u.nights} nuit{u.nights > 1 ? "s" : ""}
+                    {u.first === u.last ? ` le ${day(u.first)}` : ` entre le ${day(u.first)} et le ${day(u.last)}`}
+                  </span>
+                </span>
+                <span className="shrink-0 tabular-nums text-slate-700">{formatCents(u.cents)}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   )
 }
