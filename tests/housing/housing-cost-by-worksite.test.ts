@@ -43,8 +43,8 @@ test("loadHousingCostByWorksite : lignes triées, sans chantier en dernier, séj
     accommodation: {
       async findMany() {
         return [
-          { teamId: "t1", startDate: new Date("2026-11-29T00:00:00Z"), endDate: new Date("2026-12-02T00:00:00Z"), totalPriceCents: 30000 },
-          { teamId: "t2", startDate: new Date("2026-12-05T00:00:00Z"), endDate: new Date("2026-12-07T00:00:00Z"), totalPriceCents: null },
+          { teamId: "t1", startDate: new Date("2026-11-29T00:00:00Z"), endDate: new Date("2026-12-02T00:00:00Z"), totalPriceCents: 30000, team: { name: "Équipe 1" } },
+          { teamId: "t2", startDate: new Date("2026-12-05T00:00:00Z"), endDate: new Date("2026-12-07T00:00:00Z"), totalPriceCents: null, team: { name: "Équipe 2" } },
         ]
       },
     },
@@ -73,6 +73,29 @@ test("loadHousingCostByWorksite : lignes triées, sans chantier en dernier, séj
       ["Nuits sans chantier prévu", [0, 10000]],
     ],
   )
+  assert.deepEqual(r.unassigned, [{ teamName: "Équipe 1", nights: 1, cents: 10000, first: "2026-12-01", last: "2026-12-01" }])
+})
+
+import { unassignedStayNights } from "../../src/lib/housing/housing-cost-by-worksite"
+
+test("nuits sans chantier : détail par séjour, mois hors période ignorés, total égal à la ligne du tableau", () => {
+  const input = {
+    months: ["2026-11", "2026-12"],
+    stays: [
+      { teamId: "t1", start: "2026-10-30", end: "2026-11-03", totalPriceCents: 40001 },
+      { teamId: "t2", start: "2026-12-10", end: "2026-12-12", totalPriceCents: 20000 },
+    ],
+    days: [
+      { teamId: "t1", date: "2026-11-01", worksiteId: "w1" },
+      { teamId: "t2", date: "2026-12-10", worksiteId: "w1" },
+      { teamId: "t2", date: "2026-12-11", worksiteId: "w1" },
+    ],
+  }
+  const detail = unassignedStayNights(input)
+  // t1 : nuits du 30/10 (hors période), 31/10 (hors période), 01/11 (chantier), 02/11 (sans chantier).
+  assert.deepEqual(detail, [{ index: 0, nights: 1, cents: 10000, first: "2026-11-02", last: "2026-11-02" }])
+  const fromTable = [...allocateStayCosts(input).values()].reduce((sum, b) => sum + (b.get(NO_WORKSITE) ?? 0), 0)
+  assert.equal(detail.reduce((sum, d) => sum + d.cents, 0), fromTable)
 })
 
 import { worksiteStayCost } from "../../src/lib/housing/housing-cost-by-worksite"
