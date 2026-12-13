@@ -1079,3 +1079,16 @@ temps partiel sans dire si la limite était franchie.
 - Vérifié : 558 tests sur 558 ; types ; compilation ; démo locale (contrat de 20 h planifié 23 h : au-delà du plafond de 2 h ; contrat de 34 h planifié 35 h : signalé).
 - Limites dites : semaine par semaine (pas de moyenne sur le mois ou l'année pour les temps partiels aménagés) ;
   heures planifiées, pas pointées ; avenant de complément d'heures non pris en compte.
+
+## Lot 38 : pause de 20 min dès 6 h signalée dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 37 (limites légales dans le planning).
+
+- Sur le créneau : « Sans pause de 20 min » quand le salarié travaille 6 h ou plus d'affilée sans pause saisie de
+  20 min (L3121-16). Deux créneaux séparés de 20 min ou plus comptent comme une pause (journée coupée) ; séparés de
+  moins, ils forment un seul bloc. Le bandeau rouge compte ces créneaux.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête.
+- Vérifié : 565 tests sur 565 ; types ; compilation ; démo locale (7 h sans pause : signalé ; 7 h avec 30 min : non ; journée coupée de 10 min : signalée ; coupée d'1 h : non).
+- Limites dites : l'heure de la pause dans le créneau n'est pas connue (une pause saisie de 20 min suffit) ; pas de
+  règle propre aux jeunes de moins de 18 ans (30 min dès 4 h 30), l'âge n'étant pas saisi.
