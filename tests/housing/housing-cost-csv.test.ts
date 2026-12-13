@@ -16,6 +16,7 @@ test("export du coût par chantier : en-têtes, lignes, total et séjours sans p
       { worksiteId: null, name: "=Nuits sans chantier prévu", cents: [103572, 12439], totalCents: 116011 },
     ],
     staysWithoutPrice: 3,
+    unassigned: [],
   })
   assert.ok(csv.startsWith("﻿"))
   const lines = csv.slice(1).trimEnd().split("\r\n")

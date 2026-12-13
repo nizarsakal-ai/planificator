@@ -71,6 +71,46 @@ export function allocateStayCosts(input: {
   return result
 }
 
+export interface UnassignedStayNights {
+  /** Index du séjour dans la liste fournie. */
+  index: number
+  nights: number
+  cents: number
+  /** Première et dernière nuit sans chantier (AAAA-MM-JJ). */
+  first: string
+  last: string
+}
+
+/**
+ * Pour chaque séjour, les nuits (dans `months`) où l'équipe n'a aucun chantier prévu,
+ * avec leur coût — exactement la part comptée dans « Nuits sans chantier prévu ».
+ */
+export function unassignedStayNights(input: {
+  stays: CostStayInput[]
+  days: CostWorkDay[]
+  months: string[]
+}): UnassignedStayNights[] {
+  const worked = new Set(input.days.map((d) => `${d.teamId}|${d.date}`))
+  const months = new Set(input.months)
+  const out: UnassignedStayNights[] = []
+  input.stays.forEach((s, index) => {
+    const nights: string[] = []
+    for (let d = s.start; d < s.end; d = nextDay(d)) nights.push(d)
+    if (nights.length === 0) nights.push(s.start)
+    const perNight = split(s.totalPriceCents, nights.length)
+    let entry: UnassignedStayNights | null = null
+    nights.forEach((night, i) => {
+      if (!months.has(night.slice(0, 7)) || worked.has(`${s.teamId}|${night}`)) return
+      if (!entry) entry = { index, nights: 0, cents: 0, first: night, last: night }
+      entry.nights++
+      entry.cents += perNight[i]
+      entry.last = night
+    })
+    if (entry) out.push(entry)
+  })
+  return out
+}
+
 export interface WorksiteCostRow {
   worksiteId: string | null
   name: string
@@ -84,6 +124,8 @@ export interface HousingCostByWorksite {
   rows: WorksiteCostRow[]
   /** Séjours de la période sans prix saisi (non comptés). */
   staysWithoutPrice: number
+  /** Détail de la ligne « Nuits sans chantier prévu », du plus cher au moins cher. */
+  unassigned: { teamName: string; nights: number; cents: number; first: string; last: string }[]
 }
 
 type Db = Pick<PrismaClient, "accommodation" | "assignment" | "worksite">
@@ -100,11 +142,11 @@ export async function loadHousingCostByWorksite(db: Db, companyId: string, today
 
   const stays = await db.accommodation.findMany({
     where: { companyId, status: { not: "CANCELLED" }, startDate: { lte: to }, endDate: { gt: from } },
-    select: { teamId: true, startDate: true, endDate: true, totalPriceCents: true },
+    select: { teamId: true, startDate: true, endDate: true, totalPriceCents: true, team: { select: { name: true } } },
   })
   const priced = stays.filter((s) => s.totalPriceCents != null)
   const staysWithoutPrice = stays.length - priced.length
-  if (priced.length === 0) return { months, rows: [], staysWithoutPrice }
+  if (priced.length === 0) return { months, rows: [], staysWithoutPrice, unassigned: [] }
 
   const teamIds = [...new Set(priced.map((s) => s.teamId))]
   const assignments = await db.assignment.findMany({
@@ -112,11 +154,16 @@ export async function loadHousingCostByWorksite(db: Db, companyId: string, today
     select: { teamId: true, date: true, worksiteId: true },
   })
 
-  const allocation = allocateStayCosts({
+  const costInput = {
     months,
     stays: priced.map((s) => ({ teamId: s.teamId, start: isoUtc(s.startDate), end: isoUtc(s.endDate), totalPriceCents: s.totalPriceCents! })),
     days: assignments.map((a) => ({ teamId: a.teamId, date: isoUtc(a.date), worksiteId: a.worksiteId })),
-  })
+  }
+  const allocation = allocateStayCosts(costInput)
+  const unassigned = unassignedStayNights(costInput)
+    .filter((u) => u.cents > 0)
+    .map((u) => ({ teamName: priced[u.index].team.name, nights: u.nights, cents: u.cents, first: u.first, last: u.last }))
+    .sort((a, b) => b.cents - a.cents)
 
   const ids = new Set<string>()
   for (const bucket of allocation.values()) for (const id of bucket.keys()) if (id !== NO_WORKSITE) ids.add(id)
@@ -139,7 +186,7 @@ export async function loadHousingCostByWorksite(db: Db, companyId: string, today
     })
   }
   rows.sort((a, b) => (a.worksiteId === null ? 1 : b.worksiteId === null ? -1 : b.totalCents - a.totalCents))
-  return { months, rows, staysWithoutPrice }
+  return { months, rows, staysWithoutPrice, unassigned }
 }
 
 // ── Coût logement d'un seul chantier (fiche chantier) ────────────────────────
