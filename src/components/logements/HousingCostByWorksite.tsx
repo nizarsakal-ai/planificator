@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Wallet } from "@/components/icons/icones"
+import { Download, Wallet } from "@/components/icons/icones"
 import { formatCents } from "@/lib/housing/housing-costs"
 import type { HousingCostByWorksite as Data } from "@/lib/housing/housing-cost-by-worksite"
 
@@ -18,10 +18,20 @@ export function HousingCostByWorksite({ data }: { data: Data }) {
 
   return (
     <section className="rounded-xl border bg-card p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
-        <Wallet className="h-4 w-4 text-slate-500" />
-        Coût des logements par chantier
-      </h2>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-slate-800">
+          <Wallet className="h-4 w-4 text-slate-500" />
+          Coût des logements par chantier
+        </h2>
+        <a
+          href="/logements/cout-par-chantier"
+          download
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
+        >
+          <Download className="h-3.5 w-3.5" />
+          Télécharger (Excel)
+        </a>
+      </div>
       <p className="mt-0.5 text-xs text-slate-500">
         Chaque nuit est comptée sur le chantier où l&apos;équipe travaille ce jour-là.
         {data.staysWithoutPrice > 0 &&
