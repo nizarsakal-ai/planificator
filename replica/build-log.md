@@ -1064,3 +1064,18 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 et 35
 - Limites dites : seule la période de 12 semaines qui finit avec la semaine affichée est vérifiée (pas toutes les
   périodes glissantes) ; heures planifiées, pas pointées ; congés et absences comptés pour 0 h ; pas de dérogation
   (46 h par accord, décret de branche).
+
+## Lot 37 : temps partiel au-delà du plafond ou porté à 35 h signalé dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 36 : le planning disait « +X » sur un
+temps partiel sans dire si la limite était franchie.
+
+- Colonne de la semaine : « Complémentaires au-delà du plafond » quand les heures planifiées dépassent le contrat de
+  plus d'un dixième de sa durée, ou d'un tiers si la société l'a réglé ainsi (lot 23) ; le plafond s'affiche au
+  survol. « Temps partiel à 35 h ou plus » quand un contrat de moins de 35 h est planifié 35 h ou plus.
+- Le bandeau rouge compte aussi ces salariés. Contrat lu de la même façon que pour la ligne (« sur 20 h »).
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête (règles de la société déjà lues ailleurs).
+- Vérifié : 558 tests sur 558 ; types ; compilation ; démo locale (contrat de 20 h planifié 23 h : au-delà du plafond de 2 h ; contrat de 34 h planifié 35 h : signalé).
+- Limites dites : semaine par semaine (pas de moyenne sur le mois ou l'année pour les temps partiels aménagés) ;
+  heures planifiées, pas pointées ; avenant de complément d'heures non pris en compte.

@@ -13,9 +13,17 @@
  * Lot 36 — durée moyenne :
  *  - 44 h en moyenne au plus sur 12 semaines consécutives (L3121-22), vérifiée sur la semaine affichée et les 11
  *    précédentes : total des heures de travail planifiées divisé par 12 (une semaine sans créneau compte pour 0 h).
+ * Lot 37 — temps partiel (contrat de moins de 35 h) :
+ *  - heures complémentaires au-delà du plafond réglé pour la société : un dixième de la durée du contrat (L3123-28),
+ *    ou un tiers si la convention ou un accord le prévoit (L3123-20) ;
+ *  - heures planifiées qui atteignent 35 h : les heures complémentaires ne peuvent pas porter la durée du travail au
+ *    niveau de la durée légale (L3123-9).
  * Les dérogations prévues par accord ou par la convention (12 h par jour, repos réduit) ne sont pas prises en compte :
  * le signalement reste une alerte à lire par le responsable.
  */
+
+import { LEGAL_WEEK_MINUTES, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
+import { LEGAL_HOURS_RULES, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 
 export const MAX_DAILY_WORK_MINUTES = 10 * 60
 export const MAX_WEEKLY_WORK_MINUTES = 48 * 60
@@ -124,7 +132,34 @@ export function longestRestMinutes(shifts: readonly TimedShift[], bounds: WeekBo
   return longest / 60_000
 }
 
-export function legalAlertsLabel(a: LegalAlerts): string | null {
+/** Lot 37 — semaine d'un salarié : minutes planifiées et durée hebdomadaire de son contrat (`null` : pas de contrat). */
+export interface PartTimeWeek { employeeId: string; plannedMinutes: number; contractWeeklyMinutes: number | null }
+
+export interface PartTimeAlerts {
+  /** Salariés à temps partiel au-delà du plafond des heures complémentaires, avec ce plafond en minutes. */
+  overCap: Map<string, number>
+  /** Salariés à temps partiel planifiés 35 h ou plus. */
+  fullTime: Set<string>
+}
+
+/** Plafond des heures complémentaires d'un contrat, en minutes, selon la règle de la société (dixième ou tiers). */
+export function complementaryCapMinutes(contractWeeklyMinutes: number, rules: HoursRules = LEGAL_HOURS_RULES): number {
+  return Math.floor(contractWeeklyMinutes / (rules.complementaryCap === "THIRD" ? 3 : 10))
+}
+
+export function partTimeAlerts(weeks: readonly PartTimeWeek[], rules: HoursRules = LEGAL_HOURS_RULES): PartTimeAlerts {
+  const overCap = new Map<string, number>(), fullTime = new Set<string>()
+  for (const w of weeks) {
+    const contract = w.contractWeeklyMinutes
+    if (contract === null || contract <= 0 || contract >= LEGAL_WEEK_MINUTES || w.plannedMinutes <= 0) continue
+    if (w.plannedMinutes >= LEGAL_WEEK_MINUTES) fullTime.add(w.employeeId)
+    const { complementaryMinutes } = splitWeekExtra(w.plannedMinutes, contract)
+    if (splitComplementaryWeek(complementaryMinutes, contract, rules).overCap) overCap.set(w.employeeId, complementaryCapMinutes(contract, rules))
+  }
+  return { overCap, fullTime }
+}
+
+export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts): string | null {
   const parts: string[] = []
   const days = a.longDay.size, rests = a.shortRest.size, weeks = a.longWeek.size
   if (days > 0) parts.push(`${days} créneau${days > 1 ? "x" : ""} sur une journée de plus de 10 h`)
@@ -135,5 +170,8 @@ export function legalAlertsLabel(a: LegalAlerts): string | null {
   const avg = a.longAverage.size
   if (avg > 0) parts.push(`${avg} salarié${avg > 1 ? "s" : ""} au-delà de 44 h en moyenne sur 12 semaines`)
   if (seven > 0) parts.push(`${seven} salarié${seven > 1 ? "s" : ""} planifié${seven > 1 ? "s" : ""} les 7 jours`)
+  const cap = p?.overCap.size ?? 0, full = p?.fullTime.size ?? 0
+  if (cap > 0) parts.push(`${cap} salarié${cap > 1 ? "s" : ""} à temps partiel au-delà du plafond des heures complémentaires`)
+  if (full > 0) parts.push(`${full} salarié${full > 1 ? "s" : ""} à temps partiel planifié${full > 1 ? "s" : ""} 35 h ou plus`)
   return parts.length === 0 ? null : `À vérifier avant publication : ${parts.join(" ; ")}. Limites légales hors dérogation par accord ou convention.`
 }
