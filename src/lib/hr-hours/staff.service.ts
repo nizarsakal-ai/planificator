@@ -105,6 +105,8 @@ export async function withdrawSignature(db: Db, ctx: StaffCtx, signatureId: stri
 export async function releaseContractSignatures(tx: Tx, companyId: string, contractId: string): Promise<string | null> {
   const signed = await tx.employeeContractSignature.count({ where: { companyId, contractId, status: "SIGNED" } })
   if (signed > 0) return STAFF_ERRORS.signedContract
+  // Codes de signature (empreintes) des demandes non signées : partent avec elles.
+  await tx.contractSignatureOtp.deleteMany({ where: { companyId, signature: { contractId } } })
   await tx.employeeContractSignature.deleteMany({ where: { companyId, contractId } })
   return null
 }
@@ -112,8 +114,13 @@ export async function releaseContractSignatures(tx: Tx, companyId: string, contr
 export interface SignatureRow {
   id: string; contractId: string; kind: SignatureKind; title: string; body: string; terms: string; contentHash: string; status: SignatureStatus
   requestedAt: Date; respondedAt: Date | null; signerName: string | null; declineReason: string | null; dueDate: Date | null
+  signMethod: "NAME_ONLY" | "EMAIL_OTP" | null; signerEmail: string | null; otpVerifiedAt: Date | null
+  employerSignerName: string | null; employerSignedAt: Date | null; deliveredAt: Date | null
 }
-const SIGNATURE_SELECT = { id: true, contractId: true, kind: true, title: true, body: true, terms: true, contentHash: true, status: true, requestedAt: true, respondedAt: true, signerName: true, declineReason: true, dueDate: true } as const
+const SIGNATURE_SELECT = {
+  id: true, contractId: true, kind: true, title: true, body: true, terms: true, contentHash: true, status: true, requestedAt: true, respondedAt: true, signerName: true, declineReason: true, dueDate: true,
+  signMethod: true, signerEmail: true, otpVerifiedAt: true, employerSignerName: true, employerSignedAt: true, deliveredAt: true,
+} as const
 /** Demandes de signature des contrats d'un salarié, les plus récentes d'abord (fiche de l'employé, côté responsable). */
 export async function listEmployeeSignatures(db: Db, companyId: string, employeeId: string): Promise<SignatureRow[]> {
   return db.employeeContractSignature.findMany({ where: { companyId, employeeId }, orderBy: [{ requestedAt: "desc" }, { id: "desc" }], take: 200, select: SIGNATURE_SELECT })
@@ -206,7 +213,9 @@ async function notifyRequester(tx: Tx, self: StaffSelf, requestedById: string, t
   if (still) await tx.notification.create({ data: { userId: requestedById, companyId: self.companyId, type: "AUTOMATION", title, message, link: "/planning-horaire/signatures" } })
 }
 /** Le salarié signe : case d'accord cochée, nom retapé conforme à sa fiche, contrat inchangé depuis la demande. */
-export async function signMine(db: Db, self: StaffSelf, signatureId: string, input: { name: string; accept: boolean }, now: Date): Promise<StaffResult> {
+/** Preuve d'identité jointe (drapeau CONTRACT_SIGNATURE_OTP_ENABLED) : `challengeId` = code vérifié, consommé ici. */
+export interface SignProof { method: "EMAIL_OTP" | "NAME_ONLY"; email?: string; challengeId?: string }
+export async function signMine(db: Db, self: StaffSelf, signatureId: string, input: { name: string; accept: boolean }, now: Date, proof?: SignProof): Promise<StaffResult> {
   if (!input.accept) return { ok: false, error: STAFF_ERRORS.accept }
   return inTx(db, async (tx) => {
     const s = await lockMine(tx, self, signatureId)
@@ -217,9 +226,15 @@ export async function signMine(db: Db, self: StaffSelf, signatureId: string, inp
     if (!nameMatches(input.name, fiche.firstName, fiche.lastName)) fail(STAFF_ERRORS.name)
     const contract = await lockContract(tx, self.companyId, s.contractId)
     if (isContractKind(s.kind) && contractTerms(contract) !== s.terms) fail(STAFF_ERRORS.changed)
+    // Code vérifié juste avant : il est consommé ici, une seule fois, s'il n'a pas expiré entre-temps.
+    if (proof?.method === "EMAIL_OTP") {
+      const used = await tx.contractSignatureOtp.updateMany({ where: { id: proof.challengeId ?? "", signatureId: s.id, companyId: self.companyId, userId: self.userId, consumedAt: null, expiresAt: { gt: now } }, data: { consumedAt: now } })
+      if (used.count !== 1) fail(STAFF_ERRORS.otpConsumed)
+    }
+    const proofData = !proof ? {} : proof.method === "EMAIL_OTP" ? { signMethod: "EMAIL_OTP" as const, signerEmail: proof.email ?? null, otpVerifiedAt: now } : { signMethod: "NAME_ONLY" as const }
     const n = await tx.employeeContractSignature.updateMany({
       where: { id: s.id, companyId: self.companyId, employeeId: self.employeeId, status: "PENDING" },
-      data: { status: "SIGNED", respondedAt: now, signerUserId: self.userId, signerName: input.name.replace(/\s+/g, " ").trim().slice(0, 120) },
+      data: { status: "SIGNED", respondedAt: now, signerUserId: self.userId, signerName: input.name.replace(/\s+/g, " ").trim().slice(0, 120), ...proofData },
     })
     if (n.count !== 1) fail(STAFF_ERRORS.notPending)
     await audit(tx, self, "UPDATED", "EmployeeContractSignature", s.id, "Document signé par le salarié.")
@@ -339,6 +354,9 @@ export async function departmentOfEmployee(db: Db, companyId: string, employeeId
 export interface SignedDocument {
   id: string; kind: SignatureKind; title: string; body: string; terms: string; contentHash: string
   requestedAt: Date; respondedAt: Date; signerName: string; employeeName: string; companyName: string
+  /** Signature avec code (drapeau CONTRACT_SIGNATURE_OTP_ENABLED) ; vides pour une signature d'avant. */
+  signMethod: "NAME_ONLY" | "EMAIL_OTP" | null; signerEmail: string | null; otpVerifiedAt: Date | null
+  employerSignerName: string | null; employerSignedAt: Date | null
 }
 /** Document SIGNÉ d'une société, avec son contenu figé. `employeeId` fourni : seulement s'il appartient à ce salarié
  * (espace du salarié). `null` si absent, pas signé, d'une autre société, ou si l'empreinte ne correspond plus au
@@ -346,8 +364,9 @@ export interface SignedDocument {
 export async function getSignedDocument(db: Db, scope: { companyId: string; employeeId?: string }, signatureId: string): Promise<SignedDocument | null> {
   const s = await db.employeeContractSignature.findFirst({
     where: { id: signatureId, companyId: scope.companyId, status: "SIGNED", ...(scope.employeeId ? { employeeId: scope.employeeId } : {}) },
-    select: { id: true, kind: true, title: true, body: true, terms: true, contentHash: true, requestedAt: true, respondedAt: true, signerName: true, employee: { select: { firstName: true, lastName: true, company: { select: { name: true } } } } },
+    select: { id: true, kind: true, title: true, body: true, terms: true, contentHash: true, requestedAt: true, respondedAt: true, signerName: true, signMethod: true, signerEmail: true, otpVerifiedAt: true, employerSignerName: true, employerSignedAt: true, employee: { select: { firstName: true, lastName: true, company: { select: { name: true } } } } },
   })
   if (!s || !s.respondedAt || !s.signerName || hashOf(s) !== s.contentHash) return null
-  return { id: s.id, kind: s.kind, title: s.title, body: s.body, terms: s.terms, contentHash: s.contentHash, requestedAt: s.requestedAt, respondedAt: s.respondedAt, signerName: s.signerName, employeeName: `${s.employee.firstName} ${s.employee.lastName}`, companyName: s.employee.company.name }
+  return { id: s.id, kind: s.kind, title: s.title, body: s.body, terms: s.terms, contentHash: s.contentHash, requestedAt: s.requestedAt, respondedAt: s.respondedAt, signerName: s.signerName, employeeName: `${s.employee.firstName} ${s.employee.lastName}`, companyName: s.employee.company.name,
+    signMethod: s.signMethod, signerEmail: s.signerEmail, otpVerifiedAt: s.otpVerifiedAt, employerSignerName: s.employerSignerName, employerSignedAt: s.employerSignedAt }
 }
