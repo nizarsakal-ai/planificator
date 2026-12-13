@@ -343,6 +343,8 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
 
 export interface StayPrefill {
   teamId: string
+  /** Logement du carnet proposé (vide s'il n'y en a pas). */
+  housingPlaceId: string
   startDate: string
   endDate: string
   address: string
@@ -361,6 +363,7 @@ export function stayPrefillForNeed(need: Pick<HousingNeed, "teamId" | "from" | "
   const p = need.nearestPlace
   return {
     teamId: need.teamId,
+    housingPlaceId: p?.id ?? "",
     startDate: need.from,
     endDate: nextDay(need.to),
     address: p?.address ?? "",
@@ -370,4 +373,13 @@ export function stayPrefillForNeed(need: Pick<HousingNeed, "teamId" | "from" | "
     contactPhone: p?.hostPhone ?? "",
     notes: `Chantier : ${need.worksiteName}`,
   }
+}
+
+/**
+ * Logement du carnet à rattacher au séjour envoyé : celui du pré-remplissage, tant que l'adresse
+ * n'a pas été changée dans le formulaire (sinon le carnet range le séjour d'après sa nouvelle adresse).
+ */
+export function housingPlaceIdToSubmit(prefill: Partial<Pick<StayPrefill, "housingPlaceId" | "address">> | undefined, address: string): string {
+  if (!prefill?.housingPlaceId || !prefill.address) return ""
+  return address.trim() === prefill.address.trim() ? prefill.housingPlaceId : ""
 }

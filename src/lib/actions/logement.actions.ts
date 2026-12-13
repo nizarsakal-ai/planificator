@@ -101,6 +101,7 @@ export async function createLogement(formData: FormData) {
     contactName:  formData.get("contactName")  as string || undefined,
     contactPhone: formData.get("contactPhone") as string || undefined,
     notes:        formData.get("notes")        as string || undefined,
+    housingPlaceId: formData.get("housingPlaceId") as string || undefined,
   }
 
   const parsed = createLogementSchema.safeParse(raw)
@@ -130,6 +131,14 @@ export async function createLogement(formData: FormData) {
   const startDate = new Date(parsed.data.startDate)
   const endDate   = new Date(parsed.data.endDate)
 
+  // Logement du carnet transmis par le formulaire : rattaché seulement s'il appartient à la société.
+  const housingPlace = parsed.data.housingPlaceId
+    ? await prisma.housingPlace.findFirst({
+        where: { id: parsed.data.housingPlaceId, companyId: user.companyId! },
+        select: { id: true },
+      })
+    : null
+
   const fmtDate = (d: Date) =>
     new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric" }).format(d)
   const startLabel = fmtDate(startDate)
@@ -156,6 +165,7 @@ export async function createLogement(formData: FormData) {
         contactName:  parsed.data.contactName  || null,
         contactPhone: parsed.data.contactPhone || null,
         notes:        parsed.data.notes    || null,
+        housingPlaceId: housingPlace?.id ?? null,
       },
     })
 
