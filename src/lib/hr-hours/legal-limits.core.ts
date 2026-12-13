@@ -30,6 +30,11 @@
  * Lot 40 — coupures d'un temps partiel :
  *  - au plus une interruption d'activité par jour, de 2 h au plus (L3123-30, sauf accord de branche) : l'écart entre
  *    deux créneaux d'un même jour (jour où commence le créneau) ; la pause saisie dans un créneau n'est pas une coupure.
+ * Lot 41 — temps partiel court et 1er mai :
+ *  - contrat à temps partiel de moins de 24 h par semaine (L3123-27) : repère neutre, car la durée est permise sur
+ *    demande écrite et motivée du salarié ou par accord de branche (L3123-7) ;
+ *  - créneau qui commence un 1er mai : jour chômé (L3133-4), sauf activités qui ne peuvent pas s'interrompre, et payé
+ *    double s'il est travaillé (L3133-6).
  * Les dérogations prévues par accord ou par la convention (12 h par jour, repos réduit) ne sont pas prises en compte :
  * le signalement reste une alerte à lire par le responsable.
  */
@@ -49,6 +54,7 @@ export const NIGHT_WORKER_MIN_DAYS = 2
 export const MAX_NIGHT_WORKER_DAILY_MINUTES = 8 * 60
 export const MAX_PART_TIME_INTERRUPTIONS = 1
 export const MAX_PART_TIME_INTERRUPTION_MINUTES = 2 * 60
+export const MIN_PART_TIME_WEEKLY_MINUTES = 24 * 60
 export const BREAK_AFTER_MINUTES = 6 * 60
 export const MIN_BREAK_MINUTES = 20
 
@@ -244,7 +250,17 @@ export function partTimeSplitAlerts(week: readonly TimedShift[], partTimeEmploye
   return flagged
 }
 
-export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAlerts, split?: ReadonlySet<string>): string | null {
+/** Lot 41 — contrat à temps partiel de moins de 24 h par semaine (repère, pas une alerte). */
+export function underMinimumPartTime(contractWeeklyMinutes: number | null | undefined): boolean {
+  return contractWeeklyMinutes != null && contractWeeklyMinutes > 0 && contractWeeklyMinutes < MIN_PART_TIME_WEEKLY_MINUTES
+}
+
+/** Lot 41 — créneaux qui commencent un 1er mai (jour local du créneau). */
+export function mayDayShifts(week: readonly TimedShift[]): Set<string> {
+  return new Set(week.filter((s) => s.day.slice(5) === "05-01").map((s) => s.id))
+}
+
+export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAlerts, split?: ReadonlySet<string>, mayDay?: ReadonlySet<string>): string | null {
   const parts: string[] = []
   const days = a.longDay.size, rests = a.shortRest.size, weeks = a.longWeek.size
   if (days > 0) parts.push(`${days} créneau${days > 1 ? "x" : ""} sur une journée de plus de 10 h`)
@@ -263,6 +279,8 @@ export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAl
   if (cap > 0) parts.push(`${cap} salarié${cap > 1 ? "s" : ""} à temps partiel au-delà du plafond des heures complémentaires`)
   const cuts = split?.size ?? 0
   if (cuts > 0) parts.push(`${cuts} créneau${cuts > 1 ? "x" : ""} d'un temps partiel avec plus d'une coupure ou une coupure de plus de 2 h dans la journée`)
+  const may = mayDay?.size ?? 0
+  if (may > 0) parts.push(`${may} créneau${may > 1 ? "x" : ""} le 1er mai, jour chômé sauf activité qui ne peut pas s'interrompre`)
   if (full > 0) parts.push(`${full} salarié${full > 1 ? "s" : ""} à temps partiel planifié${full > 1 ? "s" : ""} 35 h ou plus`)
   return parts.length === 0 ? null : `À vérifier avant publication : ${parts.join(" ; ")}. Limites légales hors dérogation par accord ou convention.`
 }

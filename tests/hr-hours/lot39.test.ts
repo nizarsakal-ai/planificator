@@ -59,7 +59,7 @@ describe("bandeau et câblage", () => {
   it("le planning calcule les heures de nuit avec la plage de la société", () => {
     const view = read("src/components/hr-hours/WeekPlanningView.tsx")
     assert.match(view, /nightMinutes\(\{ startAt: new Date\(s\.startMs\), endAt: new Date\(s\.endMs\) \}, v\.timeZone, nightWindow\(rules\)\)/)
-    assert.match(view, /legalAlertsLabel\(legal, partTime, night(, split)?\)/)
+    assert.match(view, /legalAlertsLabel\(legal, partTime, night(, split)?(, mayDay)?\)/)
     assert.match(view, />Plus de 8 h \(travail de nuit\)</)
     assert.match(view, />Travailleur de nuit</)
   })

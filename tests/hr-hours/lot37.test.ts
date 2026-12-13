@@ -62,7 +62,7 @@ describe("câblage", () => {
   it("le planning lit la règle de la société et affiche les deux repères", () => {
     assert.match(view, /const rules = comfort \? await getHoursRules\(prisma, ctx\.companyId\) : null/)
     assert.match(view, /partTimeAlerts\(v\.employees\.map/)
-    assert.match(view, /legalAlertsLabel\(legal, partTime(, night)?(, split)?\)/)
+    assert.match(view, /legalAlertsLabel\(legal, partTime(, night)?(, split)?(, mayDay)?\)/)
     assert.match(view, />Complémentaires au-delà du plafond</)
     assert.match(view, />Temps partiel à 35 h ou plus</)
   })

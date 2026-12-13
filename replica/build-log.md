@@ -1121,3 +1121,18 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 39
 - Vérifié : 580 tests sur 580 ; types ; compilation ; démo locale (coupure de 3 h et deux coupures dans la journée : signalées ; coupure d'1 h : non ; temps plein coupé 3 h : rien).
 - Limites dites : pas de dérogation par accord de branche (coupure plus longue contre contreparties) ; jour où
   commence le créneau.
+
+## Lot 41 : temps partiel de moins de 24 h et 1er mai dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 40 (limites légales dans le planning).
+
+- Sur la ligne du salarié : repère neutre « Contrat de moins de 24 h » pour un temps partiel sous 24 h par semaine
+  (L3123-27). Ce n'est pas une alerte : la durée est permise sur demande écrite et motivée du salarié ou par accord de
+  branche (L3123-7).
+- Sur le créneau : « 1er mai travaillé » quand il commence un 1er mai (jour chômé, L3133-4 ; payé double s'il est
+  travaillé, L3133-6) ; le bandeau rouge les compte.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête.
+- Vérifié : 585 tests sur 585 ; types ; compilation ; démo locale (semaine du 27 avril 2026 : les deux créneaux du 1er mai signalés ; contrat de 20 h repéré ; contrat de 35 h sans repère).
+- Limites dites : la majoration du 1er mai n'est pas ajoutée au rapport d'heures ni à l'export de paie ; pas de
+  liste des activités qui ne peuvent pas s'interrompre ; jour où commence le créneau.
