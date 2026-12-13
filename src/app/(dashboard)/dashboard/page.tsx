@@ -37,6 +37,8 @@ import { getHrTodo, hrTodoIsEmpty } from "@/lib/hr-hours/hr-todo.service"
 import { teamScopeOf } from "@/lib/hr-hours/attendance.core"
 import { HrTodoStrip } from "@/components/hr-hours/HrTodoStrip"
 import { loadInterventionExtras } from "@/lib/dashboard/next-intervention-extras"
+import { isFinanceDashboardEnabled } from "@/lib/finance-dashboard/finance-feature-flag"
+import { FinanceOverview, FinanceReportView, FinanceTabs, viewFromParam, type DashboardView } from "@/components/dashboard/finance/FinanceDashboard"
 import {
   AgendaRow, DashboardHero, LEAF, MonthCell, PANEL, Pill, SectionHeading, StatCard,
   greetingFirstName, startOfTodayUtc, toNextIntervention, type HeroProps,
@@ -93,7 +95,23 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
 // ─── Dashboard Admin ─────────────────────────────────────────────────────────
 
 /** `hero` absent : rendu sous « Mon entreprise » pour le Super Admin, sans second bandeau. */
-async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: HeroProps }) {
+/**
+ * `finance` présent (drapeau FINANCE_DASHBOARD_ENABLED, ADMIN/SUPER_ADMIN) : onglets « Vue d'ensemble » / « Rapport
+ * financier ». Vue d'ensemble = bloc financier en tête puis le contenu ci-dessous, inchangé ; rapport = onglet seul.
+ */
+interface FinanceDashboardParams { view: DashboardView; annee?: string; du?: string; au?: string; par?: string }
+
+async function AdminDashboard({ companyId, hero, finance }: { companyId: string; hero?: HeroProps; finance?: FinanceDashboardParams }) {
+  if (finance?.view === "finances") {
+    return (
+      <div className="space-y-6">
+        {hero && <DashboardHero {...hero} lead="Rapport financier de votre entreprise." />}
+        <FinanceTabs view="finances" />
+        <FinanceReportView companyId={companyId} params={{ du: finance.du, au: finance.au, par: finance.par }} />
+      </div>
+    )
+  }
+
   const now   = new Date()
   const day30 = new Date(now); day30.setDate(day30.getDate() - 29); day30.setHours(0,0,0,0)
 
@@ -218,6 +236,13 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
           <div className="flex items-center justify-end">{newTask}</div>
         )}
       </Reveal>
+
+      {finance && (
+        <Reveal className="space-y-4">
+          <FinanceTabs view="apercu" />
+          <FinanceOverview companyId={companyId} year={finance.annee} />
+        </Reveal>
+      )}
 
       {/* Heures RH, lot 7 : présences à valider, échéances proches, créneaux à remplacer (rien si tout est à zéro). */}
       {hrTodo && !hrTodoIsEmpty(hrTodo) && <Reveal><HrTodoStrip todo={hrTodo} /></Reveal>}
@@ -547,12 +572,12 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>
+  searchParams: Promise<{ days?: string; vue?: string; annee?: string; du?: string; au?: string; par?: string }>
 }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
 
-  const { days: daysParam } = await searchParams
+  const { days: daysParam, vue, annee, du, au, par } = await searchParams
   const planningDays: 7 | 30 = daysParam === "30" ? 30 : 7
 
   const { id: userId, role, companyId, name } = session.user
@@ -592,6 +617,12 @@ export default async function DashboardPage({
     roleLabel: roleLabel[role] ?? role,
   }
 
+  // Tableau de bord financier : drapeau serveur + ADMIN/SUPER_ADMIN avec société (sinon accueil strictement inchangé).
+  const finance: FinanceDashboardParams | undefined =
+    isFinanceDashboardEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && companyId
+      ? { view: viewFromParam(vue), annee, du, au, par }
+      : undefined
+
   // Contenu selon le rôle ; sans contenu propre au rôle, le bandeau d'accueil reste affiché seul.
   if (role === "SUPER_ADMIN") {
     // Veille prospection : drapeau serveur + SUPER_ADMIN + société active (même garde que la page /opportunites).
@@ -606,14 +637,14 @@ export default async function DashboardPage({
               <span className="text-xs font-bold text-pf-muted">Mon entreprise</span>
               <div className="h-px flex-1 bg-pf-line" />
             </div>
-            <AdminDashboard companyId={companyId} />
+            <AdminDashboard companyId={companyId} finance={finance} />
           </>
         )}
       </DashboardV2>
     )
   }
 
-  if (role === "ADMIN" && companyId) return <DashboardV2><AdminDashboard companyId={companyId} hero={hero} /></DashboardV2>
+  if (role === "ADMIN" && companyId) return <DashboardV2><AdminDashboard companyId={companyId} hero={hero} finance={finance} /></DashboardV2>
 
   if (role === "TEAM_LEADER" && companyId) {
     return <DashboardV2><TeamLeaderDashboard userId={userId} companyId={companyId} hero={hero} /></DashboardV2>
