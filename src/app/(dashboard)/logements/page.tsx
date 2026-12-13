@@ -24,6 +24,7 @@ import { HousingCostByWorksite } from "@/components/logements/HousingCostByWorks
 import { loadHousingCostByWorksite, type HousingCostByWorksite as CostByWorksiteData } from "@/lib/housing/housing-cost-by-worksite"
 import { LogementCostDialog } from "@/components/logements/LogementCostDialog"
 import { dayKey, formatCents, stayNights, summarizeHousingCosts } from "@/lib/housing/housing-costs"
+import { groupStaysForList } from "@/lib/housing/housing-list"
 
 export const metadata: Metadata = { title: "Logements" }
 
@@ -148,6 +149,115 @@ export default async function LogementsPage() {
     today,
   )
 
+  const grouped = groupStaysForList(enriched)
+
+  const renderStay = (acc: (typeof enriched)[number]) => {
+    const cfg = statusConfig[acc.statusDisplay as keyof typeof statusConfig] ?? statusConfig.UPCOMING
+    return (
+      <Card key={acc.id} className="overflow-hidden hover:shadow-sm transition-shadow">
+        <div className="h-1 w-full" style={{ backgroundColor: acc.team.color ?? "#0f3460" }} />
+        <CardContent className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3 min-w-0">
+              {/* Icône */}
+              <div
+                className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                style={{ backgroundColor: `${acc.team.color ?? "#0f3460"}15` }}
+              >
+                <BedDouble className="h-5 w-5" style={{ color: acc.team.color ?? "#0f3460" }} />
+              </div>
+
+              <div className="min-w-0 space-y-1.5">
+                {/* Équipe + dates */}
+                <div className="flex items-center gap-2 flex-wrap">
+                  <span
+                    className="font-semibold text-slate-800"
+                    style={{ color: acc.team.color ?? "#0f3460" }}
+                  >
+                    {acc.team.name}
+                  </span>
+                  <Badge variant={cfg.variant} className="text-xs">{cfg.label}</Badge>
+                </div>
+
+                <div className="flex items-center gap-1.5 text-xs text-slate-500">
+                  <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+                  {formatDate(acc.startDate)} → {formatDate(acc.endDate)}
+                </div>
+
+                {/* Adresse */}
+                <div className="flex items-start gap-1.5 text-xs text-slate-600">
+                  <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400" />
+                  <span>{acc.address}{acc.city ? `, ${acc.city}` : ""}{acc.zipCode ? ` ${acc.zipCode}` : ""}</span>
+                </div>
+
+                {/* Infos accès */}
+                <div className="flex flex-wrap gap-3">
+                  {acc.bookingReference && (
+                    <div className="flex items-center gap-1 text-xs text-slate-500" title="Numéro de réservation Booking">
+                      <Receipt className="h-3.5 w-3.5 text-slate-400" />
+                      Booking n° <span className="tabular-nums select-all">{acc.bookingReference}</span>
+                    </div>
+                  )}
+                  {acc.totalPriceCents != null && (
+                    <div className="flex items-center gap-1 text-xs text-slate-500" title="Prix total du séjour">
+                      <Wallet className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="tabular-nums">
+                        {formatCents(acc.totalPriceCents)} · {formatCents(Math.round(acc.totalPriceCents / stayNights(acc.startDate, acc.endDate)))}/nuit
+                      </span>
+                    </div>
+                  )}
+                  {acc.freeCancellationUntil && acc.statusDisplay === "UPCOMING" && (
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                      Annulation gratuite jusqu&apos;au {formatDate(acc.freeCancellationUntil)}
+                    </div>
+                  )}
+                  {acc.doorCode && (
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <KeyRound className="h-3.5 w-3.5 text-slate-400" />
+                      {acc.doorCode}
+                    </div>
+                  )}
+                  {acc.contactPhone && (
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <Phone className="h-3.5 w-3.5 text-slate-400" />
+                      {acc.contactName ? `${acc.contactName} · ` : ""}{acc.contactPhone}
+                    </div>
+                  )}
+                  {acc.contactName && !acc.contactPhone && (
+                    <div className="flex items-center gap-1 text-xs text-slate-500">
+                      <User className="h-3.5 w-3.5 text-slate-400" />
+                      {acc.contactName}
+                    </div>
+                  )}
+                </div>
+
+                {/* Notes */}
+                {acc.notes && (
+                  <div className="flex items-start gap-1.5 text-xs text-slate-400">
+                    <FileText className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+                    <span className="italic">{acc.notes}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <LogementCostDialog
+                id={acc.id}
+                teamName={acc.team.name}
+                totalPriceCents={acc.totalPriceCents}
+                freeCancellationUntil={acc.freeCancellationUntil ? dayKey(acc.freeCancellationUntil) : null}
+                startDate={dayKey(acc.startDate)}
+              />
+              <LogementDeleteButton id={acc.id} />
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
   return (
     <div className="space-y-6">
       {/* En-tête */}
@@ -205,113 +315,31 @@ export default async function LogementsPage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-3">
-          {enriched.map((acc) => {
-            const cfg = statusConfig[acc.statusDisplay as keyof typeof statusConfig] ?? statusConfig.UPCOMING
-            return (
-              <Card key={acc.id} className="overflow-hidden hover:shadow-sm transition-shadow">
-                <div className="h-1 w-full" style={{ backgroundColor: acc.team.color ?? "#0f3460" }} />
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-start gap-3 min-w-0">
-                      {/* Icône */}
-                      <div
-                        className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
-                        style={{ backgroundColor: `${acc.team.color ?? "#0f3460"}15` }}
-                      >
-                        <BedDouble className="h-5 w-5" style={{ color: acc.team.color ?? "#0f3460" }} />
-                      </div>
-
-                      <div className="min-w-0 space-y-1.5">
-                        {/* Équipe + dates */}
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span
-                            className="font-semibold text-slate-800"
-                            style={{ color: acc.team.color ?? "#0f3460" }}
-                          >
-                            {acc.team.name}
-                          </span>
-                          <Badge variant={cfg.variant} className="text-xs">{cfg.label}</Badge>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 text-xs text-slate-500">
-                          <CalendarDays className="h-3.5 w-3.5 shrink-0" />
-                          {formatDate(acc.startDate)} → {formatDate(acc.endDate)}
-                        </div>
-
-                        {/* Adresse */}
-                        <div className="flex items-start gap-1.5 text-xs text-slate-600">
-                          <MapPin className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400" />
-                          <span>{acc.address}{acc.city ? `, ${acc.city}` : ""}{acc.zipCode ? ` ${acc.zipCode}` : ""}</span>
-                        </div>
-
-                        {/* Infos accès */}
-                        <div className="flex flex-wrap gap-3">
-                          {acc.bookingReference && (
-                            <div className="flex items-center gap-1 text-xs text-slate-500" title="Numéro de réservation Booking">
-                              <Receipt className="h-3.5 w-3.5 text-slate-400" />
-                              Booking n° <span className="tabular-nums select-all">{acc.bookingReference}</span>
-                            </div>
-                          )}
-                          {acc.totalPriceCents != null && (
-                            <div className="flex items-center gap-1 text-xs text-slate-500" title="Prix total du séjour">
-                              <Wallet className="h-3.5 w-3.5 text-slate-400" />
-                              <span className="tabular-nums">
-                                {formatCents(acc.totalPriceCents)} · {formatCents(Math.round(acc.totalPriceCents / stayNights(acc.startDate, acc.endDate)))}/nuit
-                              </span>
-                            </div>
-                          )}
-                          {acc.freeCancellationUntil && acc.statusDisplay === "UPCOMING" && (
-                            <div className="flex items-center gap-1 text-xs text-slate-500">
-                              <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
-                              Annulation gratuite jusqu&apos;au {formatDate(acc.freeCancellationUntil)}
-                            </div>
-                          )}
-                          {acc.doorCode && (
-                            <div className="flex items-center gap-1 text-xs text-slate-500">
-                              <KeyRound className="h-3.5 w-3.5 text-slate-400" />
-                              {acc.doorCode}
-                            </div>
-                          )}
-                          {acc.contactPhone && (
-                            <div className="flex items-center gap-1 text-xs text-slate-500">
-                              <Phone className="h-3.5 w-3.5 text-slate-400" />
-                              {acc.contactName ? `${acc.contactName} · ` : ""}{acc.contactPhone}
-                            </div>
-                          )}
-                          {acc.contactName && !acc.contactPhone && (
-                            <div className="flex items-center gap-1 text-xs text-slate-500">
-                              <User className="h-3.5 w-3.5 text-slate-400" />
-                              {acc.contactName}
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Notes */}
-                        {acc.notes && (
-                          <div className="flex items-start gap-1.5 text-xs text-slate-400">
-                            <FileText className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                            <span className="italic">{acc.notes}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      <LogementCostDialog
-                        id={acc.id}
-                        teamName={acc.team.name}
-                        totalPriceCents={acc.totalPriceCents}
-                        freeCancellationUntil={acc.freeCancellationUntil ? dayKey(acc.freeCancellationUntil) : null}
-                        startDate={dayKey(acc.startDate)}
-                      />
-                      <LogementDeleteButton id={acc.id} />
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
+        <div className="space-y-6">
+          {grouped.active.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-green-700">En cours · {grouped.active.length}</h2>
+              {grouped.active.map(renderStay)}
+            </section>
+          )}
+          {grouped.upcoming.length > 0 && (
+            <section className="space-y-3">
+              <h2 className="text-sm font-semibold text-blue-700">À venir · {grouped.upcoming.length}</h2>
+              {grouped.upcoming.map(renderStay)}
+            </section>
+          )}
+          {grouped.active.length === 0 && grouped.upcoming.length === 0 && (
+            <p className="text-sm text-slate-500">Aucun séjour en cours ni à venir.</p>
+          )}
+          {grouped.past.length > 0 && (
+            <details className="group space-y-3">
+              <summary className="cursor-pointer select-none text-sm font-semibold text-slate-500 hover:text-slate-700">
+                Terminés et annulés · {grouped.past.length}
+                <span className="ml-2 font-normal text-slate-400 group-open:hidden">(cliquer pour afficher)</span>
+              </summary>
+              <div className="space-y-3 pt-3">{grouped.past.map(renderStay)}</div>
+            </details>
+          )}
         </div>
       )}
     </div>
