@@ -11,7 +11,7 @@ import { Prisma, type PrismaClient } from "@prisma/client"
 import { coversWholeDay, isPublicHoliday, isRetainedHoliday } from "@/lib/hr-hours/leave.core"
 import {
   HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, longDay, mondayOf, parseDay, planContract, planShift, safeTimeZone,
-  shiftsOverlap, weeksOf, type ContractLike, type ContractType, type ReportRow,
+  shiftsOverlap, weeksOf, yearToDateOvertime, type ContractLike, type ContractType, type ReportRow,
 } from "@/lib/hr-hours/hr-hours.core"
 
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
@@ -334,5 +334,16 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
   // Lot 23 : règles de la convention collective (plafond et taux des complémentaires) ; absentes : règle légale.
   const rules = await getHoursRules(db, companyId)
   const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isRetainedHoliday(d, rules) }, rules })
+  // Lot 46 : heures supplémentaires depuis le 1er janvier (contingent annuel), sur les créneaux des salariés du rapport.
+  const yearMondays = weeksOf(parseDay(`${to.getUTCFullYear()}-01-01`) as Date, to)
+  const ids = rows.map((r) => r.employee.id)
+  if (ids.length > 0) {
+    const yearShifts = await db.workShift.findMany({
+      where: { companyId, employeeId: { in: ids }, startAt: { gte: localToUtc(yearMondays[0], 0, timeZone), lt: wideTo } },
+      take: 100000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true },
+    })
+    const year = yearToDateOvertime({ employeeIds: ids, contracts: contracts as ContractLike[], shifts: yearShifts, to, timeZone })
+    for (const r of rows) r.yearOvertimeMinutes = year.get(r.employee.id) ?? 0
+  }
   return { rows, mondays: mondays.map(formatDay), timeZone, rules }
 }

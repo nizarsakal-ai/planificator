@@ -1187,3 +1187,16 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 44.
 - Vérifié : 622 tests sur 622 ; types ; compilation ; démo locale (pré-paie de décembre 2026 : 9,00 h de dimanche pour un salarié ; rien pour un salarié qui ne pointe pas le dimanche).
 - Limite dite : pas d'élément « dimanche » dans l'export pour le logiciel de paie (liste contrôlée en base : il faut
   une migration, comme pour le 1er mai).
+
+## Lot 46 : contingent annuel d'heures supplémentaires (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22.
+
+- Rapport d'heures : sous les heures supplémentaires du mois, « Année : … / 220 h » = heures supplémentaires depuis le
+  1er janvier (semaines entières terminées jusqu'à la fin du mois affiché), en rouge au-delà du contingent légal de
+  220 h (au-delà : contrepartie obligatoire en repos).
+- Classeur Excel : colonne « Heures supplémentaires depuis le 1er janvier » juste après « Heures supplémentaires ».
+- Une requête de plus (créneaux de l'année des salariés du rapport). Pas de migration.
+- Vérifié : 628 tests sur 628 ; types ; compilation ; démo locale (décembre 2026 : 510 h depuis le 1er janvier pour un salarié à 45 h par semaine, en rouge ; 65 h pour une salariée, en gris).
+- Limites dites : 220 h fixe (pas encore de réglage du contingent de la convention) ; calcul sur le planning prévu,
+  comme le reste du rapport.
