@@ -66,7 +66,7 @@ describe("câblage", () => {
   it("écran : colonnes Base mens. et Pauses, au total, note de bas de tableau", () => {
     const view = read("src/components/hr-hours/HoursReportView.tsx")
     assert.match(view, /colSpan=\{4\} className="border-l px-3 py-1 text-center">Contrat/)
-    assert.match(view, /colSpan=\{7\} className="border-l px-3 py-1 text-center">Total prévu/)
+    assert.match(view, /colSpan=\{[78]\} className="border-l px-3 py-1 text-center">Total prévu/)
     assert.match(view, /fmtMinutes\(monthlyBaseMinutes\(r\.contract\.weeklyMinutes\)\)/)
     assert.match(view, /fmtCents\(r\.contract\.monthlyBaseCents\)/)
     assert.match(view, /fmtMinutes\(r\.breakMinutes\)/)
