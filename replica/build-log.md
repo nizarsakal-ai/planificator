@@ -1200,3 +1200,16 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22.
 - Vérifié : 628 tests sur 628 ; types ; compilation ; démo locale (décembre 2026 : 510 h depuis le 1er janvier pour un salarié à 45 h par semaine, en rouge ; 65 h pour une salariée, en gris).
 - Limites dites : 220 h fixe (pas encore de réglage du contingent de la convention) ; calcul sur le planning prévu,
   comme le reste du rapport.
+
+## Lot 47 : contingent annuel dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
+
+- Détail des heures de la période : sous les heures à 50 %, « Année : … / 220 » = heures supplémentaires pointées
+  depuis le 1er janvier (somme des parts à 25 % et 50 % des mois de l'année jusqu'à celui de la période), en rouge
+  au-delà du contingent légal de 220 h.
+- Les pointages sont lus depuis la semaine du 1er janvier (au lieu de la première semaine du mois) quand le lot paie
+  est allumé ; le calcul du mois ne change pas.
+- Chiffre gardé dans le détail seulement s'il y en a. Pas de migration.
+- Vérifié : 633 tests sur 633 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : 705 h depuis le 1er janvier pour un salarié à 50 h pointées par semaine, en rouge ; 60 h pour une autre, en gris).
+- Limites dites : 220 h fixe ; pas d'élément à part dans l'export pour le logiciel de paie.

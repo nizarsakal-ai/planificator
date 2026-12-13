@@ -114,6 +114,22 @@ export type AdvanceStatus = (typeof ADVANCE_STATUSES)[number]
 export const ADVANCE_STATUS_LABEL: Record<AdvanceStatus, string> = { PENDING: "En attente", APPROVED: "Accordé", REJECTED: "Refusé" }
 export interface AdvanceDraft { year: number; month: number; amountCents: bigint; note: string | null }
 
+/**
+ * Lot 47 — heures supplémentaires pointées de chaque salarié depuis le 1er janvier de `year` jusqu'à la fin de `month` :
+ * somme des parts à 25 % et 50 % des mois 1 à `month`, même calcul que la pré-paie (semaines entières, rattachées au
+ * mois de leur dimanche). `segments` doit couvrir à partir du lundi de la semaine du 1er janvier.
+ */
+export function yearOvertimeMinutes(year: number, month: number, segments: readonly WorkedSegment[], contracts: readonly WeeklyContract[], timeZone: string, rules: HoursRules = LEGAL_HOURS_RULES): Map<string, number> {
+  const out = new Map<string, number>()
+  for (let m = 1; m <= month; m++) {
+    for (const [id, d] of computeHoursDetail(year, m, segments, contracts, timeZone, rules)) {
+      const extra = d.overtime25Minutes + d.overtime50Minutes
+      if (extra > 0) out.set(id, (out.get(id) ?? 0) + extra)
+    }
+  }
+  return out
+}
+
 /** Mois « AAAA-MM » (2000 à 2100), montant positif (10 000 000,00 € au plus), note facultative de 200 caractères au plus. */
 export function planAdvance(input: { month: string; amount: string; note: string }): Plan<AdvanceDraft> {
   const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(input.month)

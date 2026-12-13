@@ -108,7 +108,7 @@ describe("drapeau et gardes", () => {
     const src = code(read("src/lib/payroll-prep/prepay.service.ts"))
     assert.match(src, /const payroll = isHrPayrollEnabled\(\)/)
     assert.match(src, /if \(!payroll\) return r\n/)
-    assert.match(src, /const wideStart = payroll \? mondayOf\(start\) : start/)
+    assert.match(src, /const wideStart = payroll \? mondayOf\((?:start|parseDay\(`\$\{period\.year\}-01-01`\) as Date)\) : start/)
     assert.match(src, /if \(payroll && isHrAttendanceEnabled\(\)\)/)
     assert.match(src, /const advances = payroll \? await db\.salaryAdvance\.findMany\(\{ where: \{ companyId, year: period\.year, month: period\.month, status: \{ not: "REJECTED" \} \}/)
   })
