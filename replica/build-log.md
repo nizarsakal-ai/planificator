@@ -1108,3 +1108,16 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 38
 - Vérifié : 573 tests sur 573 ; types ; compilation ; démo locale (trois nuits dont une de 9 h : travailleur de nuit et nuit de 9 h signalés ; journée de 9 h d'un salarié de jour : rien).
 - Limites dites : la qualité de travailleur de nuit est jugée sur la seule semaine affichée (pas sur l'horaire habituel
   ni sur 270 h par an) ; pas de dérogation (12 h par accord) ; heures de nuit pause comprise, changement d'heure ignoré.
+
+## Lot 40 : coupures d'un temps partiel signalées dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 39 (limites légales dans le planning).
+
+- Sur le créneau : « Coupure non conforme » quand un salarié à temps partiel (contrat de moins de 35 h) a, sur un même
+  jour, plus d'une coupure entre ses créneaux ou une coupure de plus de 2 h (L3123-30). Tous les créneaux du jour sont
+  signalés ; le bandeau rouge les compte. La pause saisie dans un créneau n'est pas une coupure.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête.
+- Vérifié : 580 tests sur 580 ; types ; compilation ; démo locale (coupure de 3 h et deux coupures dans la journée : signalées ; coupure d'1 h : non ; temps plein coupé 3 h : rien).
+- Limites dites : pas de dérogation par accord de branche (coupure plus longue contre contreparties) ; jour où
+  commence le créneau.

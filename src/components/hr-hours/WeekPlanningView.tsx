@@ -3,7 +3,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
-import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, longDay, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, LEGAL_WEEK_MINUTES, longDay, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { nightWindow } from "@/lib/hr-hours/hours-rules.core"
 import { getWeekView } from "@/lib/hr-hours/hr-hours.service"
 import { publicHolidayName } from "@/lib/hr-hours/leave.core"
@@ -12,7 +12,7 @@ import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
 import { outsideAvailability, outsideLabel } from "@/lib/hr-hours/comfort.core"
-import { legalAlerts, legalAlertsLabel, nightAlerts, partTimeAlerts } from "@/lib/hr-hours/legal-limits.core"
+import { legalAlerts, legalAlertsLabel, nightAlerts, partTimeAlerts, partTimeSplitAlerts } from "@/lib/hr-hours/legal-limits.core"
 import { shiftsJustBefore, workMinutesOverTwelveWeeks } from "@/lib/hr-hours/legal-limits.service"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { Button } from "@/components/ui/button"
@@ -60,7 +60,11 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   const night = rules
     ? nightAlerts(v.shifts, new Map(v.shifts.map((s) => [s.id, nightMinutes({ startAt: new Date(s.startMs), endAt: new Date(s.endMs) }, v.timeZone, nightWindow(rules))])))
     : nightAlerts([], new Map())
-  const legalLabel = legalAlertsLabel(legal, partTime, night)
+  // Lot 40 : temps partiel, une seule coupure par jour, de 2 h au plus.
+  const split = comfort
+    ? partTimeSplitAlerts(v.shifts, new Set(v.employees.filter((e) => { const w = contractOf(e.id)?.weeklyMinutes; return w !== undefined && w < LEGAL_WEEK_MINUTES }).map((e) => e.id)))
+    : new Set<string>()
+  const legalLabel = legalAlertsLabel(legal, partTime, night, split)
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
@@ -165,6 +169,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                                   {outside.has(s.id) && <span className="block text-xs font-semibold text-orange-700" title="Ce créneau sort des plages de disponibilité déclarées par le salarié">Hors disponibilités</span>}
                                   {legal.longDay.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Plus de 10 h de travail ce jour-là pour ce salarié">Journée de plus de 10 h</span>}
                                   {night.longNightDay.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Travailleur de nuit cette semaine : 8 h de travail au plus par jour">Plus de 8 h (travail de nuit)</span>}
+                                  {split.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Temps partiel : une seule coupure par jour, de 2 h au plus">Coupure non conforme</span>}
                                   {legal.noBreak.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Au moins 20 min de pause dès 6 h de travail d'affilée">Sans pause de 20 min</span>}
                                   {legal.shortRest.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Moins de 11 h de repos depuis la fin de la journée précédente">Repos de moins de 11 h</span>}
                                   <span className="block font-medium tabular-nums text-slate-900">{fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}</span>
