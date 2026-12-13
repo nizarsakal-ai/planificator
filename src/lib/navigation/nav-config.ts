@@ -488,3 +488,17 @@ export function withSalesDashboardNavItem(items: readonly NavItem[], visible: bo
   result.splice(profile < 0 ? result.length : profile, 0, { label: "Indicateurs commerciaux", href: "/tableaux-de-bord", icon: TrendingUp })
   return result
 }
+
+/**
+ * 13/12/2026 — entrée « Tâches » (ADMIN et SUPER_ADMIN avec société, sans drapeau), placée juste après le tableau de
+ * bord et rangée dans « Pilotage » (href « /taches »). Affichage seulement : la page et ses actions refusent côté serveur.
+ */
+export const TASKS_NAV_ITEM: NavItem = { label: "Tâches", href: "/taches", icon: ClipboardCheck }
+
+export function withTasksNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === TASKS_NAV_ITEM.href)) return result
+  const dashboard = result.findIndex(i => i.href === "/dashboard")
+  result.splice(dashboard < 0 ? 0 : dashboard + 1, 0, TASKS_NAV_ITEM)
+  return result
+}
