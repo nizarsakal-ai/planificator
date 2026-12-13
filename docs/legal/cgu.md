@@ -27,6 +27,8 @@ Planificator permet notamment :
 
 Certaines fonctions dépendent de services tiers que le Client choisit de connecter (Gmail, Google Agenda, Google Drive…). Leur utilisation suppose que le Client respecte aussi les conditions de ces tiers.
 
+**Comptes connectés contenant des données personnelles.** Pour connecter une boîte de messagerie ou un espace de stockage qui contient des données de clients ou de salariés (demandes reçues par e-mail, documents RH), l'Éditeur recommande fortement un **compte professionnel administré par le Client** (par exemple Google Workspace), avec l'avenant de traitement des données du fournisseur **accepté par le Client** (pour Google : le « Cloud Data Processing Addendum », dans la console d'administration). Un compte grand public (adresse @gmail.com) ne comporte pas cet avenant. Le choix du compte connecté et de ses conditions relève du Client, responsable de ces traitements ; le rôle de chaque fournisseur connecté s'apprécie pour les traitements qu'il réalise effectivement.
+
 L'Éditeur fait évoluer le service. Il peut ajouter, modifier ou retirer des fonctions. Il prévient le Client à l'avance quand un retrait touche une fonction essentielle.
 
 ## 4. Comptes et accès
