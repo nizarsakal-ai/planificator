@@ -3,8 +3,8 @@ import { auth } from "@/auth"
 import { MODULE_DOCUMENTS_RH } from "@/lib/access/module-catalog"
 import { hasModuleGrant } from "@/lib/access/module-grants"
 import { serverlessDatasources } from "@/lib/database-url"
-import { getValidDriveAccessToken, type DriveConnectionDb } from "@/lib/worksite-photos/drive/drive-connection.client"
-import { capabilitiesFor, digest, HrError, requireCapability, type Identity,type Capability } from "./domain"
+import { resolveHrDriveAccess } from "./drive-access"
+import { capabilitiesFor, HrError, requireCapability, type Identity,type Capability } from "./domain"
 import { GooglePrivateDrive } from "./drive"
 import bcrypt from "bcryptjs"
 import { PrismaHrRepository } from "./repository"
@@ -35,28 +35,8 @@ export async function hrOperator(identity:Identity,capability:Capability){
 export function hrService(){
   const db=hrDb()
   return new HrDocumentsService(new PrismaHrRepository(db),async(companyId)=>{
-    // Reuse only the transport credential, never Photos rootFolderId, events, purges or authorization.
-    // Explicit account bindings: no production identity is hardcoded in the repository.
-    let bindings:unknown
-    try{bindings=JSON.parse(process.env.HR_DOCUMENT_DRIVE_ACCOUNTS??"{}")}catch{throw new HrError("STORAGE_NOT_READY",409,"variable_comptes_invalide")}
-    if(!bindings||typeof bindings!=="object"||Array.isArray(bindings))throw new HrError("STORAGE_NOT_READY",409,"variable_comptes_invalide")
-    const expected=(bindings as Record<string,unknown>)[companyId]
-    if(typeof expected!=="string"||!expected.includes("@"))throw new HrError("STORAGE_NOT_READY",409,"entree_entreprise_absente")
-    const connection=await db.worksitePhotoDriveConnection.findUnique({where:{companyId}})
-    if(!connection||connection.status!=="ACTIVE")throw new HrError("STORAGE_NOT_READY",409,"connexion_drive_non_active")
-    if(connection.accountEmail.toLowerCase()!==expected.toLowerCase())throw new HrError("STORAGE_NOT_READY",409,"compte_drive_different")
-    const generation=digest(connection.refreshToken)
-    // Pin the generation for refresh: a Photos reconnection to another account cannot leak its token into RH.
-    const adapter:DriveConnectionDb={worksitePhotoDriveConnection:{
-      findUnique:async()=>{
-        const current=await db.worksitePhotoDriveConnection.findUnique({where:{companyId}})
-        return current&&current.accountEmail===connection.accountEmail&&current.refreshToken===connection.refreshToken?current:null
-      },
-      update:async()=>{throw new HrError("FORBIDDEN",403)},upsert:async()=>{throw new HrError("FORBIDDEN",403)},
-      updateMany:async(args)=>db.worksitePhotoDriveConnection.updateMany(args),
-    }}
-    const token=await getValidDriveAccessToken(companyId,{db:adapter})
-    return {drive:new GooglePrivateDrive(token,expected.toLowerCase()),generation,accountEmail:expected.toLowerCase()}
+    const access=await resolveHrDriveAccess(db,companyId)
+    return {drive:new GooglePrivateDrive(access.token,access.accountEmail),generation:access.generation,accountEmail:access.accountEmail}
   },undefined,
   // PLV2-DOC-RH-002 : lecture locale seulement (couche texte PDF, sinon OCR Tesseract local) ; rien ne sort du serveur.
   (bytes,kind)=>readDocument(bytes,kind),

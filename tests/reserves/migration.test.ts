@@ -71,7 +71,11 @@ describe("migration du lot D", () => {
       assert.ok(stamp(dep) < stamp(D), `${dep} doit précéder le lot D`)
     }
     for (const t of ["companies", "worksites"]) assert.ok(dirs.some((d) => stamp(d) < stamp(D) && sqlDe(d).includes(`CREATE TABLE "${t}"`)), `table référencée ${t} créée avant le lot D`)
-    for (const d of dirs.filter((x) => x !== D)) {
+    // Seule exception voulue : la purge RGPD (13/12/2026) remplace les fonctions de déclencheur du lot D sans toucher aux
+    // tables (aucun CREATE/ALTER/DROP TABLE, aucune ligne) ; ses règles sont vérifiées par tests/reserves/reception-retention.test.ts.
+    const RETENTION = "20261231090000_reception_retention_purge"
+    assert.doesNotMatch(sqlDe(RETENTION), /CREATE TABLE|ALTER TABLE|DROP TABLE|DROP TRIGGER|INSERT INTO|UPDATE "|DELETE FROM/)
+    for (const d of dirs.filter((x) => x !== D && x !== RETENTION)) {
       const s = sqlDe(d)
       for (const t of NEW_TABLES) {
         assert.ok(!s.includes(`CREATE TABLE "${t}"`), `${d} : ${t} créée par le seul lot D`)
