@@ -13,7 +13,7 @@ import { extractText, getDocumentProxy } from "unpdf"
 import { Prisma } from "@prisma/client"
 import { DocumentPdf } from "@/lib/billing/pdf/DocumentPdf"
 import { QUOTE_ACCEPTANCE_MENTION, buyerParty, legalMentions, linesAndTotals, sellerParty, type DocumentPdfData } from "@/lib/billing/pdf/document-data"
-import { PROFORMA_MENTION, PROFORMA_TITLE, proformaNumber, toProformaPdfData } from "@/lib/billing/pdf/proforma"
+import { PROFORMA_HT_MENTION, PROFORMA_MENTION, PROFORMA_TITLE, proformaNumber, toProformaPdfData } from "@/lib/billing/pdf/proforma"
 import { DEFAULT_BILLING_SETTINGS } from "@/lib/billing/settings"
 
 ;(globalThis as { React?: typeof React }).React = React
@@ -78,6 +78,19 @@ describe("toProformaPdfData", () => {
     for (const amount of ["11 530,00 €", "2 306,00 €", "13 836,00 €"]) assert.ok(flat.includes(amount), `montant ${amount}`)
     assert.ok(!flat.includes("Bon pour accord") && !flat.includes("Jeanne Martin"), "aucun encadré de signature")
     assert.ok(!flat.includes("Valable jusqu'au"), "la date de validité du devis n'est pas un repère de la pro forma")
+  })
+
+  it("version HT : total HT seul, ni TVA ni TTC, mention hors taxes", async () => {
+    const pf = toProformaPdfData(quoteData(), { htOnly: true })
+    assert.equal(pf.totalsHtOnly, true)
+    assert.equal(pf.mentions[1], PROFORMA_HT_MENTION)
+    const buf = await renderToBuffer(DocumentPdf({ data: pf }))
+    const { text } = await extractText(await getDocumentProxy(new Uint8Array(buf)), { mergePages: true })
+    const flat = text.replace(/[\u00a0\u202f]/g, " ").replace(/\s+/g, " ")
+    assert.ok(flat.includes("FACTURE PRO FORMA") && flat.includes("Total HT") && flat.includes("11 530,00 €"))
+    assert.ok(!flat.includes("Total TTC") && !flat.includes("Total TVA") && !flat.includes("13 836,00 €") && !flat.includes("2 306,00 €"), "ni TVA ni TTC")
+    assert.ok(flat.includes("hors taxes"))
+    assert.equal(toProformaPdfData(quoteData()).totalsHtOnly, undefined, "version TTC inchangée")
   })
 
   it("version anglaise : titre traduit", async () => {

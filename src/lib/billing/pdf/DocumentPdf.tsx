@@ -262,6 +262,13 @@ function Totals({ data, d, s }: { data: DocumentPdfData; d: PdfDesign; s: Styles
   const row = (label: string, value: string) => (
     <View key={label} style={s.tRow}><Text style={s.tLabel}>{label}</Text><Text style={s.tValue}>{t(value)}</Text></View>
   )
+  if (data.totalsHtOnly) return (
+    <View style={s.totals} wrap={false}>
+      {row(L(d, "Sous-total HT"), totals.subtotal)}
+      {totals.globalDiscount ? row(L(d, totals.globalDiscountLabel ?? "Remise globale"), totals.globalDiscount) : null}
+      <View style={[s.tRow, s.tTotal]}><Text style={s.tTotalLabel}>{L(d, "Total HT")}</Text><Text style={s.tTotalValue}>{t(totals.totalHT)}</Text></View>
+    </View>
+  )
   return (
     <View style={s.totals} wrap={false}>
       {row(L(d, "Sous-total HT"), totals.subtotal)}

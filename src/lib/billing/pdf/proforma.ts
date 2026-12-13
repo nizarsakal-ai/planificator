@@ -6,6 +6,8 @@ import { QUOTE_ACCEPTANCE_MENTION, type DocumentPdfData } from "./document-data"
 export const PROFORMA_TITLE = "FACTURE PRO FORMA"
 export const PROFORMA_MENTION = "Facture pro forma : document sans valeur comptable, qui ne constitue pas une facture et n'appelle aucun règlement à ce titre."
 
+export const PROFORMA_HT_MENTION = "Montants exprimés hors taxes ; la TVA applicable s'ajoute au taux en vigueur."
+
 /** Numéro de la pro forma : celui du devis, préfixe remplacé par « PF » (D-2026-0042 → PF-2026-0042). */
 export function proformaNumber(quoteNumber: string): string {
   const n = quoteNumber.trim()
@@ -14,7 +16,7 @@ export function proformaNumber(quoteNumber: string): string {
 }
 
 /** Transforme les données PDF d'un devis en facture pro forma. L'objet d'entrée n'est pas modifié. */
-export function toProformaPdfData(quote: DocumentPdfData): DocumentPdfData {
+export function toProformaPdfData(quote: DocumentPdfData, opts: { htOnly?: boolean } = {}): DocumentPdfData {
   // L'encadré « Bon pour accord » appartient au devis : il n'apparaît pas sur la pro forma.
   const { signature: _signature, signatureKind: _signatureKind, ...rest } = quote
   void _signature
@@ -25,6 +27,7 @@ export function toProformaPdfData(quote: DocumentPdfData): DocumentPdfData {
     number: proformaNumber(quote.number),
     meta: [...quote.meta.filter((m) => m.label !== "Valable jusqu'au"), { label: "Devis", value: quote.number }],
     // La consigne « retourner ce devis signé » ne concerne que le devis.
-    mentions: [PROFORMA_MENTION, ...quote.mentions.filter((m) => m !== QUOTE_ACCEPTANCE_MENTION)],
+    mentions: [PROFORMA_MENTION, ...(opts.htOnly ? [PROFORMA_HT_MENTION] : []), ...quote.mentions.filter((m) => m !== QUOTE_ACCEPTANCE_MENTION)],
+    ...(opts.htOnly ? { totalsHtOnly: true } : {}),
   }
 }
