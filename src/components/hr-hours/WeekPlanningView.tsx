@@ -11,8 +11,9 @@ import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
 import { outsideAvailability, outsideLabel } from "@/lib/hr-hours/comfort.core"
-import { legalAlerts, legalAlertsLabel } from "@/lib/hr-hours/legal-limits.core"
+import { legalAlerts, legalAlertsLabel, partTimeAlerts } from "@/lib/hr-hours/legal-limits.core"
 import { shiftsJustBefore, workMinutesOverTwelveWeeks } from "@/lib/hr-hours/legal-limits.service"
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -47,7 +48,14 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   const legal = comfort
     ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, shown, v.from, v.timeZone), { fromMs: v.from.getTime(), toMs: v.to.getTime() }, await workMinutesOverTwelveWeeks(prisma, ctx.companyId, shown, monday, v.timeZone))
     : legalAlerts([])
-  const legalLabel = legalAlertsLabel(legal)
+  // Lot 37 : temps partiel au-delà du plafond des heures complémentaires (règle de la société) ou planifié 35 h ou plus.
+  const contractOf = (employeeId: string) => { const mine = v.contracts.filter((c) => c.employeeId === employeeId); return contractAt(mine, days[6]) ?? contractAt(mine, monday) }
+  const rules = comfort ? await getHoursRules(prisma, ctx.companyId) : null
+  const partTime = rules
+    ? partTimeAlerts(v.employees.map((e) => ({ employeeId: e.id, plannedMinutes: v.shifts.filter((s) => s.employeeId === e.id).reduce((n, s) => n + s.workMinutes, 0), contractWeeklyMinutes: contractOf(e.id)?.weeklyMinutes ?? null })), rules)
+    : partTimeAlerts([])
+  const capWord = rules?.complementaryCap === "THIRD" ? "un tiers" : "un dixième"
+  const legalLabel = legalAlertsLabel(legal, partTime)
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
@@ -130,7 +138,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                 {v.employees.map((e) => {
                   const mine = v.shifts.filter((s) => s.employeeId === e.id)
                   const planned = mine.reduce((n, s) => n + s.workMinutes, 0)
-                  const contract = contractAt(v.contracts.filter((c) => c.employeeId === e.id), days[6]) ?? contractAt(v.contracts.filter((c) => c.employeeId === e.id), monday)
+                  const contract = contractOf(e.id)
                   const over = contract ? planned - contract.weeklyMinutes : 0
                   return (
                     <tr key={e.id} className="border-t align-top">
@@ -194,6 +202,8 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                         {legal.noWeeklyRest.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Aucune période de 35 h d'affilée sans travail entre lundi 0 h et dimanche minuit">Pas de repos de 35 h</span>}
                         {legal.longAverage.has(e.id) && <span className="block text-xs font-semibold text-red-700" title={`Moyenne de ${fmtMinutes(legal.longAverage.get(e.id) ?? 0)} par semaine sur cette semaine et les 11 précédentes`}>Moyenne au-delà de 44 h sur 12 semaines</span>}
                         {legal.sevenDays.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Au plus 6 jours de travail par semaine">7 jours travaillés</span>}
+                        {partTime.overCap.has(e.id) && <span className="block text-xs font-semibold text-red-700" title={`Plafond de ${fmtMinutes(partTime.overCap.get(e.id) ?? 0)} d'heures complémentaires par semaine : ${capWord} de la durée du contrat`}>Complémentaires au-delà du plafond</span>}
+                        {partTime.fullTime.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Les heures complémentaires ne peuvent pas porter un temps partiel à 35 h par semaine">Temps partiel à 35 h ou plus</span>}
                       </td>
                     </tr>
                   )
