@@ -7,6 +7,7 @@ import { auth } from "@/auth"
 import { createLogementSchema } from "@/lib/validations/logement"
 import { sendLogementCreatedEmail } from "@/lib/email"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
+import { parseEuroToCents } from "@/lib/housing/housing-costs"
 
 async function requireAdmin() {
   const session = await auth()
@@ -250,6 +251,35 @@ Pour teamName: cherche un prénom/nom qui correspond à une équipe disponible.`
     },
     revalidatePath,
   })
+}
+
+// ─── Coût et annulation d'un séjour ─────────────────────────────────────────
+
+export async function updateLogementCost(id: string, formData: FormData) {
+  const user = await requireAdmin()
+
+  const price = parseEuroToCents(formData.get("totalPrice") as string | null)
+  if (price === undefined) return { error: "Prix illisible : écrivez un montant en euros, par exemple 312,50." }
+
+  const rawUntil = ((formData.get("freeCancellationUntil") as string | null) ?? "").trim()
+  if (rawUntil && !/^\d{4}-\d{2}-\d{2}$/.test(rawUntil)) return { error: "Date limite d'annulation invalide." }
+
+  const acc = await prisma.accommodation.findFirst({
+    where: { id, companyId: user.companyId! },
+    select: { id: true },
+  })
+  if (!acc) return { error: "Logement introuvable." }
+
+  await prisma.accommodation.update({
+    where: { id: acc.id },
+    data: {
+      totalPriceCents: price,
+      freeCancellationUntil: rawUntil ? new Date(`${rawUntil}T00:00:00Z`) : null,
+    },
+  })
+
+  revalidatePath("/logements")
+  return { success: true }
 }
 
 // ─── Supprimer un logement ────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { BedDouble, MapPin, KeyRound, Phone, User, CalendarDays, FileText, Receipt } from "@/components/icons/icones"
+import { BedDouble, MapPin, KeyRound, Phone, User, CalendarDays, FileText, Receipt, Wallet } from "@/components/icons/icones"
 import { NouveauLogementDialog } from "@/components/logements/NouveauLogementDialog"
 import { LogementDeleteButton } from "@/components/logements/LogementDeleteButton"
 import { PendingBookingsBanner } from "@/components/logements/PendingBookingsBanner"
@@ -17,6 +17,9 @@ import { HousingNeedsAlert } from "@/components/logements/HousingNeedsAlert"
 import { HousingTimeline } from "@/components/logements/HousingTimeline"
 import { loadHousingNeeds, type HousingNeedsResult } from "@/lib/housing/housing-needs"
 import { housingGeocoder } from "@/lib/housing/housing-geocode"
+import { HousingCostsPanel } from "@/components/logements/HousingCostsPanel"
+import { LogementCostDialog } from "@/components/logements/LogementCostDialog"
+import { dayKey, formatCents, stayNights, summarizeHousingCosts } from "@/lib/housing/housing-costs"
 
 export const metadata: Metadata = { title: "Logements" }
 
@@ -118,6 +121,20 @@ export default async function LogementsPage() {
   const active    = enriched.filter((a) => a.statusDisplay === "ACTIVE").length
   const completed = enriched.filter((a) => a.statusDisplay === "COMPLETED").length
 
+  const costSummary = summarizeHousingCosts(
+    enriched.map((a) => ({
+      id: a.id,
+      teamName: a.team.name,
+      label: a.city || a.address,
+      startDate: a.startDate,
+      endDate: a.endDate,
+      cancelled: a.statusDisplay === "CANCELLED",
+      totalPriceCents: a.totalPriceCents,
+      freeCancellationUntil: a.freeCancellationUntil,
+    })),
+    today,
+  )
+
   return (
     <div className="space-y-6">
       {/* En-tête */}
@@ -139,6 +156,9 @@ export default async function LogementsPage() {
 
       {/* Frise des deux semaines */}
       <HousingTimeline timeline={housingNeeds.timeline} />
+
+      {/* Coûts et annulations */}
+      <HousingCostsPanel summary={costSummary} />
 
       {/* KPI */}
       <div className="grid grid-cols-3 gap-4">
@@ -216,6 +236,20 @@ export default async function LogementsPage() {
                               Booking n° <span className="tabular-nums select-all">{acc.bookingReference}</span>
                             </div>
                           )}
+                          {acc.totalPriceCents != null && (
+                            <div className="flex items-center gap-1 text-xs text-slate-500" title="Prix total du séjour">
+                              <Wallet className="h-3.5 w-3.5 text-slate-400" />
+                              <span className="tabular-nums">
+                                {formatCents(acc.totalPriceCents)} · {formatCents(Math.round(acc.totalPriceCents / stayNights(acc.startDate, acc.endDate)))}/nuit
+                              </span>
+                            </div>
+                          )}
+                          {acc.freeCancellationUntil && acc.statusDisplay === "UPCOMING" && (
+                            <div className="flex items-center gap-1 text-xs text-slate-500">
+                              <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                              Annulation gratuite jusqu&apos;au {formatDate(acc.freeCancellationUntil)}
+                            </div>
+                          )}
                           {acc.doorCode && (
                             <div className="flex items-center gap-1 text-xs text-slate-500">
                               <KeyRound className="h-3.5 w-3.5 text-slate-400" />
@@ -246,7 +280,16 @@ export default async function LogementsPage() {
                       </div>
                     </div>
 
-                    <LogementDeleteButton id={acc.id} />
+                    <div className="flex items-center gap-1 shrink-0">
+                      <LogementCostDialog
+                        id={acc.id}
+                        teamName={acc.team.name}
+                        totalPriceCents={acc.totalPriceCents}
+                        freeCancellationUntil={acc.freeCancellationUntil ? dayKey(acc.freeCancellationUntil) : null}
+                        startDate={dayKey(acc.startDate)}
+                      />
+                      <LogementDeleteButton id={acc.id} />
+                    </div>
                   </div>
                 </CardContent>
               </Card>
