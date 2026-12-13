@@ -24,6 +24,7 @@ export function toProformaPdfData(quote: DocumentPdfData, opts: { htOnly?: boole
   return {
     ...rest,
     title: PROFORMA_TITLE,
+    hideEmptyDiscountColumn: true,
     number: proformaNumber(quote.number),
     meta: [...quote.meta.filter((m) => m.label !== "Valable jusqu'au"), { label: "Devis", value: quote.number }],
     // La consigne « retourner ce devis signé » ne concerne que le devis.
