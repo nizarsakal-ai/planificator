@@ -1174,3 +1174,16 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22.
 - Pas de migration ni de nouvelle requête. Pas de taux de majoration du dimanche (il dépend de la convention).
 - Vérifié : 618 tests sur 618 ; types ; compilation ; démo locale (décembre 2026 : 9h00 de dimanche sur 13h00 pour un salarié ; rien pour un salarié qui ne travaille pas le dimanche).
 - Limites dites : pas encore dans la pré-paie ni dans l'export de paie ; jour où commence le créneau.
+
+## Lot 45 : heures du dimanche dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 44.
+
+- Détail des heures de la période de pré-paie : sous la colonne des heures de nuit, la ligne « Dimanche : … » quand le
+  salarié a pointé un dimanche (jour de travail = jour de l'arrivée), pour la majoration prévue par la convention ou
+  le contrat.
+- Chiffre gardé dans le détail de la période seulement s'il y en a : les autres périodes ne changent pas.
+- Pas de migration ni de nouvelle requête.
+- Vérifié : 622 tests sur 622 ; types ; compilation ; démo locale (pré-paie de décembre 2026 : 9,00 h de dimanche pour un salarié ; rien pour un salarié qui ne pointe pas le dimanche).
+- Limite dite : pas d'élément « dimanche » dans l'export pour le logiciel de paie (liste contrôlée en base : il faut
+  une migration, comme pour le 1er mai).
