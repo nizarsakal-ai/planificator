@@ -45,7 +45,7 @@ describe("bandeau et câblage", () => {
   it("le planning ne regarde que les contrats de moins de 35 h", () => {
     const view = read("src/components/hr-hours/WeekPlanningView.tsx")
     assert.match(view, /w !== undefined && w < LEGAL_WEEK_MINUTES/)
-    assert.match(view, /legalAlertsLabel\(legal, partTime, night, split\)/)
+    assert.match(view, /legalAlertsLabel\(legal, partTime, night, split(, mayDay)?\)/)
     assert.match(view, />Coupure non conforme</)
   })
 })
