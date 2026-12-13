@@ -1,22 +1,16 @@
-import sharp from "sharp"
+import { stripImageMetadata } from "@/lib/ai/image-metadata"
 import { CopilotInputError, type CopilotImage } from "@/lib/copilot/copilot.core"
 
 /**
  * Minimisation (AITD §5) : retire côté serveur les métadonnées de la photo jointe à l'assistant (EXIF : position GPS,
- * date, appareil…) avant tout envoi à l'IA. `rotate()` applique l'orientation EXIF à l'image puis sharp n'écrit aucune
- * métadonnée en sortie (comportement par défaut, sans `withMetadata`). Le format d'origine est conservé.
+ * date, appareil…) avant tout envoi à l'IA, toujours (sans interrupteur). Outil commun : `stripImageMetadata`
+ * (orientation appliquée, aucune métadonnée écrite, format d'origine conservé).
  * Photo illisible : refus (jamais d'envoi de l'original, qui garderait ses métadonnées).
  */
 export async function stripCopilotImageMetadata(image: CopilotImage): Promise<CopilotImage> {
   let out: Buffer
   try {
-    const pipeline = sharp(Buffer.from(image.data, "base64"), { failOn: "error" }).rotate()
-    out = await (image.mediaType === "image/png"
-      ? pipeline.png()
-      : image.mediaType === "image/webp"
-        ? pipeline.webp()
-        : pipeline.jpeg({ quality: 90 })
-    ).toBuffer()
+    out = await stripImageMetadata(Buffer.from(image.data, "base64"), image.mediaType)
   } catch {
     throw new CopilotInputError("Photo illisible.")
   }

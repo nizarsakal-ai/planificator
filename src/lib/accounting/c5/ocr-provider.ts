@@ -104,6 +104,52 @@ Règles : SIRET = 14 chiffres (pas le SIREN ni la TVA) ; montants en nombres dé
 Ne calcule jamais un montant absent : si la pièce n'affiche qu'un total TTC, renseigne amountTTC et laisse amountHT et vatAmount à null ; vatRate uniquement s'il est imprimé sur la pièce, sinon null.
 supplier = enseigne ou raison sociale telle qu'imprimée ; postalCode = code postal de l'adresse du fournisseur (pas celui du client).`
 
+type OcrImageType = "image/png" | "image/webp" | "image/jpeg"
+export type SupplierOcrBlock =
+  | { type: "document"; source: { type: "base64"; media_type: "application/pdf"; data: string } }
+  | { type: "image"; source: { type: "base64"; media_type: OcrImageType; data: string } }
+  | { type: "text"; text: string }
+/** Ce qui part réellement chez Anthropic (journalisé sans contenu). */
+export type SupplierOcrSendMode = "original" | "text" | "pdf" | "pdf-pages" | "image-stripped"
+
+/**
+ * Minimisation (AITD §5, interrupteur AI_DOCUMENT_MINIMIZATION_ENABLED) — plafonds de pages des factures d'achat :
+ * - lecture de l'en-tête seule (fournisseur, SIRET, numéro, date, totaux) : 2 premières pages + dernière (totaux) ;
+ * - lecture des lignes avec l'en-tête (achat importé) : 9 premières pages + dernière. Les lignes sont plafonnées à
+ *   60 (MAX_INVOICE_LINES), soit 2 à 4 pages sur une facture courante : 10 pages laissent une large marge.
+ */
+export const OCR_HEADER_MAX_PAGES = 3
+export const OCR_LINES_MAX_PAGES = 10
+const OCR_TEXT_MAX_CHARS = 30_000
+
+/**
+ * Contenu envoyé pour une facture. Interrupteur éteint : le fichier tel quel (comportement d'avant).
+ * Allumé :
+ * - photo : ré-encodée sans métadonnées (EXIF, GPS) ; illisible ⇒ erreur, jamais l'original ;
+ * - PDF à couche texte, en-tête seul : texte reconstitué (lignes et colonnes) des pages utiles, avec IBAN, BIC,
+ *   e-mails, téléphones et cartes masqués (aucun de ces champs n'est demandé) ; PDF scanné ⇒ PDF réduit aux pages utiles ;
+ * - PDF avec lecture des lignes : le PDF est gardé (tableau d'articles : la mise en page compte), réduit aux pages utiles.
+ */
+export async function buildSupplierOcrContent(file: { data: Buffer; mime: string }, opts?: OcrExtractOptions, env: Record<string, string | undefined> = process.env): Promise<{ blocks: SupplierOcrBlock[]; mode: SupplierOcrSendMode }> {
+  const imageType: OcrImageType = file.mime === "image/png" ? "image/png" : file.mime === "image/webp" ? "image/webp" : "image/jpeg"
+  const pdfBlock = (data: Buffer): SupplierOcrBlock => ({ type: "document", source: { type: "base64", media_type: "application/pdf", data: data.toString("base64") } })
+  const imageBlock = (data: Buffer): SupplierOcrBlock => ({ type: "image", source: { type: "base64", media_type: imageType, data: data.toString("base64") } })
+  const m = await import("@/lib/ai/document-minimization")
+  if (!m.isAiDocumentMinimizationEnabled(env)) return { blocks: [file.mime === "application/pdf" ? pdfBlock(file.data) : imageBlock(file.data)], mode: "original" }
+  if (file.mime !== "application/pdf") {
+    try { return { blocks: [imageBlock(await m.stripImageMetadata(file.data, imageType))], mode: "image-stripped" } } catch { throw new OcrError("OCR_IMAGE_UNREADABLE", "Photo illisible : saisissez les champs manuellement.") }
+  }
+  const withLines = Boolean(opts?.extraPrompt)
+  if (!withLines) {
+    const text = await m.pdfTextForAi(file.data, { maxPages: OCR_HEADER_MAX_PAGES, maxChars: OCR_TEXT_MAX_CHARS })
+    if (text !== null) {
+      return { blocks: [{ type: "text", text: `Texte extrait de la facture (une ligne du document par ligne, cellules séparées par « | » ; coordonnées bancaires, e-mails et téléphones masqués) :\n<<<\n${text}\n>>>` }], mode: "text" }
+    }
+  }
+  const limited = await m.limitPdfPages(file.data, withLines ? OCR_LINES_MAX_PAGES : OCR_HEADER_MAX_PAGES)
+  return { blocks: [pdfBlock(limited.data)], mode: limited.trimmed ? "pdf-pages" : "pdf" }
+}
+
 /** Appel réel de l'API Anthropic (SDK déjà présent dans le dépôt). Jamais exécuté en test ni sans drapeau. */
 export class ClaudeSupplierOcrProvider implements SupplierOcrProvider {
   readonly name = "claude"
@@ -111,14 +157,12 @@ export class ClaudeSupplierOcrProvider implements SupplierOcrProvider {
   async extract(file: { data: Buffer; mime: string }, opts?: OcrExtractOptions): Promise<OcrExtraction> {
     const { default: Anthropic } = await import("@anthropic-ai/sdk")
     const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: this.apiKey, maxRetries: 0, timeout: 60_000 })
-    const base64 = file.data.toString("base64")
-    const block = file.mime === "application/pdf"
-      ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data: base64 } }
-      : { type: "image" as const, source: { type: "base64" as const, media_type: (file.mime === "image/png" ? "image/png" : file.mime === "image/webp" ? "image/webp" : "image/jpeg") as "image/png" | "image/webp" | "image/jpeg", data: base64 } }
+    const { blocks, mode } = await buildSupplierOcrContent(file, opts)
+    console.info(`[ocr-fournisseur] envoi=${mode}`)
     let text = ""
     try {
       const prompt = opts?.extraPrompt ? `${OCR_PROMPT}\n${opts.extraPrompt}` : OCR_PROMPT
-      const res = await client.messages.create({ model: this.model, max_tokens: opts?.maxTokens ?? 1500, messages: [{ role: "user", content: [block, { type: "text", text: prompt }] }] })
+      const res = await client.messages.create({ model: this.model, max_tokens: opts?.maxTokens ?? 1500, messages: [{ role: "user", content: [...blocks, { type: "text", text: prompt }] }] })
       text = res.content.map((c) => (c.type === "text" ? c.text : "")).join("")
     } catch (e) {
       throw new OcrError("OCR_PROVIDER", `Service OCR indisponible (${e instanceof Error ? e.name : "erreur"}).`)
