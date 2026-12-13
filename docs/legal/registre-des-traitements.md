@@ -114,6 +114,8 @@ Les durées marquées « *proposée* » sont à valider avec le juriste.
 - **Données :** expéditeur, objet, contenu, pièces jointes, journal des décisions.
 - **Destinataires :** équipe commerciale ; Google (boîte Gmail de la société) ; Anthropic pour l'extraction (si accord).
 - **Durée :** *proposée* 12 mois pour les e-mails non convertis ; ensuite selon A2 ou A9.
+  - Demandes clients jamais transformées en chantier (refusées, en échec ou périmées) : 12 mois après la réception, effacement automatique du texte de l'e-mail, de ses métadonnées brutes et des coordonnées proposées dans le brouillon (le message et son statut restent, sans contenu). Rien n'est touché si la demande est devenue un chantier, est en cours de traitement, est reliée à une opportunité commerciale ou si une pièce jointe a été reprise dans un document. Les pièces jointes, l'expéditeur et l'objet ne sont pas encore concernés. Effacement automatique codé, à activer (interrupteur `ACQUISITION_EMAILS_PURGE_ENABLED`).
+  - Réservations de logement Booking traitées (confirmées ou ignorées) : 12 mois après la fin du séjour (ou après la détection si la date est inconnue), effacement automatique de l'extrait de l'e-mail ; le séjour reste (coût des chantiers). Effacement automatique codé, à activer (interrupteur `BOOKING_SNIPPETS_PURGE_ENABLED`).
 - **Remarque :** l'accès Gmail en lecture exige une vérification Google et un audit de sécurité annuel (CASA) si le service est ouvert à d'autres sociétés.
 
 ### A12. Assistant d'intelligence artificielle
