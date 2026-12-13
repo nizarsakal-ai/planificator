@@ -23,7 +23,7 @@ Vous pouvez pointer plusieurs fois dans la journée (par exemple avant et après
 
 Si vous pointez **sur la tablette du chantier** (votre nom puis votre code personnel) ou avec **un badge sur une pointeuse**, aucune position n'est enregistrée : seulement l'heure et votre identité.
 
-Pour un pointage sur téléphone, votre responsable voit à quelle distance du chantier il a été fait, et la mention « Loin du chantier » au-delà de 300 mètres. C'est une simple indication : l'application ne refuse aucun pointage et ne sanctionne rien automatiquement.
+Pour un pointage sur téléphone, votre responsable voit seulement s'il a été fait **dans la zone du chantier** ou **hors zone** (plus de 300 mètres), et la mention « Loin du chantier » ; la distance exacte n'est plus affichée. [À COMPLÉTER si la page « Pointages » avec carte reste utilisée : « Les administrateurs peuvent aussi voir l'emplacement du pointage sur une carte. »] C'est une simple indication : l'application ne refuse aucun pointage et ne sanctionne rien automatiquement.
 
 **Ce qui n'est pas fait :**
 - aucun suivi de votre position en continu ;
