@@ -27,6 +27,9 @@
  *    de la société au moins 2 jours (L3122-5) ; la plage est celle réglée au lot 24 (21 h – 6 h par défaut) ;
  *  - un travailleur de nuit ne travaille pas plus de 8 h par jour (L3122-6) : ses créneaux d'un jour de plus de 8 h
  *    sont signalés (jour où commence le créneau, comme au lot 34).
+ * Lot 40 — coupures d'un temps partiel :
+ *  - au plus une interruption d'activité par jour, de 2 h au plus (L3123-30, sauf accord de branche) : l'écart entre
+ *    deux créneaux d'un même jour (jour où commence le créneau) ; la pause saisie dans un créneau n'est pas une coupure.
  * Les dérogations prévues par accord ou par la convention (12 h par jour, repos réduit) ne sont pas prises en compte :
  * le signalement reste une alerte à lire par le responsable.
  */
@@ -44,6 +47,8 @@ export const AVERAGE_WEEKS = 12
 export const NIGHT_WORKER_MIN_NIGHT_MINUTES = 3 * 60
 export const NIGHT_WORKER_MIN_DAYS = 2
 export const MAX_NIGHT_WORKER_DAILY_MINUTES = 8 * 60
+export const MAX_PART_TIME_INTERRUPTIONS = 1
+export const MAX_PART_TIME_INTERRUPTION_MINUTES = 2 * 60
 export const BREAK_AFTER_MINUTES = 6 * 60
 export const MIN_BREAK_MINUTES = 20
 
@@ -218,7 +223,28 @@ export function nightAlerts(week: readonly TimedShift[], nightByShift: ReadonlyM
   return { nightWorkers, longNightDay }
 }
 
-export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAlerts): string | null {
+/**
+ * Lot 40 — créneaux d'un jour où un salarié à temps partiel (`partTimeEmployees`) a plus d'une coupure, ou une coupure
+ * de plus de 2 h. Tous les créneaux du jour sont signalés.
+ */
+export function partTimeSplitAlerts(week: readonly TimedShift[], partTimeEmployees: ReadonlySet<string>): Set<string> {
+  const flagged = new Set<string>()
+  const perDay = new Map<string, TimedShift[]>()
+  for (const s of week) if (partTimeEmployees.has(s.employeeId)) perDay.set(`${s.employeeId}|${s.day}`, [...(perDay.get(`${s.employeeId}|${s.day}`) ?? []), s])
+  for (const list of perDay.values()) {
+    const sorted = [...list].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs)
+    let end = sorted[0].endMs, cuts = 0, longest = 0
+    for (const s of sorted.slice(1)) {
+      const gap = (s.startMs - end) / 60_000
+      if (gap > 0) { cuts++; longest = Math.max(longest, gap) }
+      end = Math.max(end, s.endMs)
+    }
+    if (cuts > MAX_PART_TIME_INTERRUPTIONS || longest > MAX_PART_TIME_INTERRUPTION_MINUTES) for (const s of list) flagged.add(s.id)
+  }
+  return flagged
+}
+
+export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAlerts, split?: ReadonlySet<string>): string | null {
   const parts: string[] = []
   const days = a.longDay.size, rests = a.shortRest.size, weeks = a.longWeek.size
   if (days > 0) parts.push(`${days} créneau${days > 1 ? "x" : ""} sur une journée de plus de 10 h`)
@@ -235,6 +261,8 @@ export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAl
   if (nights > 0) parts.push(`${nights} créneau${nights > 1 ? "x" : ""} sur une journée de plus de 8 h pour un travailleur de nuit`)
   const cap = p?.overCap.size ?? 0, full = p?.fullTime.size ?? 0
   if (cap > 0) parts.push(`${cap} salarié${cap > 1 ? "s" : ""} à temps partiel au-delà du plafond des heures complémentaires`)
+  const cuts = split?.size ?? 0
+  if (cuts > 0) parts.push(`${cuts} créneau${cuts > 1 ? "x" : ""} d'un temps partiel avec plus d'une coupure ou une coupure de plus de 2 h dans la journée`)
   if (full > 0) parts.push(`${full} salarié${full > 1 ? "s" : ""} à temps partiel planifié${full > 1 ? "s" : ""} 35 h ou plus`)
   return parts.length === 0 ? null : `À vérifier avant publication : ${parts.join(" ; ")}. Limites légales hors dérogation par accord ou convention.`
 }
