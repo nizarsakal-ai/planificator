@@ -263,6 +263,8 @@ export interface ReportRow {
   /** Lot 46 — heures supplémentaires depuis le 1er janvier de l'année de fin de période (semaines entières terminées
    *  au plus tard à la fin de la période) ; absent si le service ne l'a pas calculé. */
   yearOvertimeMinutes?: number
+  /** Lot 48 — contrepartie obligatoire en repos due au-delà du contingent annuel (minutes) ; absent si non calculé. */
+  mandatoryRestMinutes?: number
   normalMinutes: number
   /** Minutes pointées (départ − arrivée, pointages complets de 16 h au plus). */
   workedMinutes: number
@@ -285,6 +287,18 @@ export function yearToDateOvertime(input: { employeeIds: readonly string[]; cont
     contracts: input.contracts, shifts: input.shifts, timeclocks: [], from, to: input.to, timeZone: input.timeZone,
   })
   return new Map(rows.map((r) => [r.employee.id, r.overtimeMinutes]))
+}
+
+/** Lot 48 — au-delà de ce nombre de salariés, la contrepartie obligatoire en repos est de 100 % (50 % jusqu'à 20). */
+export const MANDATORY_REST_FULL_ABOVE_HEADCOUNT = 20
+
+/**
+ * Lot 48 — contrepartie obligatoire en repos (L3121-30, règle par défaut) : pour chaque heure supplémentaire au-delà du
+ * contingent annuel, 50 % de repos jusqu'à 20 salariés, 100 % au-delà. Arrondi à la minute inférieure.
+ */
+export function mandatoryRestMinutes(yearOvertimeMinutes: number, headcount: number, quotaMinutes: number = ANNUAL_OVERTIME_QUOTA_MINUTES): number {
+  const over = Math.max(0, yearOvertimeMinutes - quotaMinutes)
+  return headcount > MANDATORY_REST_FULL_ABOVE_HEADCOUNT ? over : Math.floor(over / 2)
 }
 
 /** Premier et dernier jour civils d'un mois « AAAA-MM » ; `null` si invalide. */

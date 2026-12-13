@@ -11,7 +11,7 @@ import { Prisma, type PrismaClient } from "@prisma/client"
 import { coversWholeDay, isPublicHoliday, isRetainedHoliday } from "@/lib/hr-hours/leave.core"
 import {
   HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, longDay, mondayOf, parseDay, planContract, planShift, safeTimeZone,
-  shiftsOverlap, weeksOf, yearToDateOvertime, type ContractLike, type ContractType, type ReportRow,
+  mandatoryRestMinutes, shiftsOverlap, weeksOf, yearToDateOvertime, type ContractLike, type ContractType, type ReportRow,
 } from "@/lib/hr-hours/hr-hours.core"
 
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
@@ -343,7 +343,12 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
       take: 100000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true },
     })
     const year = yearToDateOvertime({ employeeIds: ids, contracts: contracts as ContractLike[], shifts: yearShifts, to, timeZone })
-    for (const r of rows) r.yearOvertimeMinutes = year.get(r.employee.id) ?? 0
+    // Lot 48 : contrepartie obligatoire en repos au-delà du contingent, selon l'effectif (salariés actifs de la société).
+    const headcount = await db.employee.count({ where: { companyId, active: true } })
+    for (const r of rows) {
+      r.yearOvertimeMinutes = year.get(r.employee.id) ?? 0
+      r.mandatoryRestMinutes = mandatoryRestMinutes(r.yearOvertimeMinutes, headcount)
+    }
   }
   return { rows, mondays: mondays.map(formatDay), timeZone, rules }
 }

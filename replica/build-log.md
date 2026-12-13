@@ -1213,3 +1213,15 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
 - Chiffre gardé dans le détail seulement s'il y en a. Pas de migration.
 - Vérifié : 633 tests sur 633 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : 705 h depuis le 1er janvier pour un salarié à 50 h pointées par semaine, en rouge ; 60 h pour une autre, en gris).
 - Limites dites : 220 h fixe ; pas d'élément à part dans l'export pour le logiciel de paie.
+
+## Lot 48 : contrepartie obligatoire en repos (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
+
+- Rapport d'heures : sous « Année : … / 220 h », « Repos dû : … » quand le salarié dépasse le contingent annuel :
+  50 % des heures en plus jusqu'à 20 salariés, 100 % au-delà (règle légale par défaut).
+- Effectif = salariés actifs de la société (une requête de comptage en plus).
+- Classeur Excel : colonne « Repos obligatoire dû (au-delà du contingent) ». Pas de migration.
+- Vérifié : 639 tests sur 639 ; types ; compilation ; démo locale (décembre 2026, 4 salariés : 510 h dans l'année, soit 290 h au-delà du contingent et 145 h de repos dû ; rien pour une salariée à 65 h).
+- Limites dites : repos dû cumulé sur l'année, pas encore décompté des repos déjà pris ; effectif du jour, pas
+  l'effectif moyen ; calcul sur le planning prévu.
