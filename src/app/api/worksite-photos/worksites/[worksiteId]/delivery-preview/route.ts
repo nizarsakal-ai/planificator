@@ -9,6 +9,8 @@ import { photoJson, photoRoute } from "@/lib/worksite-photos/photo.api"
 import { productionPhotoDeps } from "@/lib/worksite-photos/photo.deps"
 import { resolveSuperAdmin } from "@/lib/worksite-photos/photo-review.service"
 import { WorksitePhotoDomainError } from "@/lib/worksite-photos/photo.domain"
+import { deliverySender } from "@/lib/worksite-photos/photo-delivery-mail"
+import { logoDataUrlToPng } from "@/lib/company-logo"
 import {
   assertDeliverySnapshot, deliverWorksitePhotos, deliveryBlock, deliverySnapshot, MAX_DELIVERY_PHOTOS,
   type DeliveryPhoto,
@@ -39,12 +41,14 @@ async function loadBatch(db: Prisma.TransactionClient, companyId: string, worksi
   })
   if (!worksite) throw new WorksitePhotoDomainError("WORKSITE_NOT_FOUND", 404)
   const photos = await db.$queryRaw<DeliveryPhoto[]>`
-    SELECT "id", "driveFileId", "mimeType", "sizeBytes", "sha256", "deliveryClaim"
-    FROM "worksite_truck_photos"
-    WHERE "companyId" = ${companyId} AND "worksiteId" = ${worksiteId}
-      AND "status" = 'PENDING' AND "approvedAt" IS NOT NULL
-      AND "rejectRequestedAt" IS NULL AND "trashRequestedAt" IS NULL
-    ORDER BY "id" LIMIT ${MAX_DELIVERY_PHOTOS + 1} ${lock ? Prisma.sql`FOR UPDATE` : Prisma.empty}
+    SELECT p."id", p."driveFileId", p."mimeType", p."sizeBytes", p."sha256", p."deliveryClaim",
+      p."phase"::text AS "phase", COALESCE(p."takenAt", p."uploadedAt") AS "shotAt",
+      (SELECT t."matricule" FROM "trucks" t WHERE t."id" = p."truckId" AND t."companyId" = p."companyId") AS "truckMatricule"
+    FROM "worksite_truck_photos" p
+    WHERE p."companyId" = ${companyId} AND p."worksiteId" = ${worksiteId}
+      AND p."status" = 'PENDING' AND p."approvedAt" IS NOT NULL
+      AND p."rejectRequestedAt" IS NULL AND p."trashRequestedAt" IS NULL
+    ORDER BY p."id" LIMIT ${MAX_DELIVERY_PHOTOS + 1} ${lock ? Prisma.sql`FOR UPDATE OF p` : Prisma.empty}
   `
   const count = photos.length <= MAX_DELIVERY_PHOTOS ? photos.length : await db.worksiteTruckPhoto.count({
     where: { companyId, worksiteId, status: "PENDING", approvedAt: { not: null }, rejectRequestedAt: null, trashRequestedAt: null },
@@ -96,9 +100,14 @@ export async function POST(request: Request, context: { params: Promise<{ worksi
     if (!parsed.success) throw new WorksitePhotoDomainError("INVALID_PAYLOAD", 400)
 
     const { companyId, userId, displayName } = admin
-    const batch = await loadBatch(prisma, companyId, worksiteId)
+    const loaded = await loadBatch(prisma, companyId, worksiteId)
+    // Entreprise émettrice : logo d'en-tête, signature, nom d'expéditeur et adresse de réponse.
+    const sender = await prisma.company.findFirst({ where: { id: companyId }, select: { name: true, logoUrl: true, email: true } })
+    const logoPng = logoDataUrlToPng(sender?.logoUrl)
+    const batch = { ...loaded, company: { name: sender?.name ?? null, logoPng } }
     const resend = new Resend(apiKey)
-    const from = process.env.WORKSITE_PHOTOS_FROM_EMAIL?.trim() || "GALYA Events <noreply@galyaevents.fr>"
+    const from = deliverySender({ name: sender?.name, hasLogo: Boolean(logoPng) }, process.env.WORKSITE_PHOTOS_FROM_EMAIL)
+    const replyTo = z.string().email().max(254).safeParse(sender?.email?.trim()).data
     const result = await deliverWorksitePhotos(companyId, batch, parsed.data.snapshot, {
       storage: deps.storage,
       async claim(snapshot) {
@@ -124,7 +133,7 @@ export async function POST(request: Request, context: { params: Promise<{ worksi
         })
       },
       async send(message, claim) {
-        const response = await resend.emails.send({ from, ...message, tags: [{ name: "photo_batch", value: claim }] }, { idempotencyKey: `worksite-photos/${claim}` })
+        const response = await resend.emails.send({ from, ...(replyTo ? { replyTo } : {}), ...message, tags: [{ name: "photo_batch", value: claim }] }, { idempotencyKey: `worksite-photos/${claim}` })
         if (response.data?.id) return { acceptedId: response.data.id }
         if (response.error?.name === "validation_error") return { rejected: true }
         throw new Error("Delivery result unconfirmed")

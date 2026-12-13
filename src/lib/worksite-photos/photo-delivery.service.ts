@@ -2,6 +2,7 @@ import { createHash } from "node:crypto"
 import { readBoundedBodyBytes } from "@/lib/http/bounded-body"
 import type { PhotoStoragePort } from "./photo-storage.port"
 import { WorksitePhotoDomainError } from "./photo.domain"
+import { buildDeliveryMail, deliveryFilenames, DELIVERY_LOGO_CONTENT_ID } from "./photo-delivery-mail"
 
 export const MAX_DELIVERY_PHOTOS = 100
 // Leave room for base64 and MIME overhead in the provider's 40 MB email limit.
@@ -14,19 +15,28 @@ export interface DeliveryPhoto {
   sizeBytes: number
   sha256: string
   deliveryClaim: string | null
+  /** Renseignés par la route pour nommer les pièces jointes et décrire le lot dans l'e-mail. */
+  truckMatricule?: string | null
+  phase?: string | null
+  shotAt?: Date | string | null
 }
+
+export interface DeliveryCompany { name: string | null; logoPng: Buffer | null }
 
 export interface DeliveryBatch {
   worksiteName: string
   recipients: Array<{ label: string | null; email: string }>
   photos: DeliveryPhoto[]
+  /** Entreprise émettrice (logo d'en-tête, signature). Hors empreinte du lot : n'invalide pas un aperçu relu. */
+  company?: DeliveryCompany | null
 }
 
 export interface DeliveryMessage {
   to: string[]
   subject: string
   text: string
-  attachments: Array<{ filename: string; content: string }>
+  html: string
+  attachments: Array<{ filename: string; content: string; contentId?: string }>
 }
 
 export interface DeliveryDeps {
@@ -70,6 +80,7 @@ export async function deliverWorksitePhotos(
 ): Promise<{ photoCount: number }> {
   assertDeliverySnapshot(batch, expected)
   const attachments: DeliveryMessage["attachments"] = []
+  const filenames = deliveryFilenames(batch.worksiteName, batch.photos)
 
   for (const [index, photo] of batch.photos.entries()) {
     const download = await deps.storage.download(companyId, photo.driveFileId)
@@ -81,22 +92,21 @@ export async function deliverWorksitePhotos(
     if (bytes.length !== photo.sizeBytes || createHash("sha256").update(bytes).digest("hex") !== photo.sha256) {
       throw new WorksitePhotoDomainError("PHOTO_CHECKSUM_MISMATCH", 409)
     }
-    attachments.push({
-      filename: `photo-${index + 1}.${photo.mimeType === "image/png" ? "png" : "jpg"}`,
-      content: Buffer.from(bytes).toString("base64"),
-    })
+    attachments.push({ filename: filenames[index], content: Buffer.from(bytes).toString("base64") })
   }
 
   // Revalidate the reviewed batch after reading Drive. The durable claim survives a timeout or lost provider response.
   const claim = await deps.claim(expected)
   const recipients = batch.recipients.map(({ email }) => email)
+  const logo = batch.company?.logoPng ?? null
+  const mail = buildDeliveryMail({ worksiteName: batch.worksiteName, company: { name: batch.company?.name, hasLogo: Boolean(logo) }, photos: batch.photos, filenames })
   let receipt: Awaited<ReturnType<DeliveryDeps["send"]>>
   try {
     receipt = await deps.send({
       to: recipients,
-      subject: `Photos du chantier — ${batch.worksiteName.replace(/[\r\n]+/g, " ")}`,
-      text: `Bonjour,\n\nVous trouverez en pièces jointes les photos validées du chantier ${batch.worksiteName}.\n\nCordialement,\nGALYA Events`,
-      attachments,
+      ...mail,
+      // Logo en dernier : image en ligne (cid) de l'en-tête, pas une photo du lot.
+      attachments: logo ? [...attachments, { filename: "logo.png", content: logo.toString("base64"), contentId: DELIVERY_LOGO_CONTENT_ID }] : attachments,
     }, claim)
   } catch {
     throw new WorksitePhotoDomainError("DELIVERY_PENDING", 409)
