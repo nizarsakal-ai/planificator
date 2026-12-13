@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { BedDouble, MapPin, KeyRound, Phone, User, CalendarDays, FileText, Receipt, Wallet } from "@/components/icons/icones"
+import { BedDouble, HardHat, MapPin, KeyRound, Phone, User, CalendarDays, FileText, Receipt, Wallet } from "@/components/icons/icones"
 import { NouveauLogementDialog } from "@/components/logements/NouveauLogementDialog"
 import { LogementDeleteButton } from "@/components/logements/LogementDeleteButton"
 import { PendingBookingsBanner } from "@/components/logements/PendingBookingsBanner"
@@ -24,7 +24,7 @@ import { HousingCostByWorksite } from "@/components/logements/HousingCostByWorks
 import { loadHousingCostByWorksite, type HousingCostByWorksite as CostByWorksiteData } from "@/lib/housing/housing-cost-by-worksite"
 import { LogementCostDialog } from "@/components/logements/LogementCostDialog"
 import { dayKey, formatCents, stayNights, summarizeHousingCosts } from "@/lib/housing/housing-costs"
-import { groupStaysForList } from "@/lib/housing/housing-list"
+import { groupStaysForList, worksitesForStays, type StayWorksite } from "@/lib/housing/housing-list"
 
 export const metadata: Metadata = { title: "Logements" }
 
@@ -151,6 +151,31 @@ export default async function LogementsPage() {
 
   const grouped = groupStaysForList(enriched)
 
+  // Chantier(s) servi(s) par chaque séjour, d'après le planning (jamais bloquant pour la page).
+  let stayWorksites = new Map<string, StayWorksite[]>()
+  if (accommodations.length > 0) {
+    try {
+      const iso = (d: Date) => d.toISOString().slice(0, 10)
+      const from = new Date(Math.min(...accommodations.map((a) => a.startDate.getTime())))
+      const to = new Date(Math.max(...accommodations.map((a) => a.endDate.getTime())))
+      const days = await prisma.assignment.findMany({
+        where: {
+          teamId: { in: [...new Set(accommodations.map((a) => a.teamId))] },
+          team: { companyId: session.user.companyId! },
+          date: { gte: from, lte: to },
+          status: { not: "REFUSED" },
+        },
+        select: { teamId: true, date: true, worksiteId: true, worksite: { select: { name: true } } },
+      })
+      stayWorksites = worksitesForStays(
+        accommodations.map((a) => ({ id: a.id, teamId: a.teamId, start: iso(a.startDate), end: iso(a.endDate) })),
+        days.map((d) => ({ teamId: d.teamId, date: iso(d.date), worksiteId: d.worksiteId, worksiteName: d.worksite.name })),
+      )
+    } catch (err) {
+      console.error("[logements] chantiers des séjours", err instanceof Error ? err.name : "Error")
+    }
+  }
+
   const renderStay = (acc: (typeof enriched)[number]) => {
     const cfg = statusConfig[acc.statusDisplay as keyof typeof statusConfig] ?? statusConfig.UPCOMING
     return (
@@ -183,6 +208,31 @@ export default async function LogementsPage() {
                   <CalendarDays className="h-3.5 w-3.5 shrink-0" />
                   {formatDate(acc.startDate)} → {formatDate(acc.endDate)}
                 </div>
+
+                {/* Chantier(s) servi(s), d'après le planning */}
+                {acc.statusDisplay !== "CANCELLED" && stayWorksites.has(acc.id) && (
+                  (stayWorksites.get(acc.id) ?? []).length > 0 ? (
+                    <div className="flex items-start gap-1.5 text-xs text-slate-600">
+                      <HardHat className="h-3.5 w-3.5 shrink-0 mt-0.5 text-slate-400" />
+                      <span>
+                        {(stayWorksites.get(acc.id) ?? []).map((w, i) => (
+                          <span key={w.id}>
+                            {i > 0 && " · "}
+                            <Link href={`/chantiers/${w.id}`} className="hover:underline">{w.name}</Link>
+                            {(stayWorksites.get(acc.id) ?? []).length > 1 && (
+                              <span className="text-slate-400"> ({w.nights} nuit{w.nights > 1 ? "s" : ""})</span>
+                            )}
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  ) : (acc.statusDisplay === "UPCOMING" || acc.statusDisplay === "ACTIVE") && (
+                    <div className="flex items-center gap-1.5 text-xs text-amber-700">
+                      <HardHat className="h-3.5 w-3.5 shrink-0" />
+                      Aucun chantier prévu au planning ces nuits-là
+                    </div>
+                  )
+                )}
 
                 {/* Adresse */}
                 <div className="flex items-start gap-1.5 text-xs text-slate-600">
