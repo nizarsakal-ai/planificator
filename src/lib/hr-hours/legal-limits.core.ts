@@ -22,6 +22,11 @@
  *  - dès 6 h de travail d'affilée, une pause de 20 min au moins (L3121-16). Les créneaux d'un salarié séparés de moins
  *    de 20 min forment un seul bloc ; un bloc de 6 h de travail ou plus dont aucun créneau n'a une pause saisie de
  *    20 min est signalé (l'heure de la pause dans le créneau n'est pas connue).
+ * Lot 39 — travail de nuit :
+ *  - est travailleur de nuit, sur la semaine affichée, le salarié qui a au moins 3 h de travail dans la plage de nuit
+ *    de la société au moins 2 jours (L3122-5) ; la plage est celle réglée au lot 24 (21 h – 6 h par défaut) ;
+ *  - un travailleur de nuit ne travaille pas plus de 8 h par jour (L3122-6) : ses créneaux d'un jour de plus de 8 h
+ *    sont signalés (jour où commence le créneau, comme au lot 34).
  * Les dérogations prévues par accord ou par la convention (12 h par jour, repos réduit) ne sont pas prises en compte :
  * le signalement reste une alerte à lire par le responsable.
  */
@@ -36,6 +41,9 @@ export const MIN_WEEKLY_REST_MINUTES = 35 * 60
 export const MAX_WORKED_DAYS = 6
 export const MAX_AVERAGE_WEEKLY_MINUTES = 44 * 60
 export const AVERAGE_WEEKS = 12
+export const NIGHT_WORKER_MIN_NIGHT_MINUTES = 3 * 60
+export const NIGHT_WORKER_MIN_DAYS = 2
+export const MAX_NIGHT_WORKER_DAILY_MINUTES = 8 * 60
 export const BREAK_AFTER_MINUTES = 6 * 60
 export const MIN_BREAK_MINUTES = 20
 
@@ -185,7 +193,32 @@ export function partTimeAlerts(weeks: readonly PartTimeWeek[], rules: HoursRules
   return { overCap, fullTime }
 }
 
-export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts): string | null {
+export interface NightAlerts {
+  /** Salariés travailleurs de nuit sur la semaine affichée. */
+  nightWorkers: Set<string>
+  /** Créneaux d'un jour de plus de 8 h de travail pour un travailleur de nuit. */
+  longNightDay: Set<string>
+}
+
+/** `nightByShift` : minutes de chaque créneau dans la plage de nuit de la société (absent : 0). */
+export function nightAlerts(week: readonly TimedShift[], nightByShift: ReadonlyMap<string, number>): NightAlerts {
+  const nightWorkers = new Set<string>(), longNightDay = new Set<string>()
+  const perDay = new Map<string, TimedShift[]>()
+  for (const s of week) perDay.set(`${s.employeeId}|${s.day}`, [...(perDay.get(`${s.employeeId}|${s.day}`) ?? []), s])
+  const nightDays = new Map<string, number>()
+  for (const list of perDay.values()) {
+    const night = list.reduce((n, s) => n + Math.max(0, nightByShift.get(s.id) ?? 0), 0)
+    if (night >= NIGHT_WORKER_MIN_NIGHT_MINUTES) nightDays.set(list[0].employeeId, (nightDays.get(list[0].employeeId) ?? 0) + 1)
+  }
+  for (const [employeeId, n] of nightDays) if (n >= NIGHT_WORKER_MIN_DAYS) nightWorkers.add(employeeId)
+  for (const list of perDay.values()) {
+    if (!nightWorkers.has(list[0].employeeId)) continue
+    if (list.reduce((n, s) => n + Math.max(0, s.workMinutes), 0) > MAX_NIGHT_WORKER_DAILY_MINUTES) for (const s of list) longNightDay.add(s.id)
+  }
+  return { nightWorkers, longNightDay }
+}
+
+export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAlerts): string | null {
   const parts: string[] = []
   const days = a.longDay.size, rests = a.shortRest.size, weeks = a.longWeek.size
   if (days > 0) parts.push(`${days} créneau${days > 1 ? "x" : ""} sur une journée de plus de 10 h`)
@@ -198,6 +231,8 @@ export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts): string | n
   if (seven > 0) parts.push(`${seven} salarié${seven > 1 ? "s" : ""} planifié${seven > 1 ? "s" : ""} les 7 jours`)
   const breaks = a.noBreak.size
   if (breaks > 0) parts.push(`${breaks} créneau${breaks > 1 ? "x" : ""} de 6 h ou plus sans pause de 20 min`)
+  const nights = n?.longNightDay.size ?? 0
+  if (nights > 0) parts.push(`${nights} créneau${nights > 1 ? "x" : ""} sur une journée de plus de 8 h pour un travailleur de nuit`)
   const cap = p?.overCap.size ?? 0, full = p?.fullTime.size ?? 0
   if (cap > 0) parts.push(`${cap} salarié${cap > 1 ? "s" : ""} à temps partiel au-delà du plafond des heures complémentaires`)
   if (full > 0) parts.push(`${full} salarié${full > 1 ? "s" : ""} à temps partiel planifié${full > 1 ? "s" : ""} 35 h ou plus`)
