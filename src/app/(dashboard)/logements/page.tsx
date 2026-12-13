@@ -13,6 +13,7 @@ import { toBookingUiEmailPreview } from "@/lib/booking/booking-pending-merge"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
 import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
+import { fillBookingCostsSafely } from "@/lib/housing/housing-costs-fill"
 import { HousingNeedsAlert } from "@/components/logements/HousingNeedsAlert"
 import { HousingTimeline } from "@/components/logements/HousingTimeline"
 import { loadHousingNeeds, type HousingNeedsResult } from "@/lib/housing/housing-needs"
@@ -44,6 +45,8 @@ export default async function LogementsPage() {
 
   // Range dans le carnet les séjours créés depuis la dernière visite (Booking, agent, n8n compris).
   await syncHousingPlacesSafely(prisma, session.user.companyId!)
+  // Prix et annulation gratuite lus dans les confirmations Booking déjà reçues (séjours encore vides seulement).
+  await fillBookingCostsSafely(prisma, session.user.companyId!)
 
   // Équipes qui travaillent loin dans les deux semaines sans séjour réservé (jamais bloquant pour la page).
   const emptyNeeds: HousingNeedsResult = { needs: [], unlocatedWorksites: 0, depotKnown: false, timeline: { dates: [], rows: [] } }
