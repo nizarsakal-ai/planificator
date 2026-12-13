@@ -90,6 +90,9 @@ describe("toProformaPdfData", () => {
     assert.ok(flat.includes("FACTURE PRO FORMA") && flat.includes("Total HT") && flat.includes("11 530,00 €"))
     assert.ok(!flat.includes("Total TTC") && !flat.includes("Total TVA") && !flat.includes("13 836,00 €") && !flat.includes("2 306,00 €"), "ni TVA ni TTC")
     assert.ok(flat.includes("hors taxes"))
+    assert.ok(!/\bTVA\b/.test(flat.split("CONDITIONS ET MENTIONS")[0]) && !flat.includes("20 %"), "ni colonne TVA ni taux sur les lignes")
+    const ttc = (await extractText(await getDocumentProxy(new Uint8Array(await renderToBuffer(DocumentPdf({ data: toProformaPdfData(quoteData()) })))), { mergePages: true })).text
+    assert.ok(ttc.includes("TVA") && ttc.replace(/[\u00a0\u202f]/g, " ").includes("20 %"), "version TTC : colonne TVA conservée")
     assert.equal(toProformaPdfData(quoteData()).totalsHtOnly, undefined, "version TTC inchangée")
   })
 

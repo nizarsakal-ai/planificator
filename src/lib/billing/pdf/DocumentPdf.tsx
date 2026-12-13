@@ -233,7 +233,10 @@ function Lines({ data, d, s }: { data: DocumentPdfData; d: PdfDesign; s: Styles 
       </View>
     )
   }
-  const cols = columnsFor(effectiveLayout(d, data.lines), d.template, data.lines)
+  const allCols = columnsFor(effectiveLayout(d, data.lines), d.template, data.lines)
+  // 13/12/2026 — document hors taxes (pro forma HT) : pas de colonne TVA, sa largeur revient à la désignation.
+  const vatWidth = allCols.find((c) => c.key === "vatRate")?.width ?? 0
+  const cols = data.totalsHtOnly ? allCols.filter((c) => c.key !== "vatRate").map((c) => (c.key === "designation" ? { ...c, width: c.width + vatWidth } : c)) : allCols
   return (
     <View style={s.table}>
       {/* En-tête répété sur chaque page, lignes insécables */}
