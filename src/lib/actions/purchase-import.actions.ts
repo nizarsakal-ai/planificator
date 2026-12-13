@@ -2,18 +2,17 @@
 // Achats : import d'une facture fournisseur qui préremplit puis crée l'achat (commande, réception, stock, matériel).
 // Double garde : ADMIN du module stock et achats ET administrateur comptable (la facture est enregistrée en attente dans
 // la comptabilité). Le companyId vient toujours de la session ; schémas zod stricts ; aucun détail technique renvoyé.
-import { checkAiAccess } from "@/lib/ai/ai-access"
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { requireAccountingAdmin } from "@/lib/accounting/access/accounting-access"
 import { AccountingAccessError } from "@/lib/accounting/access/accounting-access.core"
-import { OcrError, type OcrExtraction } from "@/lib/accounting/c5/ocr-provider"
+import type { OcrExtraction } from "@/lib/accounting/c5/ocr-provider"
 import { extractSupplierInvoice, storeSupplierFile } from "@/lib/accounting/c5/supplier-invoice.service"
 import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
 import { MoneyError, parseEuroInputToCents } from "@/lib/billing/money"
 import { StockAccessError, requireStockAdmin, type StockContext } from "@/lib/stock/access"
-import { MAX_INVOICE_LINES, getInvoiceLinesReader, suggestLineTarget } from "@/lib/stock/invoice-lines"
+import { INVOICE_LINES_COMBINED_PROMPT, INVOICE_LINES_MAX_TOKENS, MAX_INVOICE_LINES, linesFromExtraction, suggestLineTarget } from "@/lib/stock/invoice-lines"
 import { importPurchaseFromInvoice, type PurchaseImportLine } from "@/lib/stock/purchase-import.service"
 import { parseQuantityToMilli } from "@/lib/stock/quantity"
 import { ensureEventArticle } from "@/lib/stock/stock.service"
@@ -50,14 +49,14 @@ export async function uploadPurchaseInvoiceAction(form: FormData): Promise<Resul
     const data = Buffer.from(await file.arrayBuffer())
     const stored = await storeSupplierFile(prisma, ctx, data, file.name || "facture")
     if (!stored.ok) return stored
-    const access = await checkAiAccess(prisma, { companyId: ctx.companyId, userId: ctx.userId })
-    const [ocr, read, articles] = await Promise.all([
-      extractSupplierInvoice(prisma, ctx, stored.value.fileId),
-      (access.ok ? getInvoiceLinesReader().read({ data, mime: stored.value.mime }) : Promise.reject(new OcrError("AI_ACCESS_DENIED", access.message))).then((lines) => ({ lines, error: null as string | null }))
-        .catch((e: unknown) => { if (e instanceof OcrError) { console.info(`[achats] lecture des lignes en echec code=${e.code}`); return { lines: [], error: e.message } } throw e }),
+    // Minimisation (AITD §5) : UN seul envoi de la facture à l'IA, en-tête et lignes lus dans la même réponse
+    // (auparavant deux lectures en parallèle du même fichier). L'accord IA est vérifié par extractSupplierInvoice.
+    const [ocr, articles] = await Promise.all([
+      extractSupplierInvoice(prisma, ctx, stored.value.fileId, { extraPrompt: INVOICE_LINES_COMBINED_PROMPT, maxTokens: INVOICE_LINES_MAX_TOKENS }),
       prisma.article.findMany({ where: { companyId: ctx.companyId, active: true }, take: 2000, select: { id: true, reference: true, designation: true } }),
     ])
-    const extraction = ocr.ok ? { ...ocr.value, totalHTCents: ocr.value.totalHTCents?.toString() ?? null, vatCents: ocr.value.vatCents?.toString() ?? null, totalTTCCents: ocr.value.totalTTCCents?.toString() ?? null, rawText: undefined } : null
+    const read = linesFromExtraction(ocr)
+    const extraction = ocr.ok ? { ...ocr.value, totalHTCents: ocr.value.totalHTCents?.toString() ?? null, vatCents: ocr.value.vatCents?.toString() ?? null, totalTTCCents: ocr.value.totalTTCCents?.toString() ?? null, rawText: undefined, responseText: undefined } : null
     const lines = read.lines.map((l) => ({
       designation: l.designation, quantity: l.quantityMilli === null ? "" : milliToInput(l.quantityMilli), unitPrice: l.unitPriceCents === null ? "" : centsToInput(l.unitPriceCents),
       target: suggestLineTarget(l, articles),

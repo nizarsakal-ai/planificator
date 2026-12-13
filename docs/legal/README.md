@@ -64,7 +64,7 @@ Les textes promettent certaines choses ; l'appli devra les faire avant la mise e
 
 ## Nouveaux points de la V2 à faire valider (09/12/2026)
 
-- **Signatures :** le PV de réception et le Document Studio enregistrent une signature dessinée ; le contrat de travail est accepté par le nom retapé et la date. C'est une signature électronique simple : vérifier qu'elle suffit pour chaque usage.
+- **Signatures :** le PV de réception et le Document Studio enregistrent une signature dessinée ; le contrat de travail est accepté par le nom retapé et la date. C'est une signature électronique simple : vérifier qu'elle suffit pour chaque usage. Revue Ordalie du 11/12/2026 : le nom retapé seul ne prouve pas qui a signé, et le CDD comme le temps partiel doivent être signés des deux parties (L1242-12, L3123-6) et le CDD remis sous deux jours ouvrables (L1242-13). Réponse (drapeau `CONTRACT_SIGNATURE_OTP_ENABLED`, éteint par défaut) : code à usage unique par e-mail pour le salarié, signature de l'employeur par un administrateur, remise du PDF signé par e-mail avec sa date, alerte sur les CDD non remis à temps. Reste une signature électronique simple (pas qualifiée).
 - **Distance au chantier :** le responsable voit si un pointage a été fait à plus de 300 m du chantier. C'est un usage de la position à présenter au CSE et à mentionner dans la note aux salariés (fait).
 - **Connecteurs :** Shopify, Mailchimp, Slack et Google Agenda reçoivent l'accès de la société elle-même ; la société reste responsable des données de ses clients et abonnés.
 - **Annuaire des entreprises :** service public, aucune donnée de personne physique n'y est envoyée hors le nom d'un fournisseur.

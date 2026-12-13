@@ -24,14 +24,25 @@ export interface OcrExtraction {
   estimated?: OcrEstimatedField[]
   /** Établissements possibles quand l'annuaire n'en désigne pas un seul. */
   siretCandidates?: SiretCandidate[]
+  /**
+   * Réponse complète du lecteur, renseignée seulement quand une consigne complémentaire est demandée (lignes d'un achat
+   * importé, lues dans le même envoi) ; jamais enregistrée ni renvoyée au navigateur.
+   */
+  responseText?: string
 }
+
+/**
+ * Consigne ajoutée au prompt comptable, pour lire d'autres champs dans le MÊME envoi (minimisation AITD §5 : la facture
+ * d'un achat importé n'est envoyée qu'une fois, en-tête et lignes ensemble).
+ */
+export interface OcrExtractOptions { extraPrompt?: string; maxTokens?: number }
 export const OCR_ESTIMATED_FIELDS = ["siret", "amounts", "vatRate"] as const
 export type OcrEstimatedField = typeof OCR_ESTIMATED_FIELDS[number]
 export interface SiretCandidate { siret: string; name: string; address: string }
 
 export interface SupplierOcrProvider {
   readonly name: string
-  extract(file: { data: Buffer; mime: string }): Promise<OcrExtraction>
+  extract(file: { data: Buffer; mime: string }, opts?: OcrExtractOptions): Promise<OcrExtraction>
 }
 
 export class OcrError extends Error { constructor(readonly code: string, message?: string) { super(message ?? code); this.name = "OcrError" } }
@@ -97,7 +108,7 @@ supplier = enseigne ou raison sociale telle qu'imprimée ; postalCode = code pos
 export class ClaudeSupplierOcrProvider implements SupplierOcrProvider {
   readonly name = "claude"
   constructor(private readonly apiKey: string, private readonly model = process.env.BILLING_OCR_MODEL ?? "claude-sonnet-5-5") {}
-  async extract(file: { data: Buffer; mime: string }): Promise<OcrExtraction> {
+  async extract(file: { data: Buffer; mime: string }, opts?: OcrExtractOptions): Promise<OcrExtraction> {
     const { default: Anthropic } = await import("@anthropic-ai/sdk")
     const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: this.apiKey, maxRetries: 0, timeout: 60_000 })
     const base64 = file.data.toString("base64")
@@ -106,13 +117,15 @@ export class ClaudeSupplierOcrProvider implements SupplierOcrProvider {
       : { type: "image" as const, source: { type: "base64" as const, media_type: (file.mime === "image/png" ? "image/png" : file.mime === "image/webp" ? "image/webp" : "image/jpeg") as "image/png" | "image/webp" | "image/jpeg", data: base64 } }
     let text = ""
     try {
-      const res = await client.messages.create({ model: this.model, max_tokens: 1500, messages: [{ role: "user", content: [block, { type: "text", text: OCR_PROMPT }] }] })
+      const prompt = opts?.extraPrompt ? `${OCR_PROMPT}\n${opts.extraPrompt}` : OCR_PROMPT
+      const res = await client.messages.create({ model: this.model, max_tokens: opts?.maxTokens ?? 1500, messages: [{ role: "user", content: [block, { type: "text", text: prompt }] }] })
       text = res.content.map((c) => (c.type === "text" ? c.text : "")).join("")
     } catch (e) {
       throw new OcrError("OCR_PROVIDER", `Service OCR indisponible (${e instanceof Error ? e.name : "erreur"}).`)
     }
     if (!text) throw new OcrError("OCR_EMPTY", "Réponse OCR vide.")
-    return parseOcrPayload(text)
+    const parsed = parseOcrPayload(text)
+    return opts?.extraPrompt ? { ...parsed, responseText: text } : parsed
   }
 }
 

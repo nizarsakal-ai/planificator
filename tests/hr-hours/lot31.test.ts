@@ -32,7 +32,7 @@ describe("règles de l'e-mail au responsable", () => {
 describe("câblage", () => {
   const a = read("src/lib/actions/hr-staff.actions.ts")
   it("actions du salarié : e-mail après la réponse réussie, erreurs absorbées, message inchangé", () => {
-    assert.match(a, /const r = await svc\.signMine\(prisma, self, id, [^\n]*\n\s*if \(!r\.ok\) return r\n\s*await answerMailAfter\(self, id, "SIGNED"\)/)
+    assert.match(a, /const r = await signWithCode\(prisma, self, id, [^\n]*\n\s*if \(!r\.ok\) return r\n\s*await answerMailAfter\(self, id, "SIGNED"\)/)
     assert.match(a, /const r = await svc\.declineMine\(prisma, self, id, reason, serverNow\(\)\)\n\s*if \(!r\.ok\) return r\n\s*await answerMailAfter\(self, id, "DECLINED"\)/)
     const fn = a.slice(a.indexOf("async function answerMailAfter"), a.indexOf("export async function signMyContractAction"))
     assert.match(fn, /try \{\n\s*await sendAnswerMail/)

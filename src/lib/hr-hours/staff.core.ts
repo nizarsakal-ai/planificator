@@ -29,6 +29,7 @@ export const STAFF_ERRORS = {
   dueDate: "La date limite de signature doit être comprise entre aujourd'hui et un an plus tard.",
   expired: "Le délai pour signer ce document est dépassé. Demandez à votre responsable de vous le renvoyer.",
   expiredReminder: "Le délai de signature est dépassé : renvoyez le document au lieu de relancer.",
+  otpConsumed: "Ce code n'est plus valable. Demandez-en un nouveau.",
 } as const
 
 export const SIGNATURE_KINDS = ["CONTRACT", "AMENDMENT", "ATTESTATION"] as const

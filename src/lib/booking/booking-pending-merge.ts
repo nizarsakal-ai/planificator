@@ -11,6 +11,7 @@
  */
 
 import type { PendingAccommodation, PendingAccommodationStatus } from "@prisma/client"
+import { redactForAi, type AiRedactionCategory } from "@/lib/ai/redact"
 
 export type BookingFieldPatch = Record<string, string | null>
 
@@ -52,6 +53,19 @@ export function getBookingEmailExtractMax(
     return BOOKING_EMAIL_EXTRACT_MAX_DEFAULT
   }
   return n
+}
+
+/**
+ * Minimisation (AITD §5) pour toutes les extractions Booking par l'IA (scan Gmail, agent, retraitement, rejeu) :
+ * le téléphone de l'hôte est un champ extrait (contactPhone), l'adresse et le code d'accès aussi : ils restent.
+ * E-mails, IBAN/BIC et numéros de carte ne sont jamais extraits : masqués avant envoi. L'analyse de secours par
+ * expressions régulières garde le texte complet (rien n'y est envoyé).
+ */
+export const BOOKING_AI_REDACTION_KEEP: readonly AiRedactionCategory[] = ["phone"]
+
+/** Texte d'une réservation tel qu'envoyé à l'IA. */
+export function redactBookingEmailForAi(text: string): string {
+  return redactForAi(text, { keep: BOOKING_AI_REDACTION_KEEP })
 }
 
 /** Tronque pour `extractBookingFields` / rejeu d’extraction. */

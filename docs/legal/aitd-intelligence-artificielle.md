@@ -59,13 +59,15 @@ Anthropic, fournisseur de services de communications électroniques au sens de l
 - textes tronqués (e-mails, conversation, texte de logement limité à 8 000 caractères) ;
 - secrets retirés des e-mails avant envoi (mots de passe, clés) ;
 - motifs d'absence (santé) jamais envoyés ;
-- aucune conversation de l'assistant enregistrée chez nous (seulement un compteur).
+- aucune conversation de l'assistant enregistrée chez nous (seulement un compteur) ;
+- *(13/12/2026)* IBAN, BIC, adresses e-mail, numéros de téléphone et numéros de carte masqués avant envoi dans les textes libres, quand la fonction n'en a pas besoin : résumé d'une demande client (tout masqué) ; extraction des demandes clients (e-mail et téléphone du contact gardés car ce sont des champs à remplir, IBAN, BIC et cartes masqués) ; réservations Booking et texte libre d'un logement (téléphone de l'hôte, adresse et code d'accès gardés car extraits, le reste masqué) ;
+- *(13/12/2026)* facture d'achat importée envoyée une seule fois : l'en-tête et les lignes sont lus dans la même réponse (au lieu de deux lectures en parallèle du même fichier) ;
+- *(13/12/2026)* photo jointe à l'assistant : métadonnées (EXIF, dont la position GPS, la date et l'appareil) retirées sur notre serveur avant l'envoi.
 
 **À mettre en place (par ordre de priorité) :**
-1. Retirer avant envoi l'IBAN, le BIC, les numéros de téléphone et les adresses e-mail des textes et relevés quand la fonction n'en a pas besoin.
-2. Envoyer une seule fois les factures d'achat (aujourd'hui deux lectures en parallèle) et, si possible, seulement les pages utiles.
-3. Demander à Anthropic la **conservation zéro** et l'inscrire dans le registre.
-4. Ajouter des durées de conservation pour les extraits d'e-mails stockés (demandes clients, réservations de logement).
+1. Demander à Anthropic la **conservation zéro** et l'inscrire dans le registre.
+2. Ajouter des durées de conservation pour les extraits d'e-mails stockés (demandes clients, réservations de logement).
+3. Si possible, n'envoyer que les pages utiles des factures d'achat ; étendre le masquage aux relevés et documents envoyés en image ou PDF (aujourd'hui seuls les textes sont masqués).
 
 ## 6. Information des personnes
 
