@@ -103,7 +103,12 @@ describe("toProformaPdfData", () => {
     assert.ok((await text(quote)).includes("Remise"), "sans le réglage, le modèle Classique garde sa colonne historique")
     assert.ok(!(await text({ ...quote, hideEmptyDiscountColumn: true })).includes("Remise"), "devis : colonne masquée sans remise")
     assert.match(readFileSync("src/lib/billing/pdf/quote-pdf.ts", "utf8"), /hideEmptyDiscountColumn: true/, "le PDF du devis active le réglage")
-    assert.match(readFileSync("src/lib/billing/pdf/invoice-pdf.ts", "utf8"), /hideEmptyDiscountColumn: true/, "le PDF des factures active le réglage")
+    // Décision de Nizar (14/12/2026) : factures, bons de commande et bons de livraison gardent la colonne « Remise ».
+    for (const f of ["invoice-pdf.ts", "commercial-pdf.ts", "purchase-order-pdf.ts"]) assert.doesNotMatch(readFileSync(`src/lib/billing/pdf/${f}`, "utf8"), /hideEmptyDiscountColumn/, `${f} garde la colonne Remise`)
+    const validity = "Validité de l'offre : jusqu'au 08/01/2027. Au-delà, les prix et disponibilités sont à reconfirmer."
+    const pf = toProformaPdfData(quoteData({ mentions: [validity, "Conditions de paiement : paiement à 30 jours."] }))
+    assert.ok(!pf.mentions.some((m) => m.includes("Validité de l'offre")), "la validité de l'offre reste sur le devis")
+    assert.ok(pf.mentions.includes("Conditions de paiement : paiement à 30 jours."), "les autres mentions sont conservées")
     assert.ok(!(await text(toProformaPdfData(quote))).includes("Remise"), "pro forma TTC sans remise")
     assert.ok(!(await text(toProformaPdfData(quote, { htOnly: true }))).includes("Remise"), "pro forma HT sans remise")
     const { pdfLines, totals } = linesAndTotals([{ designation: "Montage", description: null, unit: "U", quantity: dec("1"), unitPrice: dec("1000"), vatRate: dec("20"), lineHT: dec("0"), discountBp: 1000 }], 0, false)
