@@ -170,4 +170,11 @@ describe("onglets et liens du lot 6", () => {
     assert.equal(nav.match(/href: "\/messagerie"/g)?.length, 1, "une seule entrée, celle de MESSAGING_NAV_ITEM")
     assert.match(nav, /export const MESSAGING_NAV_ITEM: NavItem = \{ label: "Messagerie", href: "\/messagerie"/)
   })
+  it("dictée au micro : le fil réutilise la dictée du navigateur, sans envoi automatique ni service ajouté", () => {
+    const thread = read("src/components/hr-hours/ChatThread.tsx")
+    assert.match(thread, /import \{ useDictation \} from "@\/components\/copilot\/copilot-field"/)
+    assert.match(thread, /dictation\.supported && \(\s+<Button type="button"/, "bouton affiché seulement si le navigateur sait dicter, et qui ne soumet pas le formulaire")
+    assert.match(thread, /\.slice\(0, 2000\)/, "texte dicté borné comme le champ")
+    assert.doesNotMatch(code(thread), /MediaRecorder|getUserMedia|requestSubmit\(\)[^}]*dictation/, "aucun enregistrement audio, aucun envoi déclenché par la dictée")
+  })
 })
