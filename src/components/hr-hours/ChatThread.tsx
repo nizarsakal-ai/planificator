@@ -5,12 +5,15 @@
 // autres participants voient le changement à la relève suivante. Lot 18 : un message peut porter une pièce jointe
 // (PDF ou image, 3 Mo au plus) ; les images s'affichent en vignette, les PDF en lien. Lot 26 : temps réel. Le fil
 // reçoit les nouveautés par un flux poussé par le serveur (2 s au plus) ; la relève toutes les 5 s ne sert plus que
-// lorsque le flux est coupé ou absent.
+// lorsque le flux est coupé ou absent. 14/12/2026 : dictée au micro (reconnaissance vocale du navigateur, la même que
+// le copilote) ; le texte reconnu s'ajoute au champ, rien n'est envoyé tant que la personne n'a pas validé.
 import { useActionState, useCallback, useEffect, useRef, useState } from "react"
 import { deleteMessageAction, editMessageAction, sendMessageAction, type ChangeState, type SendState } from "@/lib/actions/hr-messaging.actions"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { STREAM_RETRY_MS } from "@/lib/hr-hours/chat-stream.core"
+import { Mic, MicOff } from "@/components/icons/icones"
+import { useDictation } from "@/components/copilot/copilot-field"
 
 export interface ChatAttachment { name: string; type: string; size: number }
 export interface ChatMessage { id: string; author: string; mine: boolean; body: string; at: string; edited?: boolean; deleted?: boolean; changeableUntil?: string | null; attachment?: ChatAttachment | null }
@@ -39,6 +42,14 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
   const list = useRef<HTMLDivElement>(null)
   const form = useRef<HTMLFormElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const bodyInput = useRef<HTMLTextAreaElement>(null)
+  // Dictée : chaque phrase reconnue s'ajoute à la suite du texte déjà saisi (2000 caractères au plus).
+  const dictation = useDictation((text) => {
+    const el = bodyInput.current
+    if (!el) return
+    el.value = `${el.value}${el.value && !/\s$/.test(el.value) ? " " : ""}${text}`.slice(0, 2000)
+    el.focus()
+  })
   // Lot 18 : fichier choisi (affiché avant l'envoi) et refus côté navigateur d'un fichier trop lourd.
   const [picked, setPicked] = useState<{ name: string; size: number } | null>(null)
   const [fileError, setFileError] = useState("")
@@ -175,10 +186,18 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
       <form ref={form} action={send} onSubmit={(e) => { if (fileError) e.preventDefault() }} className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <input type="hidden" name="conversationId" value={conversationId} />
         <label className="grid min-w-0 flex-1 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Votre message
-          <textarea name="body" required={!picked} maxLength={2000} rows={2} autoComplete="off"
+          <textarea ref={bodyInput} name="body" required={!picked} maxLength={2000} rows={2} autoComplete="off"
+            placeholder={dictation.supported ? "Écrivez, ou dictez au micro" : undefined}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); e.currentTarget.form?.requestSubmit() } }}
             className="block w-full min-w-0 resize-y rounded-md border border-slate-300 bg-white p-2 text-sm font-normal text-slate-900" />
         </label>
+        {dictation.supported && (
+          <Button type="button" variant={dictation.listening ? "destructive" : "outline"} onClick={dictation.listening ? dictation.stop : dictation.start}
+            aria-pressed={dictation.listening} aria-label={dictation.listening ? "Arrêter la dictée" : "Dicter le message au micro"} title={dictation.listening ? "Arrêter la dictée" : "Dicter à la voix"}>
+            {dictation.listening ? <MicOff className="h-4 w-4" aria-hidden /> : <Mic className="h-4 w-4" aria-hidden />}
+            <span className="ml-2">{dictation.listening ? "Arrêter" : "Dicter"}</span>
+          </Button>
+        )}
         <Button type="submit" disabled={sending || Boolean(fileError)}>{sending ? "Envoi…" : "Envoyer"}</Button>
         <input ref={fileInput} id={`piece-${conversationId}`} type="file" name="file" accept={ACCEPT} className="sr-only"
           onChange={(e) => {
@@ -195,6 +214,8 @@ export function ChatThread({ conversationId, label, members, initial }: { conver
               <button type="button" onClick={clearFile} className="text-xs font-medium text-red-700 underline">Retirer</button></span>
           : <span className="text-xs text-slate-500">PDF ou image (JPEG, PNG, WebP), 3 Mo au plus.</span>}
       </div>
+      {dictation.listening && <p role="status" className="flex items-center gap-1.5 text-sm font-medium text-rose-700"><span className="h-2 w-2 animate-pulse rounded-full bg-rose-600" aria-hidden /> Je vous écoute… parlez, puis relisez avant d&apos;envoyer.</p>}
+      {dictation.error && <p role="alert" className="text-sm text-rose-700">{dictation.error}</p>}
       {fileError && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{fileError}</p>}
       <p className="text-xs text-slate-500">Vous pouvez modifier ou supprimer un message pendant les 15 minutes qui suivent son envoi.</p>
       {state.error && !sending && <p role="alert" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{state.error}</p>}
