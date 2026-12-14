@@ -70,6 +70,7 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
             icon={Building2}
             description="Multi-tenant"
             color="blue"
+            href="/super-admin/entreprises"
           />
           <StatCard
             title="Utilisateurs totaux"
@@ -77,12 +78,13 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
             icon={Users}
             description="Tous rôles confondus"
             color="green"
+            href="/super-admin/entreprises"
           />
           <div className={cn(PANEL, "flex flex-col justify-center gap-1.5 p-[18px] sm:col-span-2 xl:col-span-1")}>
             <p className="text-sm font-bold text-pf-ink">Accès rapide</p>
             <p className="text-sm text-pf-muted">
               Gérez les entreprises depuis le menu{" "}
-              <span className="font-semibold text-pf-ink">Entreprises</span>{" "}
+              <Link href="/super-admin/entreprises" className="rounded-sm font-semibold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Entreprises</Link>{" "}
               dans la barre latérale.
             </p>
           </div>
@@ -216,10 +218,10 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
   const statusMap: Record<string, number> = {}
   worksitesByStatus.forEach((w) => { statusMap[w.status] = w._count._all })
   const pieData = [
-    { name: "Planifié",   value: statusMap["PLANNED"]     ?? 0, color: "#94a3b8" },
-    { name: "En cours",   value: statusMap["IN_PROGRESS"] ?? 0, color: "#5062e6" },
-    { name: "Prolongé",   value: statusMap["EXTENDED"]    ?? 0, color: "#f59e0b" },
-    { name: "Terminé",    value: statusMap["COMPLETED"]   ?? 0, color: "#22c55e" },
+    { name: "Planifié",   value: statusMap["PLANNED"]     ?? 0, color: "#94a3b8", href: "/chantiers?etat=planned" },
+    { name: "En cours",   value: statusMap["IN_PROGRESS"] ?? 0, color: "#5062e6", href: "/chantiers?etat=active" },
+    { name: "Prolongé",   value: statusMap["EXTENDED"]    ?? 0, color: "#f59e0b", href: "/chantiers?etat=active" },
+    { name: "Terminé",    value: statusMap["COMPLETED"]   ?? 0, color: "#22c55e", href: "/chantiers?etat=done" },
   ]
 
   const newTask = <NouvelleTacheDialog employees={taskEmployees} worksites={taskWorksites} />
@@ -287,10 +289,10 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
           <span className="text-xs text-pf-muted">Données actives</span>
         </SectionHeading>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard title="Employés"          value={employeesCount} icon={Users}    description="Actifs"                              color="blue"   />
-          <StatCard title="Équipes"           value={teamsCount}     icon={Layers}   description="Actives"                             color="green"  />
-          <StatCard title="Clients"           value={clientsCount}   icon={UserCheck} description="Actifs"                             color="orange" />
-          <StatCard title="Chantiers actifs"  value={worksitesCount} icon={HardHat}  description="Planifiés, en cours ou prolongés"    color="purple" />
+          <StatCard title="Employés"          value={employeesCount} icon={Users}    description="Actifs"                              color="blue"   href="/employes" />
+          <StatCard title="Équipes"           value={teamsCount}     icon={Layers}   description="Actives"                             color="green"  href="/equipes" />
+          <StatCard title="Clients"           value={clientsCount}   icon={UserCheck} description="Actifs"                             color="orange" href="/clients" />
+          <StatCard title="Chantiers actifs"  value={worksitesCount} icon={HardHat}  description="Planifiés, en cours ou prolongés"    color="purple" href="/chantiers" />
         </div>
       </Reveal>
 
@@ -310,10 +312,10 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
             </a>
           </SectionHeading>
           <div className={cn(PANEL, "grid flex-1 grid-cols-2 overflow-hidden")}>
-            <MonthCell index={0} title="Heures totales" value={Math.round(totalHours)} unit="h" icon={Clock} description="Rapports du mois" color="blue" />
-            <MonthCell index={1} title="Rapports journaliers" value={dailyReportsCount} icon={FileText} description="Ce mois" color="green" />
-            <MonthCell index={2} title="Chantiers en cours" value={activeWorksites} icon={HardHat} description="En cours ou prolongés" color="slate" />
-            <MonthCell index={3} title="Absences en attente" value={pendingAbsences} icon={CalendarOff} description="À valider" color="amber" warn={pendingAbsences > 0} />
+            <MonthCell index={0} title="Heures totales" value={Math.round(totalHours)} unit="h" icon={Clock} description="Rapports du mois" color="blue" href="/rapports" />
+            <MonthCell index={1} title="Rapports journaliers" value={dailyReportsCount} icon={FileText} description="Ce mois" color="green" href="/rapports" />
+            <MonthCell index={2} title="Chantiers en cours" value={activeWorksites} icon={HardHat} description="En cours ou prolongés" color="slate" href="/chantiers?etat=active" />
+            <MonthCell index={3} title="Absences en attente" value={pendingAbsences} icon={CalendarOff} description="À valider" color="amber" warn={pendingAbsences > 0} href="/absences" />
           </div>
         </Reveal>
       </div>
@@ -327,6 +329,7 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
                 <TrendingUp className="h-4 w-4 text-pf-primary" aria-hidden="true" /> Affectations
               </h3>
               <p className="mt-1 text-xs text-pf-muted">30 derniers jours, par semaine</p>
+              <Link href="/planning" className="mt-1.5 inline-block rounded-sm text-[12.5px] font-bold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Voir le planning →</Link>
             </div>
             <p className="text-right font-display text-[26px] font-extrabold leading-none tracking-[-0.03em] text-pf-ink tabular-nums">
               <CountUp value={totalAssignments} />
@@ -350,7 +353,10 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
           <h3 className="flex items-center gap-2 text-sm font-bold text-pf-ink">
             <HardHat className="h-4 w-4 text-pf-primary" aria-hidden="true" /> Répartition des chantiers
           </h3>
-          <p className="mt-1 text-xs text-pf-muted">Tous statuts</p>
+          <p className="mt-1 text-xs text-pf-muted">
+            Tous statuts ·{" "}
+            <Link href="/chantiers?etat=all" className="rounded-sm font-bold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Voir les chantiers →</Link>
+          </p>
           <div className="flex flex-1 items-center pt-3">
             <div className="w-full">
               <WorksiteStatusChart data={pieData} />
@@ -432,6 +438,7 @@ async function TeamLeaderDashboard({
           icon={Users}
           description={team ? `Équipe ${team.name}` : "Aucune équipe assignée"}
           color="blue"
+          href="/equipes"
         />
         <StatCard
           title="Affectations à venir"
@@ -439,6 +446,7 @@ async function TeamLeaderDashboard({
           icon={Calendar}
           description="Dans les prochains jours"
           color="green"
+          href="/planning/equipe"
         />
       </Reveal>
 
@@ -450,7 +458,7 @@ async function TeamLeaderDashboard({
         <Reveal className={cn(PANEL, "p-2")}>
           <h3 className="px-3 pb-2.5 pt-3 text-[15px] font-bold text-pf-ink">Prochaines affectations</h3>
           {team.assignments.map((a) => (
-            <AgendaRow key={a.id} date={a.date} title={a.worksite.name}>
+            <AgendaRow key={a.id} date={a.date} title={a.worksite.name} href={`/chantiers/${a.worksite.id}`}>
               {a.status === "CONFIRMED" ? (
                 <Pill tone="ok">Confirmé</Pill>
               ) : a.status === "REFUSED" ? (
@@ -512,6 +520,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
               : "Non assigné à une équipe"
           }
           color="blue"
+          href="/planning/moi"
         />
         <StatCard
           title="Jours planifiés"
@@ -519,6 +528,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
           icon={Calendar}
           description={`${days} prochains jours`}
           color="green"
+          href="/planning/moi"
         />
       </Reveal>
 
@@ -553,7 +563,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
         </div>
         {employee && employee.employeeAssignments.length > 0 ? (
           employee.employeeAssignments.map((ea) => (
-            <AgendaRow key={ea.id} date={ea.date} title={ea.assignment.worksite.name}>
+            <AgendaRow key={ea.id} date={ea.date} title={ea.assignment.worksite.name} href={`/chantiers/${ea.assignment.worksite.id}`}>
               <Pill tone="plan">Planifié</Pill>
             </AgendaRow>
           ))

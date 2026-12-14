@@ -1,5 +1,6 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
+import { invoicesHref, periodDays, quotesHref } from "@/lib/finance-dashboard/finance-links"
 import {
   acceptanceBp, bucketsOf, computeFinanceReport, granularityFromParam, importedPaidCents, monthRangeFromParams,
   rangeOf, shareBp, splitReceivable, splitTotal, yearRange, type FinanceFacts, type ReceivableFact,
@@ -148,5 +149,25 @@ describe("rapport d'une période", () => {
     assert.equal(shareBp(c(1500), c(4600)), 3260)
     assert.equal(shareBp(c(1), c(0)), null)
     assert.equal(acceptanceBp({ total: 1, pending: 1, accepted: 0, refused: 0, expired: 0 }), null)
+  })
+})
+
+// ─── Liens vers les listes filtrées ──────────────────────────────────────────
+describe("liens du tableau de bord financier", () => {
+  it("liens : bornes de période, y compris février bissextile et décembre", () => {
+    assert.deepEqual(periodDays({ firstMonth: "2026-01", lastMonth: "2026-12" }), { du: "2026-01-01", au: "2026-12-31" })
+    assert.deepEqual(periodDays({ firstMonth: "2028-02", lastMonth: "2028-02" }), { du: "2028-02-01", au: "2028-02-29" })
+    assert.deepEqual(periodDays({ firstMonth: "2026-03", lastMonth: "2026-04" }), { du: "2026-03-01", au: "2026-04-30" })
+  })
+
+  it("liens : factures et devis filtrés comme le chiffre cliqué", () => {
+    const range = { firstMonth: "2026-01", lastMonth: "2026-12" }
+    assert.equal(invoicesHref("all"), "/factures")
+    assert.equal(invoicesHref("all", range), "/factures?du=2026-01-01&au=2026-12-31")
+    assert.equal(invoicesHref("paid", range), "/factures?statut=PAID&du=2026-01-01&au=2026-12-31")
+    assert.equal(invoicesHref("upcoming", range), "/factures?statut=SENT&du=2026-01-01&au=2026-12-31")
+    assert.equal(invoicesHref("overdue"), "/factures?retard=1")
+    assert.equal(quotesHref(), "/devis")
+    assert.equal(quotesHref("ACCEPTED", range), "/devis?statut=ACCEPTED&du=2026-01-01&au=2026-12-31")
   })
 })

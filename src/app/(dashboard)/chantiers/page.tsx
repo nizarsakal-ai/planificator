@@ -8,11 +8,11 @@ import { Card, CardContent } from "@/components/ui/card"
 import { HardHat } from "@/components/icons/icones"
 import { NouveauChantierDialog } from "@/components/chantiers/NouveauChantierDialog"
 import { ChantiersView } from "@/components/chantiers/ChantiersView"
-import { buildClientOptions, buildPersonnelIndex, matchesState } from "@/lib/chantiers/chantiers-view-filters"
+import { buildClientOptions, buildPersonnelIndex, matchesState, stateFilterFromParam } from "@/lib/chantiers/chantiers-view-filters"
 
 export const metadata: Metadata = { title: "Chantiers" }
 
-export default async function ChantiersPage() {
+export default async function ChantiersPage({ searchParams }: { searchParams: Promise<{ etat?: string | string[] }> }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
 
@@ -118,6 +118,7 @@ export default async function ChantiersPage() {
         </Card>
       ) : (
         <ChantiersView
+          initialState={stateFilterFromParam((await searchParams).etat)}
           chantiers={chantiersForView}
           clientOptions={clientOptions}
           personnelOptions={personnelOptions}

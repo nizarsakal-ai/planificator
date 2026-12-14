@@ -4,6 +4,9 @@ import Link from "next/link"
 import { ArrowRight, MapPin, Navigation } from "@/components/icons/icones"
 import { cn } from "@/lib/utils"
 
+/** Éléments de la fiche menant au chantier : survol discret et anneau de focus clavier. */
+const LINK = "outline-none transition-colors hover:border-pf-primary/50 hover:bg-pf-primary-soft/40 focus-visible:ring-2 focus-visible:ring-pf-primary/60 motion-reduce:transition-none"
+
 /** Données de la prochaine intervention, préparées par le serveur (aucune date relative calculée côté navigateur). */
 export interface NextIntervention {
   href: string
@@ -39,23 +42,29 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
 
       {intervention && (
         <div className="flex flex-wrap items-center gap-2 text-[12.5px] font-semibold">
-          <span className="rounded border border-pf-line bg-pf-bg2 px-2 py-1 text-pf-ink">{intervention.whenLabel}</span>
-          <span className={cn("rounded border border-pf-line px-2 py-1", intervention.status === "CONFIRMED" ? "text-pf-accent-ink" : "text-pf-hotel")}>
+          <Link href={intervention.href} className={cn("rounded border border-pf-line bg-pf-bg2 px-2 py-1 text-pf-ink", LINK)}>{intervention.whenLabel}</Link>
+          <Link
+            href={intervention.href}
+            title={intervention.status === "CONFIRMED" ? "Ouvrir le chantier" : "Ouvrir le chantier pour confirmer l'intervention"}
+            className={cn("rounded border border-pf-line px-2 py-1", intervention.status === "CONFIRMED" ? "text-pf-accent-ink" : "text-pf-hotel", LINK)}
+          >
             {intervention.status === "CONFIRMED" ? "Confirmée" : "À confirmer"}
-          </span>
+          </Link>
           {intervention.travelLabel && <span className="ml-auto text-pf-muted">{intervention.travelLabel}</span>}
         </div>
       )}
 
       {intervention ? (
         <div className="flex flex-1 flex-col">
-          <h3 className="mt-3.5 font-display text-[21px] font-extrabold leading-tight tracking-[-0.025em] text-pf-ink [overflow-wrap:anywhere]">{intervention.worksiteName}</h3>
+          <h3 className="mt-3.5 font-display text-[21px] font-extrabold leading-tight tracking-[-0.025em] text-pf-ink [overflow-wrap:anywhere]">
+            <Link href={intervention.href} className="rounded-sm outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">{intervention.worksiteName}</Link>
+          </h3>
           <p className="mt-1 flex items-start gap-1.5 text-[13.5px] text-pf-muted">
             <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             <span>{intervention.dateLabel}{intervention.address ? ` · ${intervention.address}` : ""}</span>
           </p>
           {intervention.teamName && (
-            <div className="mt-3 flex items-center gap-2.5 text-[13.5px] font-semibold text-pf-ink">
+            <Link href={intervention.href} className={cn("mt-3 flex items-center gap-2.5 rounded-md text-[13.5px] font-semibold text-pf-ink", LINK)}>
               <span className="flex" aria-hidden="true">
                 {intervention.initials.slice(0, 3).map((initials, index) => (
                   <span
@@ -73,10 +82,12 @@ export function NextInterventionCard({ intervention }: { intervention: NextInter
                 {intervention.teamName}
                 {intervention.memberCount > 0 && ` · ${intervention.memberCount} personne${intervention.memberCount > 1 ? "s" : ""}`}
               </span>
-            </div>
+            </Link>
           )}
           {intervention.preparation && (
-            <PreparationBar done={intervention.preparation.done} total={intervention.preparation.total} />
+            <Link href={intervention.href} aria-label="Voir la préparation sur la fiche du chantier" className={cn("mt-3.5 block rounded-md", LINK)}>
+              <PreparationBar done={intervention.preparation.done} total={intervention.preparation.total} />
+            </Link>
           )}
           <div className="mt-auto flex gap-2.5 pt-4">
             <Link
@@ -109,7 +120,7 @@ function PreparationBar({ done, total }: { done: number; total: number }) {
   const remaining = total - done
   const percent = Math.round((done / total) * 100)
   return (
-    <div className="mt-3.5 rounded-md border border-pf-line bg-pf-bg2 px-3.5 py-3">
+    <div className="rounded-md border border-pf-line bg-pf-bg2 px-3.5 py-3">
       <div className="flex items-baseline justify-between gap-3 text-[13px]">
         <span className="font-bold text-pf-ink">Préparation {done}/{total}</span>
         <span className="text-[12px] text-pf-muted">
