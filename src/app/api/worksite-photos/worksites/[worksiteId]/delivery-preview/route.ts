@@ -9,12 +9,15 @@ import { photoJson, photoRoute } from "@/lib/worksite-photos/photo.api"
 import { productionPhotoDeps } from "@/lib/worksite-photos/photo.deps"
 import { resolveSuperAdmin } from "@/lib/worksite-photos/photo-review.service"
 import { WorksitePhotoDomainError } from "@/lib/worksite-photos/photo.domain"
-import { deliverySender } from "@/lib/worksite-photos/photo-delivery-mail"
+import { deliveryRecipients, deliverySender } from "@/lib/worksite-photos/photo-delivery-mail"
 import { logoDataUrlToPng } from "@/lib/company-logo"
 import {
-  assertDeliverySnapshot, deliverWorksitePhotos, deliveryBlock, deliverySnapshot, MAX_DELIVERY_PHOTOS,
+  assertDeliveryMail, deliverWorksitePhotos, deliveryBlock, deliveryMailCount, deliverySnapshot, MAX_BATCH_PHOTOS,
   type DeliveryPhoto,
 } from "@/lib/worksite-photos/photo-delivery.service"
+
+// Plusieurs e-mails à la suite (téléchargement Drive puis envoi de chacun) : laisser le temps à la requête.
+export const maxDuration = 300
 
 const worksiteIdSchema = z.string().min(1).max(64)
 const confirmation = z.object({ snapshot: z.string().regex(/^[a-f0-9]{64}$/) }).strict()
@@ -42,18 +45,20 @@ async function loadBatch(db: Prisma.TransactionClient, companyId: string, worksi
   if (!worksite) throw new WorksitePhotoDomainError("WORKSITE_NOT_FOUND", 404)
   const photos = await db.$queryRaw<DeliveryPhoto[]>`
     SELECT p."id", p."driveFileId", p."mimeType", p."sizeBytes", p."sha256", p."deliveryClaim",
-      p."phase"::text AS "phase", COALESCE(p."takenAt", p."uploadedAt") AS "shotAt",
+      p."phase"::text AS "phase", p."uploadedAt" AS "shotAt", p."uploadedByNameSnapshot" AS "takenByName",
       (SELECT t."matricule" FROM "trucks" t WHERE t."id" = p."truckId" AND t."companyId" = p."companyId") AS "truckMatricule"
     FROM "worksite_truck_photos" p
     WHERE p."companyId" = ${companyId} AND p."worksiteId" = ${worksiteId}
       AND p."status" = 'PENDING' AND p."approvedAt" IS NOT NULL
       AND p."rejectRequestedAt" IS NULL AND p."trashRequestedAt" IS NULL
-    ORDER BY p."id" LIMIT ${MAX_DELIVERY_PHOTOS + 1} ${lock ? Prisma.sql`FOR UPDATE OF p` : Prisma.empty}
+    ORDER BY p."id" LIMIT ${MAX_BATCH_PHOTOS + 1} ${lock ? Prisma.sql`FOR UPDATE OF p` : Prisma.empty}
   `
-  const count = photos.length <= MAX_DELIVERY_PHOTOS ? photos.length : await db.worksiteTruckPhoto.count({
+  const count = photos.length <= MAX_BATCH_PHOTOS ? photos.length : await db.worksiteTruckPhoto.count({
     where: { companyId, worksiteId, status: "PENDING", approvedAt: { not: null }, rejectRequestedAt: null, trashRequestedAt: null },
   })
-  return { worksiteName: worksite.name, recipients: worksite.photoRecipients, photos, count }
+  // Adresse unique de réception (si configurée) : remplace la liste du chantier, à l'aperçu comme à l'envoi.
+  const recipients = deliveryRecipients(process.env.WORKSITE_PHOTOS_RECIPIENT_EMAIL, worksite.photoRecipients)
+  return { worksiteName: worksite.name, recipients, photos, count }
 }
 
 async function authorize(params: Promise<{ worksiteId: string }>, deps: ReturnType<typeof productionPhotoDeps>) {
@@ -78,6 +83,7 @@ export async function GET(request: Request, context: { params: Promise<{ worksit
       photoCount: batch.count,
       snapshot: deliverySnapshot(batch),
       blocked: deliveryBlock(batch),
+      mailCount: deliveryBlock(batch) ? 0 : deliveryMailCount(batch),
       enabled: sendEnabled(),
     })
   })
@@ -118,16 +124,16 @@ export async function POST(request: Request, context: { params: Promise<{ worksi
           const company = await tx.company.findFirst({ where: { id: companyId, active: true }, select: { id: true } })
           if (!user || !company) throw new WorksitePhotoDomainError("FORBIDDEN", 403)
           const current = await loadBatch(tx, companyId, worksiteId, true)
-          assertDeliverySnapshot(current, snapshot)
+          // Premier e-mail du lot encore en attente : doit être exactement celui qui vient d'être préparé.
+          const photoIds = assertDeliveryMail(current, snapshot).map(({ id }) => id)
           const claim = randomUUID()
-          const photoIds = current.photos.map(({ id }) => id)
           const reserved = await tx.$executeRaw`UPDATE "worksite_truck_photos" SET "deliveryClaim" = ${claim}::uuid
             WHERE "companyId" = ${companyId} AND "worksiteId" = ${worksiteId}
               AND "id" IN (${Prisma.join(photoIds)})`
           if (reserved !== photoIds.length) throw new Error("Delivery batch changed")
           await tx.worksitePhotoEvent.create({ data: {
             companyId, worksiteId, action: "DELIVERY_REQUESTED", actorKind: "USER", actorId: userId,
-            actorNameSnapshot: displayName, outcome: "DONE", detail: { claim, photoCount: current.photos.length },
+            actorNameSnapshot: displayName, outcome: "DONE", detail: { claim, photoCount: photoIds.length },
           } })
           return claim
         })
@@ -142,7 +148,7 @@ export async function POST(request: Request, context: { params: Promise<{ worksi
         await prisma.$executeRaw`UPDATE "worksite_truck_photos" SET "deliveryClaim" = NULL
           WHERE "deliveryClaim" = ${claim}::uuid AND "companyId" = ${companyId} AND "worksiteId" = ${worksiteId}`
       },
-      async finish(claim, recipients, acceptedId) {
+      async finish(claim, recipients, acceptedId, photoCount) {
         await prisma.$transaction(async (tx) => {
           const count = await tx.$executeRaw`UPDATE "worksite_truck_photos"
             SET "deliveryClaim" = NULL, "status" = 'SENT', "sentAt" = clock_timestamp(),
@@ -150,7 +156,7 @@ export async function POST(request: Request, context: { params: Promise<{ worksi
                 "sentMessageId" = ${acceptedId}, "sentTransportKind" = 'provider:resend',
                 "sentTransportRef" = ${acceptedId}
             WHERE "deliveryClaim" = ${claim}::uuid AND "companyId" = ${companyId} AND "worksiteId" = ${worksiteId}`
-          if (count !== batch.photos.length) throw new Error("Delivery claim changed")
+          if (count !== photoCount) throw new Error("Delivery claim changed")
           await tx.worksitePhotoEvent.create({ data: {
             companyId, worksiteId, action: "SENT", actorKind: "USER", actorId: userId,
             actorNameSnapshot: displayName, outcome: "DONE", detail: { claim, photoCount: count, recipientCount: recipients.length },

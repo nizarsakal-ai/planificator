@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { Prisma } from "@prisma/client"
 import { buildHousingMatchKey } from "@/lib/housing/housing-place-key"
 import { resolveBeds, updateHousingPlaceSchema } from "@/lib/validations/housing-place"
+import { parseRating } from "@/lib/housing/housing-to-rate"
 
 async function requireCarnetAdmin() {
   const session = await auth()
@@ -43,6 +44,19 @@ export async function updateHousingPlace(id: string, formData: FormData) {
     data: { ...data, beds: resolveBeds(data.beds, data.singleBeds, data.doubleBeds), nightlyPriceCents: nightlyPrice, supplierId },
   })
 
+  revalidatePath("/logements/carnet")
+  revalidatePath(`/logements/carnet/${id}`)
+  return { success: true }
+}
+
+/** Note (1 à 5) donnée à un lieu du carnet depuis la page Logements. Ne touche à rien d'autre. */
+export async function rateHousingPlace(id: string, rating: number) {
+  const user = await requireCarnetAdmin()
+  const value = parseRating(rating)
+  if (value === null) return { error: "Note invalide." }
+  const res = await prisma.housingPlace.updateMany({ where: { id, companyId: user.companyId! }, data: { rating: value } })
+  if (res.count === 0) return { error: "Logement introuvable dans le carnet." }
+  revalidatePath("/logements")
   revalidatePath("/logements/carnet")
   revalidatePath(`/logements/carnet/${id}`)
   return { success: true }

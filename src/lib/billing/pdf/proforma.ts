@@ -15,6 +15,8 @@ export function proformaNumber(quoteNumber: string): string {
   return m ? `PF-${n.slice(m[0].length)}` : `PF-${n}`
 }
 
+const QUOTE_VALIDITY_PREFIX = "Validité de l'offre"
+
 /** Transforme les données PDF d'un devis en facture pro forma. L'objet d'entrée n'est pas modifié. */
 export function toProformaPdfData(quote: DocumentPdfData, opts: { htOnly?: boolean } = {}): DocumentPdfData {
   // L'encadré « Bon pour accord » appartient au devis : il n'apparaît pas sur la pro forma.
@@ -27,8 +29,9 @@ export function toProformaPdfData(quote: DocumentPdfData, opts: { htOnly?: boole
     hideEmptyDiscountColumn: true,
     number: proformaNumber(quote.number),
     meta: [...quote.meta.filter((m) => m.label !== "Valable jusqu'au"), { label: "Devis", value: quote.number }],
-    // La consigne « retourner ce devis signé » ne concerne que le devis.
-    mentions: [PROFORMA_MENTION, ...(opts.htOnly ? [PROFORMA_HT_MENTION] : []), ...quote.mentions.filter((m) => m !== QUOTE_ACCEPTANCE_MENTION)],
+    // La consigne « retourner ce devis signé » et la durée de validité de l'offre ne concernent que le devis
+    // (la ligne « Valable jusqu'au » est déjà retirée de l'en-tête).
+    mentions: [PROFORMA_MENTION, ...(opts.htOnly ? [PROFORMA_HT_MENTION] : []), ...quote.mentions.filter((m) => m !== QUOTE_ACCEPTANCE_MENTION && !m.startsWith(QUOTE_VALIDITY_PREFIX))],
     ...(opts.htOnly ? { totalsHtOnly: true } : {}),
   }
 }

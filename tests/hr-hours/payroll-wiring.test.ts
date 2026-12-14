@@ -116,7 +116,7 @@ describe("drapeau et gardes", () => {
     const ex = code(read("src/app/(dashboard)/pre-paie/[periodId]/export/route.ts"))
     const guard = ex.indexOf("const access = await resolvePrepayAccess()")
     assert.ok(guard > 0 && ex.indexOf("getExportSettings(") > guard && ex.indexOf("searchParams") > guard)
-    assert.match(ex, /if \(format !== null && format !== "paie"\) return none\(404\)/)
+    assert.match(ex, /if \(format !== null && format !== "paie"(?: && format !== "detail")?\) return none\(404\)/)
     assert.match(ex, /if \(format === "paie"\) \{\s+if \(!isHrPayrollEnabled\(\)\) return none\(404\)/)
     assert.ok(ex.indexOf("if (!v.intact)") < ex.indexOf('if (format === "paie")'), "instantané altéré : aucun export, quel que soit le format")
   })

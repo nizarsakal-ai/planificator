@@ -1283,3 +1283,14 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite des lot
 - Vérifié : 663 tests sur 663 ; types ; compilation ; démo locale (migration passée sur une base vide ; 700 h refusé par la base ; contingent 300 h : Jean 255 h sans alerte, Marie 510 h en rouge avec 105 h de repos dû ; 250 h enregistré depuis le formulaire et relu).
 - Hors lot, déjà en échec sur main avant ce lot : `tests/marketing-shop/lot-i-static.test.ts` et
   `tests/payroll-prep/migration.test.ts` (un test chacun).
+## Lot 54 : détail des heures en CSV (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Indépendant du lot 53 (en attente de sa migration).
+
+- Pré-paie, page d'une période : lien « Détail des heures (CSV) » à côté de l'export pour le logiciel de paie
+  (`?format=detail`, lot paie allumé). Une ligne par salarié : heures normales, complémentaires (dont 25 %),
+  supplémentaires à 25 et 50 %, nuit, jour férié (dont 1er mai), dimanche, heures supplémentaires depuis le 1er janvier,
+  repos obligatoire dû, pris et restant, acomptes. Donne au cabinet ce qui n'a pas d'élément dans l'export de paie.
+- Même format que l'export des variables (« ; », CRLF, BOM, cellules neutralisées). Période sans détail des heures :
+  cellules vides. Instantané altéré : 409 comme les autres exports. Pas de migration.
+- Vérifié : 663 tests sur 663 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : fichier detail-heures-2026-11-PROVISOIRE.csv ; Jean 714 h depuis janvier, 247 h de repos dû, 35 h pris, 212 h restant, 9 h un dimanche ; format inconnu = 404). Les 3 échecs de tests/payroll-prep existaient déjà sur main.

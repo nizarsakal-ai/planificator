@@ -91,7 +91,7 @@ test("lecture en base : besoin enrichi (équipe, personnes, carnet proche, lien 
     team: { findMany: async () => [{ id: "t1", name: "BILEL A COMPO ", _count: { members: 3 } }] },
     housingPlace: {
       findMany: async () => [
-        { id: "p1", name: "Hôtel Bron", city: "Bron", latitude: 45.74, longitude: 4.91, address: "3 avenue X", zipCode: "69500", hostName: "Accueil", hostPhone: "04 00 00 00 00" },
+        { id: "p1", name: "Hôtel Bron", city: "Bron", latitude: 45.74, longitude: 4.91, address: "3 avenue X", zipCode: "69500", hostName: "Accueil", hostPhone: "04 00 00 00 00", rating: null },
         { id: "p2", name: "Loin", city: "Paris", latitude: 48.85, longitude: 2.35 },
       ],
     },
@@ -164,7 +164,7 @@ test("créer le séjour depuis l'alerte : départ le lendemain de la dernière n
   const withPlace = stayPrefillForNeed({
     ...base,
     to: "2026-12-31",
-    nearestPlace: { id: "p1", name: "Hôtel", city: "Bron", distanceKm: 2, address: "3 avenue X", zipCode: "69500", hostName: "Accueil", hostPhone: "04 00 00 00 00" },
+    nearestPlace: { id: "p1", name: "Hôtel", city: "Bron", distanceKm: 2, address: "3 avenue X", zipCode: "69500", hostName: "Accueil", hostPhone: "04 00 00 00 00", rating: null },
   })
   assert.equal(withPlace.endDate, "2027-01-01")
   assert.equal(withPlace.address, "3 avenue X")
@@ -175,9 +175,46 @@ test("créer le séjour depuis l'alerte : départ le lendemain de la dernière n
 import { housingPlaceIdToSubmit } from "../../src/lib/housing/housing-prefill"
 
 test("séjour créé depuis l'alerte : rattaché au carnet tant que l'adresse proposée est gardée", () => {
-  const prefill = { housingPlaceId: "p1", address: "3 avenue X" }
-  assert.equal(housingPlaceIdToSubmit(prefill, "3 avenue X "), "p1")
-  assert.equal(housingPlaceIdToSubmit(prefill, "12 rue Autre"), "")
-  assert.equal(housingPlaceIdToSubmit({ housingPlaceId: "", address: "" }, ""), "")
-  assert.equal(housingPlaceIdToSubmit(undefined, "3 avenue X"), "")
+  const prefill = { housingPlaceId: "p1", address: "3 avenue X", city: "Ville A", zipCode: "11000" }
+  const same = { address: "3 avenue X", city: "Ville A", zipCode: "11000" }
+  assert.equal(housingPlaceIdToSubmit(prefill, same), "p1")
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: " 3  Avenue x ", city: "ville a ", zipCode: " 11000" }), "p1")
+  assert.equal(housingPlaceIdToSubmit(prefill, { ...same, address: "12 rue Autre" }), "")
+  assert.equal(housingPlaceIdToSubmit({ housingPlaceId: "", address: "" }, { address: "", city: "", zipCode: "" }), "")
+  assert.equal(housingPlaceIdToSubmit(undefined, same), "")
+})
+
+test("séjour pré-rempli : changer seulement la ville ou le code postal retire le rattachement au carnet", () => {
+  const prefill = { housingPlaceId: "p1", address: "3 avenue X", city: "Ville A", zipCode: "11000" }
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "Ville B", zipCode: "11000" }), "")
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "Ville A", zipCode: "22000" }), "")
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "", zipCode: "11000" }), "")
+  // Ville ou code postal vides au départ : les remplir change aussi l'adresse proposée.
+  const sansCp = { housingPlaceId: "p1", address: "3 avenue X", city: "Ville A", zipCode: "" }
+  assert.equal(housingPlaceIdToSubmit(sansCp, { address: "3 avenue X", city: "Ville A", zipCode: "" }), "p1")
+  assert.equal(housingPlaceIdToSubmit(sansCp, { address: "3 avenue X", city: "Ville A", zipCode: "11000" }), "")
+})
+
+import { stayPrefillForPlace } from "../../src/lib/housing/housing-prefill"
+
+test("réserver depuis la fiche du carnet : adresse et hôte repris, rattachement gardé tant que l'adresse ne change pas", () => {
+  const prefill = stayPrefillForPlace({ id: "p1", address: "3 avenue X", city: "Bron", zipCode: null, hostName: null, hostPhone: "04 00 00 00 00" })
+  assert.deepEqual(prefill, { housingPlaceId: "p1", address: "3 avenue X", city: "Bron", zipCode: "", contactName: "", contactPhone: "04 00 00 00 00" })
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "Bron", zipCode: "" }), "p1")
+})
+
+import { compareProposedPlaces } from "../../src/lib/housing/housing-needs"
+
+test("logement proposé pour un chantier : les lieux mal notés passent après, sinon le plus proche", () => {
+  const places = [
+    { id: "proche-mal-note", distanceKm: 2, rating: 1 },
+    { id: "moyen-sans-note", distanceKm: 8, rating: null },
+    { id: "loin-bien-note", distanceKm: 20, rating: 5 },
+    { id: "deux-etoiles", distanceKm: 3, rating: 2 },
+    { id: "trois-etoiles", distanceKm: 12, rating: 3 },
+  ]
+  assert.deepEqual([...places].sort(compareProposedPlaces).map((p) => p.id),
+    ["moyen-sans-note", "trois-etoiles", "loin-bien-note", "proche-mal-note", "deux-etoiles"])
+  // Seulement des lieux mal notés : le plus proche reste proposé.
+  assert.equal([{ id: "a", distanceKm: 9, rating: 1 }, { id: "b", distanceKm: 4, rating: 2 }].sort(compareProposedPlaces)[0].id, "b")
 })
