@@ -55,5 +55,15 @@ export async function legalWarningForShift(db: PrismaClient, companyId: string, 
     workMinutes: Math.max(0, Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000) - s.breakMinutes), breakMinutes: s.breakMinutes,
   }))
   const before = await shiftsJustBefore(db, companyId, [placed.employeeId], from, timeZone)
-  return shiftLegalWarning(legalAlerts(week, before, { fromMs: from.getTime(), toMs: to.getTime() }), week, placed.shiftId)
+  // Lot 57 : début de la semaine suivante (repos du dimanche au lundi) et moyenne sur 12 semaines.
+  const nextRows = await db.workShift.findMany({
+    where: { companyId, employeeId: placed.employeeId, startAt: { gte: to, lt: new Date(to.getTime() + MIN_DAILY_REST_MINUTES * 60_000) } },
+    take: 20,
+    select: { id: true, employeeId: true, startAt: true, endAt: true },
+  })
+  const after: TimedShift[] = nextRows.map((s) => ({
+    id: s.id, employeeId: s.employeeId, day: localParts(s.startAt, timeZone).day, startMs: s.startAt.getTime(), endMs: s.endAt.getTime(), workMinutes: 0,
+  }))
+  const twelveWeeks = await workMinutesOverTwelveWeeks(db, companyId, [placed.employeeId], monday, timeZone)
+  return shiftLegalWarning(legalAlerts(week, before, { fromMs: from.getTime(), toMs: to.getTime() }, twelveWeeks), week, placed.shiftId, after)
 }
