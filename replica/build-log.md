@@ -1337,3 +1337,19 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève deux limites dite
   semaine depuis fin septembre ; ajout dimanche 14 h – 23 h : « moins de 11 h de repos ; plus de 44 h en moyenne sur
   12 semaines »).
 - Limite dite : le travail de nuit et le temps partiel restent signalés dans la vue de la semaine seulement.
+
+## Lot 58 : nuit, temps partiel et 1er mai dits dès l'enregistrement du créneau (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la dernière limite dite au lot 57.
+
+- Ajout ou modification d'un créneau : le message « Limites légales : … » ajoute, comme les repères de la semaine
+  (lots 37, 39, 40 et 41) : plus de 8 h ce jour pour un travailleur de nuit (plage de nuit de la société), plafond des
+  heures complémentaires dépassé, temps partiel planifié 35 h ou plus, coupure de temps partiel hors règle, 1er mai.
+- Contrat du seul salarié en vigueur dans la semaine, règles de la société ; lecture seule après l'enregistrement,
+  sans effet sur lui si elle échoue ; lot confort allumé. Pas de migration.
+- Message de réussite tenu sous 300 caractères (limite du bandeau) : au-delà, coupé à la dernière limite entière et
+  fini par « … ».
+- Vérifié : 706 tests sur 706 ; types ; compilation ; démo locale (Jean, contrat de 24 h, lundi 20 h – minuit, mardi
+  8 h – 10 h ; ajout mardi 14 h – minuit : « plus de 10 h ce jour ; plus de 8 h ce jour pour un travailleur de nuit ;
+  coupure de temps partiel hors règle », comme les repères de la semaine).
+- Limite dite : le contrat de moins de 24 h reste un repère de la ligne du salarié, pas une alerte du message.

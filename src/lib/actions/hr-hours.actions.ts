@@ -10,6 +10,7 @@ import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
 import { shiftAvailabilityWarning } from "@/lib/hr-hours/comfort.core"
 import { legalWarningForShift } from "@/lib/hr-hours/legal-limits.service"
+import { fitFlash } from "@/lib/hr-hours/legal-limits.core"
 import { avecService, formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -84,7 +85,8 @@ async function avecAlerteDisponibilite(ctx: HrHoursContext, placed: svc.PlacedSh
     const warning = shiftAvailabilityWarning(slots, placed)
     // Lot 56 : limites légales touchées par ce créneau (mêmes règles que les repères de la semaine).
     const legal = await legalWarningForShift(prisma, ctx.companyId, placed, placed.timeZone)
-    return [okMessage, warning, legal].filter(Boolean).join(" ")
+    // Lot 58 : message tenu sous la limite d'affichage du bandeau.
+    return fitFlash([okMessage, warning, legal].filter(Boolean).join(" "))
   } catch {
     return okMessage
   }

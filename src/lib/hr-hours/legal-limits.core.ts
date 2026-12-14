@@ -294,7 +294,10 @@ export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAl
  * Lot 57 : `after` = créneaux du salarié qui commencent la semaine suivante (un créneau du dimanche est comparé au
  * lundi qui suit) ; le repos se mesure depuis la fin de la journée du créneau enregistré.
  */
-export function shiftLegalWarning(a: LegalAlerts, week: readonly TimedShift[], shiftId: string, after: readonly TimedShift[] = []): string | null {
+/** Lot 58 : repères de nuit, de temps partiel et du 1er mai, calculés comme dans la vue de la semaine. */
+export interface ShiftExtraAlerts { night?: NightAlerts; partTime?: PartTimeAlerts; split?: ReadonlySet<string>; mayDay?: ReadonlySet<string> }
+
+export function shiftLegalWarning(a: LegalAlerts, week: readonly TimedShift[], shiftId: string, after: readonly TimedShift[] = [], extra: ShiftExtraAlerts = {}): string | null {
   const saved = week.find((s) => s.id === shiftId)
   if (!saved) return null
   const parts: string[] = []
@@ -309,5 +312,23 @@ export function shiftLegalWarning(a: LegalAlerts, week: readonly TimedShift[], s
   if (a.sevenDays.has(saved.employeeId)) parts.push("7 jours sur 7")
   if (a.noWeeklyRest.has(saved.employeeId)) parts.push("pas de repos de 35 h")
   if (a.longAverage.has(saved.employeeId)) parts.push("plus de 44 h en moyenne sur 12 semaines")
+  if (extra.night?.longNightDay.has(saved.id)) parts.push("plus de 8 h ce jour pour un travailleur de nuit")
+  if (extra.partTime?.overCap.has(saved.employeeId)) parts.push("plafond des heures complémentaires dépassé")
+  if (extra.partTime?.fullTime.has(saved.employeeId)) parts.push("temps partiel planifié 35 h ou plus")
+  if (extra.split?.has(saved.id)) parts.push("coupure de temps partiel hors règle")
+  if (extra.mayDay?.has(saved.id)) parts.push("1er mai chômé")
   return parts.length > 0 ? `Limites légales : ${parts.join(" ; ")}.` : null
+}
+
+/** Limite d'affichage du message de réussite (le bandeau coupe à 300 caractères). */
+export const FLASH_MAX_LENGTH = 300
+
+/**
+ * Lot 58 : message de réussite tenu sous la limite d'affichage ; s'il la dépasse, il est coupé à la dernière limite
+ * entière (« ; ») et finit par « … ».
+ */
+export function fitFlash(message: string, max = FLASH_MAX_LENGTH): string {
+  if (message.length <= max) return message
+  const cut = message.lastIndexOf(" ; ", max - 2)
+  return `${message.slice(0, cut > 0 ? cut : max - 2)} …`
 }

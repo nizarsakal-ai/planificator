@@ -3,8 +3,10 @@
  * Lecture bornée à la société de la session et aux salariés affichés ; aucune écriture.
  */
 import { Prisma, type PrismaClient } from "@prisma/client"
-import { addDays, localParts, localToUtc, mondayOf, parseDay } from "@/lib/hr-hours/hr-hours.core"
-import { AVERAGE_WEEKS, MIN_DAILY_REST_MINUTES, legalAlerts, shiftLegalWarning, type TimedShift } from "@/lib/hr-hours/legal-limits.core"
+import { addDays, contractAt, LEGAL_WEEK_MINUTES, localParts, localToUtc, mondayOf, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { nightWindow } from "@/lib/hr-hours/hours-rules.core"
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
+import { AVERAGE_WEEKS, MIN_DAILY_REST_MINUTES, legalAlerts, mayDayShifts, nightAlerts, partTimeAlerts, partTimeSplitAlerts, shiftLegalWarning, type TimedShift } from "@/lib/hr-hours/legal-limits.core"
 
 export async function shiftsJustBefore(db: PrismaClient, companyId: string, employeeIds: readonly string[], from: Date, timeZone: string): Promise<TimedShift[]> {
   if (employeeIds.length === 0) return []
@@ -65,5 +67,21 @@ export async function legalWarningForShift(db: PrismaClient, companyId: string, 
     id: s.id, employeeId: s.employeeId, day: localParts(s.startAt, timeZone).day, startMs: s.startAt.getTime(), endMs: s.endAt.getTime(), workMinutes: 0,
   }))
   const twelveWeeks = await workMinutesOverTwelveWeeks(db, companyId, [placed.employeeId], monday, timeZone)
-  return shiftLegalWarning(legalAlerts(week, before, { fromMs: from.getTime(), toMs: to.getTime() }, twelveWeeks), week, placed.shiftId, after)
+  // Lot 58 : travail de nuit (plage de la société), temps partiel (contrat en vigueur dans la semaine) et 1er mai.
+  const sunday = addDays(monday, 6)
+  const [rules, contracts] = await Promise.all([
+    getHoursRules(db, companyId),
+    db.employeeContract.findMany({
+      where: { companyId, employeeId: placed.employeeId, startDate: { lte: sunday }, OR: [{ endDate: null }, { endDate: { gte: monday } }] },
+      take: 20,
+      select: { startDate: true, endDate: true, weeklyMinutes: true },
+    }),
+  ])
+  const contract = contractAt(contracts, sunday) ?? contractAt(contracts, monday)
+  const weekly = contract?.weeklyMinutes ?? null
+  const night = nightAlerts(week, new Map(week.map((s) => [s.id, nightMinutes({ startAt: new Date(s.startMs), endAt: new Date(s.endMs) }, timeZone, nightWindow(rules))])))
+  const partTime = partTimeAlerts([{ employeeId: placed.employeeId, plannedMinutes: week.reduce((n, s) => n + s.workMinutes, 0), contractWeeklyMinutes: weekly }], rules)
+  const split = weekly !== null && weekly < LEGAL_WEEK_MINUTES ? partTimeSplitAlerts(week, new Set([placed.employeeId])) : new Set<string>()
+  const extra = { night, partTime, split, mayDay: mayDayShifts(week) }
+  return shiftLegalWarning(legalAlerts(week, before, { fromMs: from.getTime(), toMs: to.getTime() }, twelveWeeks), week, placed.shiftId, after, extra)
 }
