@@ -106,11 +106,14 @@ export function deliverySender(company: DeliveryMailCompany | null | undefined, 
 
 export interface DeliveryMailContent { subject: string; text: string; html: string }
 
-export function buildDeliveryMail(input: { worksiteName: string; company?: DeliveryMailCompany | null; photos: readonly DeliveryMailPhoto[]; filenames: readonly string[] }): DeliveryMailContent {
+export function buildDeliveryMail(input: { worksiteName: string; company?: DeliveryMailCompany | null; photos: readonly DeliveryMailPhoto[]; filenames: readonly string[]; part?: { index: number; total: number } | null }): DeliveryMailContent {
   const worksite = oneLine(input.worksiteName)
   const company = companyDisplayName(input.company)
   const count = input.photos.length
   const plural = count > 1 ? "s" : ""
+  // Lot réparti sur plusieurs e-mails (taille des pièces jointes) : le client sait qu'il en attend d'autres.
+  const part = input.part && input.part.total > 1 ? input.part : null
+  const partNote = part ? `Les photos de ce chantier sont réparties sur ${part.total} e-mails : celui-ci est le ${part.index} sur ${part.total}.` : ""
   const rows = input.photos.map((photo, i) => ({
     file: input.filenames[i] ?? `photo-${i + 1}`,
     truck: oneLine(photo.truckMatricule ?? "") || "—",
@@ -123,6 +126,7 @@ export function buildDeliveryMail(input: { worksiteName: string; company?: Deliv
     "Bonjour,",
     "",
     `Vous trouverez en pièces jointes ${count > 1 ? `les ${count} photos validées` : "la photo validée"} du chantier ${worksite}.`,
+    ...(partNote ? ["", partNote] : []),
     "",
     ...rows.map((r) => `- ${r.file} : engin ${r.truck}, ${r.phase.toLowerCase()}${r.date !== "—" ? `, prise le ${r.date}` : ""}${r.by !== "—" ? ` par ${r.by}` : ""}`),
     "",
@@ -145,7 +149,8 @@ export function buildDeliveryMail(input: { worksiteName: string; company?: Deliv
       <p style="margin:0 0 4px;font-size:12px;color:#6b7280;">Photos du chantier</p>
       <h1 style="margin:0 0 20px;font-size:20px;line-height:1.3;color:#111827;">${e(worksite)}</h1>
       <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#1f2937;">Bonjour,</p>
-      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#1f2937;">Vous trouverez en pièces jointes ${count > 1 ? `les <strong>${count} photos validées</strong>` : "la <strong>photo validée</strong>"} de ce chantier.</p>
+      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#1f2937;">Vous trouverez en pièces jointes ${count > 1 ? `les <strong>${count} photos validées</strong>` : "la <strong>photo validée</strong>"} de ce chantier.</p>${partNote ? `
+      <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#1f2937;background:#f3f4f6;border-radius:8px;padding:10px 12px;">${e(partNote)}</p>` : ""}
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;margin:0 0 20px;">
         <tr><th style="${head}">Fichier joint</th><th style="${head}">Engin</th><th style="${head}">Moment</th><th style="${head}">Prise le</th><th style="${head}">Prise par</th></tr>
         ${rows.map((r) => `<tr><td style="${cell}word-break:break-all;">${e(r.file)}</td><td style="${cell}white-space:nowrap;">${e(r.truck)}</td><td style="${cell}white-space:nowrap;">${e(r.phase)}</td><td style="${cell}white-space:nowrap;">${e(r.date)}</td><td style="${cell}">${e(r.by)}</td></tr>`).join("\n        ")}
@@ -157,5 +162,5 @@ export function buildDeliveryMail(input: { worksiteName: string; company?: Deliv
 </div>
 </body></html>`
 
-  return { subject: `Photos du chantier — ${worksite}`, text, html }
+  return { subject: `Photos du chantier — ${worksite}${part ? ` (${part.index}/${part.total})` : ""}`, text, html }
 }
