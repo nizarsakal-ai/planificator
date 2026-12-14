@@ -49,6 +49,9 @@ export function HousingNeedsAlert({ result, teams }: { result: HousingNeedsResul
                 >
                   <BedDouble className="h-3.5 w-3.5" />
                   {n.nearestPlace.name ?? n.nearestPlace.city ?? "Carnet"} · {n.nearestPlace.distanceKm.toLocaleString("fr-FR")} km
+                  {n.nearestPlace.rating != null && (
+                    <span className="text-amber-500" aria-label={`noté ${n.nearestPlace.rating} sur 5`}>· ★ {n.nearestPlace.rating}</span>
+                  )}
                 </Link>
               )}
               <a

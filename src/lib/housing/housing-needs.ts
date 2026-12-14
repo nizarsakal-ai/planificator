@@ -108,6 +108,7 @@ export interface HousingNeed extends HousingNeedSpan {
     zipCode: string | null
     hostName: string | null
     hostPhone: string | null
+    rating: number | null
   } | null
   nearbyPlaces: number
 }
@@ -297,7 +298,7 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
 
   const places = await db.housingPlace.findMany({
     where: { companyId, latitude: { not: null }, longitude: { not: null } },
-    select: { id: true, name: true, city: true, latitude: true, longitude: true, address: true, zipCode: true, hostName: true, hostPhone: true },
+    select: { id: true, name: true, city: true, latitude: true, longitude: true, address: true, zipCode: true, hostName: true, hostPhone: true, rating: true },
   })
   const teamById = new Map(teams.map((t) => [t.id, t]))
 
@@ -315,10 +316,11 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
         zipCode: p.zipCode,
         hostName: p.hostName,
         hostPhone: p.hostPhone,
+        rating: p.rating,
         distanceKm: Math.round(distanceKm(target, { latitude: p.latitude!, longitude: p.longitude! }) * 10) / 10,
       }))
       .filter((p) => p.distanceKm <= HOUSING_SUGGESTION_RADIUS_KM)
-      .sort((a, b) => a.distanceKm - b.distanceKm)
+      .sort(compareProposedPlaces)
     const address = w.address?.trim() || w.name
     return {
       ...s,
@@ -333,7 +335,7 @@ export async function loadHousingNeeds(db: Db, companyId: string, today: Date, g
         adults: people,
         rooms: Math.ceil(people / 2),
       }),
-      nearestPlace: near[0] ?? null,
+      nearestPlace: near[0] ?? null, // le mieux placé : pas mal noté, puis le plus proche
       nearbyPlaces: near.length,
     }
   })
@@ -349,6 +351,18 @@ export type { StayPrefill } from "./housing-prefill"
  * Formulaire de séjour pré-rempli pour un besoin : équipe, arrivée la première nuit, départ le lendemain
  * de la dernière nuit ; adresse et hôte du logement du carnet le plus proche s'il y en a un.
  */
+/** Note à partir de laquelle un lieu n'est plus proposé en premier (1 ou 2 étoiles). */
+export const HOUSING_BAD_RATING_MAX = 2
+
+/**
+ * Ordre des logements du carnet proposés pour un chantier : les lieux mal notés (1 ou 2 étoiles) passent
+ * après les autres ; à égalité, le plus proche d'abord. Un lieu sans note n'est pas pénalisé.
+ */
+export function compareProposedPlaces(a: { distanceKm: number; rating: number | null }, b: { distanceKm: number; rating: number | null }): number {
+  const bad = (r: number | null) => (r !== null && r <= HOUSING_BAD_RATING_MAX ? 1 : 0)
+  return bad(a.rating) - bad(b.rating) || a.distanceKm - b.distanceKm
+}
+
 export function stayPrefillForNeed(need: Pick<HousingNeed, "teamId" | "from" | "to" | "worksiteName" | "nearestPlace">): StayPrefill {
   const p = need.nearestPlace
   return {
