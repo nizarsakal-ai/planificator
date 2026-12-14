@@ -38,6 +38,8 @@ export async function buildClientOrderPdfData(db: Db, companyId: string, orderId
   const { pdfLines, totals } = linesAndTotals(o.lines, o.globalDiscountBp, o.vatReverseCharge)
   return {
     title: "BON DE COMMANDE CLIENT", number: o.number,
+    // 14/12/2026 — colonne « Remise » masquée quand aucune ligne ne porte de remise, comme sur devis et factures.
+    hideEmptyDiscountColumn: true,
     meta: [
       { label: "Date", value: fmtDate(o.issueDate) },
       { label: "Devis", value: o.quote.number },
