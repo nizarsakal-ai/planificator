@@ -53,6 +53,6 @@ describe("câblage", () => {
   it("service : lundi suivant borné à 11 h, société et seul salarié ; moyenne sur 12 semaines", () => {
     assert.match(svc, /where: \{ companyId, employeeId: placed\.employeeId, startAt: \{ gte: to, lt: new Date\(to\.getTime\(\) \+ MIN_DAILY_REST_MINUTES \* 60_000\) \} \}/)
     assert.match(svc, /workMinutesOverTwelveWeeks\(db, companyId, \[placed\.employeeId\], monday, timeZone\)/)
-    assert.match(svc, /placed\.shiftId, after\)/)
+    assert.match(svc, /placed\.shiftId, after[,)]/)
   })
 })
