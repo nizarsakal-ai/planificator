@@ -10,10 +10,12 @@ import { centsToDisplayNumber, formatEuro } from "@/lib/billing/money"
 import { serverNow } from "@/lib/billing/clock"
 import {
   acceptanceBp, granularityFromParam, monthRangeFromParams, shareBp, startOfParisDay, yearRange,
-  type FinanceReport, type Granularity, type Split,
+  type FinanceReport, type Granularity, type MonthRange, type Split,
 } from "@/lib/finance-dashboard/finance.core"
+import { invoicesHref, quotesHref } from "@/lib/finance-dashboard/finance-links"
+import { isAccountingModuleEnabled } from "@/lib/accounting/accounting-feature-flag"
 import { activeWorksites, financeReport, lateTasks, pendingQuotes, unpaidSummary } from "@/lib/finance-dashboard/queries"
-import { PANEL } from "@/components/dashboard/DashboardBlocks"
+import { MaybeLink, PANEL } from "@/components/dashboard/DashboardBlocks"
 import { QuoteBars, RevenueBars, SharePie } from "@/components/dashboard/finance/FinanceCharts"
 import { FINANCE_COLORS } from "@/components/dashboard/finance/finance-colors"
 import {
@@ -81,13 +83,23 @@ const TONE = {
   unknown: "bg-slate-100 text-slate-700 dark:bg-slate-500/15 dark:text-slate-300",
 } as const
 
-function Tile({ label, cents, tone, sub }: { label: string; cents: bigint; tone: keyof typeof TONE; sub?: string }) {
+function Tile({ label, cents, tone, sub, href }: { label: string; cents: bigint; tone: keyof typeof TONE; sub?: string; href?: string }) {
   return (
-    <div className={cn("min-w-0 rounded-lg px-3 py-2.5", TONE[tone])}>
+    <MaybeLink href={href} label={href ? `${label} : ${formatEuro(cents)}, voir les factures` : undefined}
+      className={cn("block min-w-0 rounded-lg border border-transparent px-3 py-2.5", TONE[tone])}>
       <p className="truncate text-xs font-semibold opacity-90">{label}</p>
       <p className="mt-0.5 truncate font-display text-lg font-extrabold tabular-nums">{formatEuro(cents)}</p>
       {sub && <p className="truncate text-[11px] opacity-80">{sub}</p>}
-    </div>
+    </MaybeLink>
+  )
+}
+
+/** Titre de bloc menant à la liste détaillée (« Revenus » → factures, « Devis… » → devis). */
+function TitleLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className={cn("rounded-sm text-[15px] font-bold text-pf-ink hover:text-pf-primary-ink hover:underline", focus)}>
+      {children}
+    </Link>
   )
 }
 
@@ -106,13 +118,13 @@ const revenueBars = (r: FinanceReport) => r.series.map((s) => ({
   overdue: centsToDisplayNumber(s.overdue), unknown: centsToDisplayNumber(s.unknown),
 }))
 
-function SplitTiles({ r }: { r: FinanceReport }) {
+function SplitTiles({ r, range }: { r: FinanceReport; range: MonthRange }) {
   return (
     <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-      <Tile label="Facturé" cents={r.billedTTC} tone="neutral" sub="TTC, net d'avoirs" />
-      <Tile label="Payé" cents={r.split.paid} tone="paid" sub={pctLabel(shareBp(r.split.paid, r.billedTTC))} />
-      <Tile label="À venir" cents={r.split.upcoming} tone="upcoming" sub="Échéance non passée" />
-      <Tile label="En retard" cents={r.split.overdue} tone="overdue" sub={pctLabel(shareBp(r.split.overdue, r.billedTTC))} />
+      <Tile label="Facturé" cents={r.billedTTC} tone="neutral" sub="TTC, net d'avoirs" href={invoicesHref("all", range)} />
+      <Tile label="Payé" cents={r.split.paid} tone="paid" sub={pctLabel(shareBp(r.split.paid, r.billedTTC))} href={invoicesHref("paid", range)} />
+      <Tile label="À venir" cents={r.split.upcoming} tone="upcoming" sub="Échéance non passée" href={invoicesHref("upcoming", range)} />
+      <Tile label="En retard" cents={r.split.overdue} tone="overdue" sub={pctLabel(shareBp(r.split.overdue, r.billedTTC))} href={invoicesHref("overdue", range)} />
     </div>
   )
 }
@@ -122,7 +134,8 @@ function UnknownNote({ split }: { split: Split }) {
   return (
     <p className="text-xs text-pf-muted">
       Dont <span className="font-semibold text-pf-ink">{formatEuro(split.unknown)}</span> à vérifier : factures importées partiellement
-      payées ou sans statut connu (le montant déjà réglé n&apos;est pas connu).
+      payées ou sans statut connu (le montant déjà réglé n&apos;est pas connu).{" "}
+      <Link href="/factures/importees" className={cn("rounded-sm font-bold text-pf-primary-ink hover:underline", focus)}>Voir les factures importées →</Link>
     </p>
   )
 }
@@ -146,7 +159,7 @@ async function UnpaidPanel({ companyId, today }: { companyId: string; today: Dat
   if (!u) return <Unavailable title="Derniers impayés" />
   return (
     <section className={cn(PANEL, "pb-2")}>
-      <PanelHeader icon={Wallet} title="Derniers impayés" sub={`${u.count} facture${u.count > 1 ? "s" : ""} en retard · ${formatEuro(u.totalCents)}`} href="/factures" />
+      <PanelHeader icon={Wallet} title="Derniers impayés" sub={`${u.count} facture${u.count > 1 ? "s" : ""} en retard · ${formatEuro(u.totalCents)}`} href={invoicesHref("overdue")} />
       {u.latest.length === 0 ? <Empty>Aucune facture en retard de paiement.</Empty> : (
         <ul className="mt-2">
           {u.latest.map((i) => (
@@ -176,7 +189,7 @@ async function PendingQuotesPanel({ companyId }: { companyId: string }) {
   if (!q) return <Unavailable title="Devis en attente" />
   return (
     <section className={cn(PANEL, "pb-2")}>
-      <PanelHeader icon={FileText} title="Devis en attente" sub={`${q.count} devis · ${formatEuro(q.totalCents)} TTC`} href="/devis" />
+      <PanelHeader icon={FileText} title="Devis en attente" sub={`${q.count} devis · ${formatEuro(q.totalCents)} TTC`} href={quotesHref("SENT")} />
       {q.latest.length === 0 ? <Empty>Aucun devis envoyé en attente de réponse.</Empty> : (
         <ul className="mt-2">
           {q.latest.map((d) => (
@@ -203,7 +216,7 @@ async function WorksitesPanel({ companyId, today }: { companyId: string; today: 
   if (!w) return <Unavailable title="Chantiers en cours" />
   return (
     <section className={cn(PANEL, "pb-2")}>
-      <PanelHeader icon={HardHat} title="Chantiers en cours" sub={`${w.count} en cours${w.lateCount > 0 ? ` · ${w.lateCount} en retard` : ""}`} href="/chantiers" />
+      <PanelHeader icon={HardHat} title="Chantiers en cours" sub={`${w.count} en cours${w.lateCount > 0 ? ` · ${w.lateCount} en retard` : ""}`} href="/chantiers?etat=active" />
       {w.latest.length === 0 ? <Empty>Aucun chantier en cours.</Empty> : (
         <ul className="mt-2">
           {w.latest.map((s) => (
@@ -232,14 +245,16 @@ async function LateTasksPanel({ companyId, today, now }: { companyId: string; to
       {t.latest.length === 0 ? <Empty>Aucune tâche en retard.</Empty> : (
         <ul className="mt-2">
           {t.latest.map((k) => (
-            <li key={k.id} className="flex items-center gap-3 border-t border-pf-line px-5 py-2.5 first:border-t-0">
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-pf-ink">{k.title}</p>
-                <p className="truncate text-[11px] text-pf-muted">
-                  {[k.assigneeName, k.worksiteName].filter(Boolean).join(" · ") || "Non assignée"}
-                </p>
-              </div>
-              <Badge tone="overdue">Échue le {fmtDate(k.dueDate)}</Badge>
+            <li key={k.id} className="border-t border-pf-line first:border-t-0">
+              <Link href="/taches" className={cn("flex items-center gap-3 px-5 py-2.5 hover:bg-pf-bg2/60", focus)}>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-pf-ink">{k.title}</p>
+                  <p className="truncate text-[11px] text-pf-muted">
+                    {[k.assigneeName, k.worksiteName].filter(Boolean).join(" · ") || "Non assignée"}
+                  </p>
+                </div>
+                <Badge tone="overdue">Échue le {fmtDate(k.dueDate)}</Badge>
+              </Link>
             </li>
           ))}
         </ul>
@@ -285,7 +300,7 @@ export async function FinanceOverview({ companyId, year }: { companyId: string; 
               <div className="flex items-start gap-2.5">
                 <TrendingUp className="mt-0.5 h-5 w-5 text-pf-primary" aria-hidden="true" />
                 <div>
-                  <h3 className="text-[15px] font-bold text-pf-ink">Revenus</h3>
+                  <h3><TitleLink href={invoicesHref("all", range)}>Revenus</TitleLink></h3>
                   <p className="text-xs text-pf-muted">{formatEuro(r.billedTTC)} facturés en {y}, dont {formatEuro(r.split.overdue)} en retard · TTC, par date de facture</p>
                 </div>
               </div>
@@ -298,7 +313,7 @@ export async function FinanceOverview({ companyId, year }: { companyId: string; 
                 ))}
               </nav>
             </div>
-            <SplitTiles r={r} />
+            <SplitTiles r={r} range={range} />
             <RevenueBars data={revenueBars(r)} />
             <UnknownNote split={r.split} />
           </section>}
@@ -318,15 +333,26 @@ export async function FinanceOverview({ companyId, year }: { companyId: string; 
 
 const GRANULARITIES: { v: Granularity; l: string }[] = [{ v: "mois", l: "Mensuel" }, { v: "trimestre", l: "Trimestriel" }, { v: "total", l: "Total" }]
 
-function SummaryRow({ label, cents, color, strong }: { label: string; cents: bigint; color?: string; strong?: boolean }) {
+function SummaryRow({ label, cents, color, strong, href }: { label: string; cents: bigint; color?: string; strong?: boolean; href?: string }) {
   return (
-    <div className={cn("flex items-center justify-between gap-3 px-5 py-2", strong && "bg-pf-bg2/70 py-3")}>
+    <MaybeLink href={href} className={cn("flex items-center justify-between gap-3 px-5 py-2", strong && "bg-pf-bg2/70 py-3")}>
       <span className={cn("flex items-center gap-2 text-sm", strong ? "font-bold text-pf-ink" : "text-pf-muted")}>
         {color && <span className="h-0.5 w-3.5 rounded" style={{ background: color }} aria-hidden="true" />}
         {label}
       </span>
       <span className={cn("tabular-nums", strong ? "text-base font-extrabold" : "text-sm font-semibold", cents < BigInt(0) ? "text-red-600" : "text-pf-ink")}>{formatEuro(cents)}</span>
-    </div>
+    </MaybeLink>
+  )
+}
+
+/** Grande tuile du rapport (montant et part du facturé), cliquable vers les factures correspondantes. */
+function BigTile({ label, cents, color, sub, href }: { label: string; cents: bigint; color: string; sub: string; href: string }) {
+  return (
+    <MaybeLink href={href} label={`${label} : ${formatEuro(cents)}, voir les factures`} className={cn(PANEL, "block p-5")}>
+      <p className="text-sm font-bold text-pf-ink">{label}</p>
+      <p className={cn("mt-4 font-display text-[28px] font-extrabold tabular-nums", color)}>{formatEuro(cents)}</p>
+      <p className="text-xs text-pf-muted">{sub}</p>
+    </MaybeLink>
   )
 }
 
@@ -338,6 +364,8 @@ export async function FinanceReportView({ companyId, params }: { companyId: stri
   const r = await readOrNull("rapport", () => financeReport(prisma, companyId, range, granularity, today))
   if (!r) return <Unavailable title="Rapport financier" />
   const accept = acceptanceBp(r.quotes)
+  // Factures fournisseurs et comptabilité n'existent que module comptable actif : sans lui, pas de lien vers une page absente.
+  const accounting = isAccountingModuleEnabled()
   const splitPie = [
     { name: "Payé", value: centsToDisplayNumber(r.split.paid), color: FINANCE_COLORS.paid },
     { name: "À venir", value: centsToDisplayNumber(r.split.upcoming), color: FINANCE_COLORS.upcoming },
@@ -375,15 +403,15 @@ export async function FinanceReportView({ companyId, params }: { companyId: stri
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className={cn(PANEL, "px-5 pb-4 pt-[18px]")}>
-          <h3 className="text-[15px] font-bold text-pf-ink">Répartition du facturé</h3>
+          <h3><TitleLink href={invoicesHref("all", range)}>Répartition du facturé</TitleLink></h3>
           <p className="text-xs text-pf-muted">Factures émises sur la période, selon leur état à ce jour</p>
           <SharePie data={splitPie} unit="euro" emptyLabel="Aucune facture sur la période." />
         </section>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className={cn(PANEL, "p-5")}><p className="text-sm font-bold text-pf-ink">Facturé</p><p className="mt-4 font-display text-[28px] font-extrabold tabular-nums text-pf-ink">{formatEuro(r.billedTTC)}</p><p className="text-xs text-pf-muted">TTC, net d&apos;avoirs</p></div>
-          <div className={cn(PANEL, "p-5")}><p className="text-sm font-bold text-pf-ink">Payé</p><p className="mt-4 font-display text-[28px] font-extrabold tabular-nums text-emerald-600">{formatEuro(r.split.paid)}</p><p className="text-xs text-pf-muted">{pctLabel(shareBp(r.split.paid, r.billedTTC))} du facturé</p></div>
-          <div className={cn(PANEL, "p-5")}><p className="text-sm font-bold text-pf-ink">À venir</p><p className="mt-4 font-display text-[28px] font-extrabold tabular-nums text-amber-600">{formatEuro(r.split.upcoming)}</p><p className="text-xs text-pf-muted">{pctLabel(shareBp(r.split.upcoming, r.billedTTC))} du facturé</p></div>
-          <div className={cn(PANEL, "p-5")}><p className="text-sm font-bold text-pf-ink">En retard de paiement</p><p className="mt-4 font-display text-[28px] font-extrabold tabular-nums text-red-600">{formatEuro(r.split.overdue)}</p><p className="text-xs text-pf-muted">{pctLabel(shareBp(r.split.overdue, r.billedTTC))} du facturé</p></div>
+          <BigTile label="Facturé" cents={r.billedTTC} color="text-pf-ink" sub="TTC, net d'avoirs" href={invoicesHref("all", range)} />
+          <BigTile label="Payé" cents={r.split.paid} color="text-emerald-600" sub={`${pctLabel(shareBp(r.split.paid, r.billedTTC))} du facturé`} href={invoicesHref("paid", range)} />
+          <BigTile label="À venir" cents={r.split.upcoming} color="text-amber-600" sub={`${pctLabel(shareBp(r.split.upcoming, r.billedTTC))} du facturé`} href={invoicesHref("upcoming", range)} />
+          <BigTile label="En retard de paiement" cents={r.split.overdue} color="text-red-600" sub={`${pctLabel(shareBp(r.split.overdue, r.billedTTC))} du facturé`} href={invoicesHref("overdue", range)} />
         </div>
       </div>
       <UnknownNote split={r.split} />
@@ -392,7 +420,7 @@ export async function FinanceReportView({ companyId, params }: { companyId: stri
         <div className="flex items-start gap-2.5">
           <BarChart3 className="mt-0.5 h-5 w-5 text-pf-primary" aria-hidden="true" />
           <div>
-            <h3 className="text-[15px] font-bold text-pf-ink">Revenus par {granularity === "mois" ? "mois" : granularity === "trimestre" ? "trimestre" : "période"}</h3>
+            <h3><TitleLink href={invoicesHref("all", range)}>Revenus par {granularity === "mois" ? "mois" : granularity === "trimestre" ? "trimestre" : "période"}</TitleLink></h3>
             <p className="text-xs text-pf-muted">Par date de facture</p>
           </div>
         </div>
@@ -401,32 +429,34 @@ export async function FinanceReportView({ companyId, params }: { companyId: stri
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <section className={cn(PANEL, "overflow-hidden pt-[18px]")}>
-          <h3 className="px-5 pb-2 text-[15px] font-bold text-pf-ink">Bilan de la période</h3>
-          <SummaryRow label="Facturé (TTC)" cents={r.billedTTC} color={FINANCE_COLORS.pending} />
-          <SummaryRow label="Payé" cents={r.split.paid} color={FINANCE_COLORS.paid} />
-          <SummaryRow label="En retard de paiement" cents={r.split.overdue} color={FINANCE_COLORS.overdue} />
-          <SummaryRow label="À venir" cents={r.split.upcoming} color={FINANCE_COLORS.upcoming} />
-          <SummaryRow label="Devisé (devis émis)" cents={r.quotedTTC} color={FINANCE_COLORS.quoted} />
-          <SummaryRow label="Avoirs déduits" cents={r.creditsTTC + r.unlinkedCreditsTTC} color={FINANCE_COLORS.unknown} />
+          <h3 className="px-5 pb-2"><TitleLink href={invoicesHref("all", range)}>Bilan de la période</TitleLink></h3>
+          <SummaryRow label="Facturé (TTC)" cents={r.billedTTC} color={FINANCE_COLORS.pending} href={invoicesHref("all", range)} />
+          <SummaryRow label="Payé" cents={r.split.paid} color={FINANCE_COLORS.paid} href={invoicesHref("paid", range)} />
+          <SummaryRow label="En retard de paiement" cents={r.split.overdue} color={FINANCE_COLORS.overdue} href={invoicesHref("overdue", range)} />
+          <SummaryRow label="À venir" cents={r.split.upcoming} color={FINANCE_COLORS.upcoming} href={invoicesHref("upcoming", range)} />
+          <SummaryRow label="Devisé (devis émis)" cents={r.quotedTTC} color={FINANCE_COLORS.quoted} href={quotesHref(undefined, range)} />
+          <SummaryRow label="Avoirs déduits" cents={r.creditsTTC + r.unlinkedCreditsTTC} color={FINANCE_COLORS.unknown} href={invoicesHref("all", range)} />
           <div className="mt-1 border-t border-pf-line" />
-          <SummaryRow label="Facturé HT" cents={r.revenueHT} />
-          <SummaryRow label="Dépenses HT (factures fournisseurs validées)" cents={r.expensesHT} />
-          <SummaryRow label="Marge HT" cents={r.marginHT} strong />
+          <SummaryRow label="Facturé HT" cents={r.revenueHT} href={invoicesHref("all", range)} />
+          <SummaryRow label="Dépenses HT (factures fournisseurs validées)" cents={r.expensesHT} href={accounting ? "/factures-fournisseurs" : undefined} />
+          <SummaryRow label="Marge HT" cents={r.marginHT} strong href={accounting ? "/comptabilite" : undefined} />
         </section>
         <UnpaidPanel companyId={companyId} today={today} />
       </div>
 
-      <h2 className="px-1 pt-2 text-lg font-bold text-pf-ink">Rapports sur vos devis</h2>
+      <h2 className="px-1 pt-2 text-lg font-bold text-pf-ink">
+        <Link href={quotesHref(undefined, range)} className={cn("rounded-sm hover:text-pf-primary-ink hover:underline", focus)}>Rapports sur vos devis</Link>
+      </h2>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <section className={cn(PANEL, "px-5 pb-4 pt-[18px]")}>
-          <h3 className="text-[15px] font-bold text-pf-ink">Devis acceptés et refusés</h3>
+          <h3><TitleLink href={quotesHref(undefined, range)}>Devis acceptés et refusés</TitleLink></h3>
           <p className="text-xs text-pf-muted">{r.quotes.total} devis émis sur la période (hors brouillons)</p>
           <QuoteBars data={r.quoteSeries.map((s) => ({ label: s.label, total: s.total, pending: s.pending, accepted: s.accepted, refused: s.refused, expired: s.expired }))} />
         </section>
         <section className={cn(PANEL, "px-5 pb-4 pt-[18px]")}>
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-[15px] font-bold text-pf-ink">Taux d&apos;acceptation</h3>
+              <h3><TitleLink href={quotesHref("ACCEPTED", range)}>Taux d&apos;acceptation</TitleLink></h3>
               <p className="text-xs text-pf-muted">Acceptés ÷ (acceptés + refusés + expirés)</p>
             </div>
             <p className="flex items-center gap-1.5 font-display text-2xl font-extrabold tabular-nums text-pf-ink">

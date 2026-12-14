@@ -1,9 +1,11 @@
 "use client"
 
+import Link from "next/link"
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts"
 
 interface Props {
-  data: { name: string; value: number; color: string }[]
+  /** `href` : liste des chantiers filtrée sur ce statut (chaque ligne de la légende est alors un lien). */
+  data: { name: string; value: number; color: string; href?: string }[]
 }
 
 // Répartition des chantiers (V2) : anneau avec le total au centre, légende avec effectifs et parts.
@@ -48,18 +50,30 @@ export function WorksiteStatusChart({ data }: Props) {
           <span className="mt-1 text-[11px] text-slate-500">chantier{total > 1 ? "s" : ""}</span>
         </div>
       </div>
-      <ul className="flex-1 space-y-2">
+      <ul className="flex-1 space-y-1">
         {data.map((d) => (
-          <li key={d.name} className="flex items-center gap-2 text-[12.5px] text-slate-700">
-            <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
-            {d.name}
-            <span className="ml-auto font-semibold tabular-nums text-slate-900">{d.value}</span>
-            <span className="w-9 text-right text-[11px] tabular-nums text-slate-500">
-              {total > 0 ? Math.round((d.value / total) * 100) : 0} %
-            </span>
+          <li key={d.name}>
+            <LegendRow href={d.href}>
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
+              {d.name}
+              <span className="ml-auto font-semibold tabular-nums text-slate-900">{d.value}</span>
+              <span className="w-9 text-right text-[11px] tabular-nums text-slate-500">
+                {total > 0 ? Math.round((d.value / total) * 100) : 0} %
+              </span>
+            </LegendRow>
           </li>
         ))}
       </ul>
     </div>
+  )
+}
+
+function LegendRow({ href, children }: { href?: string; children: React.ReactNode }) {
+  const cls = "-mx-1.5 flex items-center gap-2 rounded-md px-1.5 py-0.5 text-[12.5px] text-slate-700"
+  if (!href) return <div className={cls}>{children}</div>
+  return (
+    <Link href={href} className={`${cls} outline-none transition-colors hover:bg-pf-primary-soft/60 focus-visible:ring-2 focus-visible:ring-pf-primary/60 motion-reduce:transition-none`}>
+      {children}
+    </Link>
   )
 }
