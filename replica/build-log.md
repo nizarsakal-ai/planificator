@@ -1307,3 +1307,18 @@ l'ajout du créneau, seulement dans la vue de la semaine »).
   celui de l'enregistrement réussi. Pas de migration.
 - Vérifié : 677 tests sur 677 ; types ; compilation ; démo locale (Jean disponible lundi 8 h – 17 h : créneau 15 h – 21 h
   averti ; mardi 9 h – 12 h, message simple).
+
+## Lot 56 : limites légales dites dès l'enregistrement du créneau (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 55 : les limites des lots 34, 35 et 38 n'étaient
+signalées que dans la vue de la semaine.
+
+- Ajout ou modification d'un créneau : le message de réussite ajoute « Limites légales : … » quand ce créneau touche
+  une limite : plus de 10 h ce jour, moins de 11 h de repos (avant ce créneau ou avant le suivant du salarié), pas de
+  pause de 20 min dès 6 h, plus de 48 h sur la semaine, 7 jours sur 7, pas de repos de 35 h. Information seule.
+- Mêmes règles que les repères de la semaine, calculées sur la semaine du seul salarié (société de la session). Lot
+  confort allumé ; lecture après l'enregistrement, sans effet sur lui si elle échoue. Pas de migration.
+- Vérifié : 686 tests sur 686 ; types ; compilation ; démo locale (Jean, mardi 6 h – 12 h ; ajout lundi 14 h – 23 h sans
+  pause : « moins de 11 h de repos ; pas de pause de 20 min », comme les repères de la semaine).
+- Limite dite : la moyenne de 44 h sur 12 semaines, le travail de nuit et le temps partiel restent signalés dans la
+  vue de la semaine seulement ; un créneau du dimanche n'est pas comparé au lundi de la semaine suivante.

@@ -32,8 +32,8 @@ describe("câblage", () => {
   const svc = readFileSync("src/lib/hr-hours/hr-hours.service.ts", "utf8")
   const act = readFileSync("src/lib/actions/hr-hours.actions.ts", "utf8")
   it("le service rend la place du créneau à l'ajout et à la modification", () => {
-    assert.match(svc, /placed: placedOf\(employee\.id, s, timeZone\)/)
-    assert.match(svc, /placed: placedOf\(shift\.employeeId, s, timeZone\)/)
+    assert.match(svc, /placed: placedOf\(created\.id, employee\.id, s, timeZone\)/)
+    assert.match(svc, /placed: placedOf\(shift\.id, shift\.employeeId, s, timeZone\)/)
   })
   it("les actions ajoutent l'avertissement, lot confort allumé, sans faire échouer l'enregistrement", () => {
     assert.match(act, /if \(!isHrComfortEnabled\(\)\) return okMessage/)
