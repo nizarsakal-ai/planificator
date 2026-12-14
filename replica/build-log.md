@@ -1321,4 +1321,19 @@ signalées que dans la vue de la semaine.
 - Vérifié : 686 tests sur 686 ; types ; compilation ; démo locale (Jean, mardi 6 h – 12 h ; ajout lundi 14 h – 23 h sans
   pause : « moins de 11 h de repos ; pas de pause de 20 min », comme les repères de la semaine).
 - Limite dite : la moyenne de 44 h sur 12 semaines, le travail de nuit et le temps partiel restent signalés dans la
-  vue de la semaine seulement ; un créneau du dimanche n'est pas comparé au lundi de la semaine suivante.
+  vue de la semaine seulement ; un créneau du dimanche n'est pas comparé au lundi de la semaine suivante (levé au lot 57).
+
+## Lot 57 : repos jusqu'au lundi suivant et moyenne sur 12 semaines dès l'enregistrement (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève deux limites dites au lot 56.
+
+- Ajout ou modification d'un créneau du dimanche : comparé au premier créneau du salarié le lundi suivant ; « moins de
+  11 h de repos » si le repos depuis la fin de la journée du dimanche est trop court.
+- Même message : « plus de 44 h en moyenne sur 12 semaines » quand la semaine du créneau et les 11 précédentes
+  dépassent cette moyenne (même calcul que la vue de la semaine, lot 36).
+- Lecture seule après l'enregistrement, bornée à la société de la session et au seul salarié ; lot confort allumé ;
+  sans effet sur l'enregistrement si elle échoue. Pas de migration.
+- Vérifié : 694 tests sur 694 ; types ; compilation ; démo locale (Jean, lundi 21 décembre 6 h – 12 h et 50 h par
+  semaine depuis fin septembre ; ajout dimanche 14 h – 23 h : « moins de 11 h de repos ; plus de 44 h en moyenne sur
+  12 semaines »).
+- Limite dite : le travail de nuit et le temps partiel restent signalés dans la vue de la semaine seulement.

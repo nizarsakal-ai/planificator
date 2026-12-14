@@ -290,16 +290,24 @@ export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAl
  * message de réussite. Mêmes règles que les repères de la semaine (lots 34, 35 et 38) ; information seule.
  * Repos de 11 h : le créneau lui-même, ou le créneau suivant du salarié qu'il prive de son repos.
  */
-export function shiftLegalWarning(a: LegalAlerts, week: readonly TimedShift[], shiftId: string): string | null {
+/**
+ * Lot 57 : `after` = créneaux du salarié qui commencent la semaine suivante (un créneau du dimanche est comparé au
+ * lundi qui suit) ; le repos se mesure depuis la fin de la journée du créneau enregistré.
+ */
+export function shiftLegalWarning(a: LegalAlerts, week: readonly TimedShift[], shiftId: string, after: readonly TimedShift[] = []): string | null {
   const saved = week.find((s) => s.id === shiftId)
   if (!saved) return null
   const parts: string[] = []
   if (a.longDay.has(saved.id)) parts.push("plus de 10 h ce jour")
-  const restCut = a.shortRest.has(saved.id) || week.some((s) => s.employeeId === saved.employeeId && s.id !== saved.id && a.shortRest.has(s.id) && s.startMs >= saved.endMs && s.startMs - saved.endMs < MIN_DAILY_REST_MINUTES * 60_000)
+  const dayEnd = Math.max(saved.endMs, ...week.filter((s) => s.employeeId === saved.employeeId && s.day === saved.day).map((s) => s.endMs))
+  const restCut = a.shortRest.has(saved.id)
+    || week.some((s) => s.employeeId === saved.employeeId && s.id !== saved.id && a.shortRest.has(s.id) && s.startMs >= saved.endMs && s.startMs - saved.endMs < MIN_DAILY_REST_MINUTES * 60_000)
+    || after.some((s) => s.employeeId === saved.employeeId && s.day !== saved.day && s.startMs >= dayEnd && s.startMs - dayEnd < MIN_DAILY_REST_MINUTES * 60_000)
   if (restCut) parts.push("moins de 11 h de repos")
   if (a.noBreak.has(saved.id)) parts.push("pas de pause de 20 min")
   if (a.longWeek.has(saved.employeeId)) parts.push("plus de 48 h sur la semaine")
   if (a.sevenDays.has(saved.employeeId)) parts.push("7 jours sur 7")
   if (a.noWeeklyRest.has(saved.employeeId)) parts.push("pas de repos de 35 h")
+  if (a.longAverage.has(saved.employeeId)) parts.push("plus de 44 h en moyenne sur 12 semaines")
   return parts.length > 0 ? `Limites légales : ${parts.join(" ; ")}.` : null
 }
