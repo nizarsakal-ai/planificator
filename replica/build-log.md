@@ -1294,3 +1294,16 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Indépendant du lot 53 
 - Même format que l'export des variables (« ; », CRLF, BOM, cellules neutralisées). Période sans détail des heures :
   cellules vides. Instantané altéré : 409 comme les autres exports. Pas de migration.
 - Vérifié : 663 tests sur 663 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : fichier detail-heures-2026-11-PROVISOIRE.csv ; Jean 714 h depuis janvier, 247 h de repos dû, 35 h pris, 212 h restant, 9 h un dimanche ; format inconnu = 404). Les 3 échecs de tests/payroll-prep existaient déjà sur main.
+
+## Lot 55 : créneau hors disponibilités signalé dès son enregistrement (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 33 (« pas d'alerte au moment de
+l'ajout du créneau, seulement dans la vue de la semaine »).
+
+- Ajout ou modification d'un créneau qui sort des plages déclarées par le salarié : le message devient « Créneau
+  ajouté. Attention : ce créneau sort des disponibilités déclarées par le salarié. » Information seule, rien n'est
+  refusé ; même règle que le repère « Hors disponibilités » de la semaine (salarié sans déclaration jamais signalé).
+- Lot confort allumé (HR_COMFORT_ENABLED). Lecture faite après l'enregistrement ; si elle échoue, le message reste
+  celui de l'enregistrement réussi. Pas de migration.
+- Vérifié : 677 tests sur 677 ; types ; compilation ; démo locale (Jean disponible lundi 8 h – 17 h : créneau 15 h – 21 h
+  averti ; mardi 9 h – 12 h, message simple).

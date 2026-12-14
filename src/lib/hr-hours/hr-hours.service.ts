@@ -126,7 +126,14 @@ export async function listContractsView(db: Db, companyId: string) {
 
 // ───────────────────────────── créneaux ─────────────────────────────
 
-export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ id: string; monday: string }>> {
+/** Lot 55 : où tombe le créneau enregistré (jour et minute locaux, durée pause comprise), pour l'avertissement de disponibilité. */
+export interface PlacedShift { employeeId: string; day: string; startMinute: number; lengthMinutes: number }
+function placedOf(employeeId: string, s: { startAt: Date; endAt: Date }, timeZone: string): PlacedShift {
+  const p = localParts(s.startAt, timeZone)
+  return { employeeId, day: p.day, startMinute: p.minute, lengthMinutes: Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60000) }
+}
+
+export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ id: string; monday: string; placed: PlacedShift }>> {
   const timeZone = await companyTimeZone(db, ctx.companyId)
   const plan = planShift(input, timeZone)
   if (!plan.ok) return plan
@@ -145,7 +152,7 @@ export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, i
       select: { id: true },
     })
     await audit(tx, ctx, "CREATED", "WorkShift", created.id, `Créneau de ${employee.firstName} ${employee.lastName} le ${formatDay(s.day)} (${input.start}–${input.end})`)
-    return { id: created.id, monday: formatDay(mondayOf(s.day)) }
+    return { id: created.id, monday: formatDay(mondayOf(s.day)), placed: placedOf(employee.id, s, timeZone) }
   })
 }
 
@@ -171,7 +178,7 @@ async function notifyEmployees(tx: Tx, companyId: string, employeeIds: readonly 
 
 /** Lot 7 : modifie un créneau (jour, heures, pause, poste, remarque). Le statut est conservé ; un créneau déjà publié
  * prévient le salarié. Refusé si la présence du jour (ancien ou nouveau) est déjà validée. */
-export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ monday: string }>> {
+export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ monday: string; placed: PlacedShift }>> {
   const timeZone = await companyTimeZone(db, ctx.companyId)
   const plan = planShift(input, timeZone)
   if (!plan.ok) return plan
@@ -195,7 +202,7 @@ export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, inpu
     await tx.shiftOffer.updateMany({ where: { shiftId: shift.id, companyId: ctx.companyId, status: "PENDING" }, data: { status: "CANCELLED", respondedAt: new Date() } })
     await audit(tx, ctx, "UPDATED", "WorkShift", shift.id, `Créneau modifié : ${formatDay(s.day)} (${input.start}–${input.end})`)
     if (shift.status === "PUBLISHED") await notifyEmployees(tx, ctx.companyId, [shift.employeeId], "Un de vos horaires a changé", () => `Nouveau créneau le ${longDay(s.day)}, de ${input.start} à ${input.end}.`)
-    return { monday: formatDay(mondayOf(s.day)) }
+    return { monday: formatDay(mondayOf(s.day)), placed: placedOf(shift.employeeId, s, timeZone) }
   })
 }
 

@@ -93,6 +93,11 @@ export function outsideAvailability(slots: readonly Slot[], day: string, startMi
   if (Number.isNaN(d.getTime())) return false
   return !coversShift(slots, weekdayOf(d), startMinute, lengthMinutes)
 }
+/** Lot 55 : même règle, dite dès l'enregistrement du créneau (ajout ou modification) ; information seule, rien n'est refusé. */
+export const OUTSIDE_AVAILABILITY_WARNING = "Attention : ce créneau sort des disponibilités déclarées par le salarié."
+export function shiftAvailabilityWarning(slots: readonly Slot[], placed: { day: string; startMinute: number; lengthMinutes: number }): string | null {
+  return outsideAvailability(slots, placed.day, placed.startMinute, placed.lengthMinutes) ? OUTSIDE_AVAILABILITY_WARNING : null
+}
 export const outsideLabel = (n: number) => `${n} créneau${n > 1 ? "x" : ""} placé${n > 1 ? "s" : ""} en dehors des disponibilités déclarées par le salarié cette semaine.`
 
 // ───────────────────────────── remplaçants ─────────────────────────────
