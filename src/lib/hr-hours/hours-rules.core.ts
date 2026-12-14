@@ -8,6 +8,7 @@
  *  - fixer la plage des heures de nuit comptées et exportées (par défaut 21 h – 6 h, L3122-2 et L3122-20) ;
  *  - ne retenir que certains des 11 jours fériés légaux pour les heures « jour férié » (par exemple les seuls jours
  *    majorés par la convention : 1er janvier, 1er mai, 25 décembre).
+ * Lot 53 — elle peut aussi fixer le contingent annuel d'heures supplémentaires (220 h par défaut, D3121-24 ; L3121-33).
  * Le taux saisi n'est pas vérifié contre le texte de la convention : c'est au responsable et à son cabinet de le confirmer.
  */
 import type { Plan } from "@/lib/hr-hours/hr-hours.core"
@@ -30,8 +31,26 @@ export interface HoursRules {
   nightEndMinute: number | null
   /** Lot 24 — jours fériés retenus : bit i = i-e jour de `PUBLIC_HOLIDAY_NAMES` ; `null` : les 11 jours fériés légaux. */
   holidayMask: number | null
+  /** Lot 53 — contingent annuel d'heures supplémentaires de la convention, en heures ; `null` ou absent : 220 h. */
+  annualOvertimeQuotaHours?: number | null
 }
-export const LEGAL_HOURS_RULES: HoursRules = Object.freeze({ complementaryCap: "TENTH", complementaryRatePct: null, overtimeRatePct: null, nightStartMinute: null, nightEndMinute: null, holidayMask: null })
+export const LEGAL_HOURS_RULES: HoursRules = Object.freeze({ complementaryCap: "TENTH", complementaryRatePct: null, overtimeRatePct: null, nightStartMinute: null, nightEndMinute: null, holidayMask: null, annualOvertimeQuotaHours: null })
+
+/** Lot 53 — contingent annuel légal (D3121-24) et bornes acceptées pour celui d'une convention. */
+export const LEGAL_ANNUAL_QUOTA_HOURS = 220
+export const MIN_ANNUAL_QUOTA_HOURS = 50
+export const MAX_ANNUAL_QUOTA_HOURS = 600
+const isQuota = (n: number) => Number.isInteger(n) && n >= MIN_ANNUAL_QUOTA_HOURS && n <= MAX_ANNUAL_QUOTA_HOURS
+/** Lot 53 — contingent appliqué, en minutes (220 h si non réglé ou hors bornes). */
+export function annualQuotaMinutes(r: Pick<HoursRules, "annualOvertimeQuotaHours"> = LEGAL_HOURS_RULES): number {
+  const h = r.annualOvertimeQuotaHours ?? null
+  return (h !== null && isQuota(h) ? h : LEGAL_ANNUAL_QUOTA_HOURS) * 60
+}
+/** Lot 53 — « contingent annuel légal de 220 h » ou « contingent annuel de 300 h fixé par votre convention ». */
+export function quotaPhrase(r: Pick<HoursRules, "annualOvertimeQuotaHours"> = LEGAL_HOURS_RULES): string {
+  const hours = annualQuotaMinutes(r) / 60
+  return hours === LEGAL_ANNUAL_QUOTA_HOURS && (r.annualOvertimeQuotaHours ?? null) === null ? `contingent annuel légal de ${hours} h` : `contingent annuel de ${hours} h fixé par votre convention`
+}
 
 /** Lot 24 — plage de nuit légale (21 h – 6 h) et débuts / fins proposés (minuit = 0). */
 export const LEGAL_NIGHT_START_MINUTE = 21 * 60
@@ -50,11 +69,12 @@ export const HOURS_RULES_ERRORS = {
   overtimeRate: `Taux des heures supplémentaires : un nombre entier de ${MIN_CONVENTION_RATE_PCT} à ${MAX_CONVENTION_RATE_PCT} %, ou vide pour la règle légale.`,
   night: "Plage de nuit : choisissez un début (20 h à minuit) et une fin (5 h à 7 h).",
   holidays: "Jours fériés : choix inconnu.",
+  quota: `Contingent annuel : un nombre entier d'heures de ${MIN_ANNUAL_QUOTA_HOURS} à ${MAX_ANNUAL_QUOTA_HOURS}, ou vide pour les 220 h légales.`,
 } as const
 
 export const isComplementaryCap = (v: unknown): v is ComplementaryCap => typeof v === "string" && (COMPLEMENTARY_CAPS as readonly string[]).includes(v)
 export const isLegalRules = (r: HoursRules) => r.complementaryCap === "TENTH" && r.complementaryRatePct === null && r.overtimeRatePct === null
-  && (r.nightStartMinute ?? null) === null && (r.nightEndMinute ?? null) === null && (r.holidayMask ?? null) === null
+  && (r.nightStartMinute ?? null) === null && (r.nightEndMinute ?? null) === null && (r.holidayMask ?? null) === null && (r.annualOvertimeQuotaHours ?? null) === null
 
 /** Lot 24 — plage de nuit appliquée (règle légale si non réglée). */
 export function nightWindow(r: Pick<HoursRules, "nightStartMinute" | "nightEndMinute"> = LEGAL_HOURS_RULES): { startMinute: number; endMinute: number } {
@@ -100,8 +120,16 @@ function planHolidays(raw: readonly string[] | undefined): Plan<number | null> {
   return { ok: true, value: mask === ALL_HOLIDAYS_MASK ? null : mask }
 }
 
+/** Lot 53 — contingent saisi en heures ; vide ou 220 : règle légale (`null`). */
+function planQuota(raw: string | undefined): Plan<number | null> {
+  const v = (raw ?? "").trim().replace(/\s*h$/i, "")
+  if (v === "") return { ok: true, value: null }
+  if (!/^\d{1,4}$/.test(v) || !isQuota(Number(v))) return { ok: false, error: HOURS_RULES_ERRORS.quota }
+  return { ok: true, value: Number(v) === LEGAL_ANNUAL_QUOTA_HOURS ? null : Number(v) }
+}
+
 /** Saisie du formulaire → règles. Un taux vide garde la règle légale ; sans plage de nuit ni liste de jours fériés aussi. */
-export function planHoursRules(input: { cap: string; complementaryRate: string; overtimeRate: string; nightStart?: string; nightEnd?: string; holidays?: readonly string[] }): Plan<HoursRules> {
+export function planHoursRules(input: { cap: string; complementaryRate: string; overtimeRate: string; nightStart?: string; nightEnd?: string; holidays?: readonly string[]; annualQuota?: string }): Plan<HoursRules> {
   if (!isComplementaryCap(input.cap)) return { ok: false, error: HOURS_RULES_ERRORS.cap }
   const c = planRate(input.complementaryRate, HOURS_RULES_ERRORS.complementaryRate)
   if (!c.ok) return c
@@ -111,19 +139,23 @@ export function planHoursRules(input: { cap: string; complementaryRate: string; 
   if (!n.ok) return n
   const h = planHolidays(input.holidays)
   if (!h.ok) return h
-  return { ok: true, value: { complementaryCap: input.cap, complementaryRatePct: c.value, overtimeRatePct: o.value, ...n.value, holidayMask: h.value } }
+  const q = planQuota(input.annualQuota)
+  if (!q.ok) return q
+  return { ok: true, value: { complementaryCap: input.cap, complementaryRatePct: c.value, overtimeRatePct: o.value, ...n.value, holidayMask: h.value, annualOvertimeQuotaHours: q.value } }
 }
 
 /** Ligne enregistrée (ou absente) → règles ; une valeur hors bornes retombe sur la règle légale. */
-export function rulesFromRow(row: { complementaryCap: string; complementaryRatePct: number | null; overtimeRatePct: number | null; nightStartMinute?: number | null; nightEndMinute?: number | null; holidayMask?: number | null } | null | undefined): HoursRules {
+export function rulesFromRow(row: { complementaryCap: string; complementaryRatePct: number | null; overtimeRatePct: number | null; nightStartMinute?: number | null; nightEndMinute?: number | null; holidayMask?: number | null; annualOvertimeQuotaHours?: number | null } | null | undefined): HoursRules {
   if (!row) return LEGAL_HOURS_RULES
   const rate = (n: number | null) => (n !== null && Number.isInteger(n) && n >= MIN_CONVENTION_RATE_PCT && n <= MAX_CONVENTION_RATE_PCT ? n : null)
   const start = row.nightStartMinute ?? null, end = row.nightEndMinute ?? null
   const night = start !== null && end !== null && isNightStart(start) && isNightEnd(end) ? { nightStartMinute: start, nightEndMinute: end } : { nightStartMinute: null, nightEndMinute: null }
   const mask = row.holidayMask ?? null
+  const quota = row.annualOvertimeQuotaHours ?? null
   return {
     complementaryCap: isComplementaryCap(row.complementaryCap) ? row.complementaryCap : "TENTH", complementaryRatePct: rate(row.complementaryRatePct), overtimeRatePct: rate(row.overtimeRatePct),
     ...night, holidayMask: mask !== null && Number.isInteger(mask) && mask >= 0 && mask < ALL_HOLIDAYS_MASK ? mask : null,
+    annualOvertimeQuotaHours: quota !== null && isQuota(quota) && quota !== LEGAL_ANNUAL_QUOTA_HOURS ? quota : null,
   }
 }
 

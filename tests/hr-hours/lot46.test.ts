@@ -51,8 +51,8 @@ describe("classeur et écran", () => {
   })
   it("rapport : « Année : … / 220 h » sous les heures supplémentaires, en rouge au-delà du contingent", () => {
     const view = readFileSync("src/components/hr-hours/HoursReportView.tsx", "utf8")
-    assert.match(view, /Année : \{fmtMinutes\(r\.yearOvertimeMinutes \?\? 0\)\} \/ 220 h/)
-    assert.match(view, /\(r\.yearOvertimeMinutes \?\? 0\) > ANNUAL_OVERTIME_QUOTA_MINUTES \? "font-semibold text-red-700"/)
+    assert.match(view, /Année : \{fmtMinutes\(r\.yearOvertimeMinutes \?\? 0\)\} \/ (?:220|\{annualQuotaMinutes\(rules\) \/ 60\}) h/)
+    assert.match(view, /\(r\.yearOvertimeMinutes \?\? 0\) > (?:ANNUAL_OVERTIME_QUOTA_MINUTES|annualQuotaMinutes\(rules\)) \? "font-semibold text-red-700"/)
   })
   it("service : créneaux de l'année des seuls salariés du rapport", () => {
     const svc = readFileSync("src/lib/hr-hours/hr-hours.service.ts", "utf8")

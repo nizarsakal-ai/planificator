@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma"
 import { prepayPageAccess } from "@/lib/payroll-prep/access"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { PAYROLL_ELEMENTS, elementLabel } from "@/lib/payroll-prep/payroll-detail.core"
-import { COMPLEMENTARY_CAPS, COMPLEMENTARY_CAP_LABEL, MAX_CONVENTION_RATE_PCT, MIN_CONVENTION_RATE_PCT, NIGHT_END_CHOICES, NIGHT_START_CHOICES, holidayRetained, hourLabel, nightWindow, rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { COMPLEMENTARY_CAPS, COMPLEMENTARY_CAP_LABEL, LEGAL_ANNUAL_QUOTA_HOURS, MAX_ANNUAL_QUOTA_HOURS, MAX_CONVENTION_RATE_PCT, MIN_ANNUAL_QUOTA_HOURS, MIN_CONVENTION_RATE_PCT, NIGHT_END_CHOICES, NIGHT_START_CHOICES, holidayRetained, hourLabel, nightWindow, rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
 import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { getExportSettings } from "@/lib/payroll-prep/payroll-detail.service"
@@ -62,6 +62,10 @@ export default async function PayrollExportSettingsPage({ searchParams }: { sear
             <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Taux unique des heures supplémentaires (%)
               <Input name="overtimeRatePct" type="number" inputMode="numeric" min={MIN_CONVENTION_RATE_PCT} max={MAX_CONVENTION_RATE_PCT} step={1} defaultValue={rules.overtimeRatePct ?? ""} placeholder="Vide : 25 % puis 50 %" />
             </label>
+            {/* Lot 53 : contingent annuel d'heures supplémentaires de la convention. */}
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Contingent annuel d&apos;heures supplémentaires (h)
+              <Input name="annualOvertimeQuotaHours" type="number" inputMode="numeric" min={MIN_ANNUAL_QUOTA_HOURS} max={MAX_ANNUAL_QUOTA_HOURS} step={1} defaultValue={rules.annualOvertimeQuotaHours ?? ""} placeholder={`Vide : ${LEGAL_ANNUAL_QUOTA_HOURS} h (règle légale)`} />
+            </label>
           </div>
           {/* Lot 24 : plage des heures de nuit et jours fériés retenus. */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -89,6 +93,7 @@ export default async function PayrollExportSettingsPage({ searchParams }: { sear
           </fieldset>
           <p className="text-xs text-slate-500">
             Taux unique : de {MIN_CONVENTION_RATE_PCT} à {MAX_CONVENTION_RATE_PCT} %, appliqué à chaque heure ; toutes les heures passent alors sur le premier élément de l&apos;export.
+            Contingent annuel : de {MIN_ANNUAL_QUOTA_HOURS} à {MAX_ANNUAL_QUOTA_HOURS} h si votre convention fixe un autre chiffre que {LEGAL_ANNUAL_QUOTA_HOURS} h ; il sert aux repères « Année » et au repos dû au-delà.
             Heures de nuit : indiquez la plage que votre convention majore (par exemple de minuit à 6 h). Jours fériés : décochez ceux que votre convention ne majore pas ; les 11 cochés = règle par défaut.
             Les périodes de pré-paie déjà clôturées ne changent pas.
           </p>

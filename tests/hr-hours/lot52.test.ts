@@ -28,7 +28,7 @@ describe("contingent au planning", () => {
   })
   it("planning : calcul seulement si le lot confort est allumé ; repère rouge au-delà de 220 h", () => {
     assert.match(view, /const yearOvertime = comfort \? await yearOvertimeThroughWeek\(prisma, ctx\.companyId, shown, days\[6\], v\.timeZone\) : new Map<string, number>\(\)/)
-    assert.match(view, /\(yearOvertime\.get\(e\.id\) \?\? 0\) > ANNUAL_OVERTIME_QUOTA_MINUTES && <span className="block text-xs font-semibold text-red-700"/)
+    assert.match(view, /(?:rules && )?\(yearOvertime\.get\(e\.id\) \?\? 0\) > (?:ANNUAL_OVERTIME_QUOTA_MINUTES|annualQuotaMinutes\(rules\)) && <span className="block text-xs font-semibold text-red-700"/)
     assert.match(view, /Contingent annuel dépassé \(\{fmtMinutes\(yearOvertime\.get\(e\.id\) \?\? 0\)\}\)/)
   })
 })

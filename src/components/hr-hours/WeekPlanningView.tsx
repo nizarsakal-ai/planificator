@@ -3,8 +3,8 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
-import { ANNUAL_OVERTIME_QUOTA_MINUTES, addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, LEGAL_WEEK_MINUTES, longDay, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
-import { nightWindow } from "@/lib/hr-hours/hours-rules.core"
+import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, LEGAL_WEEK_MINUTES, longDay, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { annualQuotaMinutes, nightWindow, quotaPhrase } from "@/lib/hr-hours/hours-rules.core"
 import { getWeekView, yearOvertimeThroughWeek } from "@/lib/hr-hours/hr-hours.service"
 import { publicHolidayName } from "@/lib/hr-hours/leave.core"
 import { copyWeekAction, createShiftAction, deleteShiftAction, publishWeekAction, updateShiftAction } from "@/lib/actions/hr-hours.actions"
@@ -220,7 +220,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                         {legal.longAverage.has(e.id) && <span className="block text-xs font-semibold text-red-700" title={`Moyenne de ${fmtMinutes(legal.longAverage.get(e.id) ?? 0)} par semaine sur cette semaine et les 11 précédentes`}>Moyenne au-delà de 44 h sur 12 semaines</span>}
                         {legal.sevenDays.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Au plus 6 jours de travail par semaine">7 jours travaillés</span>}
                         {night.nightWorkers.has(e.id) && <span className="block text-xs font-medium text-slate-700" title="Au moins 3 h dans la plage de nuit au moins 2 jours de la semaine">Travailleur de nuit</span>}
-                        {(yearOvertime.get(e.id) ?? 0) > ANNUAL_OVERTIME_QUOTA_MINUTES && <span className="block text-xs font-semibold text-red-700" title="Heures supplémentaires prévues depuis le 1er janvier, cette semaine comprise, au-delà du contingent annuel légal de 220 h (votre convention peut fixer un autre chiffre) : contrepartie obligatoire en repos et avis du CSE s'il existe">Contingent annuel dépassé ({fmtMinutes(yearOvertime.get(e.id) ?? 0)})</span>}
+                        {rules && (yearOvertime.get(e.id) ?? 0) > annualQuotaMinutes(rules) && <span className="block text-xs font-semibold text-red-700" title={`Heures supplémentaires prévues depuis le 1er janvier, cette semaine comprise, au-delà du ${quotaPhrase(rules)} : contrepartie obligatoire en repos et avis du CSE s'il existe`}>Contingent annuel dépassé ({fmtMinutes(yearOvertime.get(e.id) ?? 0)})</span>}
                         {comfort && underMinimumPartTime(contract?.weeklyMinutes) && <span className="block text-xs font-medium text-slate-700" title="Temps partiel : 24 h par semaine au moins, sauf demande écrite et motivée du salarié ou accord de branche">Contrat de moins de 24 h</span>}
                         {partTime.overCap.has(e.id) && <span className="block text-xs font-semibold text-red-700" title={`Plafond de ${fmtMinutes(partTime.overCap.get(e.id) ?? 0)} d'heures complémentaires par semaine : ${capWord} de la durée du contrat`}>Complémentaires au-delà du plafond</span>}
                         {partTime.fullTime.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Les heures complémentaires ne peuvent pas porter un temps partiel à 35 h par semaine">Temps partiel à 35 h ou plus</span>}

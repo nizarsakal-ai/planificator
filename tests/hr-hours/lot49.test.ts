@@ -15,7 +15,7 @@ describe("pré-paie : repos obligatoire dû", () => {
     assert.match(svc, /const headcount = year\.size > 0 \? await db\.employee\.count\(\{ where: \{ companyId, active: true \} \}\) : 0/)
   })
   it("ajouté au détail seulement s'il y en a", () => {
-    assert.match(svc, /const rest = mandatoryRestMinutes\(minutes, headcount\)/)
+    assert.match(svc, /const rest = mandatoryRestMinutes\(minutes, headcount(?:, quota)?\)/)
     assert.match(svc, /\.\.\.\(rest > 0 \? \{ mandatoryRestMinutes: rest \} : \{\}\)/)
   })
   it("même règle que le rapport (705 h pointées, 4 salariés : 242 h 30)", () => {

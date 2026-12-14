@@ -2,7 +2,7 @@
 // additionner ; textes écrits comme des chaînes (jamais comme des formules).
 import ExcelJS from "exceljs"
 import { CONTRACT_TYPE_LABEL, formatDay, monthlyBaseMinutes, type ReportRow } from "@/lib/hr-hours/hr-hours.core"
-import { LEGAL_HOURS_RULES, rulesSentence, timeRulesSentence, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
+import { LEGAL_HOURS_RULES, rulesSentence, timeRulesSentence, type HoursRules, quotaPhrase } from "@/lib/hr-hours/hours-rules.core"
 import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
 
 const hours = (minutes: number) => Math.round((minutes / 60) * 100) / 100
@@ -17,7 +17,7 @@ export async function hoursReportWorkbook(input: { rows: readonly ReportRow[]; m
   const ws = wb.addWorksheet("Heures", { views: [{ state: "frozen", xSplit: 2, ySplit: 3 }] })
   ws.addRow([safeCell(input.companyName), `Rapport d'heures du ${formatDay(input.from)} au ${formatDay(input.to)}`])
   // Lot 23 : la note dit les règles appliquées (règle légale ou celles de la convention réglées en pré-paie).
-  ws.addRow([`Heures en décimal (7 h 30 = 7,5). Heures complémentaires (temps partiel) : au-delà du contrat, jusqu'à 35 h. Heures supplémentaires : au-delà du contrat et de 35 h. ${rulesSentence(rules)} Semaines entières terminées dans la période. ${timeRulesSentence(rules, PUBLIC_HOLIDAY_NAMES)} Heures de jour férié : créneaux qui commencent un de ces jours, déjà comptées dans les heures prévues ; celles du 1er mai, jour chômé, sont payées double si elles sont travaillées. Heures supplémentaires depuis le 1er janvier : à comparer au contingent annuel (220 h par la loi, sauf autre chiffre de votre convention) ; au-delà, repos obligatoire dû de 50 % des heures en plus jusqu'à 20 salariés, 100 % au-delà. Heures du dimanche : créneaux qui commencent un dimanche, déjà comptées dans les heures prévues (majoration selon votre convention ou le contrat). Pauses déduites : pauses saisies sur les créneaux, déjà retirées des heures prévues. Base mensuelle : heures par semaine × 52 ÷ 12. À contrôler avant la paie.`])
+  ws.addRow([`Heures en décimal (7 h 30 = 7,5). Heures complémentaires (temps partiel) : au-delà du contrat, jusqu'à 35 h. Heures supplémentaires : au-delà du contrat et de 35 h. ${rulesSentence(rules)} Semaines entières terminées dans la période. ${timeRulesSentence(rules, PUBLIC_HOLIDAY_NAMES)} Heures de jour férié : créneaux qui commencent un de ces jours, déjà comptées dans les heures prévues ; celles du 1er mai, jour chômé, sont payées double si elles sont travaillées. Heures supplémentaires depuis le 1er janvier : à comparer au ${quotaPhrase(rules)} ; au-delà, repos obligatoire dû de 50 % des heures en plus jusqu'à 20 salariés, 100 % au-delà. Heures du dimanche : créneaux qui commencent un dimanche, déjà comptées dans les heures prévues (majoration selon votre convention ou le contrat). Pauses déduites : pauses saisies sur les créneaux, déjà retirées des heures prévues. Base mensuelle : heures par semaine × 52 ÷ 12. À contrôler avant la paie.`])
   const header = [
     "Nom", "Prénom", "Poste", "Contrat", "Heures / semaine", "Taux horaire (€)", "Base mensuelle (heures)", "Base mensuelle (€)",
     ...input.mondays.map((m) => `Sem. du ${m}`),

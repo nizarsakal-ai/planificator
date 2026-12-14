@@ -1,11 +1,11 @@
 // Heures RH, lot 1 : rapport d'heures d'un mois (prévu par semaine, nuit, heures supplémentaires, pointé). Lecture seule.
 // Lot 11 : heures complémentaires des temps partiels, et filtre par service (paramètre d'adresse « service »).
-import { rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { annualQuotaMinutes, quotaPhrase, rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
 import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
-import { ANNUAL_OVERTIME_QUOTA_MINUTES, CONTRACT_TYPE_LABEL, addDays, fmtCents, fmtMinutes, fmtWeekly, formatMonth, monthLabel, monthlyBaseMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { CONTRACT_TYPE_LABEL, addDays, fmtCents, fmtMinutes, fmtWeekly, formatMonth, monthLabel, monthlyBaseMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { getHoursReport } from "@/lib/hr-hours/hr-hours.service"
 import { remainingRestMinutes } from "@/lib/hr-hours/mandatory-rest.core"
 import { SELECT_CLASS } from "@/components/stock/StockFlash"
@@ -107,8 +107,8 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
                   <td className={`px-3 py-2 text-right tabular-nums ${r.overtimeMinutes > 0 ? "font-medium text-amber-700" : ""}`}>
                     {fmtMinutes(r.overtimeMinutes)}
                     {(r.yearOvertimeMinutes ?? 0) > 0 && (
-                      <span className={`mt-0.5 block whitespace-nowrap text-xs ${(r.yearOvertimeMinutes ?? 0) > ANNUAL_OVERTIME_QUOTA_MINUTES ? "font-semibold text-red-700" : "font-normal text-slate-500"}`} title="Heures supplémentaires depuis le 1er janvier, contingent annuel légal de 220 h (votre convention peut fixer un autre chiffre) ; au-delà, contrepartie obligatoire en repos">
-                        Année : {fmtMinutes(r.yearOvertimeMinutes ?? 0)} / 220 h
+                      <span className={`mt-0.5 block whitespace-nowrap text-xs ${(r.yearOvertimeMinutes ?? 0) > annualQuotaMinutes(rules) ? "font-semibold text-red-700" : "font-normal text-slate-500"}`} title={`Heures supplémentaires depuis le 1er janvier, ${quotaPhrase(rules)} (réglable dans les réglages de la pré-paie) ; au-delà, contrepartie obligatoire en repos`}>
+                        Année : {fmtMinutes(r.yearOvertimeMinutes ?? 0)} / {annualQuotaMinutes(rules) / 60} h
                       </span>
                     )}
                     {(r.mandatoryRestMinutes ?? 0) > 0 && (
@@ -154,7 +154,7 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
       )}
       {rows.length > 0 && !hasData && <p className="text-sm text-slate-500">Aucun créneau ni pointage sur ce mois. Les heures apparaîtront dès qu&apos;un créneau sera posé dans le planning.</p>}
       <p className="text-xs text-slate-500">
-        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires ; une semaine au-delà du plafond est signalée, au-delà du tiers (maximum même avec une convention) en rouge. Contingent annuel : heures supplémentaires depuis le 1er janvier, en rouge au-delà de 220 h (contingent légal, sauf autre chiffre de votre convention). Au-delà, « Repos dû » : contrepartie obligatoire en repos de 50 % des heures en plus jusqu'à 20 salariés, 100 % au-delà ; « pris » = repos compensateurs validés depuis le 1er janvier (une journée = durée hebdomadaire ÷ 5), « reste » = repos encore à donner. Heures du dimanche : créneaux qui commencent un dimanche, déjà comptées dans le total (majoration selon votre convention ou le contrat). Heures de jour férié : créneaux qui commencent un jour férié retenu, déjà comptées dans le total ; celles du 1er mai, jour chômé, sont payées double si elles sont travaillées. Pauses : temps de pause saisi sur les créneaux, déjà retiré des heures prévues. Base mensuelle : durée hebdomadaire du contrat × 52 semaines ÷ 12 mois (35 h = 151h40), avec le salaire de base s'il est saisi.
+        Heures supplémentaires : heures prévues au-delà de la durée hebdomadaire du contrat, comptées pour les semaines entières qui se terminent dans le mois. Temps partiel (contrat sous 35 h) : les heures entre le contrat et 35 h sont complémentaires, celles au-delà supplémentaires ; une semaine au-delà du plafond est signalée, au-delà du tiers (maximum même avec une convention) en rouge. Contingent annuel : heures supplémentaires depuis le 1er janvier, en rouge au-delà du {quotaPhrase(rules)} (réglable dans les réglages de la pré-paie). Au-delà, « Repos dû » : contrepartie obligatoire en repos de 50 % des heures en plus jusqu'à 20 salariés, 100 % au-delà ; « pris » = repos compensateurs validés depuis le 1er janvier (une journée = durée hebdomadaire ÷ 5), « reste » = repos encore à donner. Heures du dimanche : créneaux qui commencent un dimanche, déjà comptées dans le total (majoration selon votre convention ou le contrat). Heures de jour férié : créneaux qui commencent un jour férié retenu, déjà comptées dans le total ; celles du 1er mai, jour chômé, sont payées double si elles sont travaillées. Pauses : temps de pause saisi sur les créneaux, déjà retiré des heures prévues. Base mensuelle : durée hebdomadaire du contrat × 52 semaines ÷ 12 mois (35 h = 151h40), avec le salaire de base s'il est saisi.
         {" "}{timeRulesSentence(rules, PUBLIC_HOLIDAY_NAMES)}
         {" "}{rulesSentence(rules)} Les règles de votre convention collective (plafond au tiers, taux uniques, plage de nuit, jours fériés retenus) se règlent dans les réglages de la pré-paie. À contrôler avant la paie.
       </p>
