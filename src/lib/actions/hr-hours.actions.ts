@@ -6,6 +6,9 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { HrHoursAccessError, hrHoursAccessMessage, requireHrHoursAdmin, type HrHoursContext } from "@/lib/hr-hours/access"
 import * as svc from "@/lib/hr-hours/hr-hours.service"
+import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
+import { shiftAvailabilityWarning } from "@/lib/hr-hours/comfort.core"
 import { avecService, formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -70,6 +73,19 @@ export async function deleteContractAction(a: RetourAction | FormData, b?: FormD
   })
 }
 
+/** Lot 55 : créneau enregistré hors des disponibilités déclarées (lot confort allumé) : avertissement ajouté au message.
+ * Lecture seule après l'enregistrement ; si elle échoue, le message reste celui de l'enregistrement réussi. */
+async function avecAlerteDisponibilite(ctx: HrHoursContext, placed: svc.PlacedShift, okMessage: string): Promise<string> {
+  if (!isHrComfortEnabled()) return okMessage
+  try {
+    const slots = (await availabilityByEmployee(prisma, ctx.companyId, [placed.employeeId])).get(placed.employeeId) ?? []
+    const warning = shiftAvailabilityWarning(slots, placed)
+    return warning ? `${okMessage} ${warning}` : okMessage
+  } catch {
+    return okMessage
+  }
+}
+
 export async function createShiftAction(a: RetourAction | FormData, b?: FormData) {
   const form = formulaireDe(a, b)
   return avecService(await run(async (ctx) => {
@@ -77,7 +93,7 @@ export async function createShiftAction(a: RetourAction | FormData, b?: FormData
     const breakMinutes = champ(form, "breakMinutes", 3), position = champ(form, "position", 200), note = champ(form, "note", 600)
     if (day === null || start === null || end === null || breakMinutes === null || position === null || note === null) return { ok: false, error: TOO_LONG }
     const r = await svc.createShift(prisma, ctx, reqId(form, "employeeId"), { day, start, end, breakMinutes, position, note })
-    return r.ok ? { ok: true, okMessage: "Créneau ajouté.", cible: `/planning-horaire/semaine/${r.value.monday}` } : r
+    return r.ok ? { ok: true, okMessage: await avecAlerteDisponibilite(ctx, r.value.placed, "Créneau ajouté."), cible: `/planning-horaire/semaine/${r.value.monday}` } : r
   }), form)
 }
 /** Lot 7 : modification d'un créneau existant ; la page rouvre la semaine où il se trouve désormais. */
@@ -88,7 +104,7 @@ export async function updateShiftAction(a: RetourAction | FormData, b?: FormData
     const breakMinutes = champ(form, "breakMinutes", 3), position = champ(form, "position", 200), note = champ(form, "note", 600)
     if (day === null || start === null || end === null || breakMinutes === null || position === null || note === null) return { ok: false, error: TOO_LONG }
     const r = await svc.updateShift(prisma, ctx, reqId(form, "shiftId"), { day, start, end, breakMinutes, position, note })
-    return r.ok ? { ok: true, okMessage: "Créneau modifié.", cible: `/planning-horaire/semaine/${r.value.monday}` } : r
+    return r.ok ? { ok: true, okMessage: await avecAlerteDisponibilite(ctx, r.value.placed, "Créneau modifié."), cible: `/planning-horaire/semaine/${r.value.monday}` } : r
   }), form)
 }
 /** Lot 7 : copie des créneaux d'une semaine vers une autre (en brouillon) ; la page rouvre la semaine d'arrivée. */
