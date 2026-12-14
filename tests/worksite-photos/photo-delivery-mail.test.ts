@@ -125,7 +125,7 @@ describe("service d'envoi", () => {
       async release() {},
       async finish() {},
     }
-    assert.deepEqual(await deliverWorksitePhotos("c", withCompany, snapshot, deps), { photoCount: 2 })
+    assert.deepEqual(await deliverWorksitePhotos("c", withCompany, snapshot, deps), { photoCount: 2, mailCount: 1 })
     assert.deepEqual(messages[0].attachments.map((a) => [a.filename, a.contentId ?? null]), [
       ["MAIRIE-ALZONNE_FQ-643-VZ_Apres_1.jpg", null],
       ["MAIRIE-ALZONNE_FQ-643-VZ_Apres_2.jpg", null],
