@@ -9,7 +9,7 @@ import { photoJson, photoRoute } from "@/lib/worksite-photos/photo.api"
 import { productionPhotoDeps } from "@/lib/worksite-photos/photo.deps"
 import { resolveSuperAdmin } from "@/lib/worksite-photos/photo-review.service"
 import { WorksitePhotoDomainError } from "@/lib/worksite-photos/photo.domain"
-import { deliverySender } from "@/lib/worksite-photos/photo-delivery-mail"
+import { deliveryRecipients, deliverySender } from "@/lib/worksite-photos/photo-delivery-mail"
 import { logoDataUrlToPng } from "@/lib/company-logo"
 import {
   assertDeliverySnapshot, deliverWorksitePhotos, deliveryBlock, deliverySnapshot, MAX_DELIVERY_PHOTOS,
@@ -42,7 +42,7 @@ async function loadBatch(db: Prisma.TransactionClient, companyId: string, worksi
   if (!worksite) throw new WorksitePhotoDomainError("WORKSITE_NOT_FOUND", 404)
   const photos = await db.$queryRaw<DeliveryPhoto[]>`
     SELECT p."id", p."driveFileId", p."mimeType", p."sizeBytes", p."sha256", p."deliveryClaim",
-      p."phase"::text AS "phase", COALESCE(p."takenAt", p."uploadedAt") AS "shotAt",
+      p."phase"::text AS "phase", p."uploadedAt" AS "shotAt", p."uploadedByNameSnapshot" AS "takenByName",
       (SELECT t."matricule" FROM "trucks" t WHERE t."id" = p."truckId" AND t."companyId" = p."companyId") AS "truckMatricule"
     FROM "worksite_truck_photos" p
     WHERE p."companyId" = ${companyId} AND p."worksiteId" = ${worksiteId}
@@ -53,7 +53,9 @@ async function loadBatch(db: Prisma.TransactionClient, companyId: string, worksi
   const count = photos.length <= MAX_DELIVERY_PHOTOS ? photos.length : await db.worksiteTruckPhoto.count({
     where: { companyId, worksiteId, status: "PENDING", approvedAt: { not: null }, rejectRequestedAt: null, trashRequestedAt: null },
   })
-  return { worksiteName: worksite.name, recipients: worksite.photoRecipients, photos, count }
+  // Adresse unique de réception (si configurée) : remplace la liste du chantier, à l'aperçu comme à l'envoi.
+  const recipients = deliveryRecipients(process.env.WORKSITE_PHOTOS_RECIPIENT_EMAIL, worksite.photoRecipients)
+  return { worksiteName: worksite.name, recipients, photos, count }
 }
 
 async function authorize(params: Promise<{ worksiteId: string }>, deps: ReturnType<typeof productionPhotoDeps>) {
