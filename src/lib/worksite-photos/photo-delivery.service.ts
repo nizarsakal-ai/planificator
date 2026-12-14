@@ -19,6 +19,7 @@ export interface DeliveryPhoto {
   truckMatricule?: string | null
   phase?: string | null
   shotAt?: Date | string | null
+  takenByName?: string | null
 }
 
 export interface DeliveryCompany { name: string | null; logoPng: Buffer | null }
