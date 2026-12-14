@@ -120,7 +120,7 @@ export function NouveauLogementDialog({
       formData.append("contactName",  contactName)
       formData.append("contactPhone", contactPhone)
       formData.append("notes",        notes)
-      const placeId = housingPlaceIdToSubmit(prefill, address)
+      const placeId = housingPlaceIdToSubmit(prefill, { address, city, zipCode })
       if (placeId) formData.append("housingPlaceId", placeId)
 
       const result = await createLogement(formData)

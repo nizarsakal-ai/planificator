@@ -5,7 +5,9 @@ import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ArrowLeft, CalendarDays, HardHat, MapPin, Wallet } from "@/components/icons/icones"
+import { ArrowLeft, BedDouble, CalendarDays, HardHat, MapPin, Wallet } from "@/components/icons/icones"
+import { NouveauLogementDialog } from "@/components/logements/NouveauLogementDialog"
+import { stayPrefillForPlace } from "@/lib/housing/housing-prefill"
 import { formatCents, paidPriceSummary, stayNights } from "@/lib/housing/housing-costs"
 import { HousingPlaceForm } from "@/components/logements/HousingPlaceForm"
 import { RatingStars } from "@/components/logements/RatingStars"
@@ -23,7 +25,7 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
   const companyId = session.user.companyId!
   const { id } = await params
 
-  const [place, suppliers] = await Promise.all([
+  const [place, suppliers, teams] = await Promise.all([
     prisma.housingPlace.findFirst({
       where: { id, companyId },
       include: {
@@ -34,6 +36,11 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
       },
     }),
     prisma.supplier.findMany({
+      where: { companyId, active: true },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
+    prisma.team.findMany({
       where: { companyId, active: true },
       select: { id: true, name: true },
       orderBy: { name: "asc" },
@@ -78,6 +85,20 @@ export default async function HousingPlacePage({ params }: { params: Promise<{ i
           {place.address}{place.zipCode || place.city ? `, ${[place.zipCode, place.city].filter(Boolean).join(" ")}` : ""}
         </p>
         <RatingStars value={place.rating} />
+        {teams.length > 0 && (
+          <div className="pt-2">
+            <NouveauLogementDialog
+              teams={teams}
+              prefill={stayPrefillForPlace(place)}
+              trigger={
+                <Button className="bg-pf-primary hover:bg-pf-primary/90 gap-1.5">
+                  <BedDouble className="h-4 w-4" />
+                  Réserver ici
+                </Button>
+              }
+            />
+          </div>
+        )}
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

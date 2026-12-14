@@ -175,9 +175,30 @@ test("créer le séjour depuis l'alerte : départ le lendemain de la dernière n
 import { housingPlaceIdToSubmit } from "../../src/lib/housing/housing-prefill"
 
 test("séjour créé depuis l'alerte : rattaché au carnet tant que l'adresse proposée est gardée", () => {
-  const prefill = { housingPlaceId: "p1", address: "3 avenue X" }
-  assert.equal(housingPlaceIdToSubmit(prefill, "3 avenue X "), "p1")
-  assert.equal(housingPlaceIdToSubmit(prefill, "12 rue Autre"), "")
-  assert.equal(housingPlaceIdToSubmit({ housingPlaceId: "", address: "" }, ""), "")
-  assert.equal(housingPlaceIdToSubmit(undefined, "3 avenue X"), "")
+  const prefill = { housingPlaceId: "p1", address: "3 avenue X", city: "Ville A", zipCode: "11000" }
+  const same = { address: "3 avenue X", city: "Ville A", zipCode: "11000" }
+  assert.equal(housingPlaceIdToSubmit(prefill, same), "p1")
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: " 3  Avenue x ", city: "ville a ", zipCode: " 11000" }), "p1")
+  assert.equal(housingPlaceIdToSubmit(prefill, { ...same, address: "12 rue Autre" }), "")
+  assert.equal(housingPlaceIdToSubmit({ housingPlaceId: "", address: "" }, { address: "", city: "", zipCode: "" }), "")
+  assert.equal(housingPlaceIdToSubmit(undefined, same), "")
+})
+
+test("séjour pré-rempli : changer seulement la ville ou le code postal retire le rattachement au carnet", () => {
+  const prefill = { housingPlaceId: "p1", address: "3 avenue X", city: "Ville A", zipCode: "11000" }
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "Ville B", zipCode: "11000" }), "")
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "Ville A", zipCode: "22000" }), "")
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "", zipCode: "11000" }), "")
+  // Ville ou code postal vides au départ : les remplir change aussi l'adresse proposée.
+  const sansCp = { housingPlaceId: "p1", address: "3 avenue X", city: "Ville A", zipCode: "" }
+  assert.equal(housingPlaceIdToSubmit(sansCp, { address: "3 avenue X", city: "Ville A", zipCode: "" }), "p1")
+  assert.equal(housingPlaceIdToSubmit(sansCp, { address: "3 avenue X", city: "Ville A", zipCode: "11000" }), "")
+})
+
+import { stayPrefillForPlace } from "../../src/lib/housing/housing-prefill"
+
+test("réserver depuis la fiche du carnet : adresse et hôte repris, rattachement gardé tant que l'adresse ne change pas", () => {
+  const prefill = stayPrefillForPlace({ id: "p1", address: "3 avenue X", city: "Bron", zipCode: null, hostName: null, hostPhone: "04 00 00 00 00" })
+  assert.deepEqual(prefill, { housingPlaceId: "p1", address: "3 avenue X", city: "Bron", zipCode: "", contactName: "", contactPhone: "04 00 00 00 00" })
+  assert.equal(housingPlaceIdToSubmit(prefill, { address: "3 avenue X", city: "Bron", zipCode: "" }), "p1")
 })
