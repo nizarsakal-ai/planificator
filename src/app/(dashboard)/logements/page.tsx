@@ -17,6 +17,8 @@ import { fillBookingCostsSafely } from "@/lib/housing/housing-costs-fill"
 import { HousingNeedsAlert } from "@/components/logements/HousingNeedsAlert"
 import { HousingTimeline } from "@/components/logements/HousingTimeline"
 import { HousingStaysToCheck } from "@/components/logements/HousingStaysToCheck"
+import { HousingPlacesToRate } from "@/components/logements/HousingPlacesToRate"
+import { placesToRate } from "@/lib/housing/housing-to-rate"
 import { loadHousingNeeds, type HousingNeedsResult } from "@/lib/housing/housing-needs"
 import { housingGeocoder } from "@/lib/housing/housing-geocode"
 import { HousingCostsPanel } from "@/components/logements/HousingCostsPanel"
@@ -68,7 +70,10 @@ export default async function LogementsPage() {
   const [accommodations, teams, pendingAccommodations, housingNeeds, costByWorksite] = await Promise.all([
     prisma.accommodation.findMany({
       where: { companyId: session.user.companyId! },
-      include: { team: { select: { name: true, color: true } } },
+      include: {
+        team: { select: { name: true, color: true } },
+        housingPlace: { select: { id: true, name: true, address: true, city: true, rating: true } },
+      },
       orderBy: { startDate: "asc" },
     }),
     prisma.team.findMany({
@@ -329,6 +334,9 @@ export default async function LogementsPage() {
 
       {/* Séjours qui ne servent peut-être plus */}
       <HousingStaysToCheck stays={housingNeeds.staysToCheck} />
+
+      {/* Lieux du carnet où une équipe vient de dormir, sans note */}
+      <HousingPlacesToRate places={placesToRate(accommodations, today)} />
 
       {/* Frise des deux semaines */}
       <HousingTimeline timeline={housingNeeds.timeline} />
