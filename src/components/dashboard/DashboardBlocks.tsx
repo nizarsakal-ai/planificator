@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { PageBanner } from "@/components/layout/PageBanner"
 import { cn, formatDate, getInitials } from "@/lib/utils"
 import { travelLabel, type InterventionExtras } from "@/lib/dashboard/next-intervention-extras"
@@ -61,6 +62,15 @@ export function DashboardHero({
   )
 }
 
+/** Effet commun des blocs cliquables du tableau de bord (survol discret, anneau de focus clavier). */
+export const CLICKABLE = "outline-none transition-colors hover:border-pf-primary/50 hover:bg-pf-primary-soft/40 focus-visible:ring-2 focus-visible:ring-pf-primary/60 motion-reduce:transition-none"
+
+/** Bloc qui devient un lien quand `href` est fourni (sinon simple conteneur) : tout chiffre du tableau de bord mène à sa page. */
+export function MaybeLink({ href, className, label, children }: { href?: string; className?: string; label?: string; children: React.ReactNode }) {
+  if (!href) return <div className={className}>{children}</div>
+  return <Link href={href} aria-label={label} className={cn(className, CLICKABLE)}>{children}</Link>
+}
+
 export function SectionHeading({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3 px-1">
@@ -76,15 +86,18 @@ export function StatCard({
   icon: Icon,
   description,
   color = "blue",
+  href,
 }: {
   title: string
   value: number | string
   icon: React.ElementType
   description?: string
   color?: Tint
+  /** Page ouverte au clic (liste correspondante). */
+  href?: string
 }) {
   return (
-    <div className={cn(PANEL, "flex items-center gap-3 p-3.5")}>
+    <MaybeLink href={href} label={href ? `${title} : ${value}${description ? ` (${description})` : ""}` : undefined} className={cn(PANEL, "flex items-center gap-3 p-3.5")}>
       <Icon className="h-5 w-5 shrink-0 text-pf-muted" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13.5px] font-bold text-pf-ink">{title}</p>
@@ -93,7 +106,7 @@ export function StatCard({
       <div className={cn("shrink-0 font-display font-extrabold leading-none tracking-[-0.03em] text-pf-ink tabular-nums", typeof value === "number" ? "text-[26px]" : "max-w-[45%] truncate text-lg")}>
         {typeof value === "number" ? <CountUp value={value} /> : value}
       </div>
-    </div>
+    </MaybeLink>
   )
 }
 
@@ -101,7 +114,7 @@ export function StatCard({
 export const MONTH_CELL_BORDERS = ["", "border-l", "border-t lg:border-l lg:border-t-0", "border-l border-t lg:border-t-0"]
 
 export function MonthCell({
-  index, title, value, unit, icon: Icon, description, color, warn = false,
+  index, title, value, unit, icon: Icon, description, color, warn = false, href,
 }: {
   index: number
   title: string
@@ -111,9 +124,14 @@ export function MonthCell({
   description: string
   color: Tint
   warn?: boolean
+  href?: string
 }) {
   return (
-    <div className={`flex flex-col gap-2 border-pf-line p-4 md:px-5 md:py-[18px] ${MONTH_CELL_BORDERS[index]}`}>
+    <MaybeLink
+      href={href}
+      label={href ? `${title} : ${value}${unit ? ` ${unit}` : ""} (${description})` : undefined}
+      className={`flex flex-col gap-2 border-pf-line p-4 md:px-5 md:py-[18px] ${MONTH_CELL_BORDERS[index]}`}
+    >
       <p className="flex items-center gap-2 text-[12.5px] font-bold text-pf-ink">
         <Icon className="h-4 w-4 shrink-0 text-pf-muted" aria-hidden="true" />
         {title}
@@ -123,7 +141,7 @@ export function MonthCell({
         {unit && <span className="ml-0.5 text-base font-bold text-pf-muted">{unit}</span>}
       </p>
       <p className="text-xs text-pf-muted">{description}</p>
-    </div>
+    </MaybeLink>
   )
 }
 
@@ -153,16 +171,16 @@ export function Pill({ tone, children }: { tone: keyof typeof PILL; children: Re
   )
 }
 
-export function AgendaRow({ date, title, children }: { date: Date; title: string; children: React.ReactNode }) {
+export function AgendaRow({ date, title, href, children }: { date: Date; title: string; href?: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3.5 border-pf-line px-3 py-2.5 [&+&]:border-t">
+    <MaybeLink href={href} className="flex items-center gap-3.5 rounded-md border-pf-line px-3 py-2.5 [&+&]:border-t">
       <DateTile date={date} />
       <div className="min-w-0">
         <p className="truncate text-sm font-bold text-pf-ink">{title}</p>
         <p className="text-xs text-pf-muted">{formatDate(date)}</p>
       </div>
       {children}
-    </div>
+    </MaybeLink>
   )
 }
 
