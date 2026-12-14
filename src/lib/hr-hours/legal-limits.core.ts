@@ -284,3 +284,22 @@ export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAl
   if (full > 0) parts.push(`${full} salarié${full > 1 ? "s" : ""} à temps partiel planifié${full > 1 ? "s" : ""} 35 h ou plus`)
   return parts.length === 0 ? null : `À vérifier avant publication : ${parts.join(" ; ")}. Limites légales hors dérogation par accord ou convention.`
 }
+
+/**
+ * Lot 56 : limites légales touchées par le créneau qu'on vient d'enregistrer (ajout ou modification), dites dans le
+ * message de réussite. Mêmes règles que les repères de la semaine (lots 34, 35 et 38) ; information seule.
+ * Repos de 11 h : le créneau lui-même, ou le créneau suivant du salarié qu'il prive de son repos.
+ */
+export function shiftLegalWarning(a: LegalAlerts, week: readonly TimedShift[], shiftId: string): string | null {
+  const saved = week.find((s) => s.id === shiftId)
+  if (!saved) return null
+  const parts: string[] = []
+  if (a.longDay.has(saved.id)) parts.push("plus de 10 h ce jour")
+  const restCut = a.shortRest.has(saved.id) || week.some((s) => s.employeeId === saved.employeeId && s.id !== saved.id && a.shortRest.has(s.id) && s.startMs >= saved.endMs && s.startMs - saved.endMs < MIN_DAILY_REST_MINUTES * 60_000)
+  if (restCut) parts.push("moins de 11 h de repos")
+  if (a.noBreak.has(saved.id)) parts.push("pas de pause de 20 min")
+  if (a.longWeek.has(saved.employeeId)) parts.push("plus de 48 h sur la semaine")
+  if (a.sevenDays.has(saved.employeeId)) parts.push("7 jours sur 7")
+  if (a.noWeeklyRest.has(saved.employeeId)) parts.push("pas de repos de 35 h")
+  return parts.length > 0 ? `Limites légales : ${parts.join(" ; ")}.` : null
+}

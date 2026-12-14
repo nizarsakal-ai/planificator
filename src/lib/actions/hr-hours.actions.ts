@@ -9,6 +9,7 @@ import * as svc from "@/lib/hr-hours/hr-hours.service"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
 import { shiftAvailabilityWarning } from "@/lib/hr-hours/comfort.core"
+import { legalWarningForShift } from "@/lib/hr-hours/legal-limits.service"
 import { avecService, formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -74,13 +75,16 @@ export async function deleteContractAction(a: RetourAction | FormData, b?: FormD
 }
 
 /** Lot 55 : créneau enregistré hors des disponibilités déclarées (lot confort allumé) : avertissement ajouté au message.
+ * Lot 56 : de même pour les limites légales (10 h par jour, 11 h de repos, pause, 48 h, 7 jours, repos de 35 h).
  * Lecture seule après l'enregistrement ; si elle échoue, le message reste celui de l'enregistrement réussi. */
 async function avecAlerteDisponibilite(ctx: HrHoursContext, placed: svc.PlacedShift, okMessage: string): Promise<string> {
   if (!isHrComfortEnabled()) return okMessage
   try {
     const slots = (await availabilityByEmployee(prisma, ctx.companyId, [placed.employeeId])).get(placed.employeeId) ?? []
     const warning = shiftAvailabilityWarning(slots, placed)
-    return warning ? `${okMessage} ${warning}` : okMessage
+    // Lot 56 : limites légales touchées par ce créneau (mêmes règles que les repères de la semaine).
+    const legal = await legalWarningForShift(prisma, ctx.companyId, placed, placed.timeZone)
+    return [okMessage, warning, legal].filter(Boolean).join(" ")
   } catch {
     return okMessage
   }
