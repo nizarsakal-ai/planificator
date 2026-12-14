@@ -1270,3 +1270,15 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
 - Deux requêtes de plus (créneaux de l'année et contrats des salariés affichés). Pas de migration.
 - Vérifié : 656 tests sur 656 ; types ; compilation ; démo locale (semaine du 7 décembre 2026 : Jean, 10 h de plus par semaine depuis janvier, « Contingent annuel dépassé (490h00) » ; Marie, 5 h cette semaine seulement, pas de repère).
 - Limite dite : 220 h fixe.
+
+## Lot 54 : détail des heures en CSV (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Indépendant du lot 53 (en attente de sa migration).
+
+- Pré-paie, page d'une période : lien « Détail des heures (CSV) » à côté de l'export pour le logiciel de paie
+  (`?format=detail`, lot paie allumé). Une ligne par salarié : heures normales, complémentaires (dont 25 %),
+  supplémentaires à 25 et 50 %, nuit, jour férié (dont 1er mai), dimanche, heures supplémentaires depuis le 1er janvier,
+  repos obligatoire dû, pris et restant, acomptes. Donne au cabinet ce qui n'a pas d'élément dans l'export de paie.
+- Même format que l'export des variables (« ; », CRLF, BOM, cellules neutralisées). Période sans détail des heures :
+  cellules vides. Instantané altéré : 409 comme les autres exports. Pas de migration.
+- Vérifié : 663 tests sur 663 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : fichier detail-heures-2026-11-PROVISOIRE.csv ; Jean 714 h depuis janvier, 247 h de repos dû, 35 h pris, 212 h restant, 9 h un dimanche ; format inconnu = 404). Les 3 échecs de tests/payroll-prep existaient déjà sur main.
