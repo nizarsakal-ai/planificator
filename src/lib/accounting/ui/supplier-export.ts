@@ -63,10 +63,11 @@ export function supplierExportHref(filters: { q?: string; status?: string }): st
 }
 
 /** Lien vers une page de la liste, filtres actifs conservés (la page 1 ne porte pas de paramètre). */
-export function supplierListHref(filters: { q?: string; status?: string; page?: number }): string {
+export function supplierListHref(filters: { q?: string; status?: string; page?: number; sort?: "DEPOSIT" }): string {
   const params = new URLSearchParams()
   if (filters.q) params.set("q", filters.q)
   if (filters.status) params.set("statut", filters.status)
+  if (filters.sort === "DEPOSIT") params.set("tri", "depot")
   if (filters.page && filters.page > 1) params.set("page", String(Math.trunc(filters.page)))
   const qs = params.toString()
   return `/comptabilite/fournisseurs${qs ? `?${qs}` : ""}`

@@ -304,7 +304,8 @@ export async function findOrCreateSupplier(tx: Tx, ctx: AccountingContext, input
 }
 
 /** `status` absent : factures actives (rejetées masquées, retour 18/11/2026) ; "ALL" : toutes, rejetées comprises. */
-export interface SupplierInvoiceFilters { search?: string; status?: "PENDING" | "VALIDATED" | "REJECTED" | "ALL"; page?: number }
+/** `sort` absent : par date de facture ; "DEPOSIT" : derniers dépôts en premier (retrouver un lot scanné, quelles que soient les dates des pièces). */
+export interface SupplierInvoiceFilters { search?: string; status?: "PENDING" | "VALIDATED" | "REJECTED" | "ALL"; page?: number; sort?: "DEPOSIT" }
 export const SUPPLIER_PAGE_SIZE = 50
 
 /** Filtre commun à la liste et à l'export comptable : mêmes critères, donc l'export contient exactement ce que la liste affiche. */
@@ -339,7 +340,7 @@ export async function listSupplierInvoices(db: Db, ctx: { companyId: string }, f
   const page = Math.max(1, Math.min(10_000, Math.trunc(f.page ?? 1)))
   const [total, rows] = await Promise.all([
     db.supplierInvoice.count({ where }),
-    db.supplierInvoice.findMany({ where, orderBy: [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * SUPPLIER_PAGE_SIZE, take: SUPPLIER_PAGE_SIZE, select: { id: true, supplierName: true, siret: true, number: true, date: true, dueDate: true, totalHTCents: true, vatCents: true, totalTTCCents: true, status: true, validatedAt: true, category: true, paidAt: true, fileId: true, expenseAccountId: true, expenseAccount: { select: { number: true, label: true } }, supplier: { select: { id: true, name: true } } } }),
+    db.supplierInvoice.findMany({ where, orderBy: f.sort === "DEPOSIT" ? [{ createdAt: "desc" }, { id: "desc" }] : [{ date: "desc" }, { createdAt: "desc" }], skip: (page - 1) * SUPPLIER_PAGE_SIZE, take: SUPPLIER_PAGE_SIZE, select: { id: true, createdAt: true, supplierName: true, siret: true, number: true, date: true, dueDate: true, totalHTCents: true, vatCents: true, totalTTCCents: true, status: true, validatedAt: true, category: true, paidAt: true, fileId: true, expenseAccountId: true, expenseAccount: { select: { number: true, label: true } }, supplier: { select: { id: true, name: true } } } }),
   ])
   return { total, page, pageSize: SUPPLIER_PAGE_SIZE, rows }
 }

@@ -72,6 +72,16 @@ describe("liste des factures fournisseurs : rejetées masquées par défaut", ()
   it("sans filtre : factures rejetées exclues", async () => { assert.deepEqual((await capture()).status, { not: "REJECTED" }) })
   it("« Toutes » : aucune restriction de statut", async () => { assert.equal("status" in (await capture("ALL")), false) })
   it("filtre « Rejetées » : toujours accessibles", async () => { assert.equal((await capture("REJECTED")).status, "REJECTED") })
+  it("tri : date de facture par défaut, derniers dépôts sur demande", async () => {
+    const order = async (sort?: "DEPOSIT") => {
+      let orderBy: unknown
+      const db = { supplierInvoice: { count: async () => 0, findMany: async (a: { orderBy: unknown }) => { orderBy = a.orderBy; return [] } } }
+      await listSupplierInvoices(db as never, { companyId: "co" }, { sort })
+      return orderBy
+    }
+    assert.deepEqual(await order(), [{ date: "desc" }, { createdAt: "desc" }])
+    assert.deepEqual(await order("DEPOSIT"), [{ createdAt: "desc" }, { id: "desc" }])
+  })
   it("la page signale les doublons et propose « Toutes, rejetées et annulées comprises »", () => {
     const page = readFileSync("src/app/(dashboard)/comptabilite/fournisseurs/page.tsx", "utf8")
     assert.match(page, /findValidatedDuplicates\(prisma, ctx,/)

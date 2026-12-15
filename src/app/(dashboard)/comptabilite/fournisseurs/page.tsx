@@ -17,6 +17,7 @@ import { SupplierQuickValidateButton } from "@/components/comptabilite/SupplierQ
 export const metadata: Metadata = { title: "Comptabilité — Factures fournisseurs" }
 // Liste groupée par mois (date de facture, UTC comme les autres dates comptables).
 const monthFr = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" })
+const depositFr = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Paris" })
 const monthKey = (d: Date) => d.toISOString().slice(0, 7)
 const STATUS: Record<string, { label: string; cls: string }> = { PENDING: { label: "À valider", cls: "bg-amber-50 text-amber-700" }, VALIDATED: { label: "Validée", cls: "bg-green-50 text-green-700" }, REJECTED: { label: "Rejetée", cls: "bg-red-50 text-red-600" }, CANCELLED: { label: "Annulée", cls: "bg-slate-100 text-slate-600" } }
 
@@ -26,18 +27,21 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
   const st = searchParam(sp.statut)
   const status = st === "PENDING" || st === "VALIDATED" || st === "REJECTED" || st === "ALL" ? st : undefined
   const q = searchParam(sp.q) ?? ""
-  const list = await listSupplierInvoices(prisma, ctx, { search: q || undefined, status, page: Number(searchParam(sp.page) ?? 1) || 1 })
+  // Tri « derniers dépôts » : un lot scanné porte souvent des dates de facture anciennes et se retrouvait loin sous le mois courant.
+  const sort = searchParam(sp.tri) === "depot" ? "DEPOSIT" as const : undefined
+  const list = await listSupplierInvoices(prisma, ctx, { search: q || undefined, status, sort, page: Number(searchParam(sp.page) ?? 1) || 1 })
   // Doublons : une facture non validée qui porte le numéro d'une facture VALIDÉE du même fournisseur est signalée (lecture seule).
   const pendingOrRejected = list.rows.filter((s) => s.status !== "VALIDATED")
   const duplicateIds = await findValidatedDuplicates(prisma, ctx, pendingOrRejected.map((s) => ({ number: s.number, supplierName: s.supplierName, siret: s.siret, totalTTCCents: s.totalTTCCents })), pendingOrRejected.map((s) => s.id))
   const duplicateOf = new Map(pendingOrRejected.flatMap((s, i) => duplicateIds[i] ? [[s.id, duplicateIds[i]!] as const] : []))
   const pageCount = Math.max(1, Math.ceil(list.total / list.pageSize))
-  const pageHref = (n: number) => supplierListHref({ q, status, page: n })
+  const pageHref = (n: number) => supplierListHref({ q, status, sort, page: n })
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <form method="get" className="flex flex-wrap gap-2"><Input name="q" placeholder="Fournisseur, n°, SIRET / SIREN" defaultValue={q} className="w-64" aria-label="Recherche" />
           <select name="statut" defaultValue={status ?? ""} className="h-10 rounded-md border border-input bg-background px-3 text-sm" aria-label="Statut"><option value="">Actives (hors rejetées et annulées)</option><option value="ALL">Toutes, rejetées et annulées comprises</option><option value="PENDING">À valider</option><option value="VALIDATED">Validées</option><option value="REJECTED">Rejetées ou annulées</option></select>
+          <select name="tri" defaultValue={sort ? "depot" : ""} className="h-10 rounded-md border border-input bg-background px-3 text-sm" aria-label="Tri"><option value="">Par date de facture</option><option value="depot">Derniers dépôts en premier</option></select>
           <Button type="submit" variant="secondary">Filtrer</Button></form>
         {/* Export comptable : CSV des factures correspondant aux filtres actifs (toutes pages), téléchargé via <a> (pas de navigation client). */}
         <div className="flex flex-wrap gap-2">
@@ -57,9 +61,9 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
           <tbody>
             {list.rows.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-400">Aucune facture fournisseur.</td></tr>}
             {list.rows.map((s, i) => <Fragment key={s.id}>
-              {(i === 0 || monthKey(list.rows[i - 1]!.date) !== monthKey(s.date)) && <tr className="border-t bg-slate-50/60"><td colSpan={8} className="px-3 py-1.5 text-xs font-semibold text-slate-700 first-letter:">{monthFr.format(s.date)}</td></tr>}
+              {!sort && (i === 0 || monthKey(list.rows[i - 1]!.date) !== monthKey(s.date)) && <tr className="border-t bg-slate-50/60"><td colSpan={8} className="px-3 py-1.5 text-xs font-semibold text-slate-700 first-letter:">{monthFr.format(s.date)}</td></tr>}
               <tr className="border-t hover:bg-slate-50">
-              <td className="px-3 py-2"><Link className="font-medium text-pf-primary-ink hover:underline" href={`/comptabilite/fournisseurs/${s.id}`}>{s.supplier?.name ?? s.supplierName}</Link>{s.siret && <div className="text-xs text-slate-400">SIRET {s.siret}</div>}<div className="text-xs text-slate-500 sm:hidden">{s.number} · {dateFr.format(s.date)}</div></td>
+              <td className="px-3 py-2"><Link className="font-medium text-pf-primary-ink hover:underline" href={`/comptabilite/fournisseurs/${s.id}`}>{s.supplier?.name ?? s.supplierName}</Link>{s.siret && <div className="text-xs text-slate-400">SIRET {s.siret}</div>}<div className="text-xs text-slate-500 sm:hidden">{s.number} · {dateFr.format(s.date)}</div>{sort && <div className="text-xs text-slate-400">déposée le {depositFr.format(s.createdAt)}</div>}</td>
               <td className="hidden px-3 py-2 sm:table-cell">{s.number}</td><td className="hidden px-3 py-2 sm:table-cell">{dateFr.format(s.date)}</td>
               <td className="hidden px-3 py-2 text-right tabular-nums lg:table-cell">{formatEuro(s.totalHTCents)}</td><td className="hidden px-3 py-2 text-right tabular-nums lg:table-cell">{formatEuro(s.vatCents)}</td><td className="px-3 py-2 text-right tabular-nums">{formatEuro(s.totalTTCCents)}</td>
               <td className="hidden px-3 py-2 md:table-cell">{s.expenseAccount ? `${s.expenseAccount.number} ${s.expenseAccount.label}` : s.category ? CATEGORY_LABEL[s.category] : "—"}</td>
