@@ -131,7 +131,7 @@ describe("câblage", () => {
     assert.match(read("src/lib/hr-hours/hours-rules.service.ts"), /nightStartMinute: true, nightEndMinute: true, holidayMask: true/)
   })
   it("calculs, écrans et classeur : règles de la convention appliquées et dites", () => {
-    assert.match(read("src/lib/hr-hours/hr-hours.core.ts"), /night \+= nightMinutes\(s, timeZone, window\)/)
+    assert.match(read("src/lib/hr-hours/hr-hours.core.ts"), /night \+= night(Work)?Minutes\(s, timeZone, window\)/)
     assert.match(read("src/lib/payroll-prep/payroll-detail.core.ts"), /nightMinutes\(s, timeZone, nightWindow\(rules\)\)[\s\S]*isRetainedHoliday\(x, rules\)/)
     for (const p of ["src/components/hr-hours/HoursReportView.tsx", "src/lib/hr-hours/hours-report-xlsx.ts", "src/app/(dashboard)/pre-paie/[periodId]/page.tsx"]) {
       assert.match(read(p), /timeRulesSentence\(rules, PUBLIC_HOLIDAY_NAMES\)/, p)
