@@ -61,7 +61,7 @@ export default async function BanquePage({ searchParams }: { searchParams: Promi
     <div className="space-y-4">
       {bankCard && <BankAccountCard {...bankCard} />}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex gap-2 text-sm">{(["PENDING", "MATCHED", "IGNORED"] as const).map((s) => <Link key={s} href={href({ statut: s })} className={`rounded-md px-3 py-1.5 ${status === s ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-700"}`}>{STATUS[s]} ({list.counts[s] ?? 0})</Link>)}</div>
+        <div className="flex gap-2 text-sm">{(["PENDING", "MATCHED", "IGNORED"] as const).map((s) => <Link key={s} href={href({ statut: s })} className={`rounded-md px-3 py-1.5 ${status === s ? "bg-pf-primary-soft font-medium text-pf-primary-ink" : "bg-slate-100 text-slate-700"}`}>{STATUS[s]} ({list.counts[s] ?? 0})</Link>)}</div>
         <div className="flex gap-2"><BankImportDialog /><AutoReconcileButton /></div>
       </div>
       <form method="get" action="/comptabilite/banque" className="flex flex-wrap items-center gap-2">
