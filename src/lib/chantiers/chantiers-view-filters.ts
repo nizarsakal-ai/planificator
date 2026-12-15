@@ -29,6 +29,12 @@ export const CHANTIER_STATE_FILTERS: readonly ChantierStateFilter[] = [
 
 export const DEFAULT_STATE_FILTER: ChantierStateFilter = "active"
 
+/** Filtre d'état lu dans l'URL (`/chantiers?etat=planned`, liens du tableau de bord) ; valeur inconnue : filtre par défaut. */
+export function stateFilterFromParam(value: string | string[] | undefined): ChantierStateFilter {
+  const v = Array.isArray(value) ? value[0] : value
+  return (CHANTIER_STATE_FILTERS as readonly string[]).includes(v ?? "") ? (v as ChantierStateFilter) : DEFAULT_STATE_FILTER
+}
+
 export const STATE_FILTER_LABELS: Record<ChantierStateFilter, string> = {
   active: "Actifs",
   unassigned: "À affecter",

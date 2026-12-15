@@ -10,9 +10,9 @@ import { StockAccessError, requireStockAdmin, stockAccessMessage, type StockCont
 import { parseQuantityToMilli } from "@/lib/stock/quantity"
 import * as svc from "@/lib/stock/stock.service"
 import type { MovementType } from "@/lib/stock/stock.core"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
-import { afterGoodsReceipt, syncAllTracked } from "@/lib/integration/event-sync"
-import { resolveWorksite } from "@/lib/integration/quick-event"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
+import { afterGoodsReceipt, syncAllTracked } from "@/lib/integration/ops/event-sync"
+import { resolveWorksite } from "@/lib/integration/ops/quick-event"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
 const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max)
@@ -52,12 +52,23 @@ async function run(path: string, fn: (ctx: StockContext) => Promise<{ ok: true; 
   back(result.redirectTo ?? path, { ok: result.okMessage }, keep)
 }
 
+/** Page de retour d'une création faite depuis les Achats : liste fermée, jamais une adresse lue telle quelle du client. */
+const RETURN_PATHS = ["/achats", "/achats/import"] as const
+const returnPath = (f: FormData, fallback: string) => RETURN_PATHS.find((p) => p === str(f, "retour", 40)) ?? fallback
+
 export async function createWarehouseAction(form: FormData) {
-  return run("/stock", async (ctx) => {
+  return run(returnPath(form, "/stock"), async (ctx) => {
     // Lecture large puis validation par le service : un nom trop long est refusé, jamais tronqué en silence.
     const r = await svc.createWarehouse(prisma, ctx, { name: str(form, "name", 1000), address: str(form, "address", 2000) || null })
     return r.ok ? { ok: true, okMessage: "Dépôt créé." } : r
   }, keepDepot(form))
+}
+
+export async function createSupplierAction(form: FormData) {
+  return run("/achats", async (ctx) => {
+    const r = await svc.createSupplier(prisma, ctx, { name: str(form, "name", 1000) })
+    return r.ok ? { ok: true, okMessage: "Fournisseur créé." } : r
+  })
 }
 
 export async function setWarehouseActiveAction(form: FormData) {

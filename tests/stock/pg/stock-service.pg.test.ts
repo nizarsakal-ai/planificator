@@ -35,6 +35,31 @@ before(async () => {
 })
 after(() => db.$disconnect())
 
+describe("fournisseur créé depuis les Achats", () => {
+  it("création auditée ; homonyme refusé sans tenir compte de la casse ; même nom possible dans une autre entreprise", async () => {
+    const id = ok(await svc.createSupplier(db, A, { name: "  Point P  " })).id
+    const row = await db.supplier.findUnique({ where: { id }, select: { companyId: true, name: true, active: true } })
+    assert.deepEqual(row, { companyId: "coA", name: "Point P", active: true })
+    assert.equal(await db.historyLog.count({ where: { companyId: "coA", entityType: "Supplier", entityId: id, action: "CREATED" } }), 1)
+    assert.deepEqual(await svc.createSupplier(db, A, { name: "point p" }), { ok: false, error: "Un fournisseur porte déjà ce nom." })
+    assert.deepEqual(await svc.createSupplier(db, A, { name: "Fournisseur A" }), { ok: false, error: "Un fournisseur porte déjà ce nom." })
+    assert.ok((await svc.createSupplier(db, B, { name: "Point P" })).ok)
+    assert.equal(await db.supplier.count({ where: { companyId: "coA", name: { equals: "point p", mode: "insensitive" } } }), 1)
+  })
+  it("nom vide ou trop long refusé ; fournisseur désactivé du même nom réactivé, sans doublon", async () => {
+    for (const name of ["", "   ", "x".repeat(201)]) assert.deepEqual(await svc.createSupplier(db, A, { name }), { ok: false, error: "Nom de fournisseur invalide." })
+    await db.supplier.create({ data: { id: "supOff", companyId: "coA", name: "Ancien fournisseur", active: false } })
+    assert.equal(ok(await svc.createSupplier(db, A, { name: "ancien fournisseur" })).id, "supOff")
+    assert.equal((await db.supplier.findUnique({ where: { id: "supOff" }, select: { active: true } }))?.active, true)
+    assert.equal(await db.supplier.count({ where: { companyId: "coA", name: { equals: "Ancien fournisseur", mode: "insensitive" } } }), 1)
+  })
+  it("deux créations simultanées du même nom : un seul fournisseur", async () => {
+    const r = await Promise.all([svc.createSupplier(db, A, { name: "Simultané" }), svc.createSupplier(db, A, { name: "simultané" })])
+    assert.equal(r.filter((x) => x.ok).length, 1)
+    assert.equal(await db.supplier.count({ where: { companyId: "coA", name: { equals: "Simultané", mode: "insensitive" } } }), 1)
+  })
+})
+
 describe("dépôts et mouvements", () => {
   it("nom de dépôt unique par entreprise ; le même nom reste possible dans une autre entreprise", async () => {
     const dup = await svc.createWarehouse(db, A, { name: "Dépôt central" })

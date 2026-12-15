@@ -18,9 +18,14 @@ import {
   isAcquisitionExtractionAttachmentsEnabled,
   isAcquisitionExtractionMultimodalEnabled,
 } from "@/lib/acquisition/extraction/extraction-feature-flag"
+import { isExtractionRetryDue } from "./extraction-cron-feature-flag"
+import { isFailedDraftRetrySelectable } from "./extraction-cron.selection.repository"
 import { isExtractionProviderError } from "@/lib/acquisition/extraction/extraction-provider.errors"
 import type { ExtractionProviderPort } from "@/lib/acquisition/extraction/extraction-provider.port"
 import { resolveExtractionProvider } from "@/lib/acquisition/extraction/extraction-provider.factory"
+import { getExtractionProviderId } from "@/lib/acquisition/extraction/extraction-feature-flag"
+import { checkAiAccess as defaultCheckAiAccess, type AiAccess } from "@/lib/ai/ai-access"
+import { prisma } from "@/lib/prisma"
 import { preExtractionWorkPeriod } from "@/lib/acquisition/policy/pre-extraction-work-period"
 import { classifyWorkPeriod } from "@/lib/acquisition/policy/work-period-classification"
 import { evidenceQuoteInHaystack } from "@/lib/acquisition/extraction/anthropic-extraction.prompt"
@@ -107,6 +112,11 @@ export interface ExtractionServiceDeps {
    * libéré en FAILED retryable (jamais EXTRACTING orphelin).
    */
   deadlineAt?: number
+  /**
+   * Accès à l'IA (interrupteur de la société + accord de l'utilisateur), vérifié avant tout
+   * envoi au service d'IA. Injectable (tests). Défaut : `checkAiAccess(prisma, …)`.
+   */
+  checkAiAccess?: (input: { companyId: string; userId: string | null }) => Promise<AiAccess>
 }
 
 function defaultLog(event: string, payload?: Record<string, unknown>): void {
@@ -492,6 +502,16 @@ async function runDraftExtractionCore(
     )
   }
 
+  // La liste peut dater d'avant un échec concurrent. Refuser avant toute nouvelle tentative.
+  const automatic = isAutoExtractionContext(executionContext)
+  if (automatic && draft.status === "FAILED" && (
+    !isFailedDraftRetrySelectable(draft) ||
+    !isExtractionRetryDue({ status: draft.status, lastExtractionErrorAt: draft.lastExtractionErrorAt ?? null,
+      extractionAttemptCount: draft.extractionAttemptCount, now })
+  )) {
+    return fail("STATE_CHANGED", "EXTRACTION_STATE_CHANGED", "Brouillon non éligible à la reprise", { draftId: draft.id })
+  }
+
   const content = await repository.findContent(companyId, draft.acquisitionMessageId)
   const message = await repository.findMessage(companyId, draft.acquisitionMessageId)
   const period = preExtractionWorkPeriod(message?.subject ?? null, content?.normalizedText ?? "", now)
@@ -632,11 +652,32 @@ async function runDraftExtractionCore(
     }
   }
 
+  // Le traitement peut démarrer longtemps après la sélection. Aucun contrôle distant
+  // pour le fournisseur déterministe. Une lecture impossible ne vaut jamais autorisation.
+  const checkAuto = automatic && getExtractionProviderId() !== "deterministic"
+    ? async () => {
+        const args = { companyId, userId: null }
+        try {
+          const access = await (deps.checkAiAccess ? deps.checkAiAccess(args) : defaultCheckAiAccess(prisma, args))
+          return access.ok ? null : fail("DISABLED", access.code, access.message, { draftId: draft.id })
+        } catch {
+          return fail("FAILED", "INTERNAL_ERROR", "Vérification de l'accès IA indisponible", { draftId: draft.id })
+        }
+      }
+    : null
+  if (checkAuto) {
+    const refused = await checkAuto()
+    if (refused) return refused
+  }
+
   if (!(await ensureOrchestratorOwned(executionContext))) {
     log("EXTRACTION_LEASE_STOLEN_BEFORE_CLAIM", { draftId: draft.id })
     return failLeaseStolen(draft.id)
   }
 
+  // Si la restitution tombe en panne après un refus, la réservation expire normalement.
+  // Le plafond ne doit pas interdire la reprise d'un appel qui n'a jamais été envoyé.
+  const deferLast = checkAuto !== null && draft.extractionAttemptCount === maxAttempts - 1
   const claimed = await repository.claimExtracting({
     companyId,
     draftId: draft.id,
@@ -646,6 +687,7 @@ async function runDraftExtractionCore(
       : ["PENDING_EXTRACTION", "FAILED"],
     now,
     reclaimBefore,
+    ...(deferLast && { deferAtCount: draft.extractionAttemptCount }),
   })
 
   if (!claimed) {
@@ -654,14 +696,16 @@ async function runDraftExtractionCore(
     })
   }
 
-  const claimVersion = claimed.version
+  let claimVersion = claimed.version
+  const attemptNumber = draft.extractionAttemptCount + 1
+  let pendingCharge = deferLast
   const contentHashAtClaim = sourceHash
   const messageText = content?.normalizedText ?? ""
 
   log("EXTRACTION_STARTED", {
     draftId: draft.id,
     hashPrefix: contentHashPrefix(contentHashAtClaim),
-    attemptCount: claimed.extractionAttemptCount,
+    attemptCount: attemptNumber,
     sourceKind,
   })
 
@@ -784,10 +828,57 @@ async function runDraftExtractionCore(
         {
           draftId: draft.id,
           status: "FAILED",
-          attemptCount: claimed.extractionAttemptCount,
+          attemptCount: attemptNumber,
           maxAttempts,
         }
       )
+    }
+
+    if (checkAuto) {
+      // La lecture des pièces peut être longue. Recontrôler au dernier moment.
+      if (!(await ensureOrchestratorOwned(executionContext))) return failLeaseStolen(draft.id)
+      const refused = await checkAuto()
+      const fence = isOrchestratorAutoContext(executionContext)
+        ? resolveOrchestratorAutoTransactionalFence(executionContext.capability) : undefined
+      if (isOrchestratorAutoContext(executionContext) && !fence) return failLeaseStolen(draft.id)
+      if (refused) {
+        // Un seul nouvel essai si la transaction échoue. La version réservée et
+        // le verrou sont vérifiés à chaque fois, donc aucune double restitution.
+        let released = false
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            released = await repository.releaseUnsentAutoClaim(draft, fence, deferLast)
+            break
+          } catch {
+            if (attempt === 0) continue
+            // État de la transaction inconnu. Ne pas enregistrer un échec fournisseur.
+            log("EXTRACTION_RELEASE_UNCONFIRMED", { draftId: draft.id })
+            return fail("FAILED", "INTERNAL_ERROR", "Libération de la tentative non confirmée", { draftId: draft.id })
+          }
+        }
+        if (!released) {
+          if (!(await ensureOrchestratorOwned(executionContext))) return failLeaseStolen(draft.id)
+          return fail("STATE_CHANGED", "EXTRACTION_STATE_CHANGED", "Brouillon modifié", { draftId: draft.id })
+        }
+        return refused
+      }
+      if (deferLast) {
+        let charged: boolean
+        try {
+          charged = await repository.consumeDeferredAttempt(draft, fence)
+        } catch {
+          // Un résultat transactionnel inconnu interdit l'envoi et un deuxième débit.
+          log("EXTRACTION_CHARGE_UNCONFIRMED", { draftId: draft.id })
+          return fail("FAILED", "INTERNAL_ERROR", "Tentative non confirmée", { draftId: draft.id })
+        }
+        if (!charged) {
+          if (!(await ensureOrchestratorOwned(executionContext))) return failLeaseStolen(draft.id)
+          return fail("STATE_CHANGED", "EXTRACTION_STATE_CHANGED", "Réservation ou accès IA modifié", { draftId: draft.id })
+        }
+        // Le débit invalide toute lecture antérieure, y compris une reprise manuelle.
+        claimVersion++
+        pendingCharge = false
+      }
     }
 
     const providerBudgetMs = Math.min(
@@ -927,7 +1018,7 @@ async function runDraftExtractionCore(
       })
       // R7 — runtime aligné sur la décision persistée (pas attemptCount seul).
       const retryAllowed =
-        extractionRetryable && claimed.extractionAttemptCount < maxAttempts
+        extractionRetryable && attemptNumber < maxAttempts
       return fail(
         retryAllowed ? "RETRY_ALLOWED" : "FAILED",
         errorCode,
@@ -935,7 +1026,7 @@ async function runDraftExtractionCore(
         {
           draftId: draft.id,
           status: "FAILED",
-          attemptCount: claimed.extractionAttemptCount,
+          attemptCount: attemptNumber,
           maxAttempts,
         }
       )
@@ -1064,6 +1155,7 @@ async function runDraftExtractionCore(
       expectedVersion: claimVersion,
       errorCode: code,
       now: completedAt,
+      ...(pendingCharge && { deferAtCount: draft.extractionAttemptCount }),
       warnings: warningCode ? [catalogWarning(warningCode, { source: "SERVICE" })] : [],
       extractionRetryable,
     })
@@ -1086,11 +1178,11 @@ async function runDraftExtractionCore(
     })
 
     const retryAllowed =
-      extractionRetryable && claimed.extractionAttemptCount < maxAttempts
+      extractionRetryable && attemptNumber < maxAttempts
     return fail(retryAllowed ? "RETRY_ALLOWED" : "FAILED", code, "Échec provider / timeout", {
       draftId: draft.id,
       status: "FAILED",
-      attemptCount: claimed.extractionAttemptCount,
+      attemptCount: attemptNumber,
       maxAttempts,
     })
   }
@@ -1118,6 +1210,25 @@ export async function runDraftExtraction(
     !input.actor.companyId
   ) {
     return fail("FORBIDDEN", "EXTRACTION_FORBIDDEN", "Accès refusé")
+  }
+  // Extraction par l'IA (Anthropic) : mêmes verrous que les autres fonctions d'IA, avant tout envoi.
+  // Le fournisseur déterministe (sans IA) reste utilisable sans accord.
+  // Acteur SYSTEM : seul l'interrupteur de la société compte (pas d'utilisateur pour donner son accord).
+  if (getExtractionProviderId() !== "deterministic") {
+    const check =
+      deps.checkAiAccess ??
+      ((args: { companyId: string; userId: string | null }) => defaultCheckAiAccess(prisma, args))
+    const access = await check({
+      companyId: input.actor.companyId,
+      userId: input.actor.role === "SYSTEM" ? null : input.actor.userId,
+    })
+    if (!access.ok) {
+      return fail(
+        access.code === "AI_DISABLED_FOR_COMPANY" ? "DISABLED" : "FORBIDDEN",
+        access.code,
+        access.message
+      )
+    }
   }
   return runDraftExtractionCore(
     {

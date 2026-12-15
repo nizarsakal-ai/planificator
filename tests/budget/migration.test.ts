@@ -4,6 +4,7 @@
  * sur ces tables référencées), clés composites
  * d'entreprise, CHECK, déclencheurs d'immuabilité), intégration désactivée par défaut et gardes.
  */
+import { LOT_C_MODELS, assertLotGuardDetects, assertLotMatchesMigration, assertNoCascadeInLot, lotModelBodies } from "../fixtures/schema-lot-models"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
@@ -81,9 +82,10 @@ describe("migration du lot C", () => {
   })
   it("schéma : modèles déclarés, montants en BigInt, relations du lot sans cascade", () => {
     for (const m of ["WorksiteBudget", "WorksiteBudgetRevision", "WorksiteBudgetLine", "SupplierInvoiceAllocation"]) assert.match(schema, new RegExp(`^model ${m} \\{`, "m"), m)
-    const lotC = schema.split("// Lot C Planificator V2 (04/11/2026)")[1]
-    assert.ok(lotC)
-    assert.doesNotMatch(lotC, /onDelete: Cascade/)
+    assertLotMatchesMigration(LOT_C_MODELS, sql, NEW_TABLES)
+    assertNoCascadeInLot(schema, LOT_C_MODELS)
+    assertLotGuardDetects(schema, LOT_C_MODELS, "ClientOrder")
+    const lotC = [...lotModelBodies(schema, LOT_C_MODELS).values()].join("\n")
     assert.doesNotMatch(lotC, /Cents\s+(?:Int|Decimal|Float)/, "montants du lot C en BigInt")
   })
 })

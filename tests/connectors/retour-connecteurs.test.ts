@@ -30,7 +30,7 @@ describe("liste blanche exacte de /connecteurs", () => {
     for (const p of ["/stock", "/dashboard"]) assert.equal(adresseApresSucces(retour(true, "x"), p), null, `${p} : non ajouté`)
   })
   it("erreur ou état initial : aucune navigation (erreur affichée sur place)", () => {
-    assert.equal(adresseApresSucces(retour(false, "Activez d'abord la simulation : le connecteur est désactivé."), "/connecteurs"), null)
+    assert.equal(adresseApresSucces(retour(false, "Ce connecteur n'est pas en connexion réelle."), "/connecteurs"), null)
     assert.equal(adresseApresSucces(RETOUR_INITIAL, "/connecteurs"), null)
   })
   it("message hostile : encodé, chemin intact", () => {
@@ -69,17 +69,16 @@ describe("raccordement des Connecteurs aux retours explicites", () => {
     assert.ok(c.includes("<MessageRetour><StockFlash params={params} /></MessageRetour>"))
     assert.doesNotMatch(c, /<form[\s>]/, "aucun formulaire hors retour explicite")
     for (const n of ["setConnectorModeAction", "syncConnectorAction", "resetConnectorWatermarkAction"]) assert.ok(c.includes(`<FormulaireRetour action={${n}}`), n)
-    // LOT-8B : + bascule « connexion réelle », enregistrement et révocation des identifiants (6 au total).
+    // + enregistrement et révocation des identifiants ; bascule en deux formulaires (activer, désactiver) : 6 au total.
     for (const n of ["configureLiveConnectorAction", "revokeLiveConnectorAction"]) assert.ok(c.includes(`<FormulaireRetour action={${n}}`), n)
     assert.equal((c.match(/<FormulaireRetour /g) ?? []).length, 6)
     assert.ok(c.indexOf("if (!ctx) return <AdminOnlyNotice />") < c.indexOf("<ZoneRetour"), "garde de page avant toute lecture et avant la zone")
   })
   it("v5 : « Aperçu des données reçues » est un lien HTML natif (navigation du document), href et filtrage inchangés", () => {
     const c = code(read("src/app/(dashboard)/connecteurs/page.tsx"))
-    assert.ok(c.includes('<a href={`/connecteurs?apercu=${c.def.key}`} className="text-xs text-[#0f3460] underline">Aperçu des données reçues</a>'))
+    assert.ok(c.includes('<a href={`/connecteurs?apercu=${c.def.key}`} className="text-xs text-pf-primary-ink underline">Aperçu des données reçues</a>'))
     assert.doesNotMatch(c, /from "next\/link"|<Link[\s>]/, "aucune transition client next/link sur l'écran")
-    // #205 : la carte « chatgpt » est devenue l'Assistant IA (aucune donnée reçue) et est exclue de l'aperçu ; le filtrage
-    // isConnectorKey reste la garde de la liste fermée, l'exclusion ne fait que la restreindre.
-    assert.ok(c.includes(`const preview = typeof params.apercu === "string" && params.apercu !== "chatgpt" && isConnectorKey(params.apercu) ? params.apercu : null`), "filtrage isConnectorKey conservé")
+    // 05/12/2026 : la carte de l'Assistant IA n'est plus une clé du catalogue ; isConnectorKey reste la garde de la liste fermée.
+    assert.ok(c.includes(`const preview = typeof params.apercu === "string" && isConnectorKey(params.apercu) ? params.apercu : null`), "filtrage isConnectorKey conservé")
   })
 })

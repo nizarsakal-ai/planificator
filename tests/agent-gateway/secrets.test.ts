@@ -16,7 +16,8 @@ import {
 
 const D = AGENT_GATEWAY_SECRET_NAMES.DIGEST_SECRET
 const C = AGENT_GATEWAY_SECRET_NAMES.CURSOR_SECRET
-const SECRET_VALUE_32 = randomBytes(32)
+// Les caractères distinctifs rendent les alphabets standard et URL non ambigus.
+const SECRET_VALUE_32 = Buffer.alloc(32, 0xff)
 
 describe("T-SECRET-1 — secrets de la passerelle", () => {
   it("noms figés et distincts", () => {
@@ -56,7 +57,8 @@ describe("T-SECRET-1 — secrets de la passerelle", () => {
     ["base64 : padding au milieu", "QUJD=" + "A".repeat(43)],
     ["base64 : trois '='", "Q".repeat(41) + "==="],
     ["base64 standard sans padding (longueur 46, ≡ 2 mod 4)", SECRET_VALUE_32.toString("base64").replace(/=+$/, "") + "+/"],
-    ["base64url avec padding", SECRET_VALUE_32.toString("base64url") + "="],
+    ["base64url avec padding et _", SECRET_VALUE_32.toString("base64url") + "="],
+    ["base64url avec padding et -", Buffer.alloc(32, 0xfb).toString("base64url") + "="],
     ["mélange d'alphabets standard/url", "ab+c" + "_".repeat(40)],
     ["base64url : longueur ≡ 1 mod 4", "_".repeat(45)],
     ["hex de longueur impaire", "a".repeat(65)],
@@ -86,10 +88,18 @@ describe("T-SECRET-1 — secrets de la passerelle", () => {
   it("formes valides : base64 standard padé, base64url non padé, pour 32, 33 et 34 octets", () => {
     for (const n of [32, 33, 34]) {
       const bytes = randomBytes(n)
+      bytes[0] = 0xff
       assert.deepEqual(readDigestSecret({ [D]: bytes.toString("base64") }), bytes)
       assert.deepEqual(readDigestSecret({ [D]: bytes.toString("base64url") }), bytes)
       assert.deepEqual(readDigestSecret({ [D]: bytes.toString("hex") }), bytes)
     }
+  })
+
+  it("alphabet commun avec padding canonique ⇒ base64 standard valide", () => {
+    const bytes = Buffer.alloc(32, 0)
+    const padded = bytes.toString("base64url") + "="
+    assert.equal(padded, bytes.toString("base64"))
+    assert.deepEqual(readDigestSecret({ [D]: padded }), bytes)
   })
 
   it("espaces de bordure tolérés, espaces internes rejetés", () => {

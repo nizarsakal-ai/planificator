@@ -174,6 +174,21 @@ describe("F4 — addEmployeeToBlock : isolation par entreprise (comportemental)"
     assert.deepEqual(r.conflicts.map((c) => [c.iso, c.worksiteName, c.teamName]), [["2026-10-22", "Chantier A1", "Équipe A"]])
   })
 
+  it("jours déjà pris écartés avant l'écriture : aucune tentative d'écriture en conflit (pas d'erreur d'unicité journalisée)", async () => {
+    const h = blockHarness({ preexisting: [{ assignmentId: "asgA2", employeeId: "empA2", date: D2 }] })
+    const attempts: Date[] = []
+    const create = h.deps.createEmployeeAssignment
+    h.deps.createEmployeeAssignment = async (data) => { attempts.push(data.date); return create(data) }
+    h.deps.findTakenDates = async (employeeId, dates) =>
+      h.employeeAssignments.filter((ea) => ea.employeeId === employeeId && dates.some((d) => d.getTime() === ea.date.getTime())).map((ea) => ea.date)
+    const r = await addEmployeeToBlockCore({ ...block, employeeId: "empA2" }, h.deps)
+    assert.ok("success" in r)
+    assert.equal(r.added, 1)
+    assert.equal(r.skipped, 1)
+    assert.deepEqual(attempts.map((d) => d.getTime()), [D1.getTime()], "seul le jour libre est écrit")
+    assert.deepEqual(r.conflicts.map((c) => [c.iso, c.worksiteName, c.teamName]), [["2026-10-22", "Chantier A1", "Équipe A"]])
+  })
+
   it("preuve de discrimination : sans le filtre team.companyId, la clause de conflits révélerait l'équipe B", () => {
     const full = buildBlockConflictsWhere("empA2", [D1], companies.A) as Where
     const leaky = { ...full, assignment: { worksite: { companyId: companies.A } } }

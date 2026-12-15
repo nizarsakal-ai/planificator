@@ -1,10 +1,17 @@
 "use server"
 
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { auth } from "@/auth"
-import { createLogementSchema } from "@/lib/validations/logement"
+import { businessDay } from "@/lib/time/business-day"
+import { createLogementSchema, logementSuggestionSchema } from "@/lib/validations/logement"
 import { sendLogementCreatedEmail } from "@/lib/email"
+import { lockHousingPlace, syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
+import { stayFitsPlace } from "@/lib/housing/housing-place-key"
+import { parseEuroToCents } from "@/lib/housing/housing-costs"
+import { capLogementAiText, describeAiErrorForLog, LOGEMENT_AI_TEXT_TRUNCATED_NOTICE, redactLogementTextForAi } from "@/lib/housing/logement-text-cap"
 
 async function requireAdmin() {
   const session = await auth()
@@ -18,22 +25,29 @@ async function requireAdmin() {
 
 export async function parseLogementText(rawText: string) {
   const user = await requireAdmin()
-  void user // auth check only
 
   if (!rawText?.trim()) return { error: "Texte vide." }
+  // Accord de l'utilisateur et interrupteur IA de la société, avant d'envoyer le texte à l'IA.
+  const access = await checkAiAccess(prisma, { companyId: user.companyId!, userId: user.id })
+  if (!access.ok) return { error: access.message }
 
   if (!process.env.ANTHROPIC_API_KEY) {
     return { error: "Clé API Anthropic non configurée. Veuillez utiliser le formulaire manuel." }
   }
 
+  // Au plus 8 000 caractères envoyés à l'IA ; l'utilisateur est prévenu si le texte a été coupé.
+  const { text: cappedText, truncated } = capLogementAiText(rawText)
+  // Puis e-mails, IBAN/BIC et cartes masqués (téléphone, adresse et code gardés : champs extraits).
+  const aiText = redactLogementTextForAi(cappedText)
+
   try {
     const Anthropic = (await import("@anthropic-ai/sdk")).default
-    const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+    const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: process.env.ANTHROPIC_API_KEY })
 
-    const today = new Date().toISOString().split("T")[0]
+    const today = businessDay(new Date()).toISOString().split("T")[0]
 
     const systemPrompt = `Tu es un assistant qui extrait des informations de réservation de logement depuis un texte en français.
-Aujourd'hui nous sommes le ${today}. Si l'utilisateur dit "juin" sans année, utilise l'année en cours (${new Date().getFullYear()}).
+Aujourd'hui nous sommes le ${today}. Si l'utilisateur dit "juin" sans année, utilise l'année en cours (${today.slice(0, 4)}).
 Réponds UNIQUEMENT en JSON valide, sans markdown, sans explication, sans balises de code.
 Format attendu (toutes les valeurs peuvent être null si non trouvées) :
 {
@@ -56,18 +70,20 @@ Format attendu (toutes les valeurs peuvent être null si non trouvées) :
       messages: [
         {
           role: "user",
-          content: `Extrais les informations de réservation depuis ce texte :\n\n${rawText}`,
+          content: `Extrais les informations de réservation depuis ce texte :\n\n${aiText}`,
         },
       ],
     })
 
     const content = message.content[0]
-    if (content.type !== "text") return { error: "Réponse IA inattendue." }
+    if (content?.type !== "text") return { error: "Réponse IA inattendue." }
 
-    const parsed = JSON.parse(content.text)
-    return { success: true, data: parsed }
+    const parsed = logementSuggestionSchema.safeParse(JSON.parse(content.text))
+    if (!parsed.success) return { error: "Réponse IA inattendue. Veuillez utiliser le formulaire manuel." }
+    return { success: true, data: parsed.data, notice: truncated ? LOGEMENT_AI_TEXT_TRUNCATED_NOTICE : undefined }
   } catch (err) {
-    console.error("[parseLogementText]", err)
+    // Jamais l'erreur complète : elle peut contenir le texte collé (adresses, codes, téléphones).
+    console.error("[parseLogementText]", describeAiErrorForLog(err))
     return { error: "L'IA n'a pas pu analyser ce texte. Essayez le formulaire manuel." }
   }
 }
@@ -88,6 +104,7 @@ export async function createLogement(formData: FormData) {
     contactName:  formData.get("contactName")  as string || undefined,
     contactPhone: formData.get("contactPhone") as string || undefined,
     notes:        formData.get("notes")        as string || undefined,
+    housingPlaceId: formData.get("housingPlaceId") as string || undefined,
   }
 
   const parsed = createLogementSchema.safeParse(raw)
@@ -118,7 +135,7 @@ export async function createLogement(formData: FormData) {
   const endDate   = new Date(parsed.data.endDate)
 
   const fmtDate = (d: Date) =>
-    new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric" }).format(d)
+    new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(d)
   const startLabel = fmtDate(startDate)
   const endLabel   = fmtDate(endDate)
 
@@ -129,6 +146,13 @@ export async function createLogement(formData: FormData) {
   ].filter(Boolean) as string[]
 
   const accommodation = await prisma.$transaction(async (tx) => {
+    // Vérifier la fiche dans la transaction avant toute écriture. Une modification concurrente
+    // de son adresse doit attendre la fin du rattachement.
+    const placeId = parsed.data.housingPlaceId
+    if (placeId) {
+      const place = await lockHousingPlace(tx, user.companyId!, placeId)
+      if (!place || !stayFitsPlace(place, parsed.data)) return null
+    }
     const acc = await tx.accommodation.create({
       data: {
         companyId:    user.companyId!,
@@ -143,6 +167,7 @@ export async function createLogement(formData: FormData) {
         contactName:  parsed.data.contactName  || null,
         contactPhone: parsed.data.contactPhone || null,
         notes:        parsed.data.notes    || null,
+        housingPlaceId: placeId ?? null,
       },
     })
 
@@ -161,6 +186,7 @@ export async function createLogement(formData: FormData) {
 
     return acc
   })
+  if (!accommodation) return { error: "Fiche introuvable ou adresse différente. Rouvrez la fiche ou créez le séjour sans rattachement." }
 
   // Emails fire-and-forget
   const company = await prisma.company.findUnique({
@@ -184,7 +210,8 @@ export async function createLogement(formData: FormData) {
     }).catch(() => {})
   }
 
-  void accommodation
+  // Ranger le nouveau séjour dans le carnet des logements (sans bloquer la création en cas d'erreur).
+  await syncHousingPlacesSafely(prisma, user.companyId!)
 
   revalidatePath("/logements")
   revalidatePath("/planning/moi")
@@ -204,8 +231,10 @@ export async function autoProcessPendingAccommodations() {
   )
 
   const Anthropic = (await import("@anthropic-ai/sdk")).default
-  const apiKey = process.env.ANTHROPIC_API_KEY
-  const client = apiKey ? new Anthropic({ apiKey }) : null
+  // Sans accord de l'utilisateur ou avec l'IA coupée pour la société : traitement sans IA (comme sans clé).
+  const access = await checkAiAccess(prisma, { companyId: user.companyId!, userId: user.id })
+  const apiKey = access.ok ? process.env.ANTHROPIC_API_KEY : undefined
+  const client = apiKey ? new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey }) : null
 
   return autoProcessPendingAccommodationsCore({
     companyId: user.companyId!,
@@ -241,6 +270,35 @@ Pour teamName: cherche un prénom/nom qui correspond à une équipe disponible.`
     },
     revalidatePath,
   })
+}
+
+// ─── Coût et annulation d'un séjour ─────────────────────────────────────────
+
+export async function updateLogementCost(id: string, formData: FormData) {
+  const user = await requireAdmin()
+
+  const price = parseEuroToCents(formData.get("totalPrice") as string | null)
+  if (price === undefined) return { error: "Prix illisible : écrivez un montant en euros, par exemple 312,50." }
+
+  const rawUntil = ((formData.get("freeCancellationUntil") as string | null) ?? "").trim()
+  if (rawUntil && !/^\d{4}-\d{2}-\d{2}$/.test(rawUntil)) return { error: "Date limite d'annulation invalide." }
+
+  const acc = await prisma.accommodation.findFirst({
+    where: { id, companyId: user.companyId! },
+    select: { id: true },
+  })
+  if (!acc) return { error: "Logement introuvable." }
+
+  await prisma.accommodation.update({
+    where: { id: acc.id },
+    data: {
+      totalPriceCents: price,
+      freeCancellationUntil: rawUntil ? new Date(`${rawUntil}T00:00:00Z`) : null,
+    },
+  })
+
+  revalidatePath("/logements")
+  return { success: true }
 }
 
 // ─── Supprimer un logement ────────────────────────────────────────────────────

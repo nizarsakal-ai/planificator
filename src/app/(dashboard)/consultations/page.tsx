@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { Suspense } from "react"
 import { auth } from "@/auth"
@@ -31,7 +32,7 @@ export default async function ConsultationsPage({
   if (!isAcquisitionEnabled()) {
     return (
       <div className="space-y-4 p-6">
-        <h1 className="text-2xl font-semibold">Consultations</h1>
+        <PageBanner theme="consultations" title="Consultations" />
         <Card>
           <CardContent className="p-6 text-sm text-muted-foreground">
             Le module Acquisition est désactivé.
@@ -64,12 +65,7 @@ export default async function ConsultationsPage({
 
   return (
     <div className="space-y-4 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Consultations</h1>
-        <p className="text-sm text-muted-foreground">
-          Revue humaine des brouillons d’import chantier, du plus récent au plus ancien.
-        </p>
-      </div>
+      <PageBanner theme="consultations" title="Consultations" subtitle="Revue humaine des brouillons d’import chantier, du plus récent au plus ancien." />
       <MailboxHealthBanner mailboxes={mailboxes} />
       <Suspense fallback={<div className="text-sm text-muted-foreground">Chargement…</div>}>
         <ConsultationsList

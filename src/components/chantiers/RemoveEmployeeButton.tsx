@@ -2,7 +2,7 @@
 
 import { useTransition } from "react"
 import { toast } from "sonner"
-import { X, Loader2 } from "lucide-react"
+import { X, Loader2 } from "@/components/icons/icones"
 import { removeEmployeeFromAssignment } from "@/lib/actions/chantier.actions"
 
 export function RemoveEmployeeButton({

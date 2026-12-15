@@ -87,7 +87,7 @@ describe("raccordement de l'assistant aux retours explicites", () => {
     assert.equal((c.match(/<FormulaireRetour /g) ?? []).length, 3)
     assert.ok(c.indexOf("if (!ctx) return <AdminOnlyNotice />") < c.indexOf("loadAssistantPage(prisma"), "garde avant toute lecture")
     assert.ok(c.indexOf("if (!ctx) return <AdminOnlyNotice />") < c.indexOf("<ZoneRetour"), "refus avant la zone")
-    assert.ok(c.includes(`<a href={s.href} className="text-[#0f3460] underline">{s.label}</a>`), "liens des sources inchangés")
+    assert.ok(c.includes(`<a href={s.href} className="text-pf-primary-ink underline">{s.label}</a>`), "liens des sources inchangés")
     assert.ok(c.includes(`<input type="checkbox" name="confirm" value="oui" required />`), "case d'approbation conservée")
     assert.doesNotMatch(c, /from "next\/link"|<Link[\s>]/)
   })

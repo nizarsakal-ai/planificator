@@ -12,7 +12,7 @@ interface EquipeListProps {
   canManage: boolean
 }
 
-const TH = "px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-500"
+const TH = "px-4 py-2.5 text-left text-xs font-semibold  text-slate-500"
 const TD = "px-4 py-3 text-sm"
 
 /** Vue Liste : tableau défilant horizontalement sur petit écran (la page, elle, ne défile pas). */
@@ -38,7 +38,7 @@ export function EquipeList({ teams, trucks, canManage }: EquipeListProps) {
                 <td className={TD}>
                   <Link
                     href={`/equipes/${team.id}`}
-                    className="flex items-center gap-2.5 rounded font-semibold text-slate-900 hover:text-[#0f3460] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    className="flex items-center gap-2.5 rounded font-semibold text-slate-900 hover:text-pf-primary-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <EquipeMark team={team} className="h-7 w-7 text-xs" />
                     <span className="truncate">{team.name}</span>

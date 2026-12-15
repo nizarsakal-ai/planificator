@@ -3,7 +3,7 @@ import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Users, Download, Calendar, AlertCircle } from "lucide-react"
+import { Users, Download, Calendar, AlertCircle } from "@/components/icons/icones"
 import { MonthPicker } from "@/components/rapports/MonthPicker"
 
 export const metadata: Metadata = { title: "Rapport mensuel" }
@@ -19,6 +19,8 @@ const ABSENCE_LABELS: Record<string, string> = {
   UNPAID:   "Congé sans solde",
   TRAINING: "Formation",
   OTHER:    "Autre absence",
+  RTT:      "RTT",
+  COMP_REST: "Repos compensateur",
 }
 
 function daysInMonth(start: Date, end: Date, monthStart: Date, monthEnd: Date): number {
@@ -137,7 +139,7 @@ export default async function RapportMensuelPage({
             href={`/api/pdf/paie?mois=${currentMois}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 bg-[#0f3460] text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-[#0f3460]/90 transition-colors"
+            className="inline-flex items-center gap-2 bg-pf-primary text-white text-sm font-medium px-4 py-2 rounded-lg hover:bg-pf-primary/90 transition-colors"
           >
             <Download className="h-4 w-4" />
             Export PDF
@@ -149,9 +151,7 @@ export default async function RapportMensuelPage({
       <div className="grid grid-cols-3 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-slate-100 flex items-center justify-center shrink-0">
-              <Users className="h-5 w-5 text-slate-500" />
-            </div>
+            <Users className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{employees.length}</p>
               <p className="text-xs text-slate-500">Ouvriers</p>
@@ -160,9 +160,7 @@ export default async function RapportMensuelPage({
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-blue-50 flex items-center justify-center shrink-0">
-              <Calendar className="h-5 w-5 text-[#0f3460]" />
-            </div>
+            <Calendar className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalJours}</p>
               <p className="text-xs text-slate-500">Jours travaillés</p>
@@ -171,9 +169,7 @@ export default async function RapportMensuelPage({
         </Card>
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
-              <AlertCircle className="h-5 w-5 text-amber-500" />
-            </div>
+            <AlertCircle className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{totalAbsence}</p>
               <p className="text-xs text-slate-500">Jours d'absence</p>
@@ -204,13 +200,13 @@ export default async function RapportMensuelPage({
                       <>
                         <span className="text-amber-600">− {emp.absenceDays}j</span>
                         <span className="text-slate-400">=</span>
-                        <span className="bg-[#0f3460]/10 text-[#0f3460] px-2.5 py-1 rounded-full font-bold">
+                        <span className="bg-pf-primary/10 text-pf-primary-ink px-2.5 py-1 rounded-full font-bold">
                           {emp.totalDays - emp.absenceDays}j net
                         </span>
                       </>
                     )}
                     {emp.absenceDays === 0 && (
-                      <span className="bg-[#0f3460]/10 text-[#0f3460] px-2.5 py-1 rounded-full font-bold">
+                      <span className="bg-pf-primary/10 text-pf-primary-ink px-2.5 py-1 rounded-full font-bold">
                         {emp.totalDays}j net
                       </span>
                     )}

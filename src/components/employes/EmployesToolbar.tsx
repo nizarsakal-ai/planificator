@@ -15,7 +15,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, X } from "lucide-react"
+import { LayoutGrid, List, RotateCcw, Search, SlidersHorizontal, X } from "@/components/icons/icones"
 import {
   EMPLOYEE_FUNCTION_LABELS,
   EMPLOYEE_FUNCTIONS,
@@ -84,14 +84,14 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
                 onClick={() => onStateChange(id)}
                 className={`-mb-px whitespace-nowrap rounded-t-md border-b-2 px-3 py-2 text-sm font-medium transition-colors ${FOCUS_RING} ${
                   selected
-                    ? "border-blue-600 text-blue-700"
+                    ? "border-pf-primary text-pf-primary-ink"
                     : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-700"
                 }`}
               >
                 {EMPLOYEE_STATE_LABELS[id]}
                 <span
                   className={`ml-1.5 rounded-full px-1.5 py-0.5 text-xs tabular-nums ${
-                    selected ? "bg-blue-50 text-blue-600" : "bg-slate-100 text-slate-400"
+                    selected ? "bg-pf-primary-soft text-pf-primary-ink" : "bg-slate-100 text-slate-400"
                   }`}
                 >
                   {counts[id]}
@@ -129,7 +129,7 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
-                className={`h-10 shrink-0 gap-2 px-3 ${activeFilterCount > 0 ? "border-[#0f3460]/40 text-[#0f3460]" : ""}`}
+                className={`h-10 shrink-0 gap-2 px-3 ${activeFilterCount > 0 ? "border-pf-primary/40 text-pf-primary-ink" : ""}`}
                 aria-label={
                   activeFilterCount > 0
                     ? `Filtres (${activeFilterCount} actif${activeFilterCount > 1 ? "s" : ""})`
@@ -139,14 +139,14 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
                 <SlidersHorizontal className="h-4 w-4" />
                 <span className="hidden sm:inline">Filtres</span>
                 {activeFilterCount > 0 && (
-                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#0f3460] px-1.5 text-[11px] font-semibold text-white">
+                  <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-pf-primary px-1.5 text-[11px] font-semibold text-white">
                     {activeFilterCount}
                   </span>
                 )}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-[min(16rem,calc(100vw-2rem))]">
-              <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <DropdownMenuLabel className="text-xs font-semibold text-slate-500">
                 Filtrer
               </DropdownMenuLabel>
 
@@ -225,7 +225,7 @@ export function EmployesToolbar(props: EmployesToolbarProps) {
               title={label}
               onClick={() => onViewChange(id)}
               className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${FOCUS_RING} ${
-                view === id ? "bg-white text-[#0f3460] shadow-sm" : "text-slate-500 hover:text-slate-700"
+                view === id ? "bg-white text-pf-primary-ink shadow-sm" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <Icon className="h-4 w-4" />

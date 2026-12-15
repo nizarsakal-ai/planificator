@@ -24,7 +24,7 @@ export function createOrchestratorLeaseTransactionalFence(input: {
         WHERE "key" = ${leaseKey}
           AND "ownerRunId" = ${ownerRunId}
           AND "leaseExpiresAt" IS NOT NULL
-          AND "leaseExpiresAt" >= clock_timestamp()
+          AND "leaseExpiresAt" >= (clock_timestamp() AT TIME ZONE 'UTC')
         FOR UPDATE
       `
       return rows.length > 0 ? "OWNED" : "NOT_OWNED"

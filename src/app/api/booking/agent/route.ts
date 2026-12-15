@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { isCompanyAiEnabled } from "@/lib/ai/ai-access"
 import {
   handleBookingAgentPost,
   type BookingAgentDb,
@@ -10,5 +11,6 @@ import {
 export async function POST(req: Request) {
   return handleBookingAgentPost(req, {
     db: prisma as unknown as BookingAgentDb,
+    isCompanyAiEnabled: (companyId) => isCompanyAiEnabled(prisma, companyId),
   })
 }

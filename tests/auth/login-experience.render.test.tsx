@@ -1,5 +1,5 @@
 /**
- * Connexion « bleu nuit éditorial » — rendu statique (doubles de next/navigation, next-auth/react et next/font) et
+ * Connexion (design violet bleuté, sobre) — rendu statique (doubles de next/navigation, next-auth/react et next/font) et
  * garde-fous de source : logique de connexion inchangée, décor sans élément interactif.
  * Exécution : `node --import tsx --experimental-test-module-mocks --test tests/auth/login-experience.render.test.tsx`.
  */
@@ -24,6 +24,34 @@ before(async () => {
 const read = (path: string) => readFileSync(path, "utf8")
 
 describe("page de connexion", () => {
+  it("avant hydratation, aucun identifiant ne peut partir dans une URL", () => {
+    const html = renderToStaticMarkup(createElement(LoginExperience))
+    const form = html.match(/<form\b[^>]*>[^]*?<\/form>/g)?.find((item) => item.includes('id="password"'))
+    assert.ok(form)
+    assert.match(form, /^<form\b[^>]*\bmethod="post"/i)
+    assert.match(form, /<noscript>[^<]*JavaScript/)
+    for (const id of ["email", "password"]) {
+      const field = form.match(/<input\b[^>]*>/g)?.find((item) => item.includes(`id="${id}"`))
+      assert.ok(field)
+      assert.match(field, /\sdisabled(?:=|\s|>)/)
+    }
+    assert.match(form, /<button type="submit"[^>]*\sdisabled(?:=|\s|>)/)
+  })
+  it("les formulaires de mot de passe ont une méthode POST explicite", () => {
+    for (const path of [
+      "src/components/auth/LoginForm.tsx",
+      "src/components/auth/InscriptionForm.tsx",
+      "src/components/profil/ProfilForm.tsx",
+      "src/components/profil/AccountDataCard.tsx",
+      "src/components/employes/EmployeForm.tsx",
+      "src/app/(auth)/invitation/page.tsx",
+      "src/app/(auth)/reinitialiser/page.tsx",
+    ]) {
+      const forms = read(path).match(/<form\b[^>]*>[^]*?<\/form>/g)?.filter((form) => form.includes('"password"')) ?? []
+      assert.ok(forms.length > 0, path)
+      for (const form of forms) assert.match(form, /^<form\b[^>]*\bmethod="post"/i, path)
+    }
+  })
   it("formulaire, libellés, liens et ordre inchangés ; un seul h1", () => {
     const html = renderToStaticMarkup(createElement(LoginExperience))
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1)
@@ -50,12 +78,12 @@ describe("page de connexion", () => {
     assert.match(toggle, /aria-label="Afficher le mot de passe"/)
     assert.equal(/tabindex="-1"/i.test(toggle), false, "plus exclu de la tabulation")
   })
-  it("grille décorative masquée des technologies d'assistance, sans élément interactif", () => {
+  it("aucun décor : ni grille de cases, ni pastille, ni halo ; liens légaux en pied", () => {
     const html = renderToStaticMarkup(createElement(LoginExperience))
-    const grid = /<div class="[^"]*grid-cols-\[repeat\(7,46px\)\][^"]*" aria-hidden="true">(.*?)<\/div>/.exec(html)
-    assert.ok(grid, "grille présente et aria-hidden")
-    assert.equal((grid[1].match(/<span\b/g) ?? []).length, 42)
-    assert.equal(/<(input|a|button)\b/.test(grid[1]), false)
+    assert.equal(/grid-cols-\[repeat\(7/.test(html), false)
+    assert.equal(/radial-gradient|uppercase/.test(read("src/components/auth/LoginExperience.tsx")), false)
+    assert.match(html, /href="\/cgu"/)
+    assert.match(html, /href="\/confidentialite"/)
   })
   it("seule la carte du formulaire suit Apparence ; aucune animation", () => {
     const html = renderToStaticMarkup(createElement(LoginExperience))

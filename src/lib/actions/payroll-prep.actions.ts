@@ -12,6 +12,8 @@ import { prisma } from "@/lib/prisma"
 import { PrepayAccessError, prepayAccessMessage, requirePrepayAdmin, type PrepayAccessContext } from "@/lib/payroll-prep/access"
 import { PREPAY_ERRORS } from "@/lib/payroll-prep/prepay.core"
 import * as svc from "@/lib/payroll-prep/prepay.service"
+import { importedMessage } from "@/lib/payroll-prep/expense-import.core"
+import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { formulaireDe, retour, type RetourAction } from "@/lib/actions/retour-action"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
@@ -59,6 +61,15 @@ export async function addVariableAction(a: RetourAction | FormData, b?: FormData
     if (label === null) return { ok: false, error: PREPAY_ERRORS.label }
     const r = await svc.addVariable(prisma, ctx, reqId(form, "periodId"), { employeeId: reqId(form, "employeeId"), kind, amount, label })
     return r.ok ? { ok: true, okMessage: "Variable ajoutée." } : r
+  })
+}
+/** Lot 32 : reprise des notes de frais validées du mois en variables « Frais » (bouton du responsable). */
+export async function importExpenseReportsAction(a: RetourAction | FormData, b?: FormData) {
+  const form = formulaireDe(a, b)
+  return run(async (ctx) => {
+    if (!isHrPayrollEnabled()) return { ok: false, error: "Reprise des notes de frais indisponible." }
+    const r = await svc.importExpenseReports(prisma, ctx, reqId(form, "periodId"))
+    return r.ok ? { ok: true, okMessage: importedMessage(r.value.count, r.value.invalid) } : r
   })
 }
 export async function removeVariableAction(a: RetourAction | FormData, b?: FormData) {

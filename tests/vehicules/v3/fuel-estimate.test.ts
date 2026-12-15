@@ -774,7 +774,7 @@ describe("R2 — rendu statique des composants modifiés (aucun réseau, aucun e
     const { VehicleFuelEstimate } = await import("@/components/vehicules/v3/VehicleFuelEstimate")
     const { VehicleCostsPanel } = await import("@/components/vehicules/v3/VehicleCostsPanel")
     const box = renderToStaticMarkup(React.createElement(VehicleFuelEstimate, { truckId: "truck-g", today: "2026-11-04", trips: [{ id: "trip-closed", label: "Trajet fictif" }], onPropose: () => {} }))
-    assert.match(box, /Estimation du trajet/); assert.match(box, /estimation en euros/)
+    assert.match(box, /Estimation du trajet/); assert.match(box, /prévision \(kilomètres, litres, montant\)/); assert.match(box, /le montant du ticket prime/)
     assert.match(renderToStaticMarkup(React.createElement(VehicleCostsPanel, { truckId: "truck-g", timeZone: "Europe/Paris", fuelEstimateEnabled: true })), /Estimation du trajet/)
     assert.doesNotMatch(renderToStaticMarkup(React.createElement(VehicleCostsPanel, { truckId: "truck-g", timeZone: "Europe/Paris" })), /Estimation du trajet/)
   })

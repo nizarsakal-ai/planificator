@@ -11,8 +11,7 @@ import { createHash } from "node:crypto"
 import { z } from "zod"
 import { BANK_REFERENCE_PREFIX } from "./bank-fuel-domain"
 
-/** Ancienneté maximale d'un ticket déposé par le chauffeur. */
-export const DRIVER_TICKET_MAX_AGE_DAYS = 62
+export { DRIVER_TICKET_MAX_AGE_DAYS } from "./driver-ticket-date"
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const money = z.string().trim().regex(/^(?:0|[1-9]\d{0,7})(?:[.,]\d{1,2})?$/)
@@ -49,12 +48,8 @@ const isToll = (input: { kind?: DriverTicketKind }) => input.kind === "TOLL"
 export function normalizeDecimal(v: string): string { return v.trim().replace(",", ".") }
 export const toCents = (amount: string) => Math.round(Number(normalizeDecimal(amount)) * 100)
 
-/** Date du ticket : ni future, ni trop ancienne (`today` = jour civil de l'entreprise). */
-export function ticketDayAllowed(ticketDay: string, today: string): boolean {
-  if (ticketDay > today) return false
-  const age = (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${ticketDay}T00:00:00Z`)) / 86_400_000
-  return age <= DRIVER_TICKET_MAX_AGE_DAYS
-}
+/** Date du ticket : ni future, ni trop ancienne (`today` = jour civil de l'entreprise). Règle partagée avec l'écran. */
+export { ticketDayAllowed } from "./driver-ticket-date"
 
 export interface CandidateExpense {
   id: string

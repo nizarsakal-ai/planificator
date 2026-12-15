@@ -99,6 +99,12 @@ export function isFailedDraftRetrySelectable(input: {
   )
 }
 
+// Les dates Prisma de ces deux colonnes sont des TIMESTAMP(3) UTC sans fuseau.
+// Convertir la borne, jamais la colonne, pour rendre le résultat indépendant du fuseau SQL.
+function utcBound(value: Date): Prisma.Sql {
+  return Prisma.sql`(${value.toISOString()}::timestamptz AT TIME ZONE 'UTC')`
+}
+
 function eligibleWhereSql(input: {
   now: Date
   maxAttempts: number
@@ -115,6 +121,11 @@ function eligibleWhereSql(input: {
     ${companyClause}
     AND c."normalizedText" <> ''
     AND ${DETECTION_PROOF_SQL}
+    -- Une société peut désactiver l'IA entre la liste des sociétés et celle des brouillons.
+    AND NOT EXISTS (
+      SELECT 1 FROM "company_settings" cs
+      WHERE cs."companyId" = d."companyId" AND cs."aiEnabled" = false
+    )
     AND NOT EXISTS (
       SELECT 1
       FROM "acquisition_attachments" a
@@ -140,12 +151,12 @@ function eligibleWhereSql(input: {
           OR d."lastExtractionErrorCode" IN (${Prisma.join([...AUTO_RETRIED_EXTRACTION_ERROR_CODES])})
         )
         AND d."lastExtractionErrorAt" IS NOT NULL
-        AND d."lastExtractionErrorAt" + ${BACKOFF_INTERVAL_SQL} <= ${input.now}
+        AND d."lastExtractionErrorAt" + ${BACKOFF_INTERVAL_SQL} <= ${utcBound(input.now)}
       )
       OR (
         d."status" = CAST('EXTRACTING' AS "WorksiteImportDraftStatus")
         AND d."extractionStartedAt" IS NOT NULL
-        AND d."extractionStartedAt" < ${input.reclaimBefore}
+        AND d."extractionStartedAt" < ${utcBound(input.reclaimBefore)}
       )
     )
   `

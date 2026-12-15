@@ -82,11 +82,12 @@ describe("STORAGE_NOT_READY : motif journalisé sans valeur, réponse inchangée
   })
   it("chaque levée de STORAGE_NOT_READY porte un motif fixe ; le transport distingue connexion inactive et compte différent",async()=>{
     const { readFileSync }=await import("node:fs")
-    for(const f of ["src/lib/hr-documents/runtime.ts","src/lib/hr-documents/service.ts","src/lib/hr-documents/notification.ts"]){
+    for(const f of ["src/lib/hr-documents/runtime.ts","src/lib/hr-documents/drive-access.ts","src/lib/hr-documents/service.ts","src/lib/hr-documents/notification.ts"]){
       const src=readFileSync(f,"utf8")
       assert.doesNotMatch(src,/HrError\("STORAGE_NOT_READY",409\)/,f)
     }
-    const runtime=readFileSync("src/lib/hr-documents/runtime.ts","utf8")
+    // Transport Drive extrait de runtime.ts (purge RGPD des titres de séjour) : même règle, un seul endroit.
+    const runtime=readFileSync("src/lib/hr-documents/drive-access.ts","utf8")
     assert.match(runtime,/connection\.status!=="ACTIVE"\)throw new HrError\("STORAGE_NOT_READY",409,"connexion_drive_non_active"\)/)
     const service=readFileSync("src/lib/hr-documents/service.ts","utf8")
     assert.match(service,/binding\.generation!==storage\.connectionGeneration\) throw new HrError\("STORAGE_NOT_READY",409,"generation_differente"\)/)

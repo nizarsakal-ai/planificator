@@ -45,10 +45,10 @@ export default async function ComptabilitePage() {
         </CardContent></Card>
       )}
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Exercice ouvert</p>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Exercice ouvert</p>
           <p className="mt-1 font-medium">{summary.openYear ? `${dateFr.format(summary.openYear.startDate)} → ${dateFr.format(summary.openYear.endDate)}` : "Aucun"}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Écritures validées</p><p className="mt-1 text-2xl font-semibold">{summary.validated}</p></CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Brouillons</p><p className="mt-1 text-2xl font-semibold">{summary.drafts}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Écritures validées</p><p className="mt-1 text-2xl font-semibold">{summary.validated}</p></CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Brouillons</p><p className="mt-1 text-2xl font-semibold">{summary.drafts}</p></CardContent></Card>
       </div>
       {summary.initialized && summary.openYear && (
         <div className="flex flex-wrap gap-2">

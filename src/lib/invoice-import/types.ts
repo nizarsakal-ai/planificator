@@ -4,7 +4,11 @@ export type ImportSourceSystem = "TIIME" | "OTHER" | "PDF"
 export type ImportRowKind = "INVOICE" | "CREDIT_NOTE" | "SUPPLIER"
 export type ImportStatus = "ISSUED" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "CANCELLED" | "UNKNOWN"
 /** Un conflit n'écrase JAMAIS la pièce existante : la seule décision possible est de la conserver (ligne ignorée). */
-export type ConflictDecision = "KEEP"
+/**
+ * « DISTINCT » ne vaut que pour un PDF déjà rattaché à une pièce importée de NUMÉRO différent : l'utilisateur confirme que la
+ * ligne est une AUTRE pièce contenue dans le même PDF (plusieurs factures dans un seul fichier). Elle n'écrase rien non plus.
+ */
+export type ConflictDecision = "KEEP" | "DISTINCT"
 
 /** Champs de Planificator auxquels une colonne d'export peut être associée. */
 export const IMPORT_FIELDS = ["number", "kind", "client", "issueDate", "dueDate", "totalHT", "vat", "totalTTC", "status", "reference", "creditedNumber", "fileName"] as const
@@ -46,6 +50,8 @@ export interface PreviewRow {
   excluded: boolean
   /** Extraction automatique indisponible ou partielle (PDF sans texte, OCR désactivé…). */
   extractionNote: string | null
+  /** `clientName` vient d'un nom repéré dans le texte du PDF, hors mention « Client / Destinataire » et sans appui du nom de fichier : à confirmer. */
+  clientGuessed?: boolean
 }
 
 export type AnomalyCode =
@@ -53,6 +59,7 @@ export type AnomalyCode =
   | "CLIENT_MISSING" | "CLIENT_AMBIGUOUS" | "CLIENT_TO_CONFIRM"
   | "DUPLICATE_IN_BATCH" | "ALREADY_IMPORTED" | "CONFLICT" | "NATIVE_NUMBER_COLLISION"
   | "PDF_MISSING" | "CREDITED_NOT_FOUND" | "SUPPLIER_DOCUMENT" | "EXTRACTION_INCOMPLETE"
+  | "FILE_ALREADY_IMPORTED" | "NUMBER_USED_BY_OTHER_KIND" | "WORKSITE_OTHER_CLIENT"
 
 export interface Anomaly { code: AnomalyCode; blocking: boolean; message: string }
 
@@ -69,6 +76,8 @@ export interface AnalyzedRow {
   /** Différences avec la pièce déjà importée (conflit). */
   conflict: { existingId: string; differences: { field: string; existing: string; incoming: string }[] } | null
   credited: { type: "IMPORTED" | "NATIVE" | "BATCH"; id: string; number: string } | null
+  /** Le PDF de la ligne porte déjà une pièce de numéro différent : l'import comme « autre pièce du même PDF » peut être confirmé. */
+  canImportAsDistinct?: boolean
 }
 
 export interface BatchSummary { total: number; toImport: number; toAttach: number; skipped: number; blocked: number; supplier: number }

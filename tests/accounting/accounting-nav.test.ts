@@ -82,7 +82,9 @@ describe("navigation comptabilité", () => {
   it("Sidebar et MobileNav n'ajoutent l'entrée que via la configuration centrale, avec un drapeau calculé côté serveur", () => {
     for (const file of ["src/components/layout/Sidebar.tsx", "src/components/layout/MobileNav.tsx"]) {
       const src = read(file)
-      assert.match(src, /withAccountingNavItem\(getNavItems\(user\.role\), user\.accountingNavVisible === true\)/, file)
+      // L'entrée « Imprimerie » s'insère avant la comptabilité : la base reste `getNavItems(user.role)` et le drapeau serveur est passé tel quel.
+      // Le dépôt délégué de factures clients (SPEC-INVOICE-IMPORT-001 §12) s'insère au plus près de la base, avant l'imprimerie.
+      assert.match(src, /withAccountingNavItem\(withImprimerieNavItem\(withInvoiceDepositNavItem\(getNavItems\(user\.role\), user\.invoiceDepositNavVisible === true\), user\.imprimerieNavVisible === true\), user\.accountingNavVisible === true\)/, file)
       assert.doesNotMatch(src, /comptabilite/i, `${file} ne définit aucune route comptable localement`)
       assert.doesNotMatch(src, /ACCOUNTING_MODULE_ENABLED|process\.env/, `${file} ne lit aucun flag`)
     }

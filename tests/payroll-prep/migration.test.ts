@@ -8,6 +8,7 @@ import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFileSync, readdirSync } from "node:fs"
 import { describe, it } from "node:test"
+import { LOT_H_MODELS, assertLotGuardDetects, assertLotMatchesMigration, assertNoCascadeInLot, lotModelBodies } from "../fixtures/schema-lot-models"
 
 const MIGRATION_DIR = "20261119140000_v2_lot_h_payroll_prep"
 const sqlBytes = readFileSync(`prisma/migrations/${MIGRATION_DIR}/migration.sql`)
@@ -46,9 +47,15 @@ describe("migration du lot H", () => {
     assert.match(sql, /"payroll_manual_variables_employeeId_companyId_fkey" FOREIGN KEY \("employeeId", "companyId"\) REFERENCES "employees"\("id", "companyId"\) ON DELETE RESTRICT/)
     assert.doesNotMatch(sql, /ON DELETE CASCADE/)
     assert.ok(schema.includes(MARKER), "marqueur du lot H présent")
-    const lotH = schema.split(MARKER)[1]
-    assert.doesNotMatch(lotH, /onDelete: Cascade/)
-    assert.doesNotMatch(lotH.replace(/\/\/.*$/gm, ""), /cotisation|contribution|salaireBrut|grossSalary|netSalary|payslip|Dsn|dsn/i, "aucun modèle de paie ni de DSN")
+    // Liste fermée des modèles du lot H (alignée sur les tables créées par sa migration) : aucune cascade dans aucun d'eux.
+    assertLotMatchesMigration(LOT_H_MODELS, sql, NEW_TABLES)
+    assertNoCascadeInLot(schema, LOT_H_MODELS)
+    for (const [model, body] of lotModelBodies(schema, LOT_H_MODELS)) {
+      assert.doesNotMatch(`${model}\n${body}`.replace(/\/\/.*$/gm, ""), /cotisation|contribution|salaireBrut|grossSalary|netSalary|payslip|Dsn|dsn/i, `${model} : aucun modèle de paie ni de DSN`)
+    }
+  })
+  it("contre-exemples : cascade détectée dans chaque modèle du lot H, modèle absent ou dupliqué refusé, cascade hors lot ignorée", () => {
+    assertLotGuardDetects(schema, LOT_H_MODELS, "ClientOrder")
   })
   it("CHECK et déclencheurs : période clôturée immuable et empreinte ; variables sur période ouverte seulement", () => {
     assert.match(sql, /"status" = 'CLOSED' AND "snapshot" IS NOT NULL AND jsonb_typeof\("snapshot"\) = 'object'\n\s+AND "snapshotSha256" IS NOT NULL AND "snapshotSha256" ~ '\^\[0-9a-f\]\{64\}\$'/, "IS NOT NULL explicites : un NULL ne passe pas le CHECK")

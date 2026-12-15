@@ -4,10 +4,12 @@ import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { updateEmploye } from "@/lib/actions/employe.actions"
+import { JOB_TITLE_SUGGESTIONS } from "@/lib/employes/job-titles"
+import { EmailCompletionList } from "@/components/employes/EmailCompletionList"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Loader2, Save } from "lucide-react"
+import { Loader2, Save } from "@/components/icons/icones"
 
 interface Props {
   employeeId:    string
@@ -25,6 +27,8 @@ export function EmployeEditForm({ employeeId, defaultValues }: Props) {
   const router  = useRouter()
   const [loading, setLoading] = useState(false)
   const [saved,   setSaved]   = useState(false)
+  // Suivi de la saisie pour la liste de complétion uniquement ; le champ reste non contrôlé.
+  const [email,   setEmail]   = useState(defaultValues.email)
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -54,18 +58,15 @@ export function EmployeEditForm({ employeeId, defaultValues }: Props) {
 
       <div className="space-y-1.5">
         <Label className="text-xs text-slate-600">Email *</Label>
-        <Input name="email" type="email" defaultValue={defaultValues.email} required className="h-9 text-sm" />
+        <Input name="email" type="email" list="email-edit-options" autoComplete="off" defaultValue={defaultValues.email} onChange={(e) => setEmail(e.target.value)} required className="h-9 text-sm" />
+        <EmailCompletionList id="email-edit-options" value={email} />
       </div>
 
       <div className="space-y-1.5">
         <Label className="text-xs text-slate-600">Poste / Métier</Label>
         <Input name="jobTitle" list="jobTitle-edit-options" defaultValue={defaultValues.jobTitle} placeholder="Chef d'équipe, Technicien monteur…" className="h-9 text-sm" />
         <datalist id="jobTitle-edit-options">
-          <option value="Chef d'équipe" />
-          <option value="Technicien monteur" />
-          <option value="Cariste" />
-          <option value="Assistant responsable" />
-          <option value="Électricien" />
+          {JOB_TITLE_SUGGESTIONS.map((title) => <option key={title} value={title} />)}
         </datalist>
       </div>
 
@@ -82,7 +83,7 @@ export function EmployeEditForm({ employeeId, defaultValues }: Props) {
       <Button
         type="submit"
         disabled={loading}
-        className={`w-full h-9 text-sm ${saved ? "bg-green-600 hover:bg-green-700" : "bg-[#0f3460] hover:bg-[#0f3460]/90"} text-white`}
+        className={`w-full h-9 text-sm ${saved ? "bg-green-600 hover:bg-green-700" : "bg-pf-primary hover:bg-pf-primary/90"} text-white`}
       >
         {loading
           ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Sauvegarde…</>

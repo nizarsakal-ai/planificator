@@ -88,6 +88,19 @@ function recordedTruck(line: BankFuelLine, expenses: readonly RecordedFuelExpens
 }
 
 /**
+ * Pleins du relevé : libellé de station reconnu, OU paiement carte sans enseigne reconnue (aire d'autoroute, station
+ * de grande surface…) qui correspond exactement à un ticket carburant déjà enregistré (même montant, ± 1 jour).
+ * Ces derniers sont toujours « déjà enregistrés » : ils servent à reconnaître la carte, jamais à créer un plein.
+ */
+export function statementFuelLines(debits: readonly BankFuelLine[], expenses: readonly RecordedFuelExpense[]): BankFuelLine[] {
+  return debits.filter((line) => {
+    if (isFuelLine(line.label, line.amountCents)) return true
+    if (!cardDigits(line.label) || classifyCardSpend(line.label, line.amountCents) !== null) return false
+    return expenses.some((e) => !e.reference?.startsWith(BANK_REFERENCE_PREFIX) && e.amountCents === -line.amountCents && dayDiff(e.day, line.day) <= 1)
+  })
+}
+
+/**
  * Carte → camion, appris de l'historique. Preuve forte (2 points) : ticket ou plein déjà enregistré sur le
  * camion. Preuve faible (1 point) : seul camion en tournée ce jour-là. Une carte n'est reconnue qu'avec
  * au moins 2 points et une avance stricte sur tout autre camion : un plein isolé ne suffit jamais.

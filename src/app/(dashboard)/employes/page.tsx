@@ -1,17 +1,26 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
-import Image from "next/image"
+import { availableModuleKeys, moduleOptionsFor } from "@/lib/access/module-availability"
+import { MODULE_TICKET_CARBURANT } from "@/lib/access/module-catalog"
+import { baseRoleOf } from "@/lib/access/module-session"
+import type { FuelTicketAccessData, FuelTicketState } from "@/components/employes/FuelTicketAccess"
 import Link from "next/link"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
-import { Users } from "lucide-react"
+import { Users } from "@/components/icons/icones"
 import { NouvelEmployeDialog } from "@/components/employes/NouvelEmployeDialog"
 import { InviterMembreDialog } from "@/components/invitations/InviterMembreDialog"
 import { EmployesView } from "@/components/employes/EmployesView"
 import { EmployeStats } from "@/components/employes/EmployeStats"
 import { ResendAccessButton } from "@/components/employes/ResendAccessButton"
 import { computeEmployeeStats, toEmployeeViewItems } from "@/lib/employes/employes-view"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { getHeadcountSeries } from "@/lib/hr-hours/headcount.service"
+import { HeadcountChart } from "@/components/hr-hours/HeadcountChart"
+import { parisToday } from "@/lib/equipment/equipment.core"
+import { serverNow } from "@/lib/billing/clock"
 
 export const metadata: Metadata = { title: "Employés" }
 
@@ -55,42 +64,28 @@ export default async function EmployesPage() {
   })
 
   const employees = toEmployeeViewItems(rows, companyId)
+  const fuelTicket = await loadFuelTicketAccess(companyId, baseRoleOf(session.user))
   const stats = computeEmployeeStats(employees)
+  // Heures RH, lot 9 : courbe des effectifs, réservée aux administrateurs (le chef d'équipe ne voit pas toute la société).
+  const headcount = isHrHoursEnabled() && ["ADMIN", "SUPER_ADMIN"].includes(session.user.role) && rows.length > 0
+    ? await getHeadcountSeries(prisma, companyId, parisToday(serverNow())) : null
 
   return (
     <div className="space-y-6">
-      {/* Bandeau — image décorative ; le texte reste du vrai HTML */}
-      <section className="relative isolate h-28 overflow-hidden rounded-xl bg-[#0f3460] sm:h-32 lg:h-36">
-        <div aria-hidden="true" className="absolute inset-0 -z-10">
-          <Image
-            src="/images/employees/employees-hero.jpg"
-            alt=""
-            fill
-            priority
-            sizes="(min-width: 768px) calc(100vw - 16rem), 100vw"
-            className="object-cover object-[78%_35%]"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0f3460]/95 via-[#0f3460]/75 to-[#0f3460]/10 sm:via-[#0f3460]/60 sm:to-transparent" />
-        </div>
-        <div className="flex h-full max-w-xl flex-col justify-center px-5 sm:px-8">
-          <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">Employés</h1>
-          <p className="mt-1 text-sm text-white/85">
-            Vos équipes, au service de vos chantiers
-          </p>
-        </div>
-      </section>
+      <PageBanner theme="employes" title="Employés" subtitle="Vos équipes, au service de vos chantiers" />
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-end">
         <div className="flex flex-wrap items-center gap-2">
           <ResendAccessButton />
           <InviterMembreDialog
-            canInviteAdmin={["ADMIN", "SUPER_ADMIN"].includes(session.user.role)}
+            canInviteAdmin={["ADMIN", "SUPER_ADMIN"].includes(session.user.baseRole ?? session.user.role)}
           />
-          <NouvelEmployeDialog />
+          <NouvelEmployeDialog accessModules={session.user.role === "SUPER_ADMIN" ? moduleOptionsFor(session.user.companyId) : undefined} />
         </div>
       </div>
 
       <EmployeStats stats={stats} />
+      {headcount && <HeadcountChart points={headcount} />}
 
       {employees.length === 0 ? (
         <Card>
@@ -101,8 +96,33 @@ export default async function EmployesPage() {
           </CardContent>
         </Card>
       ) : (
-        <EmployesView employees={employees} />
+        <EmployesView employees={employees} fuelTicket={fuelTicket} />
       )}
     </div>
   )
+}
+
+/**
+ * Coche « Ticket carburant / péage » de chaque fiche, pour la liste : ADMIN / SUPER_ADMIN réel seulement (jamais une
+ * session d'accès délégué) et module disponible. Lecture seule ; toute erreur ⇒ colonne masquée (repli fermé).
+ */
+async function loadFuelTicketAccess(companyId: string, baseRole: string | null): Promise<FuelTicketAccessData | null> {
+  if (baseRole !== "ADMIN" && baseRole !== "SUPER_ADMIN") return null
+  if (!availableModuleKeys(companyId).includes(MODULE_TICKET_CARBURANT)) return null
+  try {
+    const [profiles, grants, trucks] = await Promise.all([
+      prisma.employee.findMany({ where: { companyId }, select: { id: true, role: true } }),
+      prisma.employeeModuleGrant.findMany({ where: { companyId, moduleKey: MODULE_TICKET_CARBURANT }, select: { employeeId: true } }),
+      prisma.truck.findMany({ where: { companyId, active: true, archivedAt: null, chauffeurId: { not: null } }, select: { chauffeurId: true } }),
+    ])
+    const granted = new Set(grants.map((g) => g.employeeId))
+    const states: Record<string, FuelTicketState> = {}
+    for (const p of profiles) {
+      if (p.role === "ADMIN" || p.role === "SUPER_ADMIN") states[p.id] = "admin"
+      else if (p.role === "EMPLOYEE" || p.role === "TEAM_LEADER") states[p.id] = granted.has(p.id) ? "on" : "off"
+    }
+    return { states, drivers: [...new Set(trucks.map((t) => t.chauffeurId).filter((id): id is string => !!id))] }
+  } catch {
+    return null
+  }
 }

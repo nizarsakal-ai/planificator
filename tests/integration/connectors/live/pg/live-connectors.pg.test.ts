@@ -10,9 +10,11 @@ import { after, before, describe, it } from "node:test"
 import { PrismaClient } from "@prisma/client"
 import { CONNECTOR_ERRORS, SYNC_ERROR_LABEL } from "@/lib/connectors/connectors.core"
 import * as svc from "@/lib/connectors/connectors.service"
-import { LIVE_ERRORS, configureLiveConnector, loadLiveStatus, revokeLiveConnector, type LiveDeps } from "@/lib/integration/connectors/live/live-connection.service"
+import { LIVE_ERRORS, activateLiveConnector, configureLiveConnector, loadLiveStatus, revokeLiveConnector, type LiveDeps } from "@/lib/integration/connectors/live/live-connection.service"
 import type { FetchLike } from "@/lib/integration/connectors/live/live-http"
 import { runLiveConnectorSync } from "@/lib/integration/connectors/live/live-sync.service"
+import type { TokenPost } from "@/lib/integration/connectors/oauth/google-calendar-oauth"
+import { SHOPIFY_AUTH_MESSAGES } from "@/lib/integration/connectors/oauth/shopify-client-credentials"
 import { resolveCredential } from "@/lib/integration/persistence/secret-provider.service"
 import { loadKeyring } from "@/lib/integration/secrets/keyring"
 import { SecretProviderError } from "@/lib/integration/secrets/secret-errors"
@@ -24,6 +26,14 @@ const A = { companyId: "lvA", userId: "lvUA" }
 const B = { companyId: "lvB", userId: "lvUB" }
 const SHOP_TOKEN = "shp" + "at_" + "B".repeat(32)
 const SHOP_TOKEN_2 = "shp" + "at_" + "C".repeat(32)
+// 05/12/2026 : on saisit l'identifiant client et la clé secrète ; le serveur de jetons simulé rend le jeton de 24 heures.
+const SHOP_CLIENT_ID = "ab".repeat(16)
+const SHOP_SECRET = "shp" + "ss_" + "B".repeat(32)
+const SHOP_SECRET_2 = "shp" + "ss_" + "C".repeat(32)
+const shopTokens: TokenPost = async (_host, _path, form) => {
+  const accessToken = form.client_secret === SHOP_SECRET ? SHOP_TOKEN : form.client_secret === SHOP_SECRET_2 ? SHOP_TOKEN_2 : null
+  return accessToken ? { status: 200, body: { access_token: accessToken, scope: "read_orders,read_customers", expires_in: 86399 } } : { status: 401, body: {} }
+}
 const MC_KEY = "1".repeat(32) + "-us" + "21"
 const ok = <T>(r: { ok: true; value: T } | { ok: false; error: string }): T => { assert.ok(r.ok, r.ok ? "" : r.error); return (r as { ok: true; value: T }).value }
 const originalFetch = globalThis.fetch
@@ -53,8 +63,8 @@ function shop(state: { orders: number[]; status?: number }): FetchLike {
 // deux synchronisations réelles (correctif du 22/11/2026) ; `sameClock` rejoue l'instant courant.
 let clock = Date.parse("2026-12-01T10:00:00Z")
 const deps = (fetch: FetchLike): LiveDeps => { clock += 61_000; return sameClock(fetch) }
-const sameClock = (fetch: FetchLike): LiveDeps => { const at = clock; return { fetch, secrets: { keyring, environment: "test" }, now: () => new Date(at), sleep: async () => undefined } }
-const shopForm = (token = SHOP_TOKEN) => ({ shopDomain: "lv-boutique.myshopify.com", accessToken: token })
+const sameClock = (fetch: FetchLike): LiveDeps => { const at = clock; return { fetch, shopifyTokenPost: shopTokens, secrets: { keyring, environment: "test" }, now: () => new Date(at), sleep: async () => undefined } }
+const shopForm = (secret = SHOP_SECRET) => ({ shopDomain: "lv-boutique.myshopify.com", clientId: SHOP_CLIENT_ID, clientSecret: secret })
 
 before(async () => {
   globalThis.fetch = (async () => { networkCalls++; throw new Error("réseau interdit en test") }) as typeof fetch
@@ -76,13 +86,13 @@ describe("enregistrement des identifiants", () => {
     assert.equal(await db.integrationCredentialVersion.count(), 0)
   })
   it("saisie invalide refusée avant toute écriture dans le coffre", async () => {
-    const r = await configureLiveConnector(db, A, "shopify", { shopDomain: "evil.example.com", accessToken: SHOP_TOKEN }, deps(shop({ orders: [] })))
+    const r = await configureLiveConnector(db, A, "shopify", { ...shopForm(), shopDomain: "evil.example.com" }, deps(shop({ orders: [] })))
     assert.equal(r.ok, false)
     assert.equal(await db.integrationCredentialVersion.count(), 0)
   })
   it("identifiants refusés par le service ⇒ version FAILED, connecteur toujours inutilisable en réel", async () => {
-    const r = await configureLiveConnector(db, A, "shopify", shopForm("shp" + "at_" + "Z".repeat(32)), deps(shop({ orders: [] })))
-    assert.deepEqual(r, { ok: false, error: SYNC_ERROR_LABEL.AUTH_FAILED })
+    const r = await configureLiveConnector(db, A, "shopify", shopForm("shp" + "ss_" + "Z".repeat(32)), deps(shop({ orders: [] })))
+    assert.deepEqual(r, { ok: false, error: SHOPIFY_AUTH_MESSAGES.CREDENTIALS_REFUSED })
     const st = (await loadLiveStatus(db, A.companyId)).shopify
     assert.equal(st.configured, true); assert.equal(st.usable, false); assert.equal(st.credentialStatus, "FAILED")
     assert.deepEqual(await svc.setConnectorMode(db, A, "shopify", "LIVE", undefined, { liveAllowed: true }), { ok: false, error: CONNECTOR_ERRORS.liveUnavailable }, "la base refuse LIVE sans identifiants actifs")
@@ -91,7 +101,7 @@ describe("enregistrement des identifiants", () => {
     const v = ok(await configureLiveConnector(db, A, "shopify", shopForm(), deps(shop({ orders: [] }))))
     assert.equal(v.hint, "BBBB")
     const st = (await loadLiveStatus(db, A.companyId)).shopify
-    assert.deepEqual({ usable: st.usable, hint: st.hint, config: st.config }, { usable: true, hint: "BBBB", config: { shopDomain: "lv-boutique.myshopify.com" } })
+    assert.deepEqual({ usable: st.usable, hint: st.hint, config: st.config }, { usable: true, hint: "BBBB", config: { shopDomain: "lv-boutique.myshopify.com", clientId: SHOP_CLIENT_ID } })
     assert.equal(await db.integrationConnection.count({ where: { companyId: A.companyId, connectorType: "shopify", status: { not: "ARCHIVED" } } }), 1)
     const s = await svc.readConnectorSetting(db, A, "shopify")
     assert.equal(s?.mode, "DISABLED", "enregistrer ne bascule pas en réel")
@@ -99,10 +109,10 @@ describe("enregistrement des identifiants", () => {
       assert.ok(!Buffer.from(row.ciphertext).toString("latin1").includes("BBBBBBBB"), "aucun clair dans le chiffré")
     }
     const audit = JSON.stringify(await db.integrationSecretAuditLog.findMany())
-    assert.ok(!audit.includes(SHOP_TOKEN), "aucun secret dans l'audit")
+    assert.ok(!audit.includes(SHOP_SECRET) && !audit.includes(SHOP_TOKEN), "ni clé secrète ni jeton dans l'audit")
   })
   it("remplacement refusé par le service ⇒ l'ancienne version reste ACTIVE (aucune coupure)", async () => {
-    const r = await configureLiveConnector(db, A, "shopify", shopForm(SHOP_TOKEN_2), deps(shop({ orders: [], status: 401 })))
+    const r = await configureLiveConnector(db, A, "shopify", shopForm(SHOP_SECRET_2), deps(shop({ orders: [], status: 401 })))
     assert.equal(r.ok, false)
     const st = (await loadLiveStatus(db, A.companyId)).shopify
     assert.equal(st.usable, true); assert.equal(st.hint, "BBBB")
@@ -112,7 +122,13 @@ describe("enregistrement des identifiants", () => {
 describe("synchronisation réelle", () => {
   const state = { orders: [101, 102, 103] as number[], status: undefined as number | undefined }
   it("LIVE autorisé une fois les identifiants vérifiés ; synchronisation réelle tout ou rien, journal en mode LIVE", async () => {
-    ok(await svc.setConnectorMode(db, A, "shopify", "LIVE", undefined, { liveAllowed: true }))
+    // 05/12/2026 : activation dans la foulée de la vérification des identifiants ; refusée sans identifiants, idempotente.
+    assert.deepEqual(await activateLiveConnector(db, A, "slack"), { ok: false, error: CONNECTOR_ERRORS.liveUnavailable })
+    // Vestige de simulation avec curseur fictif : effacé à l'activation, jamais relu par la source réelle.
+    await db.$executeRawUnsafe(`UPDATE connector_settings SET mode = 'SIMULATION', watermark = '{"orders":"seq:12"}' WHERE "companyId" = 'lvA' AND "connectorKey" = 'shopify'`)
+    ok(await activateLiveConnector(db, A, "shopify"))
+    ok(await activateLiveConnector(db, A, "shopify"))
+    assert.deepEqual(await svc.readConnectorSetting(db, A, "shopify").then((x) => [x?.mode, x?.watermark]), ["LIVE", null])
     const r = ok(await runLiveConnectorSync(db, A, "shopify", deps(shop(state))))
     assert.deepEqual({ received: r.received, created: r.created, updated: r.updated, unchanged: r.unchanged }, { received: 4, created: 4, updated: 0, unchanged: 0 })
     assert.equal(r.watermark, JSON.stringify({ customers: "sid:7", orders: "sid:103" }))
@@ -152,8 +168,7 @@ describe("synchronisation réelle", () => {
     assert.equal((await svc.readConnectorSetting(db, A, "shopify"))?.watermark, before?.watermark)
     assert.equal(await db.connectorStagedRecord.count(), count)
   })
-  it("la simulation ne s'exécute pas sur un connecteur en connexion réelle (et inversement)", async () => {
-    assert.deepEqual(await svc.runConnectorSync(db, A, "shopify"), { ok: false, error: CONNECTOR_ERRORS.notSimulation })
+  it("un connecteur qui n'est pas en connexion réelle ne se synchronise pas", async () => {
     assert.deepEqual(await runLiveConnectorSync(db, A, "mailchimp", deps(shop(state))), { ok: false, error: CONNECTOR_ERRORS.notLive })
   })
   it("Mailchimp : relecture complète par pages, curseur effacé en fin de lecture ; consentement conservé", async () => {
@@ -203,7 +218,7 @@ describe("révocation", () => {
   })
   it("de nouveaux identifiants vérifiés rendent la connexion de nouveau utilisable (même connexion, nouvelle version)", async () => {
     const before = (await svc.readConnectorSetting(db, A, "shopify"))!.connectionId
-    ok(await configureLiveConnector(db, A, "shopify", shopForm(SHOP_TOKEN_2), deps(shop({ orders: [] }))))
+    ok(await configureLiveConnector(db, A, "shopify", shopForm(SHOP_SECRET_2), deps(shop({ orders: [] }))))
     assert.equal((await svc.readConnectorSetting(db, A, "shopify"))!.connectionId, before)
     const st = (await loadLiveStatus(db, A.companyId)).shopify
     assert.equal(st.usable, true); assert.equal(st.hint, "CCCC")

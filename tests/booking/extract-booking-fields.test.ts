@@ -489,3 +489,25 @@ describe("PLAN-BOOKING-EXTRACT-005 — diagnostic sans PII", () => {
     )
   })
 })
+
+describe("minimisation IA (AITD §5) — extraction Booking", () => {
+  it("e-mail, IBAN et carte masqués avant l'IA ; téléphone de l'hôte, adresse et code gardés (champs extraits)", async () => {
+    const sent: string[] = []
+    const client: BookingAiClient = {
+      messages: {
+        create: async (req) => {
+          sent.push(req.messages.map((m) => m.content).join("\n"))
+          return { content: [{ type: "text", text: JSON.stringify({ address: "12 rue du Lac", startDate: "2026-09-01", endDate: "2026-09-03" }) }] }
+        },
+      },
+    }
+    const email = "Hôtel du Lac, 12 rue du Lac. Code porte 4821. Hôte : 06 12 34 56 78, hote@exemple.fr. IBAN FR76 3000 6000 0112 3456 7890 189. Carte 4111 1111 1111 1111."
+    await extractBookingFields(email, "m1", client)
+    assert.equal(sent.length, 1)
+    assert.match(sent[0], /06 12 34 56 78/)
+    assert.match(sent[0], /12 rue du Lac/)
+    assert.match(sent[0], /4821/)
+    assert.doesNotMatch(sent[0], /hote@exemple\.fr|FR76|4111/)
+    assert.match(sent[0], /\[e-mail masqué\][\s\S]*\[IBAN masqué\][\s\S]*\[carte masquée\]/)
+  })
+})

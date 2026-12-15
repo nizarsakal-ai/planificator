@@ -27,6 +27,7 @@ const RUN = {
 
 describe("LOT-3G — PostgreSQL review/cancellation transactional fence", RUN, () => {
   const stamp = Date.now()
+  const now = () => new Date("2026-10-10T12:00:00Z")
   const leaseKey = `${ACQUISITION_ORCHESTRATOR_LEASE_KEY}-3g-${stamp}`
   let companyId = ""
   let draftId = ""
@@ -84,7 +85,7 @@ describe("LOT-3G — PostgreSQL review/cancellation transactional fence", RUN, (
     })
     await dbA.$executeRaw`
       INSERT INTO "acquisition_orchestrator_leases" ("key", "ownerRunId", "leaseExpiresAt", "acquiredAt", "updatedAt")
-      VALUES (${leaseKey}, NULL, NULL, NULL, clock_timestamp())
+      VALUES (${leaseKey}, NULL, NULL, NULL, (clock_timestamp() AT TIME ZONE 'UTC'))
       ON CONFLICT ("key") DO NOTHING
     `
   })
@@ -122,13 +123,13 @@ describe("LOT-3G — PostgreSQL review/cancellation transactional fence", RUN, (
       leaseKey,
       ownerRunId: "run-a",
     })
-    const svc = new ImportDraftReviewService({ db: dbA })
+    const svc = new ImportDraftReviewService({ db: dbA, now })
     const ok = await svc.approveImportDraft(
       { actorUserId: systemUserId, actorRole: "SYSTEM", companyId },
       { draftId, expectedVersion: 1 },
       { transactionalOwnershipFence: fence }
     )
-    assert.equal(ok.ok, true)
+    assert.equal(ok.ok, true, ok.ok ? undefined : ok.code)
     const draft = await dbA.worksiteImportDraft.findUniqueOrThrow({
       where: { id: draftId },
     })
@@ -176,7 +177,7 @@ describe("LOT-3G — PostgreSQL review/cancellation transactional fence", RUN, (
       leaseKey,
       ownerRunId: "run-r",
     })
-    const svc = new ImportDraftReviewService({ db: dbA })
+    const svc = new ImportDraftReviewService({ db: dbA, now })
     const r = await svc.rejectImportDraft(
       { actorUserId: systemUserId, actorRole: "SYSTEM", companyId },
       {
@@ -197,7 +198,7 @@ describe("LOT-3G — PostgreSQL review/cancellation transactional fence", RUN, (
       { actorUserId: systemUserId, actorRole: "ADMIN", companyId },
       { draftId, expectedVersion: 7 }
     )
-    assert.equal(admin.ok, true)
+    assert.equal(admin.ok, true, admin.ok ? undefined : admin.code)
   })
 
   it("D — cancellation NOT_OWNED → 0 mutation + 0 journal", async () => {
@@ -308,7 +309,7 @@ describe("LOT-3G — PostgreSQL review/cancellation transactional fence", RUN, (
     assert.equal(held, true)
     for (let i = 0; i < 40; i++) {
       const exp = await dbB.$queryRaw<Array<{ expired: boolean }>>`
-        SELECT ("leaseExpiresAt" IS NOT NULL AND "leaseExpiresAt" < clock_timestamp()) AS expired
+        SELECT ("leaseExpiresAt" IS NOT NULL AND "leaseExpiresAt" < (clock_timestamp() AT TIME ZONE 'UTC')) AS expired
         FROM "acquisition_orchestrator_leases" WHERE "key" = ${leaseKey}
       `
       if (exp[0]?.expired) break

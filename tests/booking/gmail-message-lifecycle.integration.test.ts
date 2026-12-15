@@ -16,14 +16,16 @@ import {
 import { permanentBookingError } from "@/lib/booking/booking-gmail-errors"
 import { createOrGetBookingScanResult } from "@/lib/booking/booking-scan-result"
 
-const TEST_URL = process.env.TEST_ACQUISITION_DATABASE_URL
+import { bookingTestUrl } from "./helpers/booking-identity-url"
+
+const TEST_URL = bookingTestUrl(process.env)
 const enabled = Boolean(TEST_URL)
 
 const db = enabled
   ? new PrismaClient({ datasources: { db: { url: TEST_URL! } } })
   : (null as unknown as PrismaClient)
 
-const RUN = { skip: enabled ? undefined : "TEST_ACQUISITION_DATABASE_URL non défini" }
+const RUN = { skip: enabled ? undefined : "Mode Docker ou base jetable non définie" }
 
 const PENDING_UNIQUE_SQL = readFileSync(
   join(
@@ -129,95 +131,53 @@ describe("booking gmail lifecycle — intégration PG", RUN, () => {
     )
   })
 
+  // Exécuter le vrai bloc de prévol sur une copie de structure sans index.
+  // Les inserts visent explicitement pg_temp. Aucun index partagé ne change, même après un échec.
+  async function checkDuplicates(table: "pending_accommodations" | "accommodations", seed: string) {
+    const migration = table === "pending_accommodations" ? PENDING_UNIQUE_SQL : ACCOMMODATION_GMAIL_SOURCE_SQL
+    const blocks = migration.match(/^DO \$\$[\s\S]*?^END \$\$;/gm)
+    assert.ok(blocks && blocks.length === 1)
+    const preflight = blocks[0]!
+    return db.$transaction(async tx => {
+      await tx.$executeRawUnsafe(`CREATE TEMP TABLE "${table}" (LIKE public."${table}" INCLUDING DEFAULTS) ON COMMIT DROP`)
+      await tx.$executeRawUnsafe("SET LOCAL search_path = pg_temp, pg_catalog")
+      await tx.$executeRawUnsafe(seed)
+      const snapshot = () => tx.$queryRawUnsafe<Array<{ value: string }>>(
+        `SELECT row_to_json(t)::text AS value FROM pg_temp."${table}" AS t ORDER BY id`
+      )
+      const before = await snapshot()
+      assert.equal(before.length, 2)
+      await tx.$executeRawUnsafe("SAVEPOINT controle_doublons")
+      await assert.rejects(() => tx.$executeRawUnsafe(preflight), new RegExp(
+        "C-BOOK-001: 1 groupe\\(s\\) de doublons " + table
+      ))
+      await tx.$executeRawUnsafe("ROLLBACK TO SAVEPOINT controle_doublons")
+      const after = await snapshot()
+      assert.deepEqual(after, before)
+      return after.map(r => JSON.parse(r.value))
+    })
+  }
+
   it("2. contrôle SQL doublons échoue proprement sans perdre de lignes", async () => {
-    const msg = `dup_check_${Date.now()}`
-    // Contournement temporaire de l'unique pour simuler l'état pré-migration
-    await db.$executeRawUnsafe(
-      `ALTER TABLE "pending_accommodations" DROP CONSTRAINT IF EXISTS "pending_accommodations_companyId_gmailMessageId_key"`
-    )
-    await db.$executeRawUnsafe(
-      `DROP INDEX IF EXISTS "pending_accommodations_companyId_gmailMessageId_key"`
-    )
-
-    const older = await db.pendingAccommodation.create({
-      data: {
-        companyId,
-        gmailMessageId: msg,
-        idempotencyKey: `gmail:${msg}`,
-        sourceKind: "GMAIL",
-        propertyName: "Ancien",
-        address: "1 rue A",
-        status: "PENDING",
-      },
-    })
-    // Insert second row with raw SQL (unique dropped)
-    const newerId = `manual_${Date.now()}`
-    const newerKey = `gmail:${msg}:dup`
-    await db.$executeRaw`
-      INSERT INTO "pending_accommodations"
-        (id, "companyId", "gmailMessageId", "idempotencyKey", "sourceKind",
-         "propertyName", address, status, "createdAt", "updatedAt")
-      VALUES
-        (${newerId}, ${companyId}, ${msg}, ${newerKey},
-         'GMAIL'::"PendingAccommodationSourceKind",
-         ${"Récent corrigé"}, ${"2 rue B"},
-         'CONFIRMED'::"PendingAccommodationStatus", NOW(), NOW())
-    `
-    await db.$executeRaw`
-      UPDATE "pending_accommodations"
-      SET "accommodationId" = ${"acc_linked_fake"}, "confirmedAt" = NOW()
-      WHERE id = ${newerId}
-    `
-
-    const before = await db.pendingAccommodation.count({
-      where: { companyId, gmailMessageId: msg },
-    })
-    assert.equal(before, 2)
-
-    await assert.rejects(
-      () =>
-        db.$executeRawUnsafe(`
-DO $$
-DECLARE
-  dup_count integer;
-BEGIN
-  SELECT COUNT(*) INTO dup_count
-  FROM (
-    SELECT 1 FROM "pending_accommodations"
-    GROUP BY "companyId", "gmailMessageId"
-    HAVING COUNT(*) > 1
-  ) d;
-  IF dup_count > 0 THEN
-    RAISE EXCEPTION 'C-BOOK-001: % groupe(s) de doublons', dup_count;
-  END IF;
-END $$;
-`),
-      /C-BOOK-001/
-    )
-
-    const after = await db.pendingAccommodation.findMany({
-      where: { companyId, gmailMessageId: msg },
-      orderBy: { createdAt: "asc" },
-    })
-    assert.equal(after.length, 2)
-    assert.equal(after[0].id, older.id)
-    assert.equal(after[0].propertyName, "Ancien")
-    assert.equal(after[1].id, newerId)
-    assert.equal(after[1].propertyName, "Récent corrigé")
-    assert.equal(after[1].status, "CONFIRMED")
-    assert.equal(after[1].accommodationId, "acc_linked_fake")
-
-    // Nettoyage + restauration contrainte pour le reste de la suite
-    await db.pendingAccommodation.deleteMany({ where: { companyId, gmailMessageId: msg } })
-    await db.$executeRawUnsafe(
-      `CREATE UNIQUE INDEX IF NOT EXISTS "pending_accommodations_companyId_gmailMessageId_key"
-       ON "pending_accommodations"("companyId", "gmailMessageId")`
-    )
+    const rows = await checkDuplicates("pending_accommodations", `
+      INSERT INTO pg_temp.pending_accommodations
+        (id,"companyId","gmailMessageId","idempotencyKey","sourceKind","propertyName",address,status,"updatedAt")
+      VALUES ('p1','a','dup','gmail:dup','GMAIL','Ancien','1 rue A','PENDING',now()),
+             ('p2','a','dup','gmail:dup:bis','GMAIL','Récent corrigé','2 rue B','CONFIRMED',now())`)
+    assert.deepEqual(rows.map(row => [row.id, row.propertyName]), [["p1", "Ancien"], ["p2", "Récent corrigé"]])
   })
 
   it("3+4. deux pending divergents + relation conservée (pas de DELETE)", async () => {
-    // Couvert par le test 2 (CONFIRMED + accommodationId intact après échec contrôle)
-    assert.ok(true)
+    const rows = await checkDuplicates("pending_accommodations", `
+      INSERT INTO pg_temp.pending_accommodations
+        (id,"companyId","gmailMessageId","idempotencyKey","sourceKind",status,"accommodationId","confirmedAt","updatedAt")
+      VALUES ('p1','a','dup','gmail:dup','GMAIL','PENDING',NULL,NULL,now()),
+             ('p2','a','dup','gmail:dup:bis','GMAIL','CONFIRMED','acc_linked_fake',now(),now())`)
+    assert.equal(rows[0].status, "PENDING")
+    assert.equal(rows[0].accommodationId, null)
+    assert.equal(rows[1].status, "CONFIRMED")
+    assert.equal(rows[1].accommodationId, "acc_linked_fake")
+    assert.ok(rows[1].confirmedAt)
   })
 
   it("5+6. bookingReference métier libre ; clé technique séparée", async () => {
@@ -733,101 +693,13 @@ END $$;
   })
 
   it("2b. préflight Accommodation doublons → refus, aucune suppression", async () => {
-    const msg = `acc_dup_pg_${Date.now()}`
-    await db.$executeRawUnsafe(
-      `DROP INDEX IF EXISTS "accommodations_companyId_gmailSourceMessageId_key"`
-    )
-
-    const first = await db.accommodation.create({
-      data: {
-        companyId,
-        teamId,
-        createdById: adminId,
-        address: "10 rue Dup A",
-        startDate: new Date("2026-10-01"),
-        endDate: new Date("2026-10-05"),
-        gmailSourceMessageId: msg,
-        source: "gmail-scan",
-      },
-    })
-    const secondId = `acc_dup_${Date.now()}`
-    await db.$executeRaw`
-      INSERT INTO "accommodations"
-        (id, "companyId", "teamId", "createdById", status, "startDate", "endDate",
-         address, "gmailSourceMessageId", source, "createdAt", "updatedAt")
-      VALUES
-        (${secondId}, ${companyId}, ${teamId}, ${adminId},
-         'UPCOMING'::"AccommodationStatus",
-         ${new Date("2026-10-10")}, ${new Date("2026-10-15")},
-         ${"11 rue Dup B"}, ${msg}, ${"gmail-scan"}, NOW(), NOW())
-    `
-
-    const before = await db.accommodation.findMany({
-      where: { companyId, gmailSourceMessageId: msg },
-      orderBy: { createdAt: "asc" },
-    })
-    assert.equal(before.length, 2)
-
-    await assert.rejects(
-      () =>
-        db.$executeRawUnsafe(`
-DO $$
-DECLARE
-  dup_count integer;
-  sample text;
-BEGIN
-  SELECT COUNT(*) INTO dup_count
-  FROM (
-    SELECT 1
-    FROM "accommodations"
-    WHERE "gmailSourceMessageId" IS NOT NULL
-    GROUP BY "companyId", "gmailSourceMessageId"
-    HAVING COUNT(*) > 1
-  ) d;
-
-  IF dup_count > 0 THEN
-    SELECT string_agg(fmt, E'\\n') INTO sample
-    FROM (
-      SELECT format(
-        'companyId=%s gmailSourceMessageId=%s count=%s ids=%s',
-        "companyId",
-        "gmailSourceMessageId",
-        COUNT(*),
-        string_agg(id, ',' ORDER BY "createdAt", id)
-      ) AS fmt
-      FROM "accommodations"
-      WHERE "gmailSourceMessageId" IS NOT NULL
-      GROUP BY "companyId", "gmailSourceMessageId"
-      HAVING COUNT(*) > 1
-      LIMIT 20
-    ) s;
-
-    RAISE EXCEPTION
-      'C-BOOK-001: % groupe(s) de doublons accommodations(gmailSourceMessageId). Aucune suppression automatique. Consolider manuellement puis relancer. Diagnostic: %',
-      dup_count,
-      COALESCE(sample, '(vide)');
-  END IF;
-END $$;
-`),
-      /C-BOOK-001:.*doublons accommodations/
-    )
-
-    const after = await db.accommodation.findMany({
-      where: { companyId, gmailSourceMessageId: msg },
-    })
-    assert.equal(after.length, 2)
-    const byId = new Map(after.map((row) => [row.id, row]))
-    assert.equal(byId.get(first.id)?.address, "10 rue Dup A")
-    assert.equal(byId.get(secondId)?.address, "11 rue Dup B")
-    assert.equal(byId.get(first.id)?.gmailSourceMessageId, msg)
-    assert.equal(byId.get(secondId)?.gmailSourceMessageId, msg)
-
-    await db.accommodation.deleteMany({
-      where: { companyId, gmailSourceMessageId: msg },
-    })
-    await db.$executeRawUnsafe(
-      `CREATE UNIQUE INDEX IF NOT EXISTS "accommodations_companyId_gmailSourceMessageId_key"
-       ON "accommodations"("companyId", "gmailSourceMessageId")`
-    )
+    const rows = await checkDuplicates("accommodations", `
+      INSERT INTO pg_temp.accommodations
+        (id,"companyId","teamId","createdById","startDate","endDate",address,"gmailSourceMessageId",source,"updatedAt")
+      VALUES ('a1','a','team','admin','2026-10-01','2026-10-05','10 rue Dup A','dup','gmail-scan',now()),
+             ('a2','a','team','admin','2026-10-10','2026-10-15','11 rue Dup B','dup','gmail-scan',now())`)
+    assert.deepEqual(rows.map(r => [r.id, r.address, r.gmailSourceMessageId]), [
+      ["a1", "10 rue Dup A", "dup"], ["a2", "11 rue Dup B", "dup"],
+    ])
   })
 })

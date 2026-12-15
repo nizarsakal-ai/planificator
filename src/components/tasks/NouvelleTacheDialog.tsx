@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Plus } from "lucide-react"
+import { Plus } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,
@@ -23,7 +23,7 @@ export function NouvelleTacheDialog({ employees, worksites }: NouvelleTacheDialo
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button className="bg-[#0f3460] hover:bg-[#0a2540]">
+        <Button className="bg-pf-primary hover:bg-pf-primary/90">
           <Plus className="h-4 w-4 mr-2" />
           Nouvelle tâche
         </Button>

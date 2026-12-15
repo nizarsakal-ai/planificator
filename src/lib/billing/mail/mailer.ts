@@ -10,7 +10,14 @@ export interface BillingMailMessage {
   subject: string
   html: string
   text: string
+  /** Expéditeur complet (nom + adresse sur un domaine vérifié) ; absent : expéditeur par défaut de la plateforme. */
+  from?: string
+  /** Adresse à laquelle le destinataire répond (la société émettrice). */
+  replyTo?: string
+  attachments?: BillingMailAttachment[]
 }
+
+export interface BillingMailAttachment { filename: string; content: Buffer; contentType?: string }
 
 export interface BillingMailResult {
   status: "SIMULATED" | "SENT" | "FAILED"
@@ -41,8 +48,13 @@ export class ResendMailer implements BillingMailer {
       const { Resend } = await import("resend")
       const key = process.env.RESEND_API_KEY
       if (!key) return { status: "FAILED", error: "RESEND_API_KEY absent" }
-      const from = process.env.FROM_EMAIL?.includes("@galyaevents.fr") ? process.env.FROM_EMAIL : "Planificator <noreply@galyaevents.fr>"
-      const r = await new Resend(key).emails.send({ from, to: message.to, subject: message.subject, html: message.html, text: message.text })
+      const { resolveSender } = await import("@/lib/mail/sender")
+      const from = message.from ?? resolveSender()
+      const r = await new Resend(key).emails.send({
+        from, to: message.to, subject: message.subject, html: message.html, text: message.text,
+        ...(message.replyTo ? { replyTo: message.replyTo } : {}),
+        ...(message.attachments?.length ? { attachments: message.attachments.map((a) => ({ filename: a.filename, content: a.content, contentType: a.contentType })) } : {}),
+      })
       if (r.error) return { status: "FAILED", error: r.error.message.slice(0, 300) }
       return { status: "SENT", providerId: r.data?.id }
     } catch (e) {

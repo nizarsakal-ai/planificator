@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2, Save } from "lucide-react"
+import { Loader2, Save } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -97,7 +97,7 @@ export function EquipeEditForm({ teamId, defaultValues, employees }: Props) {
       <Button
         type="submit"
         disabled={loading}
-        className="w-full h-9 text-sm bg-[#0f3460] hover:bg-[#0f3460]/90 text-white"
+        className="w-full h-9 text-sm bg-pf-primary hover:bg-pf-primary/90 text-white"
       >
         {loading
           ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Sauvegarde…</>

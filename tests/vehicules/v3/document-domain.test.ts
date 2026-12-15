@@ -34,9 +34,9 @@ describe("V3 documents — contrôle du fichier", () => {
 
   it("la clé de stockage est opaque, isolée par entreprise/camion/dossier et refuse les segments douteux", () => {
     const location = { companyId: "c1", truckId: "t1", documentId: "d1", versionId: "v1", sha256: "a".repeat(64), extension: ".pdf" }
-    assert.equal(buildDocumentStorageKey(location, { VEHICLE_DOCUMENT_CLOUDINARY_FOLDER_PREFIX: "pf" } as unknown as NodeJS.ProcessEnv), `pf/c1/vehicles/t1/documents/d1/v1-${"a".repeat(16)}.pdf`)
-    assert.throws(() => buildDocumentStorageKey({ ...location, truckId: "../x" }, {} as NodeJS.ProcessEnv), /SEGMENT_INVALID/)
-    assert.throws(() => buildDocumentStorageKey({ ...location, extension: ".p df" }, {} as NodeJS.ProcessEnv), /EXT_INVALID/)
+    assert.equal(buildDocumentStorageKey(location), `planificator/c1/vehicles/t1/documents/d1/v1-${"a".repeat(16)}.pdf`)
+    assert.throws(() => buildDocumentStorageKey({ ...location, truckId: "../x" }), /SEGMENT_INVALID/)
+    assert.throws(() => buildDocumentStorageKey({ ...location, extension: ".p df" }), /EXT_INVALID/)
   })
 })
 

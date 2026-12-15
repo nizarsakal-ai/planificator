@@ -3,7 +3,6 @@
 import { attachEmployee } from "@/lib/actions/employee-membership.core"
 import { revalidatePath } from "next/cache"
 import bcrypt from "bcryptjs"
-import { v2 as cloudinary } from "cloudinary"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
 import { createEmployeSchema, updateEmployeSchema } from "@/lib/validations/employe"
@@ -12,6 +11,10 @@ import crypto from "crypto"
 import { deleteEmployeImpl } from "@/lib/actions/employe-delete.core"
 import { resendAccessForEmployee } from "@/lib/actions/employe-access.core"
 import { inviterMembre } from "@/lib/actions/invitation.actions"
+import { replaceEmployeeModuleGrants } from "@/lib/access/module-grants"
+import { parseModuleKeysField } from "@/lib/access/module-catalog"
+import { deleteLegacyFileByUrl, storeLegacyFile } from "@/lib/storage/legacy-files"
+import { cropAvatar } from "@/lib/storage/avatar-image"
 
 // ─── Utilitaire : récupère la session et vérifie le rôle ────────────────────
 
@@ -50,6 +53,19 @@ export async function createEmploye(formData: FormData) {
     await prisma.$transaction(async (tx) => {
       await attachEmployee(tx, { companyId: user.companyId!, firstName, lastName, email, jobTitle, phone, password },
         password => bcrypt.hash(password, 12))
+      // Accès délégués : coches posées dès la création, SUPER_ADMIN uniquement (toute autre session : champ ignoré).
+      if (user.role === "SUPER_ADMIN" && formData.has("moduleGrants")) {
+        const created = await tx.employee.findFirst({
+          where: { companyId: user.companyId!, user: { email: { equals: email.trim(), mode: "insensitive" } } },
+          select: { id: true, role: true },
+        })
+        if (created) {
+          await replaceEmployeeModuleGrants(tx, {
+            employeeId: created.id, companyId: user.companyId!, role: created.role,
+            keys: parseModuleKeysField(formData.get("moduleGrants")), grantedById: user.id!,
+          })
+        }
+      }
     })
   } catch (error) {
     if (error instanceof Error && !('code' in error)) return { error: error.message }
@@ -134,30 +150,34 @@ export async function updateEmployeAvatar(employeeId: string, formData: FormData
   const arrayBuffer = await file.arrayBuffer()
   const buffer      = Buffer.from(arrayBuffer)
 
-  const result = await new Promise<{ secure_url: string }>((resolve, reject) => {
-    cloudinary.uploader.upload_stream(
-      {
-        folder:          `planificator/${user.companyId}/avatars`,
-        resource_type:   "image",
-        transformation:  [{ width: 300, height: 300, crop: "fill", gravity: "face" }],
-        public_id:       `employee-${employeeId}`,
-        overwrite:       true,
-      },
-      (err, res) => {
-        if (err || !res) return reject(err)
-        resolve(res)
-      }
-    ).end(buffer)
+  // OVH (conteneur privé) : recadrage carré 300×300 fait ici avant l'envoi.
+  let cropped: Buffer
+  try {
+    cropped = await cropAvatar(buffer)
+  } catch {
+    return { error: "Image illisible. Choisissez une photo JPEG, PNG ou WebP." }
+  }
+  const { url: avatarUrl } = await storeLegacyFile({
+    companyId:   user.companyId!,
+    kind:        "avatars",
+    bytes:       cropped,
+    contentType: "image/jpeg",
+    extension:   "jpg",
   })
 
   await prisma.employee.update({
     where: { id: employeeId },
-    data:  { avatarUrl: result.secure_url },
+    data:  { avatarUrl },
   })
+
+  // Ancienne photo OVH plus référencée : supprimée.
+  if (employee.avatarUrl && employee.avatarUrl !== avatarUrl) {
+    await deleteLegacyFileByUrl(employee.avatarUrl).catch(() => undefined)
+  }
 
   revalidatePath("/employes")
   revalidatePath(`/employes/${employeeId}`)
-  return { success: true, avatarUrl: result.secure_url }
+  return { success: true, avatarUrl }
 }
 
 // ─── Renvoyer les emails d'accès à tous les employés actifs ─────────────────

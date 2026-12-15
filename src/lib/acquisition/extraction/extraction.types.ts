@@ -61,6 +61,8 @@ export type ExtractionErrorCode =
   | "DETECTION_REQUIRED"
   | "DETECTION_NOT_AUTHORIZED"
   | "ATTACHMENT_NOT_READY"
+  | "AI_CONSENT_REQUIRED"
+  | "AI_DISABLED_FOR_COMPANY"
 
 export type ExtractionWarningSeverity = "INFO" | "WARNING" | "ERROR"
 

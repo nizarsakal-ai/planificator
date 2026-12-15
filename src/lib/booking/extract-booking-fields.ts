@@ -7,6 +7,7 @@ import {
   retryableBookingError,
   type ClassifiedBookingError,
 } from "@/lib/booking/booking-gmail-errors"
+import { redactBookingEmailForAi } from "@/lib/booking/booking-pending-merge"
 
 export type BookingParsedFields = Record<string, string | null>
 
@@ -477,7 +478,7 @@ Format (toutes les valeurs peuvent être null si non trouvées) :
   "notes": "numéro de confirmation et autres infos utiles",
   "teamName": "prénom ou nom de l'équipe mentionné dans la réservation (ex: dans 'Réservation de Makram', extraire 'Makram'). null si non trouvé."
 }`,
-      messages: [{ role: "user", content: `Email à analyser :\n\n${emailText}` }],
+      messages: [{ role: "user", content: `Email à analyser :\n\n${redactBookingEmailForAi(emailText)}` }],
     })
 
     const aiContent = aiRes.content[0]

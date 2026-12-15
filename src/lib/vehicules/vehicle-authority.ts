@@ -1,6 +1,8 @@
 /** Autorité commune V2 : identité et appartenance entreprise relues sous verrou. */
 import type { Prisma } from "@prisma/client"
 import { MileageDomainError } from "./mileage-domain"
+import { MODULE_VEHICULES } from "@/lib/access/module-catalog"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 import { assertMileageAccess, type MileageAction, type MileageActor, type requireMileageSession } from "./mileage-access"
 type Session = ReturnType<typeof requireMileageSession>
 type Employee = { id: string; userId: string; companyId: string; active: boolean; role: string }
@@ -29,8 +31,12 @@ export async function authorizeVehicleLocked(tx: Prisma.TransactionClient, truck
   const effectiveRole = identity.role === "SUPER_ADMIN" ? "SUPER_ADMIN"
     : employee ? employee.active ? employee.role : null
       : identity.companyId === session.companyId ? identity.role : null
-  if (!effectiveRole || effectiveRole !== session.role) throw new MileageDomainError("FORBIDDEN", 403)
-  const actor: MileageActor = { ...identity, role: effectiveRole, companyId: session.companyId }
+  // Accès délégués : session présentée ADMIN pour une fiche EMPLOYEE / TEAM_LEADER qui détient la coche « Véhicules »,
+  // relue ici sous verrou (aucune autre différence de rôle n'est tolérée).
+  const delegated = !!effectiveRole && effectiveRole !== session.role && session.role === "ADMIN" && !!employee?.active
+    && (await readEmployeeModuleGrants(tx, employee.id, session.companyId, effectiveRole)).includes(MODULE_VEHICULES)
+  if (!effectiveRole || (effectiveRole !== session.role && !delegated)) throw new MileageDomainError("FORBIDDEN", 403)
+  const actor: MileageActor = { ...identity, role: delegated ? "ADMIN" : effectiveRole, companyId: session.companyId }
   const teams = truck.teamId ? await tx.$queryRaw<Team[]>`
     SELECT "id", "companyId", "leaderId", "active", "name" FROM "teams"
     WHERE "id" = ${truck.teamId} AND "companyId" = ${session.companyId} FOR SHARE` : []

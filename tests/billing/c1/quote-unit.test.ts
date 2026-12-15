@@ -178,7 +178,8 @@ describe("drapeaux, accès, navigation, courriers", () => {
     }
     const items = withBillingNavItems(withAccountingNavItem(getNavItems("ADMIN"), true), true)
     const i = items.findIndex((x) => x.href === "/devis")
-    assert.equal(items[i + 1]?.href, "/factures"); assert.equal(items[i + 2]?.href, "/factures/avoirs"); assert.equal(items[i + 3]?.href, "/comptabilite"); assert.equal(items.filter((x) => x.href === "/devis").length, 1)
+    // Documents commerciaux composés avec la facturation : devis → bons de commande → bons de livraison → factures → avoirs.
+    assert.deepEqual(items.slice(i + 1, i + 6).map((x) => x.href), ["/bons-de-commande", "/bons-de-livraison", "/factures", "/factures/avoirs", "/comptabilite"]); assert.equal(items.filter((x) => x.href === "/devis").length, 1)
     assert.equal(QUOTES_NAV_ITEM.label, "Devis")
     assert.equal(withBillingNavItems(getNavItems("EMPLOYEE"), true).some((x) => x.href === "/devis"), false)
   })

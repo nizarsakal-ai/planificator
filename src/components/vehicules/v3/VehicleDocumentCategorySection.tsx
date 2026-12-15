@@ -1,6 +1,6 @@
 "use client"
 
-import { FileText } from "lucide-react"
+import { FileText } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   CATEGORY_HINTS, documentStatusLabel, documentStatusTone, formatBytes, formatDateFr, formatInstantFr, remainingLabel,
@@ -78,8 +78,8 @@ export function VehicleDocumentCategorySection(props: CategorySectionProps) {
           {version && <div className="mt-2"><VersionDetails version={version} /></div>}
           <div className="mt-2 flex flex-wrap gap-2">
             {version && <>
-              <a className="text-xs font-medium text-[#0f3460] underline-offset-2 hover:underline" href={fileHref(truckId, document.id, version.id, false)} target="_blank" rel="noopener noreferrer">Consulter</a>
-              <a className="text-xs font-medium text-[#0f3460] underline-offset-2 hover:underline" href={fileHref(truckId, document.id, version.id, true)}>Télécharger</a>
+              <a className="text-xs font-medium text-pf-primary-ink underline-offset-2 hover:underline" href={fileHref(truckId, document.id, version.id, false)} target="_blank" rel="noopener noreferrer">Consulter</a>
+              <a className="text-xs font-medium text-pf-primary-ink underline-offset-2 hover:underline" href={fileHref(truckId, document.id, version.id, true)}>Télécharger</a>
             </>}
             <button type="button" className="text-xs text-slate-600 underline-offset-2 hover:underline" aria-expanded={expanded} onClick={() => props.onToggleVersions(document)}>{expanded ? "Masquer l'historique" : "Historique des versions"}</button>
             {canManage && !document.archivedAt && <>
@@ -95,8 +95,8 @@ export function VehicleDocumentCategorySection(props: CategorySectionProps) {
                 <p className="text-xs font-medium text-slate-700">Version {item.versionNumber} · {documentStatusLabel(item.status)}{item.supersededAt ? ` · remplacée le ${formatInstantFr(item.supersededAt)}` : ""}</p>
                 <VersionDetails version={item} />
                 <div className="mt-1 flex gap-2">
-                  <a className="text-xs text-[#0f3460] hover:underline" href={fileHref(truckId, document.id, item.id, false)} target="_blank" rel="noopener noreferrer">Consulter</a>
-                  <a className="text-xs text-[#0f3460] hover:underline" href={fileHref(truckId, document.id, item.id, true)}>Télécharger</a>
+                  <a className="text-xs text-pf-primary-ink hover:underline" href={fileHref(truckId, document.id, item.id, false)} target="_blank" rel="noopener noreferrer">Consulter</a>
+                  <a className="text-xs text-pf-primary-ink hover:underline" href={fileHref(truckId, document.id, item.id, true)}>Télécharger</a>
                 </div>
               </li>)}</ol>}
           </div>}

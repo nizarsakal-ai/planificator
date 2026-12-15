@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2, Plus, X, Camera, ScanLine } from "lucide-react"
+import { Loader2, Plus, X, Camera, ScanLine } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -56,7 +56,7 @@ export function NotesDeFraisForm() {
 
   if (!open) {
     return (
-      <Button onClick={() => setOpen(true)} className="bg-[#0f3460] hover:bg-[#0f3460]/90 text-white gap-1.5">
+      <Button onClick={() => setOpen(true)} className="bg-pf-primary hover:bg-pf-primary/90 text-white gap-1.5">
         <Plus className="h-4 w-4" />
         Nouvelle note de frais
       </Button>
@@ -129,7 +129,7 @@ export function NotesDeFraisForm() {
               <button
                 type="button"
                 onClick={() => fileRef.current?.click()}
-                className="w-full h-24 rounded-lg border-2 border-dashed border-slate-200 hover:border-[#0f3460] transition-colors flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:text-[#0f3460]"
+                className="w-full h-24 rounded-lg border-2 border-dashed border-slate-200 hover:border-pf-primary transition-colors flex flex-col items-center justify-center gap-1.5 text-slate-400 hover:text-pf-primary-ink"
               >
                 <ScanLine className="h-6 w-6" />
                 <span className="text-xs font-medium">Scanner ou prendre une photo</span>
@@ -147,7 +147,7 @@ export function NotesDeFraisForm() {
           </div>
 
           <div className="flex gap-2 pt-1">
-            <Button type="submit" disabled={loading} className="flex-1 bg-[#0f3460] hover:bg-[#0f3460]/90 text-white">
+            <Button type="submit" disabled={loading} className="flex-1 bg-pf-primary hover:bg-pf-primary/90 text-white">
               {loading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" />Envoi…</> : "Soumettre"}
             </Button>
             <Button type="button" variant="outline" onClick={handleClose}>Annuler</Button>

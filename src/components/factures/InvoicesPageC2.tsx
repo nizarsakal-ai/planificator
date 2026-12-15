@@ -1,6 +1,7 @@
 // Liste des factures — facturation complète (Lot C2). Rendue par src/app/(dashboard)/factures/page.tsx quand le drapeau est actif.
+import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { FileText, Plus, Settings, Upload } from "lucide-react"
+import { FileText, Plus, Settings, Upload } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import type { BillingContext } from "@/lib/billing/access"
 import { invoiceSummary, listInvoices, todayUtc } from "@/lib/billing/invoices/invoice-queries"
@@ -46,8 +47,8 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div><h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Factures</h1><p className="mt-1 text-sm text-slate-500">{list.total} document{list.total > 1 ? "s" : ""}</p></div>
+      <PageBanner theme="factures" title="Factures" subtitle={<>{list.total} document{list.total > 1 ? "s" : ""}</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/factures/parametres"><Settings className="h-4 w-4" /> Paramètres</Link></Button>
           <Button variant="outline" asChild><Link href="/devis">Devis</Link></Button>
@@ -55,15 +56,15 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
           <Button asChild><Link href="/factures/nouvelle"><Plus className="h-4 w-4" /> Nouvelle facture</Link></Button>
         </div>
       </div>
-      {importEnabled && importedCount > 0 && <p className="text-sm text-slate-600"><Link className="text-[#0f3460] underline" href="/factures/importees">{importedCount} facture{importedCount > 1 ? "s" : ""} importée{importedCount > 1 ? "s" : ""} d’un autre logiciel</Link> (incluses dans les totaux ci-dessous, ligne « Importées », et listées sous les factures Planificator){excluded > 0 && importedTotals ? <> — <strong>{excluded}</strong> hors totaux : {[
+      {importEnabled && importedCount > 0 && <p className="text-sm text-slate-600"><Link className="text-pf-primary-ink underline" href="/factures/importees">{importedCount} facture{importedCount > 1 ? "s" : ""} importée{importedCount > 1 ? "s" : ""} d’un autre logiciel</Link> (incluses dans les totaux ci-dessous, ligne « Importées », et listées sous les factures Planificator){excluded > 0 && importedTotals ? <> — <strong>{excluded}</strong> hors totaux : {[
         importedTotals.excluded.unknown ? `${importedTotals.excluded.unknown} au statut non précisé` : "",
         importedTotals.excluded.partial ? `${importedTotals.excluded.partial} partiellement payée(s) (montant réglé inconnu)` : "",
         importedTotals.excluded.cancelled ? `${importedTotals.excluded.cancelled} annulée(s)` : "",
       ].filter(Boolean).join(", ")}</> : null}.</p>}
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Total encaissé</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{formatEuro(totals.total.collectedCents)}</p>{split(summary.collectedCents, importedTotals?.collectedCents)}</CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">Total dû</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{formatEuro(totals.total.dueCents)}</p><p className="text-xs text-slate-500">{totals.total.openCount} facture{totals.total.openCount > 1 ? "s" : ""} en attente</p>{split(summary.dueCents, importedTotals?.dueCents)}</CardContent></Card>
-        <Card><CardContent className="p-4"><p className="text-xs uppercase text-slate-500">En retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{formatEuro(totals.total.overdueCents)}</p><p className="text-xs text-slate-500">{totals.total.overdueCount} facture{totals.total.overdueCount > 1 ? "s" : ""}</p>{split(summary.overdueCents, importedTotals?.overdueCents)}</CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Total encaissé</p><p className="mt-1 text-2xl font-semibold text-green-700 tabular-nums">{formatEuro(totals.total.collectedCents)}</p>{split(summary.collectedCents, importedTotals?.collectedCents)}</CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">Total dû</p><p className="mt-1 text-2xl font-semibold text-blue-700 tabular-nums">{formatEuro(totals.total.dueCents)}</p><p className="text-xs text-slate-500">{totals.total.openCount} facture{totals.total.openCount > 1 ? "s" : ""} en attente</p>{split(summary.dueCents, importedTotals?.dueCents)}</CardContent></Card>
+        <Card><CardContent className="p-4"><p className="text-xs text-slate-500">En retard</p><p className="mt-1 text-2xl font-semibold text-red-700 tabular-nums">{formatEuro(totals.total.overdueCents)}</p><p className="text-xs text-slate-500">{totals.total.overdueCount} facture{totals.total.overdueCount > 1 ? "s" : ""}</p>{split(summary.overdueCents, importedTotals?.overdueCents)}</CardContent></Card>
       </div>
       <Card><CardContent className="p-4">
         {/* Barre de filtres en flex : chaque champ garde une largeur lisible et passe à la ligne au lieu d'être tronqué. */}
@@ -79,12 +80,12 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
       </CardContent></Card>
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="hidden px-3 py-2 text-right md:table-cell">Payé</th><th className="px-3 py-2 text-right">Reste à payer</th><th className="hidden px-3 py-2 lg:table-cell">Paiement</th><th className="px-3 py-2">Statut</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="hidden px-3 py-2 text-right md:table-cell">Payé</th><th className="px-3 py-2 text-right">Reste à payer</th><th className="hidden px-3 py-2 lg:table-cell">Paiement</th><th className="px-3 py-2">Statut</th></tr></thead>
           <tbody>
             {list.rows.length === 0 && <tr><td colSpan={9} className="px-3 py-8 text-center text-slate-400">Aucune facture.</td></tr>}
             {list.rows.map((i) => (
               <tr key={i.id} className={`border-t hover:bg-slate-50 ${i.overdue ? "bg-red-50/40" : ""}`}>
-                <td className="whitespace-nowrap px-3 py-2 font-medium"><Link href={`/factures/${i.id}`} className="text-[#0f3460] hover:underline">{i.number}</Link>{i.quoteNumber && <div className="text-xs text-slate-400">devis {i.quoteNumber}</div>}</td>
+                <td className="whitespace-nowrap px-3 py-2 font-medium"><Link href={`/factures/${i.id}`} className="text-pf-primary-ink hover:underline">{i.number}</Link>{i.quoteNumber && <div className="text-xs text-slate-400">devis {i.quoteNumber}</div>}</td>
                 <td className="px-3 py-2">{i.clientName}<div className="text-xs text-slate-400">{i.worksiteName}</div></td>
                 <td className="px-3 py-2">{i.status === "DRAFT" ? "—" : dateFr.format(i.issueDate)}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{i.dueDate && i.kind !== "CREDIT_NOTE" ? dateFr.format(i.dueDate) : "—"}</td>
@@ -102,11 +103,11 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
       {imported && <Card><CardContent className="p-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
           <h2 className="text-sm font-semibold text-slate-800">Factures importées d’un autre logiciel ({imported.total})</h2>
-          <Link className="text-sm text-[#0f3460] underline" href="/factures/importees">Tout voir et filtrer</Link>
+          <Link className="text-sm text-pf-primary-ink underline" href="/factures/importees">Tout voir et filtrer</Link>
         </div>
         <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2">PDF</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Échéance</th><th className="px-3 py-2 text-right">Montant TTC</th><th className="px-3 py-2">Statut</th><th className="px-3 py-2">PDF</th></tr></thead>
           <tbody>
             {imported.rows.length === 0 && <tr><td colSpan={7} className="px-3 py-6 text-center text-slate-400">Aucune facture importée pour cette recherche.</td></tr>}
             {imported.rows.map((i) => (
@@ -123,7 +124,7 @@ export async function InvoicesPageC2({ ctx, searchParams }: { ctx: BillingContex
           </tbody>
         </table>
         </div>
-        {imported.total > imported.rows.length && <p className="border-t px-3 py-2 text-sm text-slate-600">{imported.rows.length} sur {imported.total} affichées. <Link className="text-[#0f3460] underline" href="/factures/importees">Voir toutes les factures importées</Link></p>}
+        {imported.total > imported.rows.length && <p className="border-t px-3 py-2 text-sm text-slate-600">{imported.rows.length} sur {imported.total} affichées. <Link className="text-pf-primary-ink underline" href="/factures/importees">Voir toutes les factures importées</Link></p>}
       </CardContent></Card>}
     </div>
   )

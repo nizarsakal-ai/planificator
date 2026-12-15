@@ -28,6 +28,9 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
   let companyId = ""
   let draftId = ""
   let clientId = ""
+  let systemUserId = ""
+  // Horloge métier fixe avant le chantier. Les verrous restent à l'heure réelle de PostgreSQL.
+  const now = () => new Date("2026-09-10T12:00:00Z")
   let dbA: PrismaClient
   let dbB: PrismaClient
   let repoA: PrismaAcquisitionOrchestratorLeaseRepository
@@ -45,7 +48,7 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
     companyId = company.id
     await seedLauraluPartnerForCompany(dbA, companyId)
 
-    await dbA.user.create({
+    const user = await dbA.user.create({
       data: {
         email: `sys-3f-${stamp}@test.local`,
         name: "Sys 3F",
@@ -54,6 +57,7 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
         password: "hashed-not-used",
       },
     })
+    systemUserId = user.id
     const client = await dbA.client.create({
       data: { name: "Client 3F", companyId, email: "c@test.fr" },
     })
@@ -93,7 +97,7 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
 
     await dbA.$executeRaw`
       INSERT INTO "acquisition_orchestrator_leases" ("key", "ownerRunId", "leaseExpiresAt", "acquiredAt", "updatedAt")
-      VALUES (${leaseKey}, NULL, NULL, NULL, clock_timestamp())
+      VALUES (${leaseKey}, NULL, NULL, NULL, (clock_timestamp() AT TIME ZONE 'UTC'))
       ON CONFLICT ("key") DO NOTHING
     `
   })
@@ -156,10 +160,11 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
     })
     const svc = new ImportDraftConversionService({
       db: dbA,
+      now,
       geocode: { geocodeAddress: async () => null },
     })
     const r = await svc.convertImportDraft(
-      { actorUserId: "sys1", actorRole: "SYSTEM", companyId },
+      { actorUserId: systemUserId, actorRole: "SYSTEM", companyId },
       {
         draftId,
         expectedVersion: 2,
@@ -168,30 +173,35 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
       },
       { transactionalOwnershipFence: fence }
     )
-    assert.equal(r.ok, true)
+    assert.equal(r.ok, true, r.ok ? undefined : r.code)
     if (r.ok) assert.equal(r.outcome, "CONVERTED")
     const draft = await dbA.worksiteImportDraft.findUniqueOrThrow({
       where: { id: draftId },
     })
     assert.equal(draft.status, "CONVERTED")
+    assert.ok(draft.createdWorksiteId)
+    assert.equal(await dbA.worksite.count({
+      where: { id: draft.createdWorksiteId, companyId, createdById: systemUserId, status: "PLANNED" },
+    }), 1)
     await repoA.release({ key: leaseKey, ownerRunId: "run-a" })
   })
 
   it("PG-B — STALE OWNER : fence NOT_OWNED → zéro mutation", async () => {
     await resetDraftApproved()
-    await repoA.acquire({
+    const owner = await repoA.acquire({
       key: leaseKey,
       ownerRunId: "run-b-owner",
       leaseTtlMs: 60_000,
     })
+    assert.equal(owner.outcome, "ACQUIRED")
 
     const fence = createTestOrchestratorLeaseTransactionalFence({
       leaseKey,
       ownerRunId: "run-stale-a",
     })
-    const svc = new ImportDraftConversionService({ db: dbA })
+    const svc = new ImportDraftConversionService({ db: dbA, now })
     const r = await svc.convertImportDraft(
-      { actorUserId: "sys1", actorRole: "SYSTEM", companyId },
+      { actorUserId: systemUserId, actorRole: "SYSTEM", companyId },
       {
         draftId,
         expectedVersion: 2,
@@ -270,7 +280,7 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
       const expired = await dbB.$queryRaw<Array<{ expired: boolean }>>`
         SELECT (
           "leaseExpiresAt" IS NOT NULL
-          AND "leaseExpiresAt" < clock_timestamp()
+          AND "leaseExpiresAt" < (clock_timestamp() AT TIME ZONE 'UTC')
         ) AS expired
         FROM "acquisition_orchestrator_leases"
         WHERE "key" = ${leaseKey}
@@ -320,9 +330,9 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
       leaseKey,
       ownerRunId: "run-d",
     })
-    const svc = new ImportDraftConversionService({ db: dbA })
+    const svc = new ImportDraftConversionService({ db: dbA, now })
     const r = await svc.convertImportDraft(
-      { actorUserId: "sys1", actorRole: "SYSTEM", companyId },
+      { actorUserId: systemUserId, actorRole: "SYSTEM", companyId },
       {
         draftId,
         expectedVersion: 2,
@@ -351,6 +361,7 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
       leaseKey,
       ownerRunId: "run-d-owned",
     })
+    let createdBeforeRollback = false
     const failingDb = new Proxy(dbA, {
       get(target, prop, receiver) {
         if (prop !== "$transaction") {
@@ -372,6 +383,7 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
                               ...a: unknown[]
                             ) => Promise<unknown>
                           )(...args)
+                          createdBeforeRollback = true
                           throw new Error("FORCED_MID_TX_FAIL")
                         }
                       }
@@ -386,9 +398,9 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
           })
       },
     })
-    const svc2 = new ImportDraftConversionService({ db: failingDb as PrismaClient })
+    const svc2 = new ImportDraftConversionService({ db: failingDb as PrismaClient, now })
     const r2 = await svc2.convertImportDraft(
-      { actorUserId: "sys1", actorRole: "SYSTEM", companyId },
+      { actorUserId: systemUserId, actorRole: "SYSTEM", companyId },
       {
         draftId,
         expectedVersion: 2,
@@ -397,6 +409,7 @@ describe("LOT-3F — PostgreSQL conversion transactional lease fence", RUN, () =
       },
       { transactionalOwnershipFence: ownedFence }
     )
+    assert.equal(createdBeforeRollback, true, "Le rollback doit suivre une vraie création")
     assert.equal(r2.ok, false)
     const draft2 = await dbA.worksiteImportDraft.findUniqueOrThrow({
       where: { id: draftId },

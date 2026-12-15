@@ -17,7 +17,7 @@ Aucune restauration, permutation de branche, suppression de table ou migration i
 | Fonction | Variables et garde |
 |---|---|
 | V3 | `PLANIFICATOR_VEHICLES_V3_ENABLED=true` |
-| Stockage privé | Triplet `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`, ou `CLOUDINARY_URL` |
+| Stockage privé | OVH Object Storage : `OVH_S3_ENDPOINT`, `OVH_S3_REGION`, `OVH_S3_BUCKET`, `OVH_S3_ACCESS_KEY_ID`, `OVH_S3_SECRET_ACCESS_KEY` (Cloudinary n'est plus utilisé depuis décembre 2026) |
 | OCR | `ANTHROPIC_API_KEY`, double drapeau `PLANIFICATOR_VEHICLE_OCR_ENABLED=true` et `PLANIFICATOR_VEHICLE_OCR_BUDGET_ACK=true`, consentement explicite par fichier ; modèle allowlisté |
 | Géocodage | `PLANIFICATOR_VEHICLE_GEOCODING_ENABLED=true`, `PLANIFICATOR_GEOCODING_PROVIDER=IGN`, `PLANIFICATOR_GEOCODING_IGN_URL=https://data.geopf.fr/geocodage/search` ; consentement avant appel |
 | Routage | `PLANIFICATOR_ROUTING_ENABLED=true`, `PLANIFICATOR_ROUTING_PROVIDER=GRAPHHOPPER`, endpoint HTTPS `PLANIFICATOR_ROUTING_GRAPHHOPPER_URL`, `PLANIFICATOR_ROUTING_GRAPH_VERSION`, secret `PLANIFICATOR_ROUTING_TOKEN` |

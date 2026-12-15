@@ -8,8 +8,21 @@ import {
   parseCreateAbsenceInput,
   formDataString,
   toAbsencePersistenceData,
+  halfDaysOf,
 } from "@/lib/validations/absence"
 import { sendAbsenceApprovedEmail, sendAbsenceRejectedEmail } from "@/lib/email"
+import { openExtraAbsenceTypes } from "@/lib/hr-hours/leave.service"
+import { isHrLeaveEnabled } from "@/lib/hr-hours/hr-leave-feature-flag"
+import type { CreateAbsenceInput } from "@/lib/validations/absence"
+
+/** Heures RH, lot 8 : les demi-journées ne sont enregistrées que si le lot des congés est allumé (sinon journées entières). */
+const halfDays = (input: CreateAbsenceInput) => (isHrLeaveEnabled() ? halfDaysOf(input) : {})
+
+/** Heures RH, lot 2 : RTT et repos compensateur ne sont acceptés que si la société a activé leur règle. */
+async function typeRefuse(companyId: string, type: string): Promise<boolean> {
+  if (type !== "RTT" && type !== "COMP_REST") return false
+  return !(await openExtraAbsenceTypes(prisma, companyId)).includes(type)
+}
 
 const TYPE_LABELS: Record<string, string> = {
   VACATION: "Congé payé",
@@ -17,6 +30,8 @@ const TYPE_LABELS: Record<string, string> = {
   UNPAID:   "Congé sans solde",
   TRAINING: "Formation",
   OTHER:    "Autre",
+  RTT:      "RTT",
+  COMP_REST: "Repos compensateur",
 }
 
 async function requireAdmin() {
@@ -39,6 +54,7 @@ export async function createAbsence(formData: FormData) {
     where: { id: parsed.data.employeeId, companyId: user.companyId! },
   })
   if (!employee) return { error: "Employé introuvable." }
+  if (await typeRefuse(user.companyId!, parsed.data.type)) return { error: "Type d'absence invalide" }
 
   const persistence = toAbsencePersistenceData(parsed.data)
 
@@ -59,6 +75,7 @@ export async function createAbsence(formData: FormData) {
       startDate:   persistence.startDate,
       endDate:     persistence.endDate,
       reason:      persistence.reason,
+      ...halfDays(parsed.data),
       status:      "PENDING",
       createdById: user.id,
     },
@@ -90,8 +107,11 @@ export async function demanderAbsence(formData: FormData) {
     startDate: formDataString(formData, "startDate"),
     endDate: formDataString(formData, "endDate"),
     reason: formDataString(formData, "reason"),
+    startsAfternoon: formData.get("startsAfternoon") === "oui",
+    endsAtNoon: formData.get("endsAtNoon") === "oui",
   })
   if (!parsed.success) return { error: parsed.error.errors[0].message }
+  if (await typeRefuse(employee.companyId, parsed.data.type)) return { error: "Type d'absence invalide" }
 
   const persistence = toAbsencePersistenceData(parsed.data)
 
@@ -103,6 +123,7 @@ export async function demanderAbsence(formData: FormData) {
       startDate:   persistence.startDate,
       endDate:     persistence.endDate,
       reason:      persistence.reason,
+      ...halfDays(parsed.data),
       status:      "PENDING",
       createdById: session.user.id,
     },

@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
@@ -114,13 +115,8 @@ export default async function EquipesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Équipes</h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Gérez vos équipes, leurs membres, leurs véhicules et leurs affectations.
-          </p>
-        </div>
+      <PageBanner theme="equipes" title="Équipes" subtitle="Gérez vos équipes, leurs membres, leurs véhicules et leurs affectations." />
+      <div className="flex items-center justify-end">
         <NouvelleEquipeDialog employees={employees} />
       </div>
 

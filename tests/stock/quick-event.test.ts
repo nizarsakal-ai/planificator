@@ -1,7 +1,7 @@
 /** Client / événement saisi à la main depuis Stock ou Matériel (client particulier). */
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { NEW_EVENT, readQuickEvent, resolveWorksite, validateQuickEvent } from "@/lib/integration/quick-event"
+import { NEW_EVENT, readQuickEvent, resolveWorksite, validateQuickEvent } from "@/lib/integration/ops/quick-event"
 
 const fd = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f }
 const ctx = { companyId: "c1", userId: "u1" }

@@ -1,3 +1,4 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -20,10 +21,8 @@ export default async function CreditNotesPage({ searchParams }: { searchParams: 
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Avoirs</h1>
-        </div>
+      <PageBanner theme="avoirs" title="Avoirs" subtitle="Les remboursements et corrections de factures" />
+      <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/factures">Voir les factures</Link></Button>
           <Button asChild><Link href="/factures/avoirs/nouveau">Nouvel avoir</Link></Button>

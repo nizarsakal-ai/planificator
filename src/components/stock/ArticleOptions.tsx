@@ -1,7 +1,7 @@
 // Options d'un menu déroulant d'articles de stock : le catalogue événementiel complet (même liste que Matériel),
 // regroupé par famille. Un élément déjà présent en base utilise son article ; sinon sa valeur « evt:RÉF » fait créer
 // l'article au premier mouvement. `withOthers` ajoute les autres articles (ex. achats de prestations).
-import { EVENT_CATALOG, EVENT_REF_PREFIX, eventArticleReference, eventArticleUnit } from "@/components/equipment/event-catalog"
+import { EVENT_CATALOG, EVENT_REF_PREFIX, eventArticleReference, eventArticleUnit } from "@/lib/equipment/event-catalog"
 
 type ArticleOption = { id: string; reference: string | null; designation: string; unit: string }
 

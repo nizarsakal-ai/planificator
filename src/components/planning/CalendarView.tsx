@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import Link from "next/link"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "@/components/icons/icones"
 
 interface Assignment {
   id: string
@@ -113,7 +113,7 @@ export function CalendarView({ assignments, month, year }: CalendarViewProps) {
               <>
                 <div className={`w-6 h-6 flex items-center justify-center rounded-full text-xs font-medium mb-1 ${
                   isToday(day)
-                    ? "bg-[#0f3460] text-white"
+                    ? "bg-pf-primary text-white"
                     : "text-slate-600"
                 }`}>
                   {day}
