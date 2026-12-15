@@ -15,8 +15,8 @@ const shift = (id: string, start: string, end: string): ShiftLike => ({ id, empl
 const shifts = [
   shift("a", "2026-12-12T08:00:00Z", "2026-12-12T12:00:00Z"), // samedi
   shift("b", "2026-12-13T08:00:00Z", "2026-12-13T13:00:00Z"), // dimanche, 5 h
-  shift("c", "2026-12-12T22:30:00Z", "2026-12-13T02:30:00Z"), // commence samedi à 23 h 30 : pas le dimanche
-  shift("d", "2026-12-13T22:00:00Z", "2026-12-14T01:00:00Z"), // commence dimanche à 23 h : 3 h
+  shift("c", "2026-12-12T22:30:00Z", "2026-12-13T02:30:00Z"), // commence samedi à 23 h 30 : 3 h 30 le dimanche (lot 60)
+  shift("d", "2026-12-13T22:00:00Z", "2026-12-14T01:00:00Z"), // commence dimanche à 23 h : 1 h avant minuit (lot 60)
   shift("e", "2026-12-27T08:00:00Z", "2026-12-27T10:00:00Z"), // autre dimanche, 2 h
 ]
 const base = {
@@ -26,11 +26,12 @@ const base = {
 }
 
 describe("rapport d'heures : heures du dimanche", () => {
-  it("créneaux qui commencent un dimanche, au jour local de la société", () => {
-    assert.equal(buildHoursReport(base)[0].sundayMinutes, 10 * 60)
+  it("heures qui tombent un dimanche, au jour local de la société (lot 60 : à l'heure près)", () => {
+    assert.equal(buildHoursReport(base)[0].sundayMinutes, 11 * 60 + 30)
   })
-  it("hors période : rien", () => {
-    assert.equal(buildHoursReport({ ...base, from: day("2026-12-01"), to: day("2026-12-12") })[0].sundayMinutes, 0)
+  it("hors période : seul le créneau commencé dans la période apporte ses heures du dimanche", () => {
+    assert.equal(buildHoursReport({ ...base, from: day("2026-12-01"), to: day("2026-12-12") })[0].sundayMinutes, 210)
+    assert.equal(buildHoursReport({ ...base, from: day("2026-12-01"), to: day("2026-12-11") })[0].sundayMinutes, 0)
   })
 })
 
@@ -46,7 +47,7 @@ describe("classeur et écran", () => {
     const line = (ws.getRow(4).values as unknown[]).slice(1)
     const i = header.indexOf("Heures du dimanche")
     assert.equal(i, header.indexOf("Heures de nuit") + 1)
-    assert.equal(line[i], 10)
+    assert.equal(line[i], 11.5)
   })
   it("le rapport a une colonne « Dim. » avec son total, et le groupe « Total prévu » s'élargit", () => {
     const view = readFileSync("src/components/hr-hours/HoursReportView.tsx", "utf8")

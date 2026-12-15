@@ -15,8 +15,8 @@ const shift = (id: string, start: string, end: string): ShiftLike => ({ id, empl
 const shifts = [
   shift("a", "2026-04-30T07:00:00Z", "2026-04-30T15:00:00Z"), // jeudi 30 avril : hors période
   shift("b", "2026-05-01T06:00:00Z", "2026-05-01T12:00:00Z"), // 1er mai, 6 h
-  shift("c", "2026-04-30T21:30:00Z", "2026-05-01T01:30:00Z"), // commence le 30 avril à 23 h 30 : pas le 1er mai
-  shift("d", "2026-05-01T21:00:00Z", "2026-05-02T00:00:00Z"), // commence le 1er mai à 23 h : 3 h
+  shift("c", "2026-04-30T21:30:00Z", "2026-05-01T01:30:00Z"), // commence le 30 avril à 23 h 30 : compté avec avril (hors période)
+  shift("d", "2026-05-01T21:00:00Z", "2026-05-02T00:00:00Z"), // commence le 1er mai à 23 h : 1 h avant minuit (lot 60)
   shift("e", "2026-05-04T06:00:00Z", "2026-05-04T13:00:00Z"), // lundi ordinaire
 ]
 const base = {
@@ -26,11 +26,11 @@ const base = {
 }
 
 describe("rapport d'heures : heures du 1er mai", () => {
-  it("créneaux qui commencent le 1er mai, au jour local de la société", () => {
-    assert.equal(buildHoursReport(base)[0].mayDayMinutes, 9 * 60)
+  it("heures qui tombent le 1er mai, au jour local de la société (lot 60 : à l'heure près)", () => {
+    assert.equal(buildHoursReport(base)[0].mayDayMinutes, 7 * 60)
   })
   it("comptées même si le 1er mai n'est pas retenu comme férié, ou sans liste de fériés", () => {
-    assert.equal(buildHoursReport({ ...base, isHoliday: () => false })[0].mayDayMinutes, 540)
+    assert.equal(buildHoursReport({ ...base, isHoliday: () => false })[0].mayDayMinutes, 420)
     assert.equal(buildHoursReport({ ...base, isHoliday: () => false })[0].holidayMinutes, 0)
   })
   it("rien un autre mois", () => {
@@ -50,7 +50,7 @@ describe("classeur et écran", () => {
     const line = (ws.getRow(4).values as unknown[]).slice(1)
     const i = header.indexOf("Heures du 1er mai (payé double)")
     assert.ok(i > header.indexOf("Heures un jour férié"))
-    assert.equal(line[i], 9)
+    assert.equal(line[i], 7)
   })
   it("le rapport l'affiche sous les heures fériées, seulement s'il y en a", () => {
     const view = readFileSync("src/components/hr-hours/HoursReportView.tsx", "utf8")

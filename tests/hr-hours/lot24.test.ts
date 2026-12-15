@@ -90,16 +90,16 @@ describe("rapport d'heures et pré-paie", () => {
     assert.deepEqual([report().nightMinutes, report(rules({ nightStartMinute: 0, nightEndMinute: 360 })).nightMinutes], [300, 120])
     // Le 24 décembre n'est pas férié ; Noël (créneau du 25) l'est : ajout d'un créneau ce jour-là.
     shifts.push(shift("2026-12-25", 10, 180), shift("2026-11-11", 10, 60))
-    assert.equal(report().holidayMinutes, 180)
+    assert.equal(report().holidayMinutes, 300) // lot 60 : 2 h de la nuit du 24 tombent à Noël
     assert.equal(report(rules({ holidayMask: 1 << 9 })).holidayMinutes, 0) // seul le 11 novembre retenu : hors période
-    assert.equal(report(rules({ holidayMask: THREE })).holidayMinutes, 180)
+    assert.equal(report(rules({ holidayMask: THREE })).holidayMinutes, 300)
   })
   it("pré-paie : mêmes règles ; règles gardées avec le détail de la période", () => {
     const seg = (d: string, startHour: number, minutes: number) => ({ employeeId: "e1", day: d, ...paris(d, startHour, minutes) })
     const segments = [seg("2026-12-24", 20, 360), seg("2026-12-25", 10, 180), seg("2026-12-26", 10, 120)]
     const weekly = [{ employeeId: "e1", startDate: day("2026-01-01"), endDate: null, weeklyMinutes: 35 * 60 }]
     const legal = computeHoursDetail(2026, 12, segments, weekly, TZ).get("e1")
-    assert.deepEqual([legal?.nightMinutes, legal?.holidayMinutes], [300, 180])
+    assert.deepEqual([legal?.nightMinutes, legal?.holidayMinutes], [300, 300])
     const r = rules({ nightStartMinute: 0, nightEndMinute: 360, holidayMask: 1 << 2 })
     const conv = computeHoursDetail(2026, 12, segments, weekly, TZ, r).get("e1")
     assert.deepEqual([conv?.nightMinutes, conv?.holidayMinutes], [120, 0])
@@ -132,7 +132,7 @@ describe("câblage", () => {
   })
   it("calculs, écrans et classeur : règles de la convention appliquées et dites", () => {
     assert.match(read("src/lib/hr-hours/hr-hours.core.ts"), /night \+= nightMinutes\(s, timeZone, window\)/)
-    assert.match(read("src/lib/payroll-prep/payroll-detail.core.ts"), /nightMinutes\(s, timeZone, nightWindow\(rules\)\)[\s\S]*isRetainedHoliday\(day, rules\)/)
+    assert.match(read("src/lib/payroll-prep/payroll-detail.core.ts"), /nightMinutes\(s, timeZone, nightWindow\(rules\)\)[\s\S]*isRetainedHoliday\(x, rules\)/)
     for (const p of ["src/components/hr-hours/HoursReportView.tsx", "src/lib/hr-hours/hours-report-xlsx.ts", "src/app/(dashboard)/pre-paie/[periodId]/page.tsx"]) {
       assert.match(read(p), /timeRulesSentence\(rules, PUBLIC_HOLIDAY_NAMES\)/, p)
       assert.doesNotMatch(read(p), /21 h – 6 h|entre 21 h et 6 h|nuit de 21 h à 6 h/, p)

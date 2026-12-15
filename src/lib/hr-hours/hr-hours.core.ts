@@ -186,6 +186,37 @@ export const shiftWorkMinutes = (s: Pick<ShiftLike, "startAt" | "endAt" | "break
   Math.max(0, Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS) - s.breakMinutes)
 
 /**
+ * Lot 60 — minutes brutes d'un intervalle par jour civil local « AAAA-MM-JJ », coupé à minuit dans le fuseau (le
+ * changement d'heure est suivi : un jour peut compter 23 h ou 25 h).
+ */
+export function minutesByLocalDay(startAt: Date, endAt: Date, timeZone: string): Map<string, number> {
+  const out = new Map<string, number>()
+  let cursor = startAt
+  while (cursor.getTime() < endAt.getTime()) {
+    const day = localParts(cursor, timeZone).day
+    const next = localToUtc(addDays(parseDay(day) as Date, 1), 0, timeZone)
+    if (next.getTime() <= cursor.getTime()) break
+    const until = next.getTime() < endAt.getTime() ? next : endAt
+    out.set(day, (out.get(day) ?? 0) + Math.round((until.getTime() - cursor.getTime()) / MINUTE_MS))
+    cursor = until
+  }
+  return out
+}
+
+/**
+ * Lot 60 — minutes de travail d'un créneau qui tombent les jours retenus par `keep` (jour civil local), à l'heure près :
+ * un créneau du samedi 22 h au dimanche 6 h compte 6 h de dimanche. La pause est répartie au prorata des heures.
+ */
+export function workMinutesOnDays(s: Pick<ShiftLike, "startAt" | "endAt" | "breakMinutes">, timeZone: string, keep: (day: string) => boolean): number {
+  const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS)
+  if (length <= 0) return 0
+  let raw = 0
+  for (const [day, minutes] of minutesByLocalDay(s.startAt, s.endAt, timeZone)) if (keep(day)) raw += minutes
+  const work = shiftWorkMinutes(s)
+  return raw >= length ? work : Math.round((raw * work) / length)
+}
+
+/**
  * Minutes d'un créneau dans la plage de nuit locale, pause non déduite. Le changement d'heure est ignoré.
  * Lot 24 : plage réglable par la convention (`window`, minutes depuis minuit) ; par défaut 21 h – 6 h. Une plage qui
  * commence à minuit (début < fin) ne déborde pas sur la veille.
@@ -322,6 +353,10 @@ export function weeksOf(from: Date, to: Date): Date[] {
  * Rapport d'heures de la période [from, to] (jours civils inclus). `shifts` doit couvrir les semaines entières qui touchent
  * la période (du lundi de la première au dimanche de la dernière), pour que les heures supplémentaires soient exactes.
  */
+/** Lot 60 — jour civil « AAAA-MM-JJ » : dimanche ; 1er mai. */
+export const isSunday = (day: string) => parseDay(day)?.getUTCDay() === 0
+export const isMayDay = (day: string) => day.slice(5) === "05-01"
+
 export function buildHoursReport(input: {
   employees: readonly ReportEmployee[]; contracts: readonly ContractLike[]; shifts: readonly ShiftLike[]; timeclocks: readonly TimeclockLike[]
   from: Date; to: Date; timeZone: string
@@ -351,9 +386,10 @@ export function buildHoursReport(input: {
       plannedMinutes += minutes
       breakMinutes += s.breakMinutes
       night += nightMinutes(s, timeZone, window)
-      if (input.isHoliday?.(formatDay(day))) holidayMinutes += minutes
-      if (formatDay(day).slice(5) === "05-01") mayDayMinutes += minutes
-      if (day.getUTCDay() === 0) sundayMinutes += minutes
+      // Lot 60 : férié, 1er mai et dimanche comptés à l'heure près sur le jour où elles tombent (créneau qui passe minuit).
+      if (input.isHoliday) holidayMinutes += workMinutesOnDays(s, timeZone, input.isHoliday)
+      mayDayMinutes += workMinutesOnDays(s, timeZone, isMayDay)
+      sundayMinutes += workMinutesOnDays(s, timeZone, isSunday)
     }
     let overtimeMinutes = 0, complementaryMinutes = 0, complementary25Minutes = 0, complementaryOverTenthWeeks = 0, complementaryOverThirdWeeks = 0
     for (const monday of mondays) {
