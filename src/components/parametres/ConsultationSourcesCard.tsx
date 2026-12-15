@@ -106,7 +106,7 @@ export function ConsultationSourcesCard({ sources }: { sources: PartnerSourceVie
         <button
           type="submit"
           disabled={pending || !name.trim() || !domain.trim()}
-          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
         >
           <Plus className="h-4 w-4" />
           {pending ? "Ajout…" : "Ajouter"}

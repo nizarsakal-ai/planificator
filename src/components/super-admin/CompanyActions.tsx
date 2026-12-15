@@ -75,8 +75,9 @@ export function CompanyActions({ companyId, isActive, companyName }: Props) {
 
       {/* Supprimer */}
       <Button
-        variant="destructive"
+        variant="outline"
         size="sm"
+        className="border-red-200 text-red-700 hover:bg-red-50 hover:text-red-700"
         onClick={handleDelete}
         disabled={loadingDelete}
       >

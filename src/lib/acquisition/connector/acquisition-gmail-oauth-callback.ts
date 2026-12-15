@@ -11,6 +11,7 @@ import {
   resolveGmailOAuthHmacSecret,
   verifyGmailOAuthSignature,
 } from "@/lib/auth/gmail-oauth-state"
+import { ensureConsultationsMailboxLink } from "@/lib/acquisition/connector/consultations-mailbox-link"
 import { resolveAcquisitionGmailOAuthRedirectUri } from "@/lib/acquisition/connector/acquisition-gmail-oauth-redirect"
 
 /** Scope indispensable au scan Acquisition (messages.list / history.list / messages.get). */
@@ -36,6 +37,8 @@ export type AcquisitionGmailCallbackDeps = {
   resolveRedirectUri: typeof resolveAcquisitionGmailOAuthRedirectUri
   resolveHmacSecret: typeof resolveGmailOAuthHmacSecret
   encrypt: typeof encrypt
+  /** Relie la boîte au tri des consultations (absent : tests historiques). */
+  linkMailbox?: (input: { companyId: string; mailboxId: string }) => Promise<unknown>
   appUrl: string
   env: NodeJS.ProcessEnv
 }
@@ -50,6 +53,7 @@ export function defaultAcquisitionGmailCallbackDeps(
     resolveRedirectUri: resolveAcquisitionGmailOAuthRedirectUri,
     resolveHmacSecret: resolveGmailOAuthHmacSecret,
     encrypt,
+    linkMailbox: (input) => ensureConsultationsMailboxLink(input),
     appUrl: env.NEXTAUTH_URL ?? "http://localhost:3000",
     env,
   }
@@ -154,7 +158,7 @@ export async function handleAcquisitionGmailCallback(
 
   const expiry = new Date(Date.now() + (tokenData.expires_in ?? 3600) * 1000)
 
-  await deps.prisma.acquisitionGmailConnection.upsert({
+  const mailbox = await deps.prisma.acquisitionGmailConnection.upsert({
     where: {
       companyId_gmailAddress: { companyId, gmailAddress },
     },
@@ -175,6 +179,16 @@ export async function handleAcquisitionGmailCallback(
       active: true,
     },
   })
+
+  if (deps.linkMailbox) {
+    try {
+      await deps.linkMailbox({ companyId, mailboxId: mailbox.id })
+    } catch (e) {
+      // La boîte est connectée, mais ses consultations n'entreraient pas : on le dit au lieu d'afficher un succès.
+      console.error("[acquisition-gmail-oauth] MAILBOX_LINK_FAILED", { companyId, error: e instanceof Error ? e.name : "unknown" })
+      return redirectError("mailbox_link_failed")
+    }
+  }
 
   return NextResponse.redirect(
     `${deps.appUrl}/parametres?acquisition_gmail=connected&address=${encodeURIComponent(gmailAddress)}`

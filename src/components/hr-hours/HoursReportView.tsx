@@ -49,7 +49,7 @@ export async function HoursReportView({ ctx, from, to, service }: { ctx: HrHours
               <button type="submit" className={LINK}>Afficher</button>
             </form>
           )}
-          <a href={`/planning-horaire/rapport/${month}/export${query}`} className="rounded-md bg-slate-900 px-3 py-2 text-sm font-medium text-white hover:bg-slate-800">Exporter en Excel</a>
+          <a href={`/planning-horaire/rapport/${month}/export${query}`} className="rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground hover:bg-primary/90">Exporter en Excel</a>
         </div>
       </div>
 
