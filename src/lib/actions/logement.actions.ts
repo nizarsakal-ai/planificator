@@ -5,9 +5,11 @@ import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { checkAiAccess } from "@/lib/ai/ai-access"
 import { auth } from "@/auth"
-import { createLogementSchema } from "@/lib/validations/logement"
+import { businessDay } from "@/lib/time/business-day"
+import { createLogementSchema, logementSuggestionSchema } from "@/lib/validations/logement"
 import { sendLogementCreatedEmail } from "@/lib/email"
-import { syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
+import { lockHousingPlace, syncHousingPlacesSafely } from "@/lib/housing/housing-place-sync"
+import { stayFitsPlace } from "@/lib/housing/housing-place-key"
 import { parseEuroToCents } from "@/lib/housing/housing-costs"
 import { capLogementAiText, describeAiErrorForLog, LOGEMENT_AI_TEXT_TRUNCATED_NOTICE, redactLogementTextForAi } from "@/lib/housing/logement-text-cap"
 
@@ -42,10 +44,10 @@ export async function parseLogementText(rawText: string) {
     const Anthropic = (await import("@anthropic-ai/sdk")).default
     const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey: process.env.ANTHROPIC_API_KEY })
 
-    const today = new Date().toISOString().split("T")[0]
+    const today = businessDay(new Date()).toISOString().split("T")[0]
 
     const systemPrompt = `Tu es un assistant qui extrait des informations de réservation de logement depuis un texte en français.
-Aujourd'hui nous sommes le ${today}. Si l'utilisateur dit "juin" sans année, utilise l'année en cours (${new Date().getFullYear()}).
+Aujourd'hui nous sommes le ${today}. Si l'utilisateur dit "juin" sans année, utilise l'année en cours (${today.slice(0, 4)}).
 Réponds UNIQUEMENT en JSON valide, sans markdown, sans explication, sans balises de code.
 Format attendu (toutes les valeurs peuvent être null si non trouvées) :
 {
@@ -74,10 +76,11 @@ Format attendu (toutes les valeurs peuvent être null si non trouvées) :
     })
 
     const content = message.content[0]
-    if (content.type !== "text") return { error: "Réponse IA inattendue." }
+    if (content?.type !== "text") return { error: "Réponse IA inattendue." }
 
-    const parsed = JSON.parse(content.text)
-    return { success: true, data: parsed, notice: truncated ? LOGEMENT_AI_TEXT_TRUNCATED_NOTICE : undefined }
+    const parsed = logementSuggestionSchema.safeParse(JSON.parse(content.text))
+    if (!parsed.success) return { error: "Réponse IA inattendue. Veuillez utiliser le formulaire manuel." }
+    return { success: true, data: parsed.data, notice: truncated ? LOGEMENT_AI_TEXT_TRUNCATED_NOTICE : undefined }
   } catch (err) {
     // Jamais l'erreur complète : elle peut contenir le texte collé (adresses, codes, téléphones).
     console.error("[parseLogementText]", describeAiErrorForLog(err))
@@ -131,16 +134,8 @@ export async function createLogement(formData: FormData) {
   const startDate = new Date(parsed.data.startDate)
   const endDate   = new Date(parsed.data.endDate)
 
-  // Logement du carnet transmis par le formulaire : rattaché seulement s'il appartient à la société.
-  const housingPlace = parsed.data.housingPlaceId
-    ? await prisma.housingPlace.findFirst({
-        where: { id: parsed.data.housingPlaceId, companyId: user.companyId! },
-        select: { id: true },
-      })
-    : null
-
   const fmtDate = (d: Date) =>
-    new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric" }).format(d)
+    new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(d)
   const startLabel = fmtDate(startDate)
   const endLabel   = fmtDate(endDate)
 
@@ -151,6 +146,13 @@ export async function createLogement(formData: FormData) {
   ].filter(Boolean) as string[]
 
   const accommodation = await prisma.$transaction(async (tx) => {
+    // Vérifier la fiche dans la transaction avant toute écriture. Une modification concurrente
+    // de son adresse doit attendre la fin du rattachement.
+    const placeId = parsed.data.housingPlaceId
+    if (placeId) {
+      const place = await lockHousingPlace(tx, user.companyId!, placeId)
+      if (!place || !stayFitsPlace(place, parsed.data)) return null
+    }
     const acc = await tx.accommodation.create({
       data: {
         companyId:    user.companyId!,
@@ -165,7 +167,7 @@ export async function createLogement(formData: FormData) {
         contactName:  parsed.data.contactName  || null,
         contactPhone: parsed.data.contactPhone || null,
         notes:        parsed.data.notes    || null,
-        housingPlaceId: housingPlace?.id ?? null,
+        housingPlaceId: placeId ?? null,
       },
     })
 
@@ -184,6 +186,7 @@ export async function createLogement(formData: FormData) {
 
     return acc
   })
+  if (!accommodation) return { error: "Fiche introuvable ou adresse différente. Rouvrez la fiche ou créez le séjour sans rattachement." }
 
   // Emails fire-and-forget
   const company = await prisma.company.findUnique({
@@ -206,8 +209,6 @@ export async function createLogement(formData: FormData) {
       companyName:  company?.name ?? "",
     }).catch(() => {})
   }
-
-  void accommodation
 
   // Ranger le nouveau séjour dans le carnet des logements (sans bloquer la création en cas d'erreur).
   await syncHousingPlacesSafely(prisma, user.companyId!)

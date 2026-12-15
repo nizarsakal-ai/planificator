@@ -12,7 +12,7 @@
  *   DATABASE_URL="..." npx tsx scripts/housing-places-backfill.ts
  */
 import { PrismaClient } from "@prisma/client"
-import { syncHousingPlaces } from "../src/lib/housing/housing-place-sync"
+import { syncHousingPlaces, type HousingCursor } from "../src/lib/housing/housing-place-sync"
 
 async function main() {
   if (!process.env.DATABASE_URL) {
@@ -24,14 +24,16 @@ async function main() {
     const companies = await prisma.company.findMany({ select: { id: true } })
     let linked = 0, created = 0, skipped = 0
     for (const { id } of companies) {
-      // Les séjours sans adresse exploitable restent non rangés : on s'arrête dès qu'un lot ne range plus rien.
+      // Continuer après chaque lot, même si toutes ses fiches sont ambiguës.
+      let after: HousingCursor | undefined
       for (;;) {
-        const r = await syncHousingPlaces(prisma, id)
+        const r = await syncHousingPlaces(prisma, id, { after })
         linked += r.linked; created += r.createdPlaces; skipped += r.skipped
-        if (!r.remaining || r.linked === 0) break
+        if (!r.next) break
+        after = r.next
       }
     }
-    console.log(`[carnet-logements] ${companies.length} entreprise(s) · ${linked} séjour(s) rangé(s) · ${created} lieu(x) créé(s) · ${skipped} sans adresse exploitable`)
+    console.log(`[carnet-logements] ${companies.length} entreprise(s) · ${linked} séjour(s) rangé(s) · ${created} lieu(x) créé(s) · ${skipped} non rattaché(s)`)
     return 0
   } catch (e) {
     console.error("[carnet-logements] échec :", e instanceof Error ? e.message : "erreur inconnue")

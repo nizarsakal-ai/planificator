@@ -205,7 +205,7 @@ export interface HousingNeedsResult {
 const isoUtc = (d: Date) => d.toISOString().slice(0, 10)
 
 export async function loadHousingNeeds(db: Db, companyId: string, today: Date, geocoder: GeocodePort): Promise<HousingNeedsResult> {
-  const from = new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()))
+  const from = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()))
   const to = new Date(from)
   to.setUTCDate(to.getUTCDate() + HOUSING_NEED_HORIZON_DAYS - 1)
   const dates: string[] = []

@@ -1,6 +1,7 @@
 /**
  * Lease durable orchestrateur — SQL atomique, TX courte uniquement.
  * Expiration basée sur clock_timestamp() PostgreSQL (pas l’horloge Node).
+ * Les TIMESTAMP(3) sans fuseau utilisent toujours UTC, y compris dans le verrou de conversion.
  * Ne jamais garder une transaction ouverte pendant les workers.
  */
 
@@ -49,7 +50,7 @@ export class PrismaAcquisitionOrchestratorLeaseRepository
           NULL,
           NULL,
           NULL,
-          clock_timestamp()
+          (clock_timestamp() AT TIME ZONE 'UTC')
         )
         ON CONFLICT ("key") DO NOTHING
       `
@@ -59,15 +60,15 @@ export class PrismaAcquisitionOrchestratorLeaseRepository
         UPDATE "acquisition_orchestrator_leases"
         SET
           "ownerRunId" = ${input.ownerRunId},
-          "leaseExpiresAt" = clock_timestamp() + (${ttlMs}::bigint * interval '1 millisecond'),
-          "acquiredAt" = clock_timestamp(),
-          "updatedAt" = clock_timestamp()
+          "leaseExpiresAt" = (clock_timestamp() AT TIME ZONE 'UTC') + (${ttlMs}::bigint * interval '1 millisecond'),
+          "acquiredAt" = (clock_timestamp() AT TIME ZONE 'UTC'),
+          "updatedAt" = (clock_timestamp() AT TIME ZONE 'UTC')
         WHERE "key" = ${input.key}
           AND (
             "ownerRunId" IS NULL
             OR (
               "leaseExpiresAt" IS NOT NULL
-              AND "leaseExpiresAt" < clock_timestamp()
+              AND "leaseExpiresAt" < (clock_timestamp() AT TIME ZONE 'UTC')
             )
           )
         RETURNING "key"
@@ -90,7 +91,7 @@ export class PrismaAcquisitionOrchestratorLeaseRepository
         "ownerRunId" = NULL,
         "leaseExpiresAt" = NULL,
         "acquiredAt" = NULL,
-        "updatedAt" = clock_timestamp()
+        "updatedAt" = (clock_timestamp() AT TIME ZONE 'UTC')
       WHERE "key" = ${input.key}
         AND "ownerRunId" = ${input.ownerRunId}
     `
@@ -114,7 +115,7 @@ export class PrismaAcquisitionOrchestratorLeaseRepository
       WHERE "key" = ${input.key}
         AND "ownerRunId" = ${input.ownerRunId}
         AND "leaseExpiresAt" IS NOT NULL
-        AND "leaseExpiresAt" >= clock_timestamp()
+        AND "leaseExpiresAt" >= (clock_timestamp() AT TIME ZONE 'UTC')
       LIMIT 1
     `
     if (rows.length > 0) return { outcome: "OWNED" }
@@ -135,12 +136,12 @@ export class PrismaAcquisitionOrchestratorLeaseRepository
     const rows = await this.db.$queryRaw<Array<{ key: string }>>`
       UPDATE "acquisition_orchestrator_leases"
       SET
-        "leaseExpiresAt" = clock_timestamp() + (${ttlMs}::bigint * interval '1 millisecond'),
-        "updatedAt" = clock_timestamp()
+        "leaseExpiresAt" = (clock_timestamp() AT TIME ZONE 'UTC') + (${ttlMs}::bigint * interval '1 millisecond'),
+        "updatedAt" = (clock_timestamp() AT TIME ZONE 'UTC')
       WHERE "key" = ${input.key}
         AND "ownerRunId" = ${input.ownerRunId}
         AND "leaseExpiresAt" IS NOT NULL
-        AND "leaseExpiresAt" >= clock_timestamp()
+        AND "leaseExpiresAt" >= (clock_timestamp() AT TIME ZONE 'UTC')
       RETURNING "key"
     `
     if (rows.length > 0) return { outcome: "OWNED" }

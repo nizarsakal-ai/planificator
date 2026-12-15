@@ -80,7 +80,7 @@ export function AccountDataCard() {
                   Cette action est irréversible : vous ne pourrez plus vous connecter avec ce compte.
                 </DialogDescription>
               </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form method="post" onSubmit={handleSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <Label htmlFor="delete-password">Votre mot de passe</Label>
                   <Input id="delete-password" name="password" type="password" autoComplete="current-password" required />

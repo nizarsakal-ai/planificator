@@ -26,6 +26,9 @@ export type DraftExtractionRow = {
   version: number
   extractionAttemptCount: number
   extractionStartedAt: Date | null
+  extractionCompletedAt?: Date | null
+  lastExtractionErrorAt?: Date | null
+  lastExtractionErrorCode?: string | null
   contentHashAtExtraction: string | null
   extractionSchemaVersion: string | null
   detectionClassification: string | null
@@ -63,6 +66,8 @@ export type ClaimDraftInput = {
   allowedStatuses: WorksiteImportDraftStatus[]
   now: Date
   reclaimBefore: Date | null
+  /** Dernière tentative IA automatique, imputée juste avant envoi. */
+  deferAtCount?: number
 }
 
 export type PersistExtractionInput = {
@@ -110,6 +115,9 @@ export class DraftExtractionRepository {
         version: true,
         extractionAttemptCount: true,
         extractionStartedAt: true,
+        extractionCompletedAt: true,
+        lastExtractionErrorAt: true,
+        lastExtractionErrorCode: true,
         contentHashAtExtraction: true,
         extractionSchemaVersion: true,
         detectionClassification: true,
@@ -196,7 +204,7 @@ export class DraftExtractionRepository {
   }
 
   /**
-   * Claim atomique : status → EXTRACTING, version++, attemptCount++, startedAt.
+   * Réservation atomique EXTRACTING. Seule la dernière tentative IA automatique reste provisoire.
    * Inclut reclaim si EXTRACTING et extractionStartedAt < reclaimBefore.
    */
   async claimExtracting(input: ClaimDraftInput): Promise<DraftExtractionRow | null> {
@@ -218,11 +226,12 @@ export class DraftExtractionRepository {
         companyId: input.companyId,
         version: input.expectedVersion,
         ...statusFilter,
+        ...(input.deferAtCount != null && { extractionAttemptCount: input.deferAtCount }),
       },
       data: {
         status: "EXTRACTING",
         version: { increment: 1 },
-        extractionAttemptCount: { increment: 1 },
+        ...(input.deferAtCount == null && { extractionAttemptCount: { increment: 1 } }),
         extractionStartedAt: input.now,
         extractionCompletedAt: null,
         lastExtractionErrorCode: null,
@@ -233,7 +242,8 @@ export class DraftExtractionRepository {
 
     if (updated.count === 0) return null
 
-    return this.findDraft(input.companyId, input.draftId)
+    const claimed = await this.findDraft(input.companyId, input.draftId)
+    return claimed?.version === input.expectedVersion + 1 && claimed.status === "EXTRACTING" ? claimed : null
   }
 
   /**
@@ -372,6 +382,49 @@ export class DraftExtractionRepository {
     })
   }
 
+  /** Dernière tentative. Le même couple version/compteur ne peut être débité qu'une fois. */
+  async consumeDeferredAttempt(previous: DraftExtractionRow, fence?: TransactionalOwnershipFence): Promise<boolean> {
+    return this.db.$transaction(async tx => {
+      if (fence && await fence.assertOwnedAndLock(tx) !== "OWNED") return false
+      const changed = await tx.worksiteImportDraft.updateMany({
+        where: {
+          id: previous.id, companyId: previous.companyId, status: "EXTRACTING",
+          version: previous.version + 1, extractionAttemptCount: previous.extractionAttemptCount,
+          company: { settings: { isNot: { aiEnabled: false } } },
+        },
+        data: { version: { increment: 1 }, extractionAttemptCount: { increment: 1 } },
+      })
+      return changed.count === 1
+    })
+  }
+
+  /** Aucun appel envoyé. Restituer la tentative sans écraser un changement concurrent. */
+  async releaseUnsentAutoClaim(
+    previous: DraftExtractionRow, fence?: TransactionalOwnershipFence, deferred = false,
+  ): Promise<boolean> {
+    if (!["FAILED", "PENDING_EXTRACTION", "EXTRACTING"].includes(previous.status)) return false
+    return this.db.$transaction(async tx => {
+      if (fence && await fence.assertOwnedAndLock(tx) !== "OWNED") return false
+      const result = await tx.worksiteImportDraft.updateMany({
+        where: {
+          id: previous.id, companyId: previous.companyId, status: "EXTRACTING",
+          version: previous.version + 1, extractionAttemptCount: previous.extractionAttemptCount + (deferred ? 0 : 1),
+        },
+        data: {
+          // Un ancien traitement déjà expiré ne doit pas redevenir une extraction en cours.
+          status: previous.status === "FAILED" ? "FAILED" : "PENDING_EXTRACTION",
+          version: { increment: 1 }, extractionAttemptCount: previous.extractionAttemptCount,
+          extractionStartedAt: previous.status === "EXTRACTING" ? null : previous.extractionStartedAt,
+          extractionCompletedAt: previous.extractionCompletedAt ?? null,
+          extractionRetryable: previous.extractionRetryable,
+          lastExtractionErrorAt: previous.lastExtractionErrorAt ?? null,
+          lastExtractionErrorCode: previous.lastExtractionErrorCode ?? null,
+        },
+      })
+      return result.count === 1
+    })
+  }
+
   async markFailedWhileExtracting(input: {
     companyId: string
     draftId: string
@@ -380,6 +433,8 @@ export class DraftExtractionRepository {
     now: Date
     warnings?: ExtractionWarning[]
     extractionRetryable?: boolean
+    /** Échec de préparation avant envoi. Compter une fois pour borner les reprises. */
+    deferAtCount?: number
     /**
      * PLAN-ACQ-MULTIMODAL — clés fusionnées dans extractedData existant (issues de
      * lecture) SANS toucher aux champs proposés. Lecture + update dans une TX,
@@ -389,6 +444,7 @@ export class DraftExtractionRepository {
   }): Promise<MarkFailedOutcome> {
     const baseData = {
       status: "FAILED" as const,
+      ...(input.deferAtCount != null && { extractionAttemptCount: { increment: 1 } }),
       version: { increment: 1 },
       extractionCompletedAt: input.now,
       lastExtractionErrorCode: input.errorCode,
@@ -401,6 +457,7 @@ export class DraftExtractionRepository {
       companyId: input.companyId,
       version: input.expectedVersion,
       status: "EXTRACTING" as const,
+      ...(input.deferAtCount != null && { extractionAttemptCount: input.deferAtCount }),
     }
     if (!input.extractedDataMerge) {
       const updated = await this.db.worksiteImportDraft.updateMany({ where, data: baseData })

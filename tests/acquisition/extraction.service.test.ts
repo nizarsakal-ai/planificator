@@ -195,6 +195,87 @@ describe("extraction.service R1", () => {
     process.env.ACQUISITION_EXTRACTION_MAX_ATTEMPTS = envBackup.maxAttempts
   })
 
+  it("AUTO : refus avant réservation, après préparation ou si le contrôle échoue, sans aucun envoi", async () => {
+    process.env.ACQUISITION_EXTRACTION_PROVIDER = "anthropic"
+    for (const scenario of ["before", "after", "unavailable", "conflict", "releaseOnce", "releaseError"]) {
+      let checks = 0, calls = 0, releases = 0
+      const repo = createFakeRepo()
+      const original = { ...repo.draft! }
+      const result = await runDraftExtractionSystem({ companyId: "co1", draftId: "draft1" }, {
+        repository: Object.assign(repo, {
+          async releaseUnsentAutoClaim(previous: DraftExtractionRow) {
+            releases++
+            assert.deepEqual(previous, original)
+            if (scenario === "releaseError" || (scenario === "releaseOnce" && releases === 1)) throw new Error("transaction indisponible")
+            return scenario !== "conflict"
+          },
+        }) as never,
+        provider: { extract: async () => { calls++; throw new Error("aucun envoi attendu") } },
+        checkAiAccess: async args => {
+          assert.deepEqual(args, { companyId: "co1", userId: null })
+          if (++checks === 1 && scenario !== "before") return { ok: true }
+          if (scenario === "unavailable") throw new Error("lecture impossible")
+          return { ok: false, code: "AI_DISABLED_FOR_COMPANY", message: AI_DENIAL_MESSAGES.AI_DISABLED_FOR_COMPANY }
+        },
+      })
+      assert.equal(calls, 0)
+      assert.equal(repo.claimCount, scenario === "before" ? 0 : 1)
+      assert.equal(releases, scenario.startsWith("release") ? 2 : repo.claimCount)
+      assert.equal(result.ok, false)
+      if (!result.ok) assert.equal(result.code, scenario === "conflict" ? "EXTRACTION_STATE_CHANGED"
+        : scenario === "unavailable" || scenario === "releaseError" ? "INTERNAL_ERROR" : "AI_DISABLED_FOR_COMPANY")
+      if (scenario === "releaseError") assert.equal(repo.draft?.status, "EXTRACTING")
+    }
+  })
+
+  it("AUTO : un échec concurrent terminal, trop récent ou sans date ne consomme aucune tentative", async () => {
+    const now = new Date("2026-07-14T10:00:00Z")
+    for (const [retry, delta] of [[false, 70000], [true, 59999], [true, null]] as const) {
+      const repo = createFakeRepo({ draft: {
+        ...createFakeRepo().draft!, status: "FAILED", extractionAttemptCount: 1,
+        extractionRetryable: retry, lastExtractionErrorCode: "PROVIDER_TIMEOUT",
+        lastExtractionErrorAt: delta === null ? null : new Date(now.getTime() - delta),
+      } })
+      const result = await runDraftExtractionSystem({ companyId: "co1", draftId: "draft1", now: () => now }, { repository: repo as never })
+      assert.equal(result.outcome, "STATE_CHANGED")
+      assert.equal(repo.claimCount, 0)
+    }
+  })
+
+  it("AUTO : le délai atteint autorise une nouvelle tentative, y compris pour une sortie IA invalide", async () => {
+    const now = new Date("2026-07-14T10:00:00Z")
+    for (const retry of [true, false]) {
+      const repo = createFakeRepo({ draft: {
+        ...createFakeRepo().draft!, status: "FAILED", extractionAttemptCount: 1,
+        extractionRetryable: retry, lastExtractionErrorCode: retry ? "PROVIDER_TIMEOUT" : "PROVIDER_INVALID_OUTPUT",
+        lastExtractionErrorAt: new Date(now.getTime() - 60000),
+      } })
+      await runDraftExtractionSystem({ companyId: "co1", draftId: "draft1", now: () => now }, { repository: repo as never })
+      assert.equal(repo.claimCount, 1)
+    }
+  })
+
+  it("AUTO : libération bornée au tenant, à la version et au compteur réservés, verrou vérifié", async () => {
+    const { DraftExtractionRepository } = await import("@/lib/acquisition/extraction/extraction.repository")
+    const previous: DraftExtractionRow = { ...createFakeRepo().draft!, status: "FAILED", extractionAttemptCount: 2,
+      extractionRetryable: true, lastExtractionErrorAt: new Date(0), lastExtractionErrorCode: "PROVIDER_TIMEOUT" }
+    const writes: Array<{ where: Record<string, unknown>; data: Record<string, unknown> }> = []
+    let count = 1
+    const db = { $transaction: async (cb: (tx: unknown) => Promise<boolean>) => cb({
+      worksiteImportDraft: { updateMany: async (arg: typeof writes[number]) => { writes.push(arg); return { count } } },
+    }) }
+    const repo = new DraftExtractionRepository(db as never)
+    assert.equal(await repo.releaseUnsentAutoClaim(previous, { assertOwnedAndLock: async () => "NOT_OWNED" }), false)
+    assert.equal(writes.length, 0)
+    assert.equal(await repo.releaseUnsentAutoClaim(previous), true)
+    assert.deepEqual(writes[0].where, { companyId: "co1", id: "draft1", version: 1, status: "EXTRACTING", extractionAttemptCount: 3 })
+    assert.deepEqual(writes[0].data, { status: "FAILED", version: { increment: 1 }, extractionAttemptCount: 2,
+      extractionStartedAt: null, extractionCompletedAt: null, lastExtractionErrorAt: new Date(0),
+      lastExtractionErrorCode: "PROVIDER_TIMEOUT", extractionRetryable: true })
+    count = 0
+    assert.equal(await repo.releaseUnsentAutoClaim(previous), false)
+  })
+
   it("SYSTEM : globals OFF sans overrides → bloqué", async () => {
     process.env.PLANIFICATOR_ACQUISITION_ENABLED = "false"
     process.env.ACQUISITION_CONTENT_FETCH_ENABLED = "false"

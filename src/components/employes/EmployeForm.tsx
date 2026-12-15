@@ -54,7 +54,7 @@ export function EmployeForm({ onSuccess, accessModules }: EmployeFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {/* Prénom + Nom */}
       <div className="grid grid-cols-2 gap-3">
         <div className="space-y-1.5">

@@ -7,7 +7,7 @@
  */
 import { z } from "zod"
 import { OcrError } from "@/lib/accounting/c5/ocr-provider"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 
 export interface InvoiceLine {
   reference: string | null

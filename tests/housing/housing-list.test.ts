@@ -1,6 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { groupStaysForList } from "../../src/lib/housing/housing-list"
+import { businessDay } from "../../src/lib/time/business-day"
+import { groupStaysForList, stayDisplayStatus } from "../../src/lib/housing/housing-list"
 
 const d = (iso: string) => new Date(`${iso}T00:00:00Z`)
 const stay = (id: string, start: string, end: string, statusDisplay: string) => ({
@@ -51,4 +52,20 @@ test("chantiers d'un séjour : nuit par nuit, triés par nombre de nuits, vide s
     { id: "b", name: "Beta", nights: 1 },
   ])
   assert.deepEqual(map.get("s2"), [])
+})
+
+test("séjours et jour de Paris au changement de mois, l’été, l’hiver et aux changements d’heure", () => {
+  for (const [arrival, midnight, following] of [
+    ["2026-01-01", "2025-12-31T23:00Z", "2026-01-01T23:00Z"],
+    ["2026-08-15", "2026-08-14T22:00Z", "2026-08-15T22:00Z"],
+    ["2026-03-29", "2026-03-28T23:00Z", "2026-03-29T22:00Z"],
+    ["2026-10-25", "2026-10-24T22:00Z", "2026-10-25T23:00Z"],
+  ]) {
+    const current = { startDate: d(arrival), endDate: d(arrival), status: "UPCOMING" as const }
+    const display = (instant: number) => stayDisplayStatus(current, businessDay(new Date(instant)))
+    assert.equal(display(Date.parse(midnight) - 1), "UPCOMING")
+    assert.equal(display(Date.parse(midnight)), "ACTIVE")
+    assert.equal(display(Date.parse(following) - 1), "ACTIVE")
+    assert.equal(display(Date.parse(following)), "COMPLETED")
+  }
 })

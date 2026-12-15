@@ -70,7 +70,7 @@ export function InscriptionForm({ googleAction }: { googleAction?: GoogleSignupA
         <h2 className="text-xl font-semibold text-slate-800 mb-1">Créer mon entreprise</h2>
         <p className="text-sm text-slate-500 mb-6">Gratuit · Aucune carte requise</p>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form method="post" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="companyName" className="text-sm text-slate-700">Nom de l&apos;entreprise</Label>
             <Input

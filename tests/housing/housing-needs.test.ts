@@ -97,7 +97,8 @@ test("lecture en base : besoin enrichi (équipe, personnes, carnet proche, lien 
     },
   }
   const geocoder = { geocodeAddress: async (a: string) => (a === "Montreuil" ? montreuil : lyon) }
-  const res = await loadHousingNeeds(db as never, "autre-societe", new Date(2026, 11, 11), geocoder)
+  const res = await loadHousingNeeds(db as never, "autre-societe", new Date("2026-12-11T00:00:00Z"), geocoder)
+  assert.equal(res.timeline.dates[0], "2026-12-11")
   assert.equal(res.depotKnown, true)
   assert.equal(res.needs.length, 1)
   const n = res.needs[0]
@@ -123,7 +124,7 @@ test("lecture en base : point de départ inconnu → aucune alerte, frise quand 
     },
     team: { findMany: async () => [{ id: "t1", name: "Équipe 1", _count: { members: 2 } }] },
   }
-  const res = await loadHousingNeeds(db as never, "autre-societe", new Date(2026, 11, 11), { geocodeAddress: async () => null })
+  const res = await loadHousingNeeds(db as never, "autre-societe", new Date("2026-12-11T00:00:00Z"), { geocodeAddress: async () => null })
   assert.equal(res.depotKnown, false)
   assert.deepEqual(res.needs, [])
   assert.equal(res.timeline.dates.length, 14)

@@ -54,6 +54,14 @@ async function seedDraft(companyId: string, label: string) {
     sanitized,
     fetchedAt: new Date(),
   })
+  await db.worksiteImportDraft.update({
+    where: { id: reg.draftId },
+    data: {
+      detectionClassification: "CONSULTATION",
+      detectionContentHash: sanitized.contentHash,
+      detectionCompletedAt: new Date(),
+    },
+  })
   return { draftId: reg.draftId!, messageId: reg.messageId }
 }
 
@@ -110,6 +118,7 @@ describe("OPS-004-R1 sélection — anti-starvation PostgreSQL", RUN, () => {
         data: {
           status: "FAILED",
           extractionAttemptCount: 1,
+          extractionRetryable: true,
           lastExtractionErrorAt: new Date(now.getTime() - 10_000),
           createdAt: new Date(now.getTime() - 1_000_000 + i),
         },
@@ -181,7 +190,11 @@ describe("OPS-004-R1 sélection — anti-starvation PostgreSQL", RUN, () => {
           acquisitionMessageId: m.id,
           status: "FAILED" as const,
           extractionAttemptCount: 2,
+          extractionRetryable: true,
           lastExtractionErrorAt: new Date(now.getTime() - 5_000),
+          detectionClassification: "CONSULTATION",
+          detectionContentHash: `hash-nd-${i}`,
+          detectionCompletedAt: now,
           createdAt: new Date(now.getTime() - 2_000_000 + i),
           updatedAt: now,
         })),
@@ -228,6 +241,7 @@ describe("OPS-004-R1 sélection — anti-starvation PostgreSQL", RUN, () => {
       data: {
         status: "FAILED",
         extractionAttemptCount: 1,
+        extractionRetryable: true,
         lastExtractionErrorAt: new Date(now.getTime() - 5_000),
       },
     })
@@ -239,6 +253,7 @@ describe("OPS-004-R1 sélection — anti-starvation PostgreSQL", RUN, () => {
         data: {
           status: "FAILED",
           extractionAttemptCount: 1,
+          extractionRetryable: true,
           lastExtractionErrorAt: new Date(now.getTime() - 5_000),
           createdAt: new Date(now.getTime() - 100_000 + i),
         },

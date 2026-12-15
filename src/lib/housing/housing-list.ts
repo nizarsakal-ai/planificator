@@ -5,6 +5,13 @@
  */
 export type ListStatus = "UPCOMING" | "ACTIVE" | "COMPLETED" | "CANCELLED"
 
+/** Statut calculé par la page Logements, sans mutation du séjour. */
+export function stayDisplayStatus(stay: { startDate: Date; endDate: Date; status: ListStatus }, today: Date): ListStatus {
+  if (stay.status === "CANCELLED") return "CANCELLED"
+  if (today > stay.endDate) return "COMPLETED"
+  return today >= stay.startDate ? "ACTIVE" : "UPCOMING"
+}
+
 export interface ListStay {
   startDate: Date
   endDate: Date

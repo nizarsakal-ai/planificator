@@ -3,6 +3,7 @@
  * d'énumération, clés composites, CHECK, déclencheurs), gardes, et absence de tout envoi externe dans les
  * automatisations.
  */
+import { LOT_E_MODELS, assertLotGuardDetects, assertLotMatchesMigration, assertNoCascadeInLot } from "../fixtures/schema-lot-models"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
@@ -40,12 +41,9 @@ describe("migration du lot E", () => {
     assert.match(sql, /CREATE UNIQUE INDEX "automation_runs_companyId_ruleId_eventKey_key" ON "automation_runs"\("companyId", "ruleId", "eventKey"\);/, "une exécution par (société, règle, événement)")
     assert.match(schema, /@@unique\(\[companyId, ruleId, eventKey\]\)/, "schéma aligné sur la migration")
     assert.doesNotMatch(sql, /ON DELETE CASCADE/)
-    // Seul le bloc du lot E compte : de son en-tête jusqu'à la section suivante du schéma (les modèles ajoutés après lui,
-    // dans d'autres sections, ont leurs propres règles).
-    const lotE = schema.split("// Lot E Planificator V2 (04/11/2026")[1]?.split(/\/\/ ═{10,}/)[1]
-    assert.ok(lotE)
-    assert.match(lotE, /^model Opportunity \{/m)
-    assert.doesNotMatch(lotE, /onDelete: Cascade/)
+    assertLotMatchesMigration(LOT_E_MODELS, sql, NEW_TABLES)
+    assertNoCascadeInLot(schema, LOT_E_MODELS)
+    assertLotGuardDetects(schema, LOT_E_MODELS, "ClientOrder")
   })
   it("CHECK et déclencheurs : étapes closes cohérentes, règle active approuvée, journal et historique immuables", () => {
     assert.match(sql, /"stage" = 'LOST' AND "closedAt" IS NOT NULL AND "probabilityBp" = 0 AND "lostReason" IS NOT NULL/)

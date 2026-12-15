@@ -13,7 +13,7 @@
  * Toute lecture et écriture est bornée par `ctx.companyId` (société de la session).
  */
 import type { PrismaClient } from "@prisma/client"
-import { eventShortCode } from "@/components/equipment/event-catalog"
+import { eventShortCode } from "@/lib/equipment/event-catalog"
 import type { OcrExtraction } from "@/lib/accounting/c5/ocr-provider"
 import { createSupplierInvoice, findOrCreateSupplier, findValidatedDuplicates, type SupplierInvoiceInput } from "@/lib/accounting/c5/supplier-invoice.service"
 import { serverNow } from "@/lib/billing/clock"
@@ -21,7 +21,7 @@ import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { formatEuro } from "@/lib/billing/money"
 import { isEquipmentRentalEnabled } from "@/lib/equipment/equipment-feature-flag"
 import { createEquipment } from "@/lib/equipment/equipment.service"
-import { afterGoodsReceipt, nextEquipmentNumbers } from "@/lib/integration/event-sync"
+import { afterGoodsReceipt, nextEquipmentNumbers } from "@/lib/integration/ops/event-sync"
 import { MAX_INVOICE_LINES } from "@/lib/stock/invoice-lines"
 import {
   createPurchaseOrderTx, ensurePurchasedArticleTx, markOrderedTx, receiveGoodsTx, runStockTransaction, stockRefusal,

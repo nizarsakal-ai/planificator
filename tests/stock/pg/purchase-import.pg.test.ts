@@ -8,7 +8,7 @@
 import assert from "node:assert/strict"
 import { after, before, describe, it } from "node:test"
 import { PrismaClient } from "@prisma/client"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 import { storeSupplierFile, type SupplierInvoiceInput } from "@/lib/accounting/c5/supplier-invoice.service"
 import { PURCHASE_IMPORT_ERRORS, importPurchaseFromInvoice, type PurchaseImportInput } from "@/lib/stock/purchase-import.service"
 import * as svc from "@/lib/stock/stock.service"

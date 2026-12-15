@@ -9,7 +9,7 @@ import { requireAccountingAdmin } from "@/lib/accounting/access/accounting-acces
 import { AccountingAccessError } from "@/lib/accounting/access/accounting-access.core"
 import type { OcrExtraction } from "@/lib/accounting/c5/ocr-provider"
 import { extractSupplierInvoice, storeSupplierFile } from "@/lib/accounting/c5/supplier-invoice.service"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 import { MoneyError, parseEuroInputToCents } from "@/lib/billing/money"
 import { StockAccessError, requireStockAdmin, type StockContext } from "@/lib/stock/access"
 import { INVOICE_LINES_COMBINED_PROMPT, INVOICE_LINES_MAX_TOKENS, MAX_INVOICE_LINES, linesFromExtraction, suggestLineTarget } from "@/lib/stock/invoice-lines"

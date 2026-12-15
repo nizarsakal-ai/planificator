@@ -22,19 +22,6 @@ interface Team {
   name: string
 }
 
-interface ParsedData {
-  teamName?: string | null
-  startDate?: string | null
-  endDate?: string | null
-  address?: string | null
-  city?: string | null
-  zipCode?: string | null
-  doorCode?: string | null
-  contactName?: string | null
-  contactPhone?: string | null
-  notes?: string | null
-}
-
 export function NouveauLogementDialog({
   teams,
   prefill,
@@ -65,6 +52,8 @@ export function NouveauLogementDialog({
   const [contactPhone, setContactPhone] = useState(prefill?.contactPhone ?? "")
   const [notes, setNotes]           = useState(prefill?.notes ?? "")
 
+  const placeId = housingPlaceIdToSubmit(prefill, { address, city, zipCode })
+
   function resetForm() {
     setTeamId(prefill?.teamId ?? ""); setStartDate(prefill?.startDate ?? ""); setEndDate(prefill?.endDate ?? "")
     setAddress(prefill?.address ?? ""); setCity(prefill?.city ?? ""); setZipCode(prefill?.zipCode ?? "")
@@ -80,7 +69,7 @@ export function NouveauLogementDialog({
 
     if (result.error) { toast.error(result.error); return }
 
-    const d: ParsedData = result.data ?? {}
+    const d = result.data ?? {}
 
     // Pré-remplir les champs avec les données IA
     if (d.teamName) {
@@ -120,7 +109,6 @@ export function NouveauLogementDialog({
       formData.append("contactName",  contactName)
       formData.append("contactPhone", contactPhone)
       formData.append("notes",        notes)
-      const placeId = housingPlaceIdToSubmit(prefill, { address, city, zipCode })
       if (placeId) formData.append("housingPlaceId", placeId)
 
       const result = await createLogement(formData)
@@ -180,7 +168,7 @@ export function NouveauLogementDialog({
         {tab === "ai" && (
           <div className="space-y-3">
             <p className="text-xs text-slate-500">
-              Décrivez la réservation en langage naturel. L'IA remplira le formulaire automatiquement.
+              Décrivez la réservation en langage naturel. L’IA remplira le formulaire automatiquement.
             </p>
             <textarea
               value={aiText}
@@ -198,7 +186,7 @@ export function NouveauLogementDialog({
               {aiLoading ? (
                 <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Analyse en cours…</>
               ) : (
-                <><ScanText className="h-4 w-4 mr-2" /> Analyser avec l'IA</>
+                <><ScanText className="h-4 w-4 mr-2" /> Analyser avec l’IA</>
               )}
             </Button>
           </div>
@@ -226,7 +214,7 @@ export function NouveauLogementDialog({
             {/* Dates */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">Date d'arrivée *</Label>
+                <Label className="text-xs text-slate-500">Date d’arrivée *</Label>
                 <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
               </div>
               <div className="space-y-1">
@@ -251,6 +239,12 @@ export function NouveauLogementDialog({
                 <Input value={zipCode} onChange={(e) => setZipCode(e.target.value)} placeholder="75011" />
               </div>
             </div>
+
+            {prefill?.housingPlaceId && !placeId && (
+              <p role="status" className="text-xs text-amber-700">
+                L’adresse ne correspond plus à la fiche sélectionnée. Le séjour sera enregistré sans lien direct avec cette fiche.
+              </p>
+            )}
 
             {/* Accès */}
             <div className="space-y-1">

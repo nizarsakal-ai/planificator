@@ -4,6 +4,7 @@
  * Réconciliation 12/11 sur l'arbre publié b0a2523e : migration renumérotée après le lot C, aucune clé vers RH, refus de
  * page rendu sur place, plafond de 500 réserves par procès-verbal, limite de débit de la recherche.
  */
+import { LOT_D_MODELS, assertLotGuardDetects, assertLotMatchesMigration, assertNoCascadeInLot, lotModelBodies } from "../fixtures/schema-lot-models"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
 import { readFileSync, readdirSync } from "node:fs"
@@ -43,16 +44,16 @@ describe("migration du lot D", () => {
       /"reception_report_reserves_companyId_reserveId_fkey" FOREIGN KEY \("companyId", "reserveId"\) REFERENCES "worksite_reserves"\("companyId", "id"\) ON DELETE RESTRICT/,
     ]) assert.match(sql, re)
     assert.doesNotMatch(sql, /ON DELETE CASCADE/)
-    const lotD = schema.split("// Lot D Planificator V2 (04/11/2026")[1]
-    assert.ok(lotD)
-    assert.doesNotMatch(lotD, /onDelete: Cascade/)
+    assertLotMatchesMigration(LOT_D_MODELS, sql, NEW_TABLES)
+    assertNoCascadeInLot(schema, LOT_D_MODELS)
+    assertLotGuardDetects(schema, LOT_D_MODELS, "ClientOrder")
   })
   it("aucune référence RH : ni clé vers employees, ni relation Prisma vers Employee ; responsable = libellé libre borné", () => {
     assert.doesNotMatch(sql, /REFERENCES "employees"/)
     assert.doesNotMatch(sql, /assigneeEmployeeId/)
     assert.match(sql, /"assigneeLabel" TEXT,/)
     assert.match(sql, /\("assigneeLabel" IS NULL OR length\(btrim\("assigneeLabel"\)\) BETWEEN 1 AND 120\)/)
-    const lotD = schema.split("// Lot D Planificator V2 (04/11/2026")[1]
+    const lotD = [...lotModelBodies(schema, LOT_D_MODELS).values()].join("\n")
     assert.doesNotMatch(lotD, /\bEmployee\b|assigneeEmployeeId/)
     const employee = schema.split("model Employee {")[1].split("\n}")[0]
     assert.doesNotMatch(employee, /WorksiteReserve/)

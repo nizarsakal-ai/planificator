@@ -9,9 +9,9 @@ import { parseEuroInputToCents } from "@/lib/billing/money"
 import { EquipmentAccessError, equipmentAccessMessage, requireEquipmentAdmin, type EquipmentContext } from "@/lib/equipment/access"
 import { parseDay } from "@/lib/equipment/equipment.core"
 import * as svc from "@/lib/equipment/equipment.service"
-import { afterEquipmentChange, autoEquipmentNumber, createFromCatalog, equipmentDesignation } from "@/lib/integration/event-sync"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
-import { resolveWorksite } from "@/lib/integration/quick-event"
+import { afterEquipmentChange, autoEquipmentNumber, createFromCatalog, equipmentDesignation } from "@/lib/integration/ops/event-sync"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
+import { resolveWorksite } from "@/lib/integration/ops/quick-event"
 
 const ID = /^[A-Za-z0-9_-]{1,64}$/
 const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max)
