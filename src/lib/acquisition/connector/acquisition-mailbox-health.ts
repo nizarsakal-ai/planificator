@@ -133,6 +133,8 @@ export function assessAcquisitionMailboxHealth(input: {
 /** Messages d'erreur du callback OAuth (paramètre `reason`). */
 export function acquisitionGmailOAuthErrorMessage(reason: string | null | undefined): string {
   switch (reason) {
+    case "mailbox_link_failed":
+      return "La boîte est connectée, mais elle n'a pas pu être reliée au tri des consultations. Cliquez de nouveau sur « Connecter une boîte Gmail »."
     case "missing_gmail_scope":
       return "Accès Gmail non accordé : sur l'écran Google, cochez « Lire vos e-mails Gmail » puis validez. Aucune modification n'a été enregistrée."
     case "access_denied":
