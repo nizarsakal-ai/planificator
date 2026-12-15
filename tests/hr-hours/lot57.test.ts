@@ -51,7 +51,7 @@ describe("moyenne de 44 h sur 12 semaines", () => {
 describe("câblage", () => {
   const svc = readFileSync("src/lib/hr-hours/legal-limits.service.ts", "utf8")
   it("service : lundi suivant borné à 11 h, société et seul salarié ; moyenne sur 12 semaines", () => {
-    assert.match(svc, /where: \{ companyId, employeeId: placed\.employeeId, startAt: \{ gte: to, lt: new Date\(to\.getTime\(\) \+ MIN_DAILY_REST_MINUTES \* 60_000\) \} \}/)
+    assert.match(svc, /shiftsJustAfter\(db, companyId, \[placed\.employeeId\], to, timeZone/)
     assert.match(svc, /workMinutesOverTwelveWeeks\(db, companyId, \[placed\.employeeId\], monday, timeZone\)/)
     assert.match(svc, /placed\.shiftId, after[,)]/)
   })

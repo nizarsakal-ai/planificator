@@ -88,7 +88,18 @@ export interface LegalAlerts {
 }
 
 /** Bornes de la semaine affichée, en millisecondes : [lundi 0 h, lundi suivant 0 h[. */
-export interface WeekBounds { fromMs: number; toMs: number }
+export interface WeekBounds {
+  fromMs: number
+  toMs: number
+  /**
+   * Lot 59 : portée, en minutes, du regard avant et après la semaine pour le repos de 35 h. Un repos à cheval sur deux
+   * semaines compte en entier s'il a au moins 24 h dans la semaine. Absente : repos cherché dans la semaine seule.
+   */
+  restReachMinutes?: number
+}
+
+/** Lot 59 : part minimale du repos hebdomadaire dans la semaine elle-même (le jour de repos de 24 h). */
+export const MIN_WEEKLY_REST_IN_WEEK_MINUTES = 24 * 60
 
 /**
  * `week` : créneaux de la semaine affichée. `before` : créneaux qui finissent juste avant la semaine (ils ne servent
@@ -98,7 +109,8 @@ export interface WeekBounds { fromMs: number; toMs: number }
  * `twelveWeeks` : minutes de travail planifiées par salarié sur la semaine affichée et les 11 précédentes (lot 36) ;
  * seuls les salariés qui ont un créneau dans la semaine affichée sont regardés.
  */
-export function legalAlerts(week: readonly TimedShift[], before: readonly TimedShift[] = [], bounds?: WeekBounds, twelveWeeks?: ReadonlyMap<string, number>): LegalAlerts {
+/** Lot 59 : `after` = créneaux qui commencent juste après la semaine (repos de 35 h à cheval, jamais les totaux). */
+export function legalAlerts(week: readonly TimedShift[], before: readonly TimedShift[] = [], bounds?: WeekBounds, twelveWeeks?: ReadonlyMap<string, number>, after: readonly TimedShift[] = []): LegalAlerts {
   const longDay = new Set<string>(), shortRest = new Set<string>(), longWeek = new Set<string>()
   const perDay = new Map<string, TimedShift[]>(), perWeek = new Map<string, number>()
   for (const s of week) {
@@ -133,7 +145,8 @@ export function legalAlerts(week: readonly TimedShift[], before: readonly TimedS
   const noWeeklyRest = new Set<string>()
   if (bounds && bounds.toMs > bounds.fromMs) {
     for (const employeeId of daysWorked.keys()) {
-      if (longestRestMinutes(perEmployee.get(employeeId) ?? [], bounds) < MIN_WEEKLY_REST_MINUTES) noWeeklyRest.add(employeeId)
+      const around = [...(perEmployee.get(employeeId) ?? []), ...after.filter((s) => s.employeeId === employeeId)]
+      if (longestRestMinutes(around, bounds) < MIN_WEEKLY_REST_MINUTES) noWeeklyRest.add(employeeId)
     }
   }
   const longAverage = new Map<string, number>()
@@ -164,16 +177,25 @@ export function legalAlerts(week: readonly TimedShift[], before: readonly TimedS
 
 /** Plus long temps sans travail, en minutes, entre les bornes de la semaine (les créneaux sont rognés aux bornes). */
 export function longestRestMinutes(shifts: readonly TimedShift[], bounds: WeekBounds): number {
+  // Lot 59 : avec une portée, on regarde aussi avant et après la semaine ; un repos ne compte que s'il a au moins
+  // 24 h dans la semaine (sans portée, tout repos est dans la semaine et cette règle ne change rien).
+  const reach = Math.max(0, bounds.restReachMinutes ?? 0) * 60_000
+  const from = bounds.fromMs - reach, to = bounds.toMs + reach
+  const minInWeek = reach > 0 ? MIN_WEEKLY_REST_IN_WEEK_MINUTES * 60_000 : 0
   const spans = shifts
-    .map((s) => [Math.max(s.startMs, bounds.fromMs), Math.min(s.endMs, bounds.toMs)] as const)
+    .map((s) => [Math.max(s.startMs, from), Math.min(s.endMs, to)] as const)
     .filter(([a, b]) => b > a)
     .sort((x, y) => x[0] - y[0])
-  let cursor = bounds.fromMs, longest = 0
+  let cursor = from, longest = 0
+  const gap = (a: number, b: number) => {
+    const inWeek = Math.min(b, bounds.toMs) - Math.max(a, bounds.fromMs)
+    if (inWeek > 0 && inWeek >= minInWeek) longest = Math.max(longest, b - a)
+  }
   for (const [a, b] of spans) {
-    longest = Math.max(longest, a - cursor)
+    gap(cursor, a)
     cursor = Math.max(cursor, b)
   }
-  longest = Math.max(longest, bounds.toMs - cursor)
+  gap(cursor, to)
   return longest / 60_000
 }
 

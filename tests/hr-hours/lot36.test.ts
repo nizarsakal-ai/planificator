@@ -43,7 +43,7 @@ describe("câblage", () => {
   const v = read("src/components/hr-hours/WeekPlanningView.tsx")
   const svc = read("src/lib/hr-hours/legal-limits.service.ts")
   it("totaux des 12 semaines lus pour les salariés affichés, derrière le drapeau du confort", () => {
-    assert.match(v, /await workMinutesOverTwelveWeeks\(prisma, ctx\.companyId, shown, monday, v\.timeZone\)\)\s+: legalAlerts\(\[\]\)/)
+    assert.match(v, /await workMinutesOverTwelveWeeks\(prisma, ctx\.companyId, shown, monday, v\.timeZone\)(, await shiftsJustAfter\([^)]*\))?\)\s+: legalAlerts\(\[\]\)/)
     assert.match(v, /legal\.longAverage\.has\(e\.id\)/)
     assert.match(v, /Moyenne au-delà de 44 h sur 12 semaines/)
   })

@@ -82,7 +82,7 @@ describe("message du bandeau", () => {
 describe("câblage", () => {
   const v = read("src/components/hr-hours/WeekPlanningView.tsx")
   it("bornes de la semaine passées au calcul ; repères dans la colonne de la semaine", () => {
-    assert.match(v, /\{ fromMs: v\.from\.getTime\(\), toMs: v\.to\.getTime\(\) \}/)
+    assert.match(v, /\{ fromMs: v\.from\.getTime\(\), toMs: v\.to\.getTime\(\)(, restReachMinutes: MIN_WEEKLY_REST_MINUTES)? \}/)
     assert.match(v, /legal\.noWeeklyRest\.has\(e\.id\)/)
     assert.match(v, /Pas de repos de 35 h/)
     assert.match(v, /legal\.sevenDays\.has\(e\.id\)/)

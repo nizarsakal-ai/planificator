@@ -79,7 +79,7 @@ describe("câblage", () => {
   const v = read("src/components/hr-hours/WeekPlanningView.tsx")
   it("calcul derrière le drapeau du confort, avec les créneaux de juste avant la semaine des salariés affichés", () => {
     assert.match(v, /const shown = v\.employees\.map\(\(e\) => e\.id\)/)
-    assert.match(v, /const legal = comfort\s+\? legalAlerts\(v\.shifts, await shiftsJustBefore\(prisma, ctx\.companyId, shown, v\.from, v\.timeZone\),/)
+    assert.match(v, /const legal = comfort\s+\? legalAlerts\(v\.shifts, await shiftsJustBefore\(prisma, ctx\.companyId, shown, v\.from, v\.timeZone(, MIN_WEEKLY_REST_MINUTES)?\),/)
     assert.match(v, /: legalAlerts\(\[\]\)/)
     assert.match(v, /Journée de plus de 10 h/)
     assert.match(v, /Repos de moins de 11 h/)

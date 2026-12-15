@@ -6,12 +6,30 @@ import { Prisma, type PrismaClient } from "@prisma/client"
 import { addDays, contractAt, LEGAL_WEEK_MINUTES, localParts, localToUtc, mondayOf, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
 import { nightWindow } from "@/lib/hr-hours/hours-rules.core"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
-import { AVERAGE_WEEKS, MIN_DAILY_REST_MINUTES, legalAlerts, mayDayShifts, nightAlerts, partTimeAlerts, partTimeSplitAlerts, shiftLegalWarning, type TimedShift } from "@/lib/hr-hours/legal-limits.core"
+import { AVERAGE_WEEKS, MIN_DAILY_REST_MINUTES, MIN_WEEKLY_REST_MINUTES, legalAlerts, mayDayShifts, nightAlerts, partTimeAlerts, partTimeSplitAlerts, shiftLegalWarning, type TimedShift } from "@/lib/hr-hours/legal-limits.core"
 
-export async function shiftsJustBefore(db: PrismaClient, companyId: string, employeeIds: readonly string[], from: Date, timeZone: string): Promise<TimedShift[]> {
+/** Lot 59 : `lookbackMinutes` (11 h par défaut ; 35 h pour le repos hebdomadaire à cheval sur deux semaines). */
+export async function shiftsJustBefore(db: PrismaClient, companyId: string, employeeIds: readonly string[], from: Date, timeZone: string, lookbackMinutes: number = MIN_DAILY_REST_MINUTES): Promise<TimedShift[]> {
   if (employeeIds.length === 0) return []
   const rows = await db.workShift.findMany({
-    where: { companyId, employeeId: { in: [...employeeIds] }, startAt: { lt: from }, endAt: { gt: new Date(from.getTime() - MIN_DAILY_REST_MINUTES * 60_000) } },
+    where: { companyId, employeeId: { in: [...employeeIds] }, startAt: { lt: from }, endAt: { gt: new Date(from.getTime() - lookbackMinutes * 60_000) } },
+    take: 2000,
+    select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true },
+  })
+  return rows.map((s) => ({
+    id: s.id, employeeId: s.employeeId, day: localParts(s.startAt, timeZone).day, startMs: s.startAt.getTime(), endMs: s.endAt.getTime(),
+    workMinutes: Math.max(0, Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000) - s.breakMinutes),
+  }))
+}
+
+/**
+ * Lot 59 : créneaux qui commencent dans les `lookaheadMinutes` après la fin de la semaine (repos de 35 h à cheval sur
+ * deux semaines). Lecture bornée à la société de la session et aux salariés demandés ; aucune écriture.
+ */
+export async function shiftsJustAfter(db: PrismaClient, companyId: string, employeeIds: readonly string[], to: Date, timeZone: string, lookaheadMinutes: number = MIN_WEEKLY_REST_MINUTES): Promise<TimedShift[]> {
+  if (employeeIds.length === 0) return []
+  const rows = await db.workShift.findMany({
+    where: { companyId, employeeId: { in: [...employeeIds] }, startAt: { gte: to, lt: new Date(to.getTime() + lookaheadMinutes * 60_000) } },
     take: 2000,
     select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true },
   })
@@ -56,16 +74,10 @@ export async function legalWarningForShift(db: PrismaClient, companyId: string, 
     id: s.id, employeeId: s.employeeId, day: localParts(s.startAt, timeZone).day, startMs: s.startAt.getTime(), endMs: s.endAt.getTime(),
     workMinutes: Math.max(0, Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000) - s.breakMinutes), breakMinutes: s.breakMinutes,
   }))
-  const before = await shiftsJustBefore(db, companyId, [placed.employeeId], from, timeZone)
+  // Lot 59 : 35 h avant et après la semaine, pour le repos hebdomadaire à cheval sur deux semaines.
+  const before = await shiftsJustBefore(db, companyId, [placed.employeeId], from, timeZone, MIN_WEEKLY_REST_MINUTES)
   // Lot 57 : début de la semaine suivante (repos du dimanche au lundi) et moyenne sur 12 semaines.
-  const nextRows = await db.workShift.findMany({
-    where: { companyId, employeeId: placed.employeeId, startAt: { gte: to, lt: new Date(to.getTime() + MIN_DAILY_REST_MINUTES * 60_000) } },
-    take: 20,
-    select: { id: true, employeeId: true, startAt: true, endAt: true },
-  })
-  const after: TimedShift[] = nextRows.map((s) => ({
-    id: s.id, employeeId: s.employeeId, day: localParts(s.startAt, timeZone).day, startMs: s.startAt.getTime(), endMs: s.endAt.getTime(), workMinutes: 0,
-  }))
+  const after = await shiftsJustAfter(db, companyId, [placed.employeeId], to, timeZone, MIN_WEEKLY_REST_MINUTES)
   const twelveWeeks = await workMinutesOverTwelveWeeks(db, companyId, [placed.employeeId], monday, timeZone)
   // Lot 58 : travail de nuit (plage de la société), temps partiel (contrat en vigueur dans la semaine) et 1er mai.
   const sunday = addDays(monday, 6)
@@ -83,5 +95,6 @@ export async function legalWarningForShift(db: PrismaClient, companyId: string, 
   const partTime = partTimeAlerts([{ employeeId: placed.employeeId, plannedMinutes: week.reduce((n, s) => n + s.workMinutes, 0), contractWeeklyMinutes: weekly }], rules)
   const split = weekly !== null && weekly < LEGAL_WEEK_MINUTES ? partTimeSplitAlerts(week, new Set([placed.employeeId])) : new Set<string>()
   const extra = { night, partTime, split, mayDay: mayDayShifts(week) }
-  return shiftLegalWarning(legalAlerts(week, before, { fromMs: from.getTime(), toMs: to.getTime() }, twelveWeeks), week, placed.shiftId, after, extra)
+  const bounds = { fromMs: from.getTime(), toMs: to.getTime(), restReachMinutes: MIN_WEEKLY_REST_MINUTES }
+  return shiftLegalWarning(legalAlerts(week, before, bounds, twelveWeeks, after), week, placed.shiftId, after, extra)
 }

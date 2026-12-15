@@ -1353,3 +1353,17 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la dernière limi
   8 h – 10 h ; ajout mardi 14 h – minuit : « plus de 10 h ce jour ; plus de 8 h ce jour pour un travailleur de nuit ;
   coupure de temps partiel hors règle », comme les repères de la semaine).
 - Limite dite : le contrat de moins de 24 h reste un repère de la ligne du salarié, pas une alerte du message.
+
+## Lot 59 : repos de 35 h à cheval sur deux semaines (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 35 (« le repos est cherché dans la
+semaine civile seulement »), qui donnait de fausses alertes.
+
+- Vue de la semaine et message d'enregistrement d'un créneau : le repos hebdomadaire est mesuré avec les créneaux des
+  35 h qui précèdent et qui suivent la semaine. Un repos à cheval (samedi soir → lundi matin) compte en entier s'il a
+  au moins 24 h dans la semaine (le jour de repos) ; sinon il ne compte pas pour cette semaine.
+- Exemple : du lundi au samedi 9 h – 17 h, reprise le lundi suivant à 8 h : 39 h de repos, plus d'alerte (avant ce
+  lot : 31 h comptées jusqu'au lundi 0 h, « Pas de repos de 35 h »). Reprise à 3 h : 34 h, alerte maintenue.
+- Lecture seule, bornée à la société de la session et aux salariés affichés ; lot confort. Pas de migration.
+- Vérifié : 715 tests sur 715 ; types ; compilation ; démo locale (les deux cas ci-dessus).
+- Limite dite : pas de dérogation (travail du dimanche autorisé, repos par roulement, jeunes travailleurs).
