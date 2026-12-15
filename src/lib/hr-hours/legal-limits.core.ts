@@ -39,7 +39,7 @@
  * le signalement reste une alerte à lire par le responsable.
  */
 
-import { LEGAL_WEEK_MINUTES, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
+import { LEGAL_WEEK_MINUTES, isMayDay, minutesByLocalDay, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
 import { LEGAL_HOURS_RULES, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 
 export const MAX_DAILY_WORK_MINUTES = 10 * 60
@@ -277,9 +277,13 @@ export function underMinimumPartTime(contractWeeklyMinutes: number | null | unde
   return contractWeeklyMinutes != null && contractWeeklyMinutes > 0 && contractWeeklyMinutes < MIN_PART_TIME_WEEKLY_MINUTES
 }
 
-/** Lot 41 — créneaux qui commencent un 1er mai (jour local du créneau). */
-export function mayDayShifts(week: readonly TimedShift[]): Set<string> {
-  return new Set(week.filter((s) => s.day.slice(5) === "05-01").map((s) => s.id))
+/**
+ * Lot 41 — créneaux qui commencent un 1er mai (jour local du créneau). Lot 61 : avec le fuseau de la société, aussi ceux
+ * dont une partie tombe le 1er mai (nuit du 30 avril qui passe minuit), comme le rapport d'heures depuis le lot 60.
+ */
+export function mayDayShifts(week: readonly TimedShift[], timeZone?: string): Set<string> {
+  const touches = (s: TimedShift) => isMayDay(s.day) || (timeZone !== undefined && [...minutesByLocalDay(new Date(s.startMs), new Date(s.endMs), timeZone).keys()].some(isMayDay))
+  return new Set(week.filter(touches).map((s) => s.id))
 }
 
 export function legalAlertsLabel(a: LegalAlerts, p?: PartTimeAlerts, n?: NightAlerts, split?: ReadonlySet<string>, mayDay?: ReadonlySet<string>): string | null {

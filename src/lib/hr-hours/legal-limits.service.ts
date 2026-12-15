@@ -94,7 +94,7 @@ export async function legalWarningForShift(db: PrismaClient, companyId: string, 
   const night = nightAlerts(week, new Map(week.map((s) => [s.id, nightMinutes({ startAt: new Date(s.startMs), endAt: new Date(s.endMs) }, timeZone, nightWindow(rules))])))
   const partTime = partTimeAlerts([{ employeeId: placed.employeeId, plannedMinutes: week.reduce((n, s) => n + s.workMinutes, 0), contractWeeklyMinutes: weekly }], rules)
   const split = weekly !== null && weekly < LEGAL_WEEK_MINUTES ? partTimeSplitAlerts(week, new Set([placed.employeeId])) : new Set<string>()
-  const extra = { night, partTime, split, mayDay: mayDayShifts(week) }
+  const extra = { night, partTime, split, mayDay: mayDayShifts(week, timeZone) }
   const bounds = { fromMs: from.getTime(), toMs: to.getTime(), restReachMinutes: MIN_WEEKLY_REST_MINUTES }
   return shiftLegalWarning(legalAlerts(week, before, bounds, twelveWeeks, after), week, placed.shiftId, after, extra)
 }

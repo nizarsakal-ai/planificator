@@ -43,6 +43,6 @@ describe("câblage du planning", () => {
     assert.match(view, /legalAlertsLabel\(legal, partTime, night, split, mayDay\)/)
     assert.match(view, />1er mai travaillé</)
     assert.match(view, /comfort && underMinimumPartTime\(contract\?\.weeklyMinutes\)/)
-    assert.match(view, /const mayDay = comfort \? mayDayShifts\(v\.shifts\)/)
+    assert.match(view, /const mayDay = comfort \? mayDayShifts\(v\.shifts(, v\.timeZone)?\)/)
   })
 })
