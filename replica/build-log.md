@@ -1386,3 +1386,14 @@ créneau ») : un créneau de nuit n'était compté dimanche, férié ou 1er mai
   (Jean, décembre 2026 : samedi 22 h – dimanche 6 h, veille de Noël 20 h – 4 h, dimanche 23 h – lundi 2 h : « Dim. 7h00 »
   et « Férié 4h00 » ; avant ce lot : 3h00 et rien).
 - Limite dite : les repères de la vue de la semaine (1er mai chômé) restent au jour où commence le créneau.
+
+## Lot 61 : nuit du 30 avril au 1er mai signalée au planning (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 60.
+
+- Planning de la semaine (repère « 1er mai travaillé » et bandeau « … le 1er mai, jour chômé ») et message
+  d'enregistrement d'un créneau (« 1er mai chômé ») : un créneau commencé le 30 avril qui passe minuit compte aussi,
+  dans le fuseau de la société, comme le rapport d'heures depuis le lot 60. Un créneau qui finit à minuit pile, non.
+- Lecture seule, lot confort. Pas de migration ni de nouvelle requête.
+- Vérifié : 732 tests sur 732 ; types ; compilation ; démo locale (Jean, jeudi 30 avril 2026 22 h – vendredi 1er mai
+  4 h : « 1 créneau le 1er mai, jour chômé » et repère « 1er mai travaillé » dans la semaine du 27 avril).

@@ -66,7 +66,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
     ? partTimeSplitAlerts(v.shifts, new Set(v.employees.filter((e) => { const w = contractOf(e.id)?.weeklyMinutes; return w !== undefined && w < LEGAL_WEEK_MINUTES }).map((e) => e.id)))
     : new Set<string>()
   // Lot 41 : créneaux du 1er mai (jour chômé) ; contrat à temps partiel de moins de 24 h (repère sur la ligne).
-  const mayDay = comfort ? mayDayShifts(v.shifts) : new Set<string>()
+  const mayDay = comfort ? mayDayShifts(v.shifts, v.timeZone) : new Set<string>()
   const legalLabel = legalAlertsLabel(legal, partTime, night, split, mayDay)
   // Lot 52 : heures supplémentaires prévues depuis le 1er janvier, semaine affichée comprise, au-delà du contingent.
   const yearOvertime = comfort ? await yearOvertimeThroughWeek(prisma, ctx.companyId, shown, days[6], v.timeZone) : new Map<string, number>()
