@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react"
 import { toast } from "sonner"
-import { UserPlus, Loader2 } from "lucide-react"
+import { UserPlus, Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import {
   Dialog,

@@ -1,10 +1,11 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { UserCheck, Mail, Phone, MapPin, FileText, HardHat } from "lucide-react"
+import { UserCheck, Mail, Phone, MapPin, FileText, HardHat } from "@/components/icons/icones"
 import { NouveauClientDialog } from "@/components/clients/NouveauClientDialog"
 import { ClientActions } from "@/components/clients/ClientActions"
 import { canDeleteClient } from "@/lib/clients/client-actions-view"
@@ -42,14 +43,15 @@ export default async function ClientsPage() {
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">Clients</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {actifs} client{actifs > 1 ? "s" : ""} actif{actifs > 1 ? "s" : ""}
-            {clients.length - actifs > 0 && ` · ${clients.length - actifs} inactif${clients.length - actifs > 1 ? "s" : ""}`}
-          </p>
-        </div>
+      <PageBanner
+        theme="clients"
+        title="Clients"
+        subtitle={<>
+          {actifs} client{actifs > 1 ? "s" : ""} actif{actifs > 1 ? "s" : ""}
+          {clients.length - actifs > 0 && ` · ${clients.length - actifs} inactif${clients.length - actifs > 1 ? "s" : ""}`}
+        </>}
+      />
+      <div className="flex items-center justify-end">
         <NouveauClientDialog />
       </div>
 
@@ -124,7 +126,7 @@ export default async function ClientsPage() {
                     <p className="text-xs text-slate-300 italic">Aucune information de contact.</p>
                   )}
                   {(importedCounts.get(client.id) ?? 0) > 0 && (
-                    <Link href={`/factures/importees?client=${client.id}`} className="flex items-center gap-2 text-xs text-[#0f3460] underline">
+                    <Link href={`/factures/importees?client=${client.id}`} className="flex items-center gap-2 text-xs text-pf-primary-ink underline">
                       <FileText className="h-3.5 w-3.5 shrink-0" />
                       {importedCounts.get(client.id)} facture{(importedCounts.get(client.id) ?? 0) > 1 ? "s" : ""} importée{(importedCounts.get(client.id) ?? 0) > 1 ? "s" : ""}
                     </Link>

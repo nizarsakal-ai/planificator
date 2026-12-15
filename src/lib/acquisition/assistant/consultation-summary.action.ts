@@ -3,6 +3,7 @@
 import { APIError } from "@anthropic-ai/sdk"
 import { auth } from "@/auth"
 import { prisma } from "@/lib/prisma"
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { isAcquisitionEnabled } from "@/lib/acquisition/acquisition-feature-flag"
 import { createAnthropicExtractionClient, mapAnthropicSdkError } from "@/lib/acquisition/extraction/anthropic-extraction.client"
 import {
@@ -23,6 +24,8 @@ export async function summarizeConsultationAction(
   }
   const config = consultationSummaryConfig(user.companyId)
   if (!config) return { status: "error", text: "Assistant IA indisponible." }
+  const access = await checkAiAccess(prisma, { companyId: user.companyId, userId: user.id })
+  if (!access.ok) return { status: "error", text: access.message }
 
   let phase: "lecture" | "quota" | "model" = "lecture"
   try {

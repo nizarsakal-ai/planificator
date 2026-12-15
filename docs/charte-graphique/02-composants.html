@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Charte graphique Planificator — Composants</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="charte.css">
+<style>
+  .deux { grid-template-columns: 1fr 1fr; gap: 40px; }
+  .etats { display: grid; grid-template-columns: 110px repeat(4, max-content); gap: 12px 16px; align-items: center; }
+  .etats .tete { font-size: 12px; font-weight: 600; color: var(--texte-2); }
+  .formulaire { grid-template-columns: 1fr 1fr; }
+  .fenetre { width: 420px; background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon-3); box-shadow: var(--ombre-flottant); }
+  .menu { width: 220px; background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon-3); box-shadow: var(--ombre-flottant); padding: 4px; }
+  .menu div { padding: 7px 10px; border-radius: 4px; color: var(--encre); }
+  .menu .survol { background: var(--surface-2); }
+  .menu hr { border: 0; border-top: 1px solid var(--trait); margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="planche">
+  <div class="planche-entete">
+    <div class="logo">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 30C6 14 16 5 34 5c0 16-9 25-25 25z"/><path d="M14 35c0-9 6-15 20-15 0 9-6 15-20 15z" fill-opacity=".95"/></svg>
+      <b>Planificator</b>
+    </div>
+    <span class="ref">Charte graphique · planche 2 sur 5 · Composants</span>
+  </div>
+
+  <h1>Composants</h1>
+  <p class="chapo">Un seul modèle pour chaque élément de l'interface. Un bouton a la même forme, la même hauteur et le même comportement sur tous les écrans.</p>
+
+  <div class="grille deux">
+    <div>
+      <h2>Boutons <small>quatre rôles, quatre états</small></h2>
+      <div class="etats">
+        <span></span><span class="tete">Normal</span><span class="tete">Survol</span><span class="tete">Sélection clavier</span><span class="tete">Inactif</span>
+        <span class="legende" style="margin:0">Principal</span>
+        <button class="btn btn-principal">Enregistrer</button><button class="btn btn-principal survol">Enregistrer</button><button class="btn btn-principal focus">Enregistrer</button><button class="btn btn-principal" disabled>Enregistrer</button>
+        <span class="legende" style="margin:0">Secondaire</span>
+        <button class="btn btn-secondaire">Annuler</button><button class="btn btn-secondaire survol">Annuler</button><button class="btn btn-secondaire focus">Annuler</button><button class="btn btn-secondaire" disabled>Annuler</button>
+        <span class="legende" style="margin:0">Discret</span>
+        <button class="btn btn-discret">Voir le détail</button><button class="btn btn-discret survol">Voir le détail</button><button class="btn btn-discret focus">Voir le détail</button><button class="btn btn-discret" disabled>Voir le détail</button>
+        <span class="legende" style="margin:0">Danger</span>
+        <button class="btn btn-danger">Supprimer</button><button class="btn btn-danger survol">Supprimer</button><button class="btn btn-danger focus">Supprimer</button><button class="btn btn-danger" disabled>Supprimer</button>
+      </div>
+      <div class="rangee" style="margin-top:20px">
+        <button class="btn btn-principal btn-petit">Petit · 30</button>
+        <button class="btn btn-principal">Normal · 36</button>
+        <button class="btn btn-principal btn-grand">Grand · 42</button>
+        <button class="btn btn-principal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Nouveau chantier</button>
+        <button class="btn btn-secondaire btn-icone" aria-label="Exporter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+      </div>
+      <p class="legende" style="margin-top:12px">Un seul bouton principal par écran. Le libellé est un verbe : « Enregistrer », « Envoyer le devis ».</p>
+    </div>
+
+    <div>
+      <h2>Champs de formulaire</h2>
+      <div class="grille formulaire">
+        <div class="champ"><label>Nom du chantier</label><input class="saisie" value="Résidence Les Tilleuls"><span class="aide">Visible par les équipes.</span></div>
+        <div class="champ"><label>Client</label><select class="saisie"><option>Sogemo Habitat</option></select></div>
+        <div class="champ"><label>Date de début</label><input class="saisie focus" value="08/12/2026"><span class="aide">Champ en cours de saisie.</span></div>
+        <div class="champ"><label>Budget HT</label><input class="saisie invalide" value="abc"><span class="erreur">Saisissez un montant en euros.</span></div>
+        <div class="champ"><label>Référence interne</label><input class="saisie" placeholder="Facultatif"></div>
+        <div class="champ"><label>Créé par</label><input class="saisie" value="Camille Durand" disabled></div>
+      </div>
+      <div class="rangee" style="margin-top:18px;gap:24px">
+        <span class="case coche"><i><svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#fff" stroke-width="2"><path d="m2.5 6 2.5 2.5 4.5-5"/></svg></i>Prévenir l'équipe</span>
+        <span class="case"><i></i>Chantier de nuit</span>
+        <span class="case radio coche"><i></i>Semaine</span>
+        <span class="case radio"><i></i>Mois</span>
+        <span class="rangee" style="gap:8px"><span class="bascule actif"></span>Notifications</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grille deux">
+    <div>
+      <h2>Statuts, onglets et messages</h2>
+      <div class="rangee">
+        <span class="etiquette info">En cours</span>
+        <span class="etiquette succes">Terminé</span>
+        <span class="etiquette alerte">En attente</span>
+        <span class="etiquette danger">En retard</span>
+        <span class="etiquette">Brouillon</span>
+      </div>
+      <div class="onglets" style="margin-top:20px"><span class="actif">Factures</span><span>Devis</span><span>Avoirs</span></div>
+      <div class="grille" style="margin-top:20px;gap:10px">
+        <div class="message danger"><div><b>La facture F-2026-118 est en retard de 9 jours.</b> Logis Sud SAS, 18 400 €.</div></div>
+        <div class="message succes"><div><b>Devis envoyé.</b> Le client a reçu le lien de signature.</div></div>
+        <div class="message info"><div>2 demandes d'absence attendent votre validation.</div></div>
+      </div>
+    </div>
+
+    <div>
+      <h2>Fenêtre de confirmation et menu</h2>
+      <div class="rangee" style="align-items:flex-start;gap:24px">
+        <div class="fenetre">
+          <div class="carte-entete"><h3>Supprimer ce chantier ?</h3></div>
+          <div class="carte-corps">« Pharmacie du Parc » et ses 14 affectations seront supprimés. Cette action est définitive.</div>
+          <div class="rangee" style="justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--trait);gap:8px"><button class="btn btn-secondaire">Annuler</button><button class="btn btn-danger">Supprimer</button></div>
+        </div>
+        <div class="menu"><div>Modifier</div><div class="survol">Dupliquer</div><div>Exporter en PDF</div><hr><div style="color:var(--danger)">Supprimer</div></div>
+      </div>
+    </div>
+  </div>
+
+  <h2>Tableau <small>le modèle pour toutes les listes : chantiers, factures, salariés</small></h2>
+  <div class="carte" style="overflow:hidden">
+    <table class="tableau">
+      <thead><tr><th>Chantier</th><th>Client</th><th>Équipe</th><th>Période</th><th style="width:200px">Avancement</th><th class="droite">Budget HT</th><th>Statut</th></tr></thead>
+      <tbody>
+        <tr><td class="fort">Résidence Les Tilleuls</td><td>Sogemo Habitat</td><td>Équipe Benali</td><td class="num">03/11 – 19/12</td><td><div class="rangee" style="gap:10px;flex-wrap:nowrap"><div class="jauge" style="flex:1"><i style="width:68%"></i></div><span class="num">68 %</span></div></td><td class="droite num fort">184 000 €</td><td><span class="etiquette info">En cours</span></td></tr>
+        <tr style="background:var(--primaire-fond)"><td class="fort">Entrepôt Logis Sud</td><td>Logis Sud SAS</td><td>Équipe Girard</td><td class="num">06/10 – 12/12</td><td><div class="rangee" style="gap:10px;flex-wrap:nowrap"><div class="jauge" style="flex:1;background:#fff"><i style="width:55%"></i></div><span class="num">55 %</span></div></td><td class="droite num fort">242 000 €</td><td><span class="etiquette danger">En retard</span></td></tr>
+        <tr><td class="fort">Pharmacie du Parc</td><td>SELARL du Parc</td><td>Équipe Laurent</td><td class="num">15/09 – 24/10</td><td><div class="rangee" style="gap:10px;flex-wrap:nowrap"><div class="jauge" style="flex:1"><i style="width:100%"></i></div><span class="num">100 %</span></div></td><td class="droite num fort">37 500 €</td><td><span class="etiquette succes">Terminé</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="legende">La ligne sélectionnée prend le fond violet pâle. Les montants sont alignés à droite.</p>
+</div>
+</body>
+</html>

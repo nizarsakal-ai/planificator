@@ -4,7 +4,7 @@ import { useState, useMemo } from "react"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
 import { AbsenceActions } from "./AbsenceActions"
-import { CalendarOff } from "lucide-react"
+import { CalendarOff } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 
 const TYPE_LABELS: Record<string, string> = {
@@ -13,6 +13,8 @@ const TYPE_LABELS: Record<string, string> = {
   UNPAID:   "Congé sans solde",
   TRAINING: "Formation",
   OTHER:    "Autre",
+  RTT:      "RTT",
+  COMP_REST: "Repos compensateur",
 }
 
 const STATUS_STYLE: Record<string, { label: string; cls: string }> = {
@@ -36,6 +38,8 @@ interface AbsenceRow {
   endDate: Date
   reason: string | null
   refusalNote: string | null
+  startsAfternoon?: boolean
+  endsAtNoon?: boolean
   employee: { firstName: string; lastName: string }
 }
 
@@ -87,7 +91,7 @@ export function AbsenceFilters({ absences, employees }: Props) {
               onClick={() => setStatusFilter(s)}
               className={`px-3 py-1 rounded-full text-xs font-medium border transition-colors ${
                 statusFilter === s
-                  ? "bg-[#0f3460] text-white border-[#0f3460]"
+                  ? "bg-pf-primary text-white border-pf-primary"
                   : "text-slate-500 border-slate-200 hover:bg-slate-50"
               }`}
             >
@@ -103,7 +107,7 @@ export function AbsenceFilters({ absences, employees }: Props) {
           className="h-8 rounded-lg border border-slate-200 bg-white px-2 text-xs text-slate-700 focus:outline-none"
         >
           <option value="ALL">Tous les types</option>
-          {Object.entries(TYPE_LABELS).map(([v, l]) => (
+          {Object.entries(TYPE_LABELS).filter(([v]) => (v !== "RTT" && v !== "COMP_REST") || absences.some((a) => a.type === v)).map(([v, l]) => (
             <option key={v} value={v}>{l}</option>
           ))}
         </select>
@@ -162,7 +166,7 @@ export function AbsenceFilters({ absences, employees }: Props) {
             <div className="divide-y divide-slate-50">
               {filtered.map((absence) => {
                 const st   = STATUS_STYLE[absence.status] ?? { label: absence.status, cls: "bg-slate-100 text-slate-600 border-slate-200" }
-                const days = diffDays(absence.startDate, absence.endDate)
+                const days = String(diffDays(absence.startDate, absence.endDate) - (absence.startsAfternoon ? 0.5 : 0) - (absence.endsAtNoon ? 0.5 : 0)).replace(".", ",")
                 return (
                   <div key={absence.id} className="flex items-start justify-between px-5 py-3.5 hover:bg-slate-50 transition-colors">
                     <div className="flex items-start gap-4">
@@ -178,6 +182,7 @@ export function AbsenceFilters({ absences, employees }: Props) {
                           {TYPE_LABELS[absence.type] ?? absence.type} ·{" "}
                           {formatDate(absence.startDate)} → {formatDate(absence.endDate)}{" "}
                           <span className="text-slate-400">({days}j)</span>
+                          {absence.startsAfternoon || absence.endsAtNoon ? <span className="text-slate-500"> · {absence.startDate.getTime() === absence.endDate.getTime() ? (absence.startsAfternoon ? "après-midi" : "matin") : [absence.startsAfternoon ? "dès l'après-midi du premier jour" : "", absence.endsAtNoon ? "jusqu'à midi le dernier jour" : ""].filter(Boolean).join(", ")}</span> : null}
                         </p>
                         {absence.reason && (
                           <p className="text-xs text-slate-400 mt-0.5 italic">{absence.reason}</p>

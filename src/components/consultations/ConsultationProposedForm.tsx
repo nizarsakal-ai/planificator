@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import Link from "next/link"
 import type { ConversionClientOption } from "./ConsultationConversionPanel"
 import { Button } from "@/components/ui/button"

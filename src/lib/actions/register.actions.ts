@@ -7,27 +7,7 @@ import { sendInvitationEmail } from "@/lib/email"
 import bcrypt from "bcryptjs"
 import crypto from "crypto"
 import { z } from "zod"
-
-// ─── Utilitaire slug ─────────────────────────────────────────────────────────
-
-function toSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 40)
-}
-
-async function uniqueSlug(base: string): Promise<string> {
-  let slug = base
-  let i = 1
-  while (await prisma.company.findUnique({ where: { slug } })) {
-    slug = `${base}-${i++}`
-  }
-  return slug
-}
+import { createCompanyWithAdmin, toSlug, uniqueSlug } from "@/lib/auth/company-signup"
 
 // ─── Inscription publique ─────────────────────────────────────────────────────
 
@@ -48,29 +28,20 @@ export async function registerCompany(formData: FormData) {
 
   const parsed = registerSchema.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.errors[0].message }
+  // Lot 2a juridique : l'inscription engage l'entreprise ; sans acceptation des CGU, rien n'est créé.
+  if (formData.get("acceptTerms") !== "on") {
+    return { error: "Vous devez accepter les conditions générales d'utilisation pour créer votre espace." }
+  }
 
   const existingUser = await prisma.user.findUnique({ where: { email: parsed.data.email } })
   if (existingUser) return { error: "Cet email est déjà utilisé." }
 
-  const slug   = await uniqueSlug(toSlug(parsed.data.companyName))
   const hashed = await bcrypt.hash(parsed.data.password, 12)
-
-  await prisma.$transaction(async (tx) => {
-    const company = await tx.company.create({
-      data: { name: parsed.data.companyName, slug },
-    })
-    await tx.companySettings.create({
-      data: { companyId: company.id, defaultDailyHours: 8 },
-    })
-    await tx.user.create({
-      data: {
-        email:     parsed.data.email,
-        name:      parsed.data.adminName,
-        password:  hashed,
-        role:      "ADMIN",
-        companyId: company.id,
-      },
-    })
+  await createCompanyWithAdmin(prisma, {
+    companyName: parsed.data.companyName,
+    adminName: parsed.data.adminName,
+    email: parsed.data.email,
+    passwordHash: hashed,
   })
 
   return { success: true }
@@ -97,7 +68,7 @@ export async function createCompanyAsAdmin(formData: FormData) {
   const parsed = createCompanySchema.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.errors[0].message }
 
-  const slug = await uniqueSlug(toSlug(parsed.data.companyName))
+  const slug = await uniqueSlug(prisma, toSlug(parsed.data.companyName))
 
   const company = await prisma.$transaction(async (tx) => {
     const c = await tx.company.create({

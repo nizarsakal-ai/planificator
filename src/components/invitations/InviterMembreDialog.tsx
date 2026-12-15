@@ -5,7 +5,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { toast } from "sonner"
-import { UserPlus, Loader2, Copy } from "lucide-react"
+import { UserPlus, Loader2, Copy } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -55,7 +55,7 @@ export function InviterMembreDialog({ canInviteAdmin = true }: Props) {
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) { reset(); setInvitationUrl(null) } }}>
       <DialogTrigger asChild>
-        <Button variant="outline" className="border-[#0f3460] text-[#0f3460] hover:bg-[#0f3460] hover:text-white">
+        <Button variant="outline" className="border-pf-primary text-pf-primary-ink hover:bg-pf-primary hover:text-white">
           <UserPlus className="h-4 w-4 mr-2" /> Inviter un membre
         </Button>
       </DialogTrigger>
@@ -76,7 +76,7 @@ export function InviterMembreDialog({ canInviteAdmin = true }: Props) {
                 <Copy className="h-4 w-4" />
               </Button>
             </div>
-            <Button className="w-full bg-[#0f3460] hover:bg-[#0a2540]" onClick={() => { setOpen(false); reset(); setInvitationUrl(null) }}>
+            <Button className="w-full bg-pf-primary hover:bg-pf-primary/90" onClick={() => { setOpen(false); reset(); setInvitationUrl(null) }}>
               Fermer
             </Button>
           </div>
@@ -102,7 +102,7 @@ export function InviterMembreDialog({ canInviteAdmin = true }: Props) {
             </p>
 
             <div className="flex justify-end pt-2">
-              <Button type="submit" disabled={isSubmitting} className="bg-[#0f3460] hover:bg-[#0a2540]">
+              <Button type="submit" disabled={isSubmitting} className="bg-pf-primary hover:bg-pf-primary/90">
                 {isSubmitting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Envoi...</> : "Envoyer l'invitation"}
               </Button>
             </div>

@@ -1,6 +1,7 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import Link from "next/link"
-import { FileText, Plus, Settings } from "lucide-react"
+import { Plus, Settings } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { requireBillingPage } from "@/lib/billing/access"
 import { listQuotes, quoteFormOptions } from "@/lib/billing/quotes/quote-queries"
@@ -25,11 +26,8 @@ export default async function DevisPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><FileText className="h-6 w-6 text-[#0f3460]" /> Devis</h1>
-          <p className="mt-1 text-sm text-slate-500">{list.total} devis</p>
-        </div>
+      <PageBanner theme="devis" title="Devis" subtitle={<>{list.total} devis</>} />
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" asChild><Link href="/factures/parametres"><Settings className="h-4 w-4" /> Paramètres</Link></Button>
           <Button variant="outline" asChild><a href={`/devis/export${query ? `?${query}` : ""}`}>Exporter</a></Button>
@@ -52,14 +50,14 @@ export default async function DevisPage({ searchParams }: { searchParams: Promis
 
       <Card><CardContent className="p-0">
         <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr>
             <th className="px-3 py-2">N°</th><th className="px-3 py-2">Client</th><th className="hidden px-3 py-2 md:table-cell">Chantier</th><th className="px-3 py-2">Date</th><th className="hidden px-3 py-2 md:table-cell">Validité</th><th className="px-3 py-2 text-right">Total TTC</th><th className="px-3 py-2">Statut</th><th className="hidden px-3 py-2 lg:table-cell">Facture</th>
           </tr></thead>
           <tbody>
             {list.rows.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-slate-400">Aucun devis.</td></tr>}
             {list.rows.map((q) => (
               <tr key={q.id} className="border-t hover:bg-slate-50">
-                <td className="px-3 py-2 font-medium"><Link href={`/devis/${q.id}`} className="text-[#0f3460] hover:underline">{q.number}</Link>{q.subject && <div className="text-xs text-slate-400">{q.subject}</div>}</td>
+                <td className="px-3 py-2 font-medium"><Link href={`/devis/${q.id}`} className="text-pf-primary-ink hover:underline">{q.number}</Link>{q.subject && <div className="text-xs text-slate-400">{q.subject}</div>}</td>
                 <td className="px-3 py-2">{q.clientName}</td>
                 <td className="hidden px-3 py-2 md:table-cell">{q.worksiteName}</td>
                 <td className="px-3 py-2">{dateFr.format(q.issueDate)}</td>

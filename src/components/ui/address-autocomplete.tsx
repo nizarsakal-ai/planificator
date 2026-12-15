@@ -195,7 +195,7 @@ export const AddressAutocomplete = React.forwardRef<HTMLInputElement, AddressAut
             onPointerDown={(e) => e.preventDefault()}
             onClick={() => choose(s)}
             onMouseEnter={() => setActive(i)}
-            className={cn("cursor-pointer px-3 py-2.5 leading-snug", i === active ? "bg-blue-50 text-blue-900" : "text-slate-800")}
+            className={cn("cursor-pointer px-3 py-2.5 leading-snug", i === active ? "bg-pf-primary-soft text-pf-primary-ink" : "text-slate-800")}
           >
             <span className="block font-medium">{[s.housenumber, s.street].filter(Boolean).join(" ") || s.label}</span>
             {(s.postcode || s.city) && <span className="block text-xs text-slate-500">{[s.postcode, s.city].filter(Boolean).join(" ")}</span>}

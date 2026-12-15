@@ -19,7 +19,7 @@ type Golden = [label: string, href: string, icon: keyof typeof lucide][]
 
 const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golden> = {
   SUPER_ADMIN: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Administration", "/super-admin/entreprises", "Building2"],
     ["Employés", "/employes", "Users"],
     ["Équipes", "/equipes", "Layers"],
@@ -42,7 +42,7 @@ const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golde
     ["Paramètres", "/parametres", "Settings"],
   ],
   ADMIN: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Employés", "/employes", "Users"],
     ["Équipes", "/equipes", "Layers"],
     ["Véhicules", "/vehicules", "Truck"],
@@ -64,7 +64,7 @@ const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golde
     ["Paramètres", "/parametres", "Settings"],
   ],
   TEAM_LEADER: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Mon équipe", "/planning/equipe", "ClipboardList"],
     ["Mes chantiers", "/chantiers", "HardHat"],
     ["Mon planning", "/planning/moi", "Calendar"],
@@ -79,7 +79,7 @@ const GOLDEN: Record<"SUPER_ADMIN" | "ADMIN" | "TEAM_LEADER" | "EMPLOYEE", Golde
     ["Mon profil", "/profil", "User"],
   ],
   EMPLOYEE: [
-    ["Dashboard", "/dashboard", "LayoutDashboard"],
+    ["Tableau de bord", "/dashboard", "LayoutDashboard"],
     ["Mon planning", "/planning/moi", "Calendar"],
     ["Mes chantiers", "/chantiers", "HardHat"],
     ["Mes absences", "/mes-absences", "CalendarOff"],
@@ -211,9 +211,9 @@ describe("nav-config — élément actif unique (PR2 : frontière de segment + p
     assert.deepEqual(activeLabels("TEAM_LEADER", "/planning"), [])
   })
 
-  it("Dashboard : correspondance exacte uniquement", () => {
+  it("Tableau de bord : correspondance exacte uniquement", () => {
     for (const role of ROLES) {
-      assert.deepEqual(activeLabels(role, "/dashboard"), ["Dashboard"])
+      assert.deepEqual(activeLabels(role, "/dashboard"), ["Tableau de bord"])
       assert.deepEqual(activeLabels(role, "/dashboard/x"), [])
     }
   })
@@ -248,8 +248,8 @@ describe("nav-config — source unique Sidebar / MobileNav", () => {
       assert.match(src, /from "@\/lib\/navigation\/nav-config"/)
       assert.match(src, /getNavItems\(user\.role\)/)
       assert.match(src, /const activeHref = getActiveNavHref\(menuItems, pathname\)/)
-      // Pied commun (identité, « Mon profil », Apparence) : même lien actif calculé par le shell.
-      assert.match(src, /<NavFooter user=\{user\} items=\{grouped\.footer\} activeHref=\{activeHref\}/)
+      // Plus de pied dans le menu : identité, « Mon profil », Déconnexion et Apparence sont dans la barre du haut.
+      assert.doesNotMatch(src, /NavFooter/)
       assert.doesNotMatch(src, /function getNavItems/)
       assert.doesNotMatch(src, /startsWith\(/)
       assert.doesNotMatch(src, /href:\s*"\//, "aucune entrée de menu ne doit être définie localement")
@@ -257,12 +257,11 @@ describe("nav-config — source unique Sidebar / MobileNav", () => {
     })
   }
 
-  it("le pied commun (NavFooter) applique la même règle d'activation et les libellés de rôle centraux", () => {
-    const src = read("src/components/layout/NavFooter.tsx")
+  it("le compte (barre du haut) prend les libellés de rôle centraux et le lien « Mon profil » de la configuration", () => {
+    const src = read("src/components/layout/AccountMenu.tsx")
     assert.match(src, /from "@\/lib\/navigation\/nav-config"/)
-    assert.match(src, /item\.href === activeHref/)
     assert.match(src, /ROLE_LABELS\[user\.role\]/)
-    assert.doesNotMatch(src, /href:\s*"\//, "aucune entrée de menu ne doit être définie localement")
+    assert.match(src, /href="\/profil"/)
     assert.doesNotMatch(src, /const roleLabel/)
   })
 
@@ -281,5 +280,34 @@ describe("nav-config — libellés de rôle inchangés", () => {
       EMPLOYEE: "Employé",
       CLIENT: "Client",
     })
+  })
+})
+
+describe("entrée « Tâches » (13/12/2026)", () => {
+  it("ajoutée juste après le tableau de bord, une seule fois, seulement si visible ; menu de base inchangé", async () => {
+    const { TASKS_NAV_ITEM, withTasksNavItem } = await import("@/lib/navigation/nav-config")
+    const base = getNavItems("ADMIN")
+    assert.deepEqual(withTasksNavItem(base, false).map((i) => i.href), base.map((i) => i.href))
+    const withTasks = withTasksNavItem(base, true)
+    assert.equal(withTasks.length, base.length + 1)
+    assert.equal(withTasks[withTasks.findIndex((i) => i.href === "/dashboard") + 1], TASKS_NAV_ITEM)
+    assert.equal(withTasksNavItem(withTasks, true).length, withTasks.length, "idempotent")
+    assert.ok(!base.some((i) => i.href === "/taches"))
+  })
+})
+
+describe("entrée « Messagerie » (13/12/2026)", () => {
+  it("après « Tâches » si présente, sinon après le tableau de bord ; une seule fois ; seulement si visible", async () => {
+    const { MESSAGING_NAV_ITEM, withMessagingNavItem, withTasksNavItem } = await import("@/lib/navigation/nav-config")
+    const { groupNavItems } = await import("@/lib/navigation/nav-categories")
+    const base = getNavItems("EMPLOYEE")
+    assert.deepEqual(withMessagingNavItem(base, false).map((i) => i.href), base.map((i) => i.href))
+    const employee = withMessagingNavItem(base, true)
+    assert.equal(employee.filter((i) => i.href === "/messagerie").length, 1)
+    assert.equal(withMessagingNavItem(employee, true).length, employee.length, "idempotent")
+    const admin = withMessagingNavItem(withTasksNavItem(getNavItems("ADMIN"), true), true)
+    assert.equal(admin[admin.findIndex((i) => i.href === "/taches") + 1], MESSAGING_NAV_ITEM)
+    const pilotage = groupNavItems(admin).categories.find((c) => c.id === "pilotage")!.items.map((i) => i.href)
+    assert.deepEqual(pilotage.slice(0, 3), ["/dashboard", "/taches", "/messagerie"])
   })
 })

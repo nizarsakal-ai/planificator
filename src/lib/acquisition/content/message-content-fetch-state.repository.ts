@@ -1,4 +1,4 @@
-import type { Prisma, PrismaClient } from "@prisma/client"
+import { Prisma, type PrismaClient } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { contentFetchBackoffMinutes } from "@/lib/acquisition/content/content-cron-feature-flag"
 
@@ -61,6 +61,12 @@ function eligibleFetchStateFilter(now: Date) {
 
 type Tx = Prisma.TransactionClient
 
+// Les colonnes DateTime sont des TIMESTAMP(3) UTC sans fuseau. Un cast direct
+// depuis timestamptz écrirait l'heure locale de la session sur PostgreSQL.
+function utcTimestamp(value: Date | null): Prisma.Sql {
+  return Prisma.sql`(${value?.toISOString() ?? null}::timestamptz AT TIME ZONE 'UTC')`
+}
+
 /**
  * Ensure row exists without aborting the TX on concurrent create.
  * id aléatoire + ON CONFLICT DO NOTHING (toute unicité : PK ou acquisitionMessageId)
@@ -91,8 +97,8 @@ async function ensureFetchStateRowSql(
       NULL,
       NULL,
       NULL,
-      ${input.now},
-      ${input.now}
+      ${utcTimestamp(input.now)},
+      ${utcTimestamp(input.now)}
     )
     ON CONFLICT DO NOTHING
   `
@@ -116,8 +122,8 @@ async function atomicIncrementAttempt(
     SET
       "attemptCount" = "attemptCount" + 1,
       "lastErrorCode" = ${input.errorCode},
-      "lastErrorAt" = ${input.now},
-      "updatedAt" = ${input.now}
+      "lastErrorAt" = ${utcTimestamp(input.now)},
+      "updatedAt" = ${utcTimestamp(input.now)}
     WHERE "companyId" = ${input.companyId}
       AND "acquisitionMessageId" = ${input.acquisitionMessageId}
     RETURNING "attemptCount"
@@ -147,14 +153,14 @@ async function applyRetryableScheduleSql(
       "nextRetryAt" = CASE
         WHEN "terminalAt" IS NOT NULL THEN NULL
         WHEN ${input.shouldTerminal}::boolean THEN NULL
-        ELSE ${input.nextRetryAt}::timestamp(3)
+        ELSE ${utcTimestamp(input.nextRetryAt)}
       END,
       "terminalAt" = CASE
         WHEN "terminalAt" IS NOT NULL THEN "terminalAt"
-        WHEN ${input.shouldTerminal}::boolean THEN ${input.now}::timestamp(3)
+        WHEN ${input.shouldTerminal}::boolean THEN ${utcTimestamp(input.now)}
         ELSE NULL
       END,
-      "updatedAt" = ${input.now}
+      "updatedAt" = ${utcTimestamp(input.now)}
     WHERE "companyId" = ${input.companyId}
       AND "acquisitionMessageId" = ${input.acquisitionMessageId}
     RETURNING "attemptCount", "terminalAt"
@@ -174,8 +180,8 @@ async function applyPermanentScheduleSql(
     UPDATE "acquisition_content_fetch_states"
     SET
       "nextRetryAt" = NULL,
-      "terminalAt" = COALESCE("terminalAt", ${input.now}::timestamp(3)),
-      "updatedAt" = ${input.now}
+      "terminalAt" = COALESCE("terminalAt", ${utcTimestamp(input.now)}),
+      "updatedAt" = ${utcTimestamp(input.now)}
     WHERE "companyId" = ${input.companyId}
       AND "acquisitionMessageId" = ${input.acquisitionMessageId}
     RETURNING "attemptCount", "terminalAt"

@@ -21,7 +21,7 @@ import {
   parseDocumentVerify, parseReminderSettings, validateDocumentFile, versionStatus,
   VEHICLE_DOCUMENT_CATEGORY_LABELS, type DocumentMetadataInput, type ValidatedDocumentFile,
 } from "./document-domain"
-import type { DocumentStoragePort } from "./document-storage.port"
+import { DOCUMENT_FILE_UNAVAILABLE, type DocumentStoragePort } from "./document-storage.port"
 
 export interface SignedFetchResult { ok: boolean; status: number; body: ReadableStream<Uint8Array> | null; contentLength: number | null }
 
@@ -242,6 +242,7 @@ async function publish(
     if (pre.replayed) return { receipt: pre.replayed, replayed: true }
 
     // 2. Téléversement privé hors transaction, clé opaque déterministe.
+    const storageProvider = deps.storage.provider
     const stored = await deps.storage.store({ ...scope, documentId: plan.documentId, versionId: plan.versionId, sha256: validated.sha256, extension: validated.extension }, file.bytes)
 
     // 3. Rattachement : droits et idempotence relus ; version publiée uniquement ici.
@@ -277,7 +278,7 @@ async function publish(
         await assertMaintenanceLink(tx, scope, command.maintenanceEntryId)
         const version = await tx.vehicleDocumentVersion.create({ data: {
           id: plan.versionId, ...scope, documentId: document.id, versionNumber,
-          storageProvider: deps.storage.provider, storageKey: stored.storageKey, storageResourceType: "raw", storageDeliveryType: "authenticated",
+          storageProvider, storageKey: stored.storageKey, storageResourceType: "raw", storageDeliveryType: "authenticated",
           originalFilename: validated.filename, mimeType: validated.mimeType, sizeBytes: validated.sizeBytes, sha256: validated.sha256,
           ...metadataColumns(command), uploadedById: author.id, uploadedByNameSnapshot: author.name, idempotencyKey, requestHash,
         } })
@@ -499,7 +500,7 @@ export async function openVehicleDocumentFile(truckId: string, documentId: strin
           action: mode === "DOWNLOAD" ? "DOCUMENT_DOWNLOAD" : "DOCUMENT_VIEW", entityType: "VehicleDocumentVersion", entityId: allowed ? version!.id : null,
           outcome: allowed ? "GRANTED" : "DENIED", detail: { documentId, requestedVersionId: versionId, ...(!allowed ? { reason: "NOT_FOUND_OR_CATEGORY" } : {}) },
         })
-        return allowed ? { allowed: true as const, target: { storageKey: version!.storageKey, filename: version!.originalFilename, mimeType: version!.mimeType, sizeBytes: version!.sizeBytes, sha256: version!.sha256 } } : { allowed: false as const }
+        return allowed ? { allowed: true as const, target: { storageKey: version!.storageKey, storageProvider: version!.storageProvider, filename: version!.originalFilename, mimeType: version!.mimeType, sizeBytes: version!.sizeBytes, sha256: version!.sha256 } } : { allowed: false as const }
       }, transactionOptions)
       if (!result.allowed) throw new MileageDomainError("DOCUMENT_NOT_FOUND", 404)
       return result.target
@@ -507,6 +508,8 @@ export async function openVehicleDocumentFile(truckId: string, documentId: strin
   }
   const target = await check(true)
   const now = deps.clock?.() ?? new Date()
+  // Seul OVH est lu : une version enregistrée chez un ancien hébergeur est un fichier indisponible.
+  if (target.storageProvider !== "ovh-s3") throw new MileageDomainError(DOCUMENT_FILE_UNAVAILABLE, 410)
   let signedUrl: string
   try { signedUrl = await deps.storage.createSignedUrl(target.storageKey, new Date(now.getTime() + SIGNED_URL_TTL_MS)) }
   catch { throw new MileageDomainError("DOCUMENT_SIGN_FAILED", 502) }

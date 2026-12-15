@@ -1,7 +1,7 @@
 "use client"
 
 import { useDeferredValue, useMemo, useState } from "react"
-import { Users } from "lucide-react"
+import { Users } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 import {
   applyEmployeeView,
@@ -17,8 +17,9 @@ import {
 } from "@/lib/employes/employes-view"
 import { EmployesToolbar, type EmployeViewMode } from "./EmployesToolbar"
 import { EmployeGroupSection } from "./EmployeGroupSection"
+import { FuelTicketAccessProvider, FuelTicketBulkBar, type FuelTicketAccessData } from "./FuelTicketAccess"
 
-export function EmployesView({ employees }: { employees: EmployeeViewItem[] }) {
+export function EmployesView({ employees, fuelTicket = null }: { employees: EmployeeViewItem[]; fuelTicket?: FuelTicketAccessData | null }) {
   const [view, setView] = useState<EmployeViewMode>("grid")
   const [state, setState] = useState<EmployeeStateFilter>(DEFAULT_EMPLOYEE_STATE)
   const [search, setSearch] = useState("")
@@ -44,8 +45,12 @@ export function EmployesView({ employees }: { employees: EmployeeViewItem[] }) {
 
   const fallbackState = (["active", "archived", "all"] as const).find((s) => s !== state && counts[s] > 0)
 
+  const fuelStates = fuelTicket ? employees.filter((e) => e.active).map((e) => fuelTicket.states[e.id]).filter((v) => v === "on" || v === "off") : []
+
   return (
+    <FuelTicketAccessProvider value={fuelTicket}>
     <div className="space-y-5">
+      {fuelTicket && <FuelTicketBulkBar activeCount={fuelStates.length} grantedCount={fuelStates.filter((v) => v === "on").length} />}
       <EmployesToolbar
         state={state}
         counts={counts}
@@ -72,7 +77,7 @@ export function EmployesView({ employees }: { employees: EmployeeViewItem[] }) {
               <button
                 type="button"
                 onClick={() => setState(fallbackState)}
-                className="mt-2 text-sm font-medium text-[#0f3460] underline underline-offset-2"
+                className="mt-2 text-sm font-medium text-pf-primary-ink underline underline-offset-2"
               >
                 Voir {EMPLOYEE_STATE_LABELS[fallbackState]} ({counts[fallbackState]})
               </button>
@@ -93,5 +98,6 @@ export function EmployesView({ employees }: { employees: EmployeeViewItem[] }) {
         </div>
       )}
     </div>
+    </FuelTicketAccessProvider>
   )
 }

@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client"
 import { createAnthropicExtractionClient } from "@/lib/acquisition/extraction/anthropic-extraction.client"
+import { redactForAi } from "@/lib/ai/redact"
 
 const MODEL = "claude-haiku-5-5"
 const REQUEST_ENTITY = "ConsultationAIRequest"
@@ -48,6 +49,9 @@ export async function summarizeConsultation(
   input: { subject: string; text: string },
   client: ReturnType<typeof createAnthropicExtractionClient>
 ): Promise<string> {
+  // Minimisation (AITD §5) : le résumé n'a besoin d'aucune coordonnée ; IBAN/BIC, e-mails, téléphones et cartes masqués.
+  const subject = redactForAi(input.subject)
+  const text = redactForAi(input.text)
   const request = {
     model: MODEL,
     max_tokens: 640,
@@ -62,9 +66,9 @@ export async function summarizeConsultation(
     messages: [{
       role: "user" as const,
       content: JSON.stringify({
-        sujet: input.subject.slice(0, 512),
-        courriel: input.text.slice(0, MAX_CONTENT_CHARS),
-        tronque: input.text.length > MAX_CONTENT_CHARS,
+        sujet: subject.slice(0, 512),
+        courriel: text.slice(0, MAX_CONTENT_CHARS),
+        tronque: text.length > MAX_CONTENT_CHARS,
       }),
     }],
   }

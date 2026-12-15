@@ -1,12 +1,12 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { z } from "zod"
 import { signIn } from "next-auth/react"
 import { useRouter } from "next/navigation"
-import { ArrowRight, Loader2, LockKeyhole, Mail } from "lucide-react"
+import { ArrowRight, Loader2, LockKeyhole, Mail } from "@/components/icons/icones"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 
@@ -26,6 +26,9 @@ type LoginFormData = z.infer<typeof loginSchema>
  */
 export function LoginForm({ passwordAside }: { passwordAside?: ReactNode } = {}) {
   const router = useRouter()
+  // Avant l’hydratation, le navigateur ne doit jamais soumettre les identifiants.
+  const [ready, setReady] = useState(false)
+  useEffect(() => { setReady(true) }, [])
   const [showPassword, setShowPassword] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -63,16 +66,17 @@ export function LoginForm({ passwordAside }: { passwordAside?: ReactNode } = {})
   }
 
   const fieldClass = (invalid: boolean) =>
-    `h-12 rounded-[13px] border bg-slate-50 pl-11 text-[15px] text-slate-900 placeholder:text-slate-500 transition-[border-color,box-shadow,background-color] motion-reduce:transition-none focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-offset-0 ${
+    `h-12 rounded-[13px] border bg-pf-bg2/60 pl-11 text-[15px] text-pf-ink placeholder:text-pf-muted transition-[border-color,box-shadow,background-color] motion-reduce:transition-none focus-visible:bg-pf-card focus-visible:ring-4 focus-visible:ring-offset-0 ${
       invalid
         ? "border-red-400 focus-visible:ring-red-500/15"
-        : "border-slate-200 focus-visible:border-blue-700 focus-visible:ring-blue-700/15 dark:focus-visible:border-blue-400"
+        : "border-pf-line focus-visible:border-pf-primary focus-visible:ring-pf-primary/15"
     }`
-  const labelClass = "text-[12.5px] font-semibold text-slate-700"
+  const labelClass = "text-[12.5px] font-bold text-pf-ink"
   const errorClass = "text-xs text-red-600 dark:text-red-300"
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+    <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-5" noValidate>
+      <noscript>Activez JavaScript pour vous connecter.</noscript>
       {/* Email */}
       <div className="space-y-2">
         <Label htmlFor="email" className={labelClass}>Adresse email</Label>
@@ -83,7 +87,7 @@ export function LoginForm({ passwordAside }: { passwordAside?: ReactNode } = {})
             type="email"
             placeholder="vous@exemple.fr"
             autoComplete="email"
-            disabled={isSubmitting}
+            disabled={!ready || isSubmitting}
             aria-invalid={errors.email ? true : undefined}
             aria-describedby={errors.email ? "email-error" : undefined}
             className={fieldClass(!!errors.email)}
@@ -105,7 +109,7 @@ export function LoginForm({ passwordAside }: { passwordAside?: ReactNode } = {})
             type={showPassword ? "text" : "password"}
             placeholder="••••••••"
             autoComplete="current-password"
-            disabled={isSubmitting}
+            disabled={!ready || isSubmitting}
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={errors.password ? "password-error" : undefined}
             className={`${fieldClass(!!errors.password)} pr-24`}
@@ -115,9 +119,10 @@ export function LoginForm({ passwordAside }: { passwordAside?: ReactNode } = {})
             type="button"
             onClick={() => setShowPassword((visible) => !visible)}
             aria-pressed={showPassword}
+            disabled={!ready || isSubmitting}
             aria-controls="password"
             aria-label={showPassword ? "Masquer le mot de passe" : "Afficher le mot de passe"}
-            className="absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-lg px-3 text-xs font-semibold text-blue-700 outline-none transition-colors hover:bg-blue-50 focus-visible:ring-2 focus-visible:ring-blue-500 motion-reduce:transition-none dark:text-blue-300 dark:hover:bg-slate-100"
+            className="absolute right-1.5 top-1/2 h-9 -translate-y-1/2 rounded-lg px-3 text-xs font-bold text-pf-primary-ink outline-none transition-colors hover:bg-pf-primary-soft focus-visible:ring-2 focus-visible:ring-pf-primary/60 motion-reduce:transition-none"
           >
             {showPassword ? "Masquer" : "Afficher"}
           </button>
@@ -138,8 +143,8 @@ export function LoginForm({ passwordAside }: { passwordAside?: ReactNode } = {})
       {/* Bouton */}
       <button
         type="submit"
-        disabled={isSubmitting}
-        className="group mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-[14px] bg-[#0f3460] text-[15px] font-semibold text-white shadow-[0_14px_28px_-14px_rgba(15,52,96,0.9)] outline-none transition-colors hover:bg-[#0b2a4f] focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:bg-blue-600 dark:hover:bg-blue-500 disabled:cursor-progress disabled:opacity-80 motion-reduce:transition-none"
+        disabled={!ready || isSubmitting}
+        className="group mt-1 inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-pf-primary text-[15px] font-semibold text-white outline-none transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-pf-primary/60 focus-visible:ring-offset-2 disabled:cursor-progress disabled:opacity-80 motion-reduce:transition-none"
       >
         {isSubmitting ? (
           <>

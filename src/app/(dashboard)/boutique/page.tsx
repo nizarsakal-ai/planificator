@@ -3,8 +3,8 @@
 // libellés sont figés depuis l'article au moment de la commande ; le formulaire ne transmet jamais de prix.
 // Drapeau MARKETING_SHOP_ENABLED + ADMIN/SUPER_ADMIN. Refus rendu sur place avant toute lecture (AdminOnlyNotice),
 // retour explicite E4 (ZoneRetour, MessageRetour, FormulaireRetour), liens HTML natifs vers les fiches de commande.
+import { PageBanner } from "@/components/layout/PageBanner"
 import { randomUUID } from "node:crypto"
-import { Store } from "lucide-react"
 import { prisma } from "@/lib/prisma"
 import { marketingShopPageAccess } from "@/lib/marketing-shop/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
@@ -38,10 +38,7 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-slate-900"><Store className="h-6 w-6 text-[#0f3460]" /> Boutique</h1>
-        <p className="mt-1 text-sm text-slate-500">Commandes internes de simulation · prix figés depuis le catalogue · promotions</p>
-      </div>
+      <PageBanner theme="boutique" title="Boutique" subtitle="Commandes internes de simulation · prix figés depuis le catalogue · promotions" />
       <MessageRetour><StockFlash params={params} /></MessageRetour>
       <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
         Simulation interne sur données fictives : aucun paiement, aucune facture, aucun devis, aucun mouvement de stock, aucun parcours d&apos;achat public.
@@ -72,12 +69,12 @@ export default async function BoutiquePage({ searchParams }: { searchParams: Pro
       <Card><CardContent className="overflow-x-auto p-0">
         <table className="w-full text-sm">
           <caption className="px-3 py-2 text-left text-sm font-semibold text-slate-900">Commandes de simulation</caption>
-          <thead className="bg-slate-50 text-left text-xs uppercase text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2 text-right">Lignes</th><th scope="col" className="px-3 py-2">Promotion</th><th scope="col" className="px-3 py-2 text-right">Total HT</th><th scope="col" className="px-3 py-2 text-right">Total TTC</th></tr></thead>
+          <thead className="bg-slate-50 text-left text-xs text-slate-500"><tr><th scope="col" className="px-3 py-2">Date</th><th scope="col" className="px-3 py-2">Client</th><th scope="col" className="px-3 py-2 text-right">Lignes</th><th scope="col" className="px-3 py-2">Promotion</th><th scope="col" className="px-3 py-2 text-right">Total HT</th><th scope="col" className="px-3 py-2 text-right">Total TTC</th></tr></thead>
           <tbody>
             {v.orders.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Aucune commande.</td></tr>}
             {v.orders.map((o) => (
               <tr key={o.id} className="border-t tabular-nums">
-                <td className="px-3 py-2"><a href={`/boutique/commandes/${o.id}`} className="text-[#0f3460] underline">{fmtInstant(o.createdAt)}</a></td>
+                <td className="px-3 py-2"><a href={`/boutique/commandes/${o.id}`} className="text-pf-primary-ink underline">{fmtInstant(o.createdAt)}</a></td>
                 <td className="px-3 py-2">{o.client.name}</td><td className="px-3 py-2 text-right">{o._count.lines}</td><td className="px-3 py-2">{o.promotionCode ?? "—"}</td>
                 <td className="px-3 py-2 text-right">{formatEuro(o.totalHTCents)}</td><td className="px-3 py-2 text-right">{formatEuro(o.totalTTCCents)}</td>
               </tr>

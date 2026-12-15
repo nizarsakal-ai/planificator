@@ -3,7 +3,7 @@
 import { useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Camera, Loader2 } from "lucide-react"
+import { Camera, Loader2 } from "@/components/icons/icones"
 import { updateEmployeAvatar } from "@/lib/actions/employe.actions"
 import Image from "next/image"
 
@@ -48,7 +48,7 @@ export function AvatarUpload({ employeeId, avatarUrl, initials }: Props) {
   return (
     <div className="relative shrink-0 group">
       {/* Avatar */}
-      <div className="w-20 h-20 rounded-full overflow-hidden bg-[#0f3460] flex items-center justify-center text-white text-xl font-bold shadow-md">
+      <div className="w-20 h-20 rounded-full overflow-hidden bg-pf-primary flex items-center justify-center text-white text-xl font-bold shadow-md">
         {preview ? (
           <Image
             src={preview}

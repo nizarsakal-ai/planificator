@@ -124,7 +124,7 @@ export class AcquisitionAttachmentRepository implements AcquisitionAttachmentRep
       where: { id: attachmentId, companyId },
       include: {
         acquisitionMessage: {
-          select: { id: true, companyId: true, externalMessageId: true, sourceMailboxKey: true },
+          select: { id: true, companyId: true, externalMessageId: true, sourceMailboxKey: true, source: true },
         },
       },
     })
@@ -258,15 +258,18 @@ export class AcquisitionAttachmentRepository implements AcquisitionAttachmentRep
               },
             })
           }
+          if (update.releaseUploadSource) {
+            await tx.acquisitionAttachmentUploadSource.deleteMany({ where: { companyId, attachmentId } })
+          }
           return { status: "STORED", attachment: mapRecord(row) }
         },
         { maxWait: 5000, timeout: 15000 }
       )
     } catch (error) {
       // Transaction annulée : l'attachement n'est PAS STORED. Le service compense l'upload
-      // Cloudinary puis marque l'échec (retry planifié).
+      // de stockage puis marque l'échec (retry planifié).
       // Le journal est injectable : s'il lève, il ne doit jamais empêcher le retour FAILED,
-      // sans quoi la compensation Cloudinary et le retry seraient perdus.
+      // sans quoi la compensation du stockage et le retry seraient perdus.
       try {
         this.log("MARK_STORED_ROLLED_BACK", {
           attachmentId,

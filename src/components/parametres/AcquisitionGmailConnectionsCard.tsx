@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Mail, Plus, CheckCircle, RefreshCw } from "lucide-react"
+import { Mail, Plus, CheckCircle, RefreshCw } from "@/components/icons/icones"
 import {
   acquisitionGmailOAuthErrorMessage,
   acquisitionGmailReconnectUrl,
@@ -105,7 +105,7 @@ export function AcquisitionGmailConnectionsCard({
         type="button"
         onClick={() => connect()}
         disabled={loading}
-        className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-3 py-2 text-sm text-white disabled:opacity-60"
+        className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60"
       >
         <Plus className="h-4 w-4" />
         {loading ? "Redirection…" : "Connecter une boîte Gmail"}

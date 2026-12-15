@@ -218,13 +218,20 @@ function currencyIn(lines: string[]): ExpenseReading["currency"] {
 /** Indice carburant explicite (jamais l'enseigne seule, ni « TOTAL TTC », ni une unité générique ; AdBlue exclu). */
 const FUEL_HINT = /\b(GAZOLE|GASOIL|DIESEL|SP ?95(?:[- ]?E10)?|SP ?98|E10|E85|SANS PLOMB|SUPERCARBURANT|SUPERETHANOL|GPLC?|B7|B10|HVO|XTL|CARBURANT)\b/
 const LITRES_WITH_UNIT = /\b(\d{1,4})[,.](\d{1,3})\s?(?:L|LITRES?|LTR)\b/
+/** Prix au litre (« 1,830 EUR/L », « 1,83 €/L ») : la ligne porte la quantité de carburant servie. */
+const PRICE_PER_LITRE = /\d[,.]\d{2,3}\s?(?:EUR|€|E)\s?\/\s?L\b/
 /**
- * Litres de CARBURANT pour une dépense : sur la ligne du carburant avec l'unité, ou sur une ligne « volume / quantité »
- * avec l'unité quand le ticket nomme un carburant. Jamais une quantité sans unité, jamais sans indice carburant.
+ * Litres de CARBURANT pour une dépense : sur la ligne du carburant avec l'unité, sur une ligne « volume / quantité »
+ * avec l'unité, ou sur la ligne du prix au litre (« 42,85 L x 1,830 EUR/L », souvent sous le nom du carburant),
+ * quand le ticket nomme un carburant. Jamais une quantité sans unité, jamais sans indice carburant.
  */
 function fuelLitresIn(lines: string[]): string | null {
   if (!lines.some((line) => FUEL_HINT.test(line))) return null
-  const candidates = [...lines.filter((line) => FUEL_HINT.test(line)), ...lines.filter((line) => /\b(VOLUME|QUANTITE|QTE)\b/.test(line))]
+  const candidates = [
+    ...lines.filter((line) => FUEL_HINT.test(line)),
+    ...lines.filter((line) => /\b(VOLUME|QUANTITE|QTE)\b/.test(line)),
+    ...lines.filter((line) => PRICE_PER_LITRE.test(line)),
+  ]
   for (const line of candidates) {
     const match = LITRES_WITH_UNIT.exec(line)
     if (match && Number(match[1]) > 0 && Number(match[1]) < 2000) return `${match[1]},${match[2]}`

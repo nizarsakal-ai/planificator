@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { Plus } from "lucide-react"
+import { Plus } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { ClientForm } from "./ClientForm"
 import { useRouter } from "next/navigation"
@@ -17,7 +17,7 @@ export function NouveauClientDialog() {
 
   return (
     <>
-      <Button onClick={() => setOpen(true)} className="bg-[#0f3460] hover:bg-[#0a2540] gap-2">
+      <Button onClick={() => setOpen(true)} className="bg-pf-primary hover:bg-pf-primary/90 gap-2">
         <Plus className="h-4 w-4" />
         Nouveau client
       </Button>

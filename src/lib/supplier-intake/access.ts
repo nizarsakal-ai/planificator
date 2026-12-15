@@ -3,19 +3,22 @@ import { prisma } from "@/lib/prisma"
 import { isAccountingModuleEnabled } from "@/lib/accounting/accounting-feature-flag"
 import { resolveCompanyAccess } from "@/lib/company-access"
 import { resolveIntakeAccess, hasIntakeEmployeeGrant } from "./access.core"
+import { MODULE_FACTURES_FOURNISSEURS } from "@/lib/access/module-catalog"
+import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 export function resolveSupplierIntakeAccess() {
-  if (!process.env.SUPPLIER_INTAKE_GRANTS && !process.env.SUPPLIER_INTAKE_EMPLOYEE_IDS) return Promise.resolve(null)
   return resolveIntakeAccess({
     enabled: isAccountingModuleEnabled, auth,
     grants: () => process.env.SUPPLIER_INTAKE_GRANTS,
     employeeGrant: async (ctx, role) => {
       const raw = process.env.SUPPLIER_INTAKE_EMPLOYEE_IDS
-      if (!raw) return false
       const profile = await prisma.employee.findFirst({ where: {
         userId: ctx.userId, companyId: ctx.companyId, active: true,
         role: role as "EMPLOYEE" | "TEAM_LEADER", company: { active: true }, user: { active: true },
       }, select: { id: true } })
-      return !!profile && hasIntakeEmployeeGrant(raw, profile.id)
+      if (!profile) return false
+      if (raw && hasIntakeEmployeeGrant(raw, profile.id)) return true
+      // Accès délégués : coche « Factures fournisseurs » posée par le SUPER_ADMIN sur la fiche.
+      return (await readEmployeeModuleGrants(prisma, profile.id, ctx.companyId, role)).includes(MODULE_FACTURES_FOURNISSEURS)
     },
     membershipActive: async (ctx, role) => {
       const user = await prisma.user.findUnique({ where: { id: ctx.userId }, select: {

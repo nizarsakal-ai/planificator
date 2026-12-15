@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 /**
  * Handler testable POST /api/booking/agent (deps injectables).
  * La route Next reste un wrapper fin.
@@ -7,6 +8,7 @@ import { NextResponse } from "next/server"
 import Anthropic from "@anthropic-ai/sdk"
 import { z } from "zod"
 import { assertCronBearerAuth } from "@/lib/cron/assert-cron-bearer-auth"
+import { redactBookingEmailForAi } from "@/lib/booking/booking-pending-merge"
 import {
   PENDING_SOURCE_KIND,
   resolveAgentPendingIdentity,
@@ -94,13 +96,15 @@ export type BookingAgentHandlerDeps = {
   /** Injecté en tests ; défaut = Anthropic si clé présente. */
   extractFromEmail?: BookingAgentExtractFn
   anthropicApiKey?: string | null
+  /** Interrupteur IA de la société (Paramètres) ; la route le fournit toujours. Absent = aucun envoi à l'IA. */
+  isCompanyAiEnabled?: (companyId: string) => Promise<boolean>
 }
 
 async function defaultExtract(
   input: { rawEmailText: string; teamNames: string; today: string },
   apiKey: string
 ): Promise<Record<string, string | null>> {
-  const client = new Anthropic({ apiKey })
+  const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey })
   const msg = await client.messages.create({
     model: "claude-haiku-4-5-20251001",
     max_tokens: 1024,
@@ -223,12 +227,16 @@ export async function handleBookingAgentPost(
       ? process.env.ANTHROPIC_API_KEY
       : deps.anthropicApiKey
 
+  // Minimisation (AITD §5) : e-mails, IBAN/BIC et cartes masqués avant l'IA ; téléphone, adresse et code gardés (extraits).
+  // Le texte complet reste utilisé pour le reste du traitement (extrait conservé, analyse locale).
+  const aiEmailText = redactBookingEmailForAi(rawEmailText)
   if (extract) {
-    extracted = await extract({ rawEmailText, teamNames, today })
-  } else if (apiKey) {
+    extracted = await extract({ rawEmailText: aiEmailText, teamNames, today })
+  } else if (apiKey && (deps.isCompanyAiEnabled ? await deps.isCompanyAiEnabled(companyId) : false)) {
+    // Sans vérification de l'interrupteur IA de la société (dépendance non fournie), rien n'est envoyé à l'IA.
     try {
       extracted = await defaultExtract(
-        { rawEmailText, teamNames, today },
+        { rawEmailText: aiEmailText, teamNames, today },
         apiKey
       )
     } catch (err) {

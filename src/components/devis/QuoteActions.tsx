@@ -3,7 +3,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { deleteDraftQuoteAction, duplicateQuoteAction, quoteStatusAction } from "@/lib/actions/quote.actions"
 import type { RecipientSuggestions } from "@/lib/billing/quotes/quote-recipient"
@@ -50,6 +50,9 @@ export function QuoteActions({ id, status, invoiceId, validityExpired = false, r
   if (status === "CONVERTED" && !invoiceId) buttons.push(<QuoteConvertDialog key="reconvert" {...convertProps} reconvert />)
   buttons.push(B("dup", "Dupliquer", () => void act("dup", () => duplicateQuoteAction(id), (r) => `Devis ${r.number} créé.`, (r) => `/devis/${r.id}`)))
   buttons.push(<Button key="pdf" size="sm" variant="outline" asChild><a href={`/api/pdf/devis/${id}`} target="_blank" rel="noopener">PDF</a></Button>)
+  // 13/12/2026 — facture pro forma : même contenu que le devis, sans valeur comptable (rien n'est enregistré).
+  buttons.push(<Button key="proforma" size="sm" variant="outline" asChild><a href={`/api/pdf/devis/${id}/pro-forma`} target="_blank" rel="noopener">Pro forma TTC</a></Button>)
+  buttons.push(<Button key="proforma-ht" size="sm" variant="outline" asChild><a href={`/api/pdf/devis/${id}/pro-forma?montants=ht`} target="_blank" rel="noopener">Pro forma HT</a></Button>)
   if (status === "DRAFT") buttons.push(B("del", "Supprimer le brouillon", () => { if (window.confirm("Supprimer définitivement ce brouillon ?")) void act("del", () => deleteDraftQuoteAction(id), () => "Brouillon supprimé.", () => "/devis") }, "destructive"))
   return (
     <div className="space-y-2">

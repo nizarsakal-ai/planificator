@@ -1,5 +1,6 @@
 import { resolveHrDocumentNavigation } from "@/lib/hr-documents/navigation"
 import { resolveSupplierIntakeAccess } from "@/lib/supplier-intake/access"
+import { resolveInvoiceDepositAccess } from "@/lib/invoice-import/deposit-access"
 import { CompanyBrand } from "@/components/company/CompanyBrand"
 import { prisma } from "@/lib/prisma"
 import { companyLogoDisplaySrc } from "@/lib/company-logo"
@@ -23,13 +24,22 @@ import { isVehiclesV3Enabled } from "@/lib/vehicules/v3/v3-feature-flag"
 import { isCrmEnabled } from "@/lib/crm/crm-feature-flag"
 import { isAutomationsEnabled } from "@/lib/automation/automation-feature-flag"
 import { isAssistantEnabledForCompany } from "@/lib/assistant/assistant-feature-flag"
+import { copilotAdminGuard, rulesSourceGuard } from "@/lib/copilot/copilot-guards"
+import { resolveCopilotTabs } from "@/lib/copilot/copilot-tabs"
+import { isAssistantMenuReplaced } from "@/lib/navigation/assistant-entry"
 import { isConnectorCenterEnabledForCompany } from "@/lib/connectors/connector-feature-flag"
 import { isDocumentStudioEnabled } from "@/lib/document-studio/studio-feature-flag"
 import { isPayrollPrepEnabledForCompany } from "@/lib/payroll-prep/prepay-feature-flag"
+import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
+import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
 import { isMarketingShopEnabledForCompany } from "@/lib/marketing-shop/marketing-shop-feature-flag"
 import { isWorksiteReservesEnabled } from "@/lib/reserves/reserves-feature-flag"
 import { isSalesDashboardEnabled } from "@/lib/sales-dashboard/sales-feature-flag"
 import { isGlobalSearchEnabled } from "@/lib/search/search-feature-flag"
+import { imprimerieProductionMenuVisible } from "@/lib/imprimerie/production"
+import { availableModuleKeys } from "@/lib/access/module-availability"
+import { hasModuleGrant } from "@/lib/access/module-grants"
+import { MODULE_TICKET_CARBURANT } from "@/lib/access/module-catalog"
 import type { Role } from "@prisma/client"
 
 export default async function DashboardLayout({
@@ -41,7 +51,9 @@ export default async function DashboardLayout({
 
   if (!session?.user) redirect("/login")
 
-  const role = session.user.role as Role
+  // Rôle RÉEL de l'appartenance : le menu ne dépend pas de la page affichée (sur une route d'un module coché, la session
+  // est présentée ADMIN ; voir src/lib/access/module-session.ts).
+  const role = (session.user.baseRole ?? session.user.role) as Role
   const companyId = session.user.companyId
   // Les clients ont leur propre portail
   if (role === "CLIENT") redirect("/mes-chantiers")
@@ -56,6 +68,8 @@ export default async function DashboardLayout({
   // Lien « Devis » (Lot C) : drapeau serveur + rôle ADMIN/SUPER_ADMIN + société ; affichage seulement.
   const billingNavVisible = isBillingCompleteEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const supplierIntakeNavVisible = !!(await resolveSupplierIntakeAccess())
+  // Dépôt délégué de factures clients (SPEC-INVOICE-IMPORT-001 §12) : habilitation résolue côté serveur ; affichage seulement.
+  const invoiceDepositNavVisible = !!(await resolveInvoiceDepositAccess())
   // Photos d'engins (SPEC-WORKSITE-PHOTOS-001) : drapeau serveur + rôle interne + société ; affichage seulement.
   const worksitePhotosNavVisible = isWorksitePhotosEnabled() && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role) && !!companyId
   // Opportunités (veille prospection V1) : drapeau serveur + SUPER_ADMIN + société ; affichage seulement.
@@ -65,9 +79,13 @@ export default async function DashboardLayout({
   // Matériel et location (Lot B V2) : même règle d'affichage, drapeau distinct.
   const budgetNavVisible = isWorksiteBudgetEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const equipmentNavVisible = isEquipmentRentalEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
-  // Ticket carburant : chauffeur attitré d'un camion actif de la société ; affichage seulement.
-  const fuelTicketNavVisible = isVehiclesV3Enabled() && !!companyId && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role)
-    && (await prisma.truck.count({ where: { companyId, active: true, archivedAt: null, chauffeur: { userId: session.user.id, companyId, active: true } } }).catch(() => 0)) > 0
+  // Ticket carburant / péage : chauffeur attitré d'un camion actif, ou accès « tous véhicules » (ADMIN / SUPER_ADMIN,
+  // ou coche « Ticket carburant / péage » relue en base) avec au moins un camion actif ; affichage seulement.
+  const fuelTicketRole = isVehiclesV3Enabled() && !!companyId && ["EMPLOYEE", "TEAM_LEADER", "ADMIN", "SUPER_ADMIN"].includes(role)
+  const fuelTicketAnyTruck = fuelTicketRole && (role === "ADMIN" || role === "SUPER_ADMIN"
+    || await hasModuleGrant(prisma, session.user.id, companyId, [MODULE_TICKET_CARBURANT]))
+  const fuelTicketNavVisible = fuelTicketRole
+    && (await prisma.truck.count({ where: { companyId, active: true, archivedAt: null, ...(fuelTicketAnyTruck ? {} : { chauffeur: { userId: session.user.id, companyId, active: true } }) } }).catch(() => 0)) > 0
   // Lot E V2 : opportunités CRM et automatisations ; même règle d'affichage, drapeaux distincts.
   const crmNavVisible = isCrmEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const automationNavVisible = isAutomationsEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
@@ -80,27 +98,60 @@ export default async function DashboardLayout({
   // Lot H V2 : pré-paie ; drapeau strict ET société active exactement égale à la société pilote (configuration serveur
   // partagée avec la garde H) ; rôle ADMIN/SUPER_ADMIN. Affichage seulement : pages, actions et export refusent côté serveur.
   const payrollPrepNavVisible = isPayrollPrepEnabledForCompany(companyId) && (role === "ADMIN" || role === "SUPER_ADMIN")
+  // Heures RH, lot 1 : planning horaire ; même règle d'affichage, drapeau distinct. Affichage seulement (voir moduleAccessKeys).
+  const hrHoursNavVisible = isHrHoursEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   // Lot I V2 : marketing et boutique ; société active exactement égale à la société pilote d'un module activé (même cible
   // que la garde I, lue côté serveur seulement) ; rôle ADMIN/SUPER_ADMIN. Affichage seulement : pages et actions refusent.
   const marketingShopNavVisible = isMarketingShopEnabledForCompany(companyId) && (role === "ADMIN" || role === "SUPER_ADMIN")
   // Lot D V2 : réserves, indicateurs commerciaux et recherche globale ; même règle d'affichage, drapeaux distincts (désactivés par défaut).
   const reservesNavVisible = isWorksiteReservesEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   const salesDashboardNavVisible = isSalesDashboardEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
+  // 13/12/2026 — « Messagerie » dans le menu : drapeaux du lot et société ; la page vérifie elle-même la fiche salarié.
+  const messagingNavVisible = isHrMessagingEnabled() && !!companyId
   const searchVisible = isGlobalSearchEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && !!companyId
   // IA-1 : copilote en lecture seule ; drapeau + société cible + clé + quota valides, rôle ADMIN/SUPER_ADMIN. Affichage seulement.
   // IA-6 : rôles ouverts par COPILOT_ROLES (administration seule par défaut) ; public du panneau selon le rôle.
   const copilotVisible = isCopilotRoleAllowed(role) && copilotConfig(companyId) !== null
   const copilotAudience = role === "TEAM_LEADER" ? "team" : role === "EMPLOYEE" ? "employee" : "admin"
+  // Onglets du panneau (étape 2) décidés par le SERVEUR, une garde distincte par source : Propositions = garde de la route
+  // /assistant (lot F) ; Journal = au moins une source autorisée pour un administrateur du tenant. Affichage seulement :
+  // les routes /api/assistant/propositions et /api/assistant/journal refont leurs gardes.
+  const copilotTabs = copilotVisible
+    ? resolveCopilotTabs({ copilotVisible, rules: await rulesSourceGuard(), copilotAdmin: await copilotAdminGuard() })
+    : []
+  // Étape 3 (drapeau ASSISTANT_MENU_CONSOLIDATED, absent par défaut) : l'entrée « Propositions » du menu n'est retirée que si
+  // l'onglet Propositions est servi (mêmes gardes serveur) ; sinon composition inchangée. Affichage seulement.
+  const assistantMenuReplaced = isAssistantMenuReplaced(copilotTabs)
   const company = companyId ? await prisma.company.findUnique({
     where: { id: companyId }, select: { name: true, logoUrl: true },
   }) : null
+  // Nom affiché dans le compte (barre du haut) : prénom et nom de la fiche employé liée au compte, dans la société
+  // active ; à défaut, le nom du compte, puis l'e-mail (voir accountDisplayName). Lecture seule, filtrée par tenant.
+  const employeeName = companyId ? await prisma.employee.findFirst({
+    where: { userId: session.user.id, companyId }, select: { firstName: true, lastName: true },
+  }).catch(() => null) : null
+  // Sinon, le nom enregistré sur le compte (lu en base : le nom de la session n'est pas rafraîchi après « Mon profil »).
+  const accountName = employeeName ? null : await prisma.user.findUnique({
+    where: { id: session.user.id }, select: { name: true },
+  }).catch(() => null)
+  const displayName = employeeName
+    ? `${employeeName.firstName} ${employeeName.lastName}`.trim()
+    : accountName?.name?.trim() || null
   // Correctif #418 : adresse courte d'affichage, jamais la data URL dans la charge RSC de la coquille (voir companyLogoDisplaySrc).
   const companyLogo = companyLogoDisplaySrc(company?.logoUrl)
   const hrNavigation = await resolveHrDocumentNavigation()
-  const user = { ...hrNavigation, ...session.user, role, companyId, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible }
+  const imprimerieNavVisible = imprimerieProductionMenuVisible({ role, companyId })
+  // Accès délégués : modules cochés pour la fiche ET disponibles pour la société ; affichage seulement.
+  const availableModules = new Set(availableModuleKeys(companyId))
+  const moduleAccessKeys = (role === "EMPLOYEE" || role === "TEAM_LEADER")
+    ? (session.user.moduleGrants ?? []).filter((key) => availableModules.has(key))
+    // Heures RH, lot 1 : l'entrée « Planning horaire » des administrateurs passe par le même mécanisme d'affichage que les
+    // modules cochés (la chaîne de composition du menu, figée par ses tests, reste inchangée).
+    : hrHoursNavVisible ? ["planning-horaire"] : []
+  const user = { ...hrNavigation, ...session.user, role, companyId, messagingNavVisible, moduleAccessKeys, accountingNavVisible, billingNavVisible, supplierIntakeNavVisible, invoiceDepositNavVisible, worksitePhotosNavVisible, prospectionNavVisible, stockPurchasingNavVisible, equipmentNavVisible, budgetNavVisible, fuelTicketNavVisible, companyLogo, companyName: company?.name, displayName, documentStudioNavVisible, payrollPrepNavVisible, marketingShopNavVisible, crmNavVisible, automationNavVisible, assistantNavVisible, connectorsNavVisible, reservesNavVisible, salesDashboardNavVisible, searchVisible, copilotVisible, imprimerieNavVisible, assistantMenuReplaced }
 
   return (
-    <div data-app-backdrop="" className="flex h-screen overflow-hidden bg-[#f6f1e7] bg-[radial-gradient(45%_55%_at_4%_0%,rgba(120,160,255,0.65)_0,transparent_70%),radial-gradient(40%_45%_at_100%_100%,rgba(70,120,250,0.45)_0,transparent_70%),radial-gradient(28%_34%_at_100%_8%,rgba(140,175,255,0.4)_0,transparent_70%),radial-gradient(30%_36%_at_55%_45%,rgba(255,250,240,0.85)_0,transparent_70%)]">
+    <div data-app-backdrop="" className="pf-backdrop flex h-screen overflow-hidden">
       <Sidebar user={user} />
       <div className="flex flex-col flex-1 overflow-hidden">
         <Navbar user={user} />
@@ -110,7 +161,7 @@ export default async function DashboardLayout({
         </main>
       </div>
       <InstallPrompt />
-      {copilotVisible && <CopilotPanel audience={copilotAudience} />}
+      {copilotVisible && <CopilotPanel audience={copilotAudience} tabs={copilotTabs} />}
     </div>
   )
 }

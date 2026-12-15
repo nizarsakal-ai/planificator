@@ -21,8 +21,8 @@ export function OpportunityFields({ options: o, values: v = {} }: { options: Opt
       <Input name="prospectName" maxLength={200} defaultValue={v.prospectName ?? ""} placeholder="Nom du prospect (si pas de client)" aria-label="Nom du prospect" />
       <Input name="amount" inputMode="decimal" defaultValue={v.amountCents !== undefined ? centsToInput(v.amountCents) : ""} placeholder="Montant HT estimé (€)" aria-label="Montant HT estimé" />
       <Input name="probability" inputMode="decimal" defaultValue={v.probabilityBp !== undefined ? String(v.probabilityBp / 100).replace(".", ",") : ""} placeholder="Probabilité % (défaut de l'étape)" aria-label="Probabilité en pour cent" />
-      <label className="grid gap-1 text-xs uppercase text-slate-500">Signature prévue<Input name="expectedCloseDate" type="date" defaultValue={dayInput(v.expectedCloseDate)} /></label>
-      <label className="grid gap-1 text-xs uppercase text-slate-500">Prochaine relance<Input name="nextFollowUpDate" type="date" defaultValue={dayInput(v.nextFollowUpDate)} /></label>
+      <label className="grid gap-1 text-xs text-slate-500">Signature prévue<Input name="expectedCloseDate" type="date" defaultValue={dayInput(v.expectedCloseDate)} /></label>
+      <label className="grid gap-1 text-xs text-slate-500">Prochaine relance<Input name="nextFollowUpDate" type="date" defaultValue={dayInput(v.nextFollowUpDate)} /></label>
       <select name="ownerId" defaultValue={v.ownerEmployeeId ?? ""} className={SELECT_CLASS} aria-label="Responsable"><option value="">Sans responsable</option>{o.employees.map((e) => <option key={e.id} value={e.id}>{e.firstName} {e.lastName}</option>)}</select>
       <select name="worksiteId" defaultValue={v.worksiteId ?? ""} className={SELECT_CLASS} aria-label="Chantier"><option value="">Sans chantier</option>{o.worksites.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select>
       <select name="quoteId" defaultValue={v.quoteId ?? ""} className={SELECT_CLASS} aria-label="Devis lié"><option value="">Sans devis</option>{o.quotes.map((q) => <option key={q.id} value={q.id}>{q.number} · {q.client.name}</option>)}</select>

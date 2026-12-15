@@ -51,8 +51,8 @@ export function HrFolderView({ mode, docs, complete, family, query, view, canAcc
     (!needle || `${d.title} ${categoryLabel(d.category)} ${d.period}`.toLocaleLowerCase("fr").includes(needle)))
   const folder = (f: CategoryFamily | null, label: string, count: number) =>
     <button key={f ?? "all"} type="button" aria-pressed={family === f} onClick={() => onFamily(f)}
-      className={`flex min-w-36 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm ${family === f ? "border-blue-300 bg-blue-50 font-semibold text-blue-900" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
-      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-current text-blue-700"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      className={`flex min-w-36 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm ${family === f ? "border-pf-primary/40 bg-pf-primary-soft font-semibold text-pf-primary-ink" : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"}`}>
+      <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5 shrink-0 fill-current text-pf-primary"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
       <span className="min-w-0 flex-1 truncate">{label}</span><span className="text-xs text-slate-500">{count}{scope}</span>
     </button>
   const renderDoc = (doc: FolderDoc, month?: string) => {
@@ -62,17 +62,17 @@ export function HrFolderView({ mode, docs, complete, family, query, view, canAcc
           <h3 className="break-words font-semibold text-slate-900">{month ?? doc.title}</h3>
           {month && <p className="break-words text-xs text-slate-600">{doc.title}</p>}
           <p className="text-sm text-slate-600">{categoryLabel(doc.category)} · {doc.period}{date(doc.createdAt) ? ` · déposé le ${date(doc.createdAt)}` : ""}</p>
-          {doc.fromEmployee && mode === "hr" && <p className="text-xs font-medium text-blue-950">Transmis par le salarié</p>}
+          {doc.fromEmployee && mode === "hr" && <p className="text-xs font-medium text-pf-primary-ink">Transmis par le salarié</p>}
           {mode === "hr" && doc.status === "PUBLISHED" && <p className="text-xs text-slate-600">{doc.openedAt ? `Ouvert par le salarié le ${date(doc.openedAt)}` : "Pas encore ouvert par le salarié"}</p>}
-        </div><span className="h-fit rounded-full bg-blue-50 px-3 py-1 text-xs text-blue-900">{statusLabel(mode, doc.status)}</span></div>
+        </div><span className="h-fit rounded-full bg-pf-primary-soft px-3 py-1 text-xs text-pf-primary-ink">{statusLabel(mode, doc.status)}</span></div>
         {viewable && <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" aria-haspopup="dialog" className="rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-900" onClick={e => onPreview(doc, e.currentTarget)}>Visualiser</button>
-          <button type="button" className="rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-900" onClick={() => onDownload(doc)}>Télécharger</button>
+          <button type="button" aria-haspopup="dialog" className="rounded-lg border border-pf-primary/25 px-3 py-2 text-sm text-pf-primary-ink" onClick={e => onPreview(doc, e.currentTarget)}>Visualiser</button>
+          <button type="button" className="rounded-lg border border-pf-primary/25 px-3 py-2 text-sm text-pf-primary-ink" onClick={() => onDownload(doc)}>Télécharger</button>
           {mode === "hr" && canAccept && doc.status === "RECEIVED" && <button type="button" disabled={busy} className="rounded-lg border px-3 py-2 text-sm disabled:opacity-50" onClick={() => onAccept(doc)}>Passer en vérification</button>}
         </div>}
         {mode === "employee" && onResume && doc.fromEmployee && doc.status === "RECEIVING" && <div className="mt-3">
           <p className="text-xs text-slate-600">L’envoi de ce fichier n’a pas abouti. Vous pouvez le reprendre en sélectionnant le même fichier.</p>
-          <button type="button" className="mt-2 rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-900" onClick={() => onResume(doc)}>Reprendre l’envoi</button>
+          <button type="button" className="mt-2 rounded-lg border border-pf-primary/25 px-3 py-2 text-sm text-pf-primary-ink" onClick={() => onResume(doc)}>Reprendre l’envoi</button>
         </div>}
       </li>
   }
@@ -86,7 +86,7 @@ export function HrFolderView({ mode, docs, complete, family, query, view, canAcc
       <label className="min-w-48 flex-1 text-sm">Rechercher dans le dossier<input type="search" value={query} onChange={e => onQuery(e.target.value)} placeholder="Titre, catégorie ou période" className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm"/></label>
       <div className="flex gap-1" role="group" aria-label="Présentation">
         {(["grid", "list"] as const).map(v => <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)}
-          className={`rounded-lg border px-3 py-2 text-sm ${view === v ? "border-blue-300 bg-blue-50 text-blue-900" : "border-slate-200 text-slate-600"}`}>{v === "grid" ? "Grille" : "Liste"}</button>)}
+          className={`rounded-lg border px-3 py-2 text-sm ${view === v ? "border-pf-primary/40 bg-pf-primary-soft text-pf-primary-ink" : "border-slate-200 text-slate-600"}`}>{v === "grid" ? "Grille" : "Liste"}</button>)}
       </div>
     </div>
     {!shown.length && <p className="py-6 text-sm text-slate-600">{docs.length ? "Aucun document ne correspond à cette sélection." : "Aucun document dans ce dossier."}</p>}
@@ -133,14 +133,14 @@ export function HrPrivateSpace({ mode, employeeId, categories, canAccept = false
   }
   const attachable = useMemo(() => attachableDocs(docs), [docs])
   return <section className="space-y-4" aria-label={mode === "hr" ? "Dossier RH de l’employé" : "Mon espace RH"}>
-    <p className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950">{mode === "hr"
+    <p className="rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink">{mode === "hr"
       ? "Espace privé entre ce salarié et les RH habilités. Le suivi indique des faits (envoyé, reçu, ouvert) : ce n’est ni une signature, ni une acceptation."
       : "Espace privé entre vous et les RH. Vous voyez les documents qui vous sont adressés et les pièces que vous avez transmises."}</p>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error} <button type="button" className="underline" onClick={() => void load()}>Actualiser</button></p>}
     {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-900">{notice}</p>}
     <div className="rounded-xl border bg-white p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold text-slate-900">Documents</h2>
-        {mode === "hr" && manageHref && <Link href={manageHref} className="text-sm text-blue-900 underline">Gérer dans Documents RH</Link>}</div>
+        {mode === "hr" && manageHref && <Link href={manageHref} className="text-sm text-pf-primary-ink underline">Gérer dans Documents RH</Link>}</div>
       {loading && !docs.length ? <p role="status" className="text-sm text-slate-600">Chargement…</p>
         : <HrFolderView mode={mode} docs={docs} complete={!cursor} family={family} query={query} view={view} canAccept={canAccept} busy={busy}
           onFamily={setFamily} onQuery={setQuery} onView={setView} onDownload={download} onAccept={d => void accept(d)} onResume={mode === "employee" ? setResuming : undefined}

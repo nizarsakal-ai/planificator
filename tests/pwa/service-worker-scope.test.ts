@@ -1,3 +1,4 @@
+import { sessionUserFor, presentUser } from "../../src/lib/auth/session-user"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
@@ -60,9 +61,23 @@ describe("anciens caches privés : purgés côté page et à l'activation du ser
 describe("connexion refusée : motif journalisé sans donnée personnelle", () => {
   it("chaque refus porte un motif fixe ; le navigateur reçoit toujours la même réponse", () => {
     const src = readFileSync("src/auth.ts", "utf8")
-    for (const reason of ["INVALID_INPUT", "USER_NOT_FOUND", "USER_INACTIVE", "BAD_PASSWORD", "NO_ACTIVE_COMPANY_ACCESS"])
+    for (const reason of ["INVALID_INPUT", "BAD_PASSWORD"])
       assert.match(src, new RegExp(`logLoginRefusal\\("${reason}"\\); return null`), reason)
     assert.match(src, /log\("\[auth\] LOGIN_REFUSED", \{ reason \}\)/)
     assert.doesNotMatch(src, /logLoginRefusal\([^)]*email/)
+    assert.ok(src.includes("await sessionUserWith(prisma, email, logLoginRefusal)"))
+    assert.ok(src.includes("if (!user) return null"))
+    assert.ok(src.includes("return presentUserWith(prisma, user, logLoginRefusal)"))
+  })
+  it("le service de session refuse sans renvoyer ni journaliser de données de compte", async () => {
+    const refusals: unknown[][] = []
+    const log = (...args: unknown[]) => { refusals.push(args) }
+    const user = { active: true, companyId: null, role: "EMPLOYEE", employeeProfiles: [], company: null }
+    for (const record of [null, { ...user, active: false }]) {
+      const db = { user: { findFirst: async () => record } } as never
+      assert.equal(await sessionUserFor(db, "test@example.invalid", log), null)
+    }
+    assert.equal(await presentUser({} as never, user as never, log), null)
+    assert.deepEqual(refusals, [["USER_NOT_FOUND"], ["USER_INACTIVE"], ["NO_ACTIVE_COMPANY_ACCESS"]])
   })
 })

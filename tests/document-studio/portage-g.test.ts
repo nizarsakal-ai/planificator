@@ -105,7 +105,7 @@ describe("actions G : retour par état", () => {
     assert.doesNotMatch(c, /revalidatePath|from "next\/cache"/)
     assert.equal((c.match(/redirect\(/g) ?? []).length, 1)
     assert.ok(c.includes(`if (e instanceof StudioAccessError && e.reason === "UNAUTHENTICATED") redirect("/login")`))
-    for (const n of ["createTemplateAction", "updateDraftAction", "createDraftAction", "publishVersionAction", "generateDocumentAction", "approveDocumentAction", "rejectDocumentAction", "importPdfAction", "fillSignPdfAction", "organizePdfAction", "extractPagesAction", "combinePdfsAction", "redactPdfAction"]) {
+    for (const n of ["createTemplateAction", "updateDraftAction", "createDraftAction", "duplicateTemplateAction", "publishVersionAction", "generateDocumentAction", "approveDocumentAction", "rejectDocumentAction", "importPdfAction", "fillSignPdfAction", "organizePdfAction", "extractPagesAction", "combinePdfsAction", "redactPdfAction"]) {
       assert.match(c, new RegExp(`export async function ${n}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\n  const form = formulaireDe\\(a, b\\)\\n  return run\\(`), n)
     }
     assert.ok(c.includes("cible: ficheModele(r.value.templateId)"), "cible du modèle issue du service")
@@ -114,7 +114,9 @@ describe("actions G : retour par état", () => {
     assert.ok(c.includes("cible: fichePdf(r.value.pdfId)") && c.includes("cible: fichePdf(pdfId)"), "cible de la fiche PDF")
     // Lot 3 : organiser (fiche du PDF), extraire et combiner (fiche du NOUVEAU PDF, identifiant issu du service).
     // Lot 4 : biffer (fiche du PDF).
-    assert.equal((c.match(/cible: /g) ?? []).length, 8, "modèle, génération, import, remplir, organiser, extraire, combiner, biffer")
+    // Lot G2 : la duplication ouvre la fiche de la copie (même calcul serveur que la création).
+    assert.equal((c.match(/cible: ficheModele\(r\.value\.templateId\)/g) ?? []).length, 2, "création et duplication : fiche du modèle issue du service")
+    assert.equal((c.match(/cible: /g) ?? []).length, 9, "modèle, duplication, génération, import, remplir, organiser, extraire, combiner, biffer")
     assert.ok(c.includes(`if (str(form, "confirm", 5) !== "oui") return { ok: false, error: "Cochez la confirmation de publication." }`))
     assert.ok(c.includes(`if (str(form, "confirm", 5) !== "oui") return { ok: false, error: "Cochez la confirmation de validation." }`))
     assert.ok(c.includes("await requireStudioAdmin()"))
@@ -125,7 +127,7 @@ describe("écrans G", () => {
   it("ZoneRetour, MessageRetour et FormulaireRetour ; aucun <form> brut ; garde avant la zone", () => {
     const attendus: Record<string, string[]> = {
       [PAGES[0]]: ["createTemplateAction", "importPdfAction"],
-      [PAGES[1]]: ["createDraftAction", "updateDraftAction", "publishVersionAction", "generateDocumentAction"],
+      [PAGES[1]]: ["createDraftAction", "duplicateTemplateAction", "updateDraftAction", "publishVersionAction", "generateDocumentAction"],
       [PAGES[2]]: ["approveDocumentAction", "rejectDocumentAction"],
     }
     for (const f of PAGES) {
@@ -144,7 +146,7 @@ describe("écrans G", () => {
     const liste = code(read(PAGES[0]))
     assert.ok(liste.includes("<a href={`/studio-documents/${t.id}`}"))
     assert.ok(liste.includes("<a href={`/studio-documents/documents/${d.id}`}"))
-    assert.ok(code(read(PAGES[1])).includes(`<a href="/studio-documents" className="text-xs text-[#0f3460] underline">← Document Studio</a>`))
+    assert.ok(code(read(PAGES[1])).includes(`<a href="/studio-documents" className="text-xs text-pf-primary-ink underline">← Document Studio</a>`))
     const doc = code(read(PAGES[2]))
     assert.ok(doc.includes("<a href={`/studio-documents/${d.version.templateId}`}"))
     assert.ok(doc.includes("<a href={`/studio-documents/documents/${d.id}/pdf`}"))

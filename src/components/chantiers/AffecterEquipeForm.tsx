@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import { toast } from "sonner"
 import { useRouter } from "next/navigation"
-import { AlertTriangle, Loader2, ArrowRight } from "lucide-react"
+import { AlertTriangle, Loader2, ArrowRight } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -175,7 +175,7 @@ export function AffecterEquipeForm({
           <Button
             type="submit"
             disabled={loading}
-            className="bg-[#0f3460] hover:bg-[#0a2540] w-full sm:w-auto"
+            className="bg-pf-primary hover:bg-pf-primary/90 w-full sm:w-auto"
           >
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Affecter"}
           </Button>

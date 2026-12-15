@@ -1,6 +1,6 @@
 "use client"
 import { useState } from "react"
-import { Truck, Pencil, User } from "lucide-react"
+import { Truck, Pencil, User } from "@/components/icons/icones"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { VehicleForm } from "@/components/vehicules/VehicleForm"
@@ -111,14 +111,14 @@ export function TruckSelector({ teamId, currentTruck, allTrucks, members }: Prop
     <div className="mt-3 pt-3 border-t border-slate-100">
       <div className="flex items-center gap-2 mb-2">
         <Truck className="h-3.5 w-3.5 text-slate-400" />
-        <p className="text-xs font-medium text-slate-500 uppercase tracking-wide">Camion</p>
+        <p className="text-xs font-medium text-slate-500 ">Camion</p>
       </div>
       <div className="flex items-center gap-2">
         <select
           disabled={loading}
           value={currentTruck?.id ?? ""}
           onChange={(e) => assign(e.target.value)}
-          className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+          className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-pf-primary/40"
         >
           <option value="">Aucun camion</option>
           {allTrucks.map(t => {
@@ -156,7 +156,7 @@ export function TruckSelector({ teamId, currentTruck, allTrucks, members }: Prop
             disabled={loading}
             value={currentTruck.chauffeurId ?? ""}
             onChange={(e) => setChauffeur(e.target.value)}
-            className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="flex-1 text-sm border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-pf-primary/40"
           >
             <option value="">Aucun chauffeur</option>
             {members.map(m => (

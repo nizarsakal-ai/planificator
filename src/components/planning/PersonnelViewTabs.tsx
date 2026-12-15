@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { CalendarDays, BarChart2 } from "lucide-react"
+import { CalendarDays, BarChart2 } from "@/components/icons/icones"
 
 export function PersonnelViewTabs({
   vue,
@@ -16,7 +16,7 @@ export function PersonnelViewTabs({
         href={`/planning/personnel?date=${currentDate}`}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
           vue === "jour"
-            ? "bg-white text-[#0f3460] shadow-sm"
+            ? "bg-white text-pf-primary-ink shadow-sm"
             : "text-slate-500 hover:text-slate-700"
         }`}
       >
@@ -27,7 +27,7 @@ export function PersonnelViewTabs({
         href={`/planning/personnel?vue=plages`}
         className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors ${
           vue === "plages"
-            ? "bg-white text-[#0f3460] shadow-sm"
+            ? "bg-white text-pf-primary-ink shadow-sm"
             : "text-slate-500 hover:text-slate-700"
         }`}
       >

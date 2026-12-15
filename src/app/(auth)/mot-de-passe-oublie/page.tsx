@@ -2,8 +2,9 @@
 
 import { useState } from "react"
 import Link from "next/link"
-import { Loader2, CheckCircle2 } from "lucide-react"
+import { Loader2, CheckCircle2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
+import { PlanificatorMark } from "@/components/brand/PlanificatorLogo"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -35,7 +36,7 @@ export default function MotDePasseOubliePage() {
     <div className="min-h-screen flex items-center justify-center bg-slate-50 p-4">
       <Card className="w-full max-w-md">
         <CardHeader className="text-center pb-4">
-          <div className="w-12 h-12 rounded-xl bg-[#0f3460] text-white flex items-center justify-center font-bold text-lg mx-auto mb-3">P</div>
+          <PlanificatorMark className="mx-auto mb-3 h-12 w-12" />
           <CardTitle className="text-xl">Mot de passe oublié</CardTitle>
         </CardHeader>
         <CardContent>
@@ -48,10 +49,10 @@ export default function MotDePasseOubliePage() {
               {devLink && (
                 <div className="rounded-lg bg-amber-50 border border-amber-200 p-3 text-left">
                   <p className="text-xs font-semibold text-amber-800 mb-1">Mode développement</p>
-                  <a href={devLink} className="text-xs text-blue-600 underline break-all">{devLink}</a>
+                  <a href={devLink} className="text-xs text-pf-primary-ink underline break-all">{devLink}</a>
                 </div>
               )}
-              <Link href="/login" className="text-sm text-[#0f3460] underline block">
+              <Link href="/login" className="text-sm text-pf-primary-ink underline block">
                 Retour à la connexion
               </Link>
             </div>
@@ -71,11 +72,11 @@ export default function MotDePasseOubliePage() {
                 />
                 {error && <p className="text-xs text-red-500">{error}</p>}
               </div>
-              <Button type="submit" disabled={loading} className="w-full bg-[#0f3460] hover:bg-[#0a2540]">
+              <Button type="submit" disabled={loading} className="w-full bg-pf-primary hover:bg-pf-primary/90">
                 {loading ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Envoi...</> : "Envoyer le lien"}
               </Button>
               <p className="text-center text-sm text-slate-500">
-                <Link href="/login" className="text-[#0f3460] underline">Retour à la connexion</Link>
+                <Link href="/login" className="text-pf-primary-ink underline">Retour à la connexion</Link>
               </p>
             </form>
           )}

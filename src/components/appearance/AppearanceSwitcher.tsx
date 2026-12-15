@@ -1,11 +1,11 @@
 "use client"
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
-import { Moon, Sun } from "lucide-react"
+import { useCallback, useEffect, useId, useSyncExternalStore } from "react"
+import { PictoClair, PictoNuit, PictoTerre } from "@/components/icons/pictogrammes"
 import { cn } from "@/lib/utils"
 import {
-  APPEARANCE_EVENT, DEFAULT_APPEARANCE,
-  appearanceStorageKey, parseAppearance, resolveTheme,
+  APPEARANCE_CHOICES, APPEARANCE_EVENT, APPEARANCE_LABELS, DEFAULT_APPEARANCE,
+  appearanceChoice, appearanceStorageKey, parseAppearance, resolvePalette, resolveTheme,
   type AppearancePreference,
 } from "@/lib/appearance/appearance"
 
@@ -17,11 +17,13 @@ function readPreference(key: string | null): AppearancePreference {
 }
 
 function applyTheme(preference: AppearancePreference) {
-  document.documentElement.setAttribute("data-appearance", resolveTheme(preference, window.matchMedia(DARK_QUERY).matches))
+  const root = document.documentElement
+  root.setAttribute("data-appearance", resolveTheme(preference, window.matchMedia(DARK_QUERY).matches))
+  root.setAttribute("data-palette", resolvePalette(preference))
 }
 
 /**
- * Préférence d'apparence de l'utilisateur sur cet appareil. Plusieurs instances (Sidebar, menu mobile) restent
+ * Préférence d'apparence de l'utilisateur sur cet appareil (Clair, Nuit, Terre ou Système). Plusieurs instances (Sidebar, menu mobile) restent
  * synchronisées par l'événement `APPEARANCE_EVENT` (même onglet) et `storage` (autres onglets). En « Système », le
  * thème suit les changements du réglage de l'appareil.
  */
@@ -64,50 +66,66 @@ function useSystemDark() {
   return useSyncExternalStore(subscribe, () => window.matchMedia(DARK_QUERY).matches, () => false)
 }
 
+const CHOICE_ICONS = { light: PictoClair, dark: PictoNuit, terre: PictoTerre } as const
+
 /**
- * Bouton bascule « Mode sombre » (pied de la Sidebar et du menu mobile) : `role="switch"` natif (Entrée / Espace),
- * état annoncé par `aria-checked`. Tant que l'utilisateur n'a rien choisi, il reflète le réglage de l'appareil
- * (préférence « Système ») ; le basculer enregistre un choix explicite clair ou sombre. Affichage seulement.
+ * Bascule « Apparence » à trois positions : Clair, Nuit, Terre. Groupe de boutons radio natifs (flèches du clavier, un
+ * seul arrêt de tabulation), nom accessible « Apparence ». Tant que l'utilisateur n'a rien choisi, la position reflète
+ * le réglage de l'appareil (préférence « Système ») ; un clic enregistre un choix explicite. Charte graphique : boutons
+ * accolés à plat, le choix en cours est rempli de la couleur pâle du thème, sans animation. Affichage seulement.
  */
-export function AppearanceSwitcher({ userId, touch = false }: { userId: string; touch?: boolean }) {
+export function AppearanceSwitcher({ userId, touch = false, compact = false }: { userId: string; touch?: boolean; compact?: boolean }) {
   const { preference, setPreference } = useAppearance(userId)
-  const dark = resolveTheme(preference, useSystemDark()) === "dark"
-  // Glissement seulement après un clic : pas de déplacement visible au chargement.
-  const [animate, setAnimate] = useState(false)
-  const Icon = dark ? Moon : Sun
+  const current = appearanceChoice(preference, useSystemDark())
+  const id = useId()
+
+  const options = (
+    <div role="radiogroup" aria-labelledby={`${id}-label`} className={cn("overflow-hidden rounded-md border border-pf-line bg-pf-card", compact ? "inline-flex" : "grid grid-cols-3")}>
+      {APPEARANCE_CHOICES.map((choice, index) => {
+        const Icon = CHOICE_ICONS[choice]
+        const checked = current === choice
+        return (
+          <label
+            key={choice}
+            title={APPEARANCE_LABELS[choice]}
+            className={cn(
+              "flex cursor-pointer items-center justify-center gap-1.5 text-[12.5px] font-semibold outline-none",
+              "transition-colors duration-100 motion-reduce:transition-none has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-pf-primary/60",
+              index > 0 && "border-l border-pf-line",
+              compact ? "h-8 w-9" : touch ? "h-11 px-2" : "h-9 px-2",
+              checked ? "bg-pf-primary-soft text-pf-primary-ink" : "text-pf-muted hover:bg-pf-primary/[0.06] hover:text-pf-ink",
+            )}
+          >
+            <input
+              type="radio"
+              name={`${id}-apparence`}
+              value={choice}
+              checked={checked}
+              onChange={() => setPreference(choice)}
+              className="sr-only"
+            />
+            <Icon className="h-4 w-4 shrink-0" />
+            <span className={compact ? "sr-only" : undefined}>{APPEARANCE_LABELS[choice]}</span>
+          </label>
+        )
+      })}
+    </div>
+  )
+
+  // Variante compacte (barre du haut) : trois pictogrammes seuls, libellés réservés aux lecteurs d'écran.
+  if (compact) {
+    return (
+      <div>
+        <p id={`${id}-label`} className="sr-only">Apparence</p>
+        {options}
+      </div>
+    )
+  }
 
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={dark}
-      onClick={() => { setAnimate(true); setPreference(dark ? "light" : "dark") }}
-      className={cn(
-        "group flex w-full items-center gap-2.5 rounded-xl px-1.5 text-[13.5px] font-medium tracking-[-0.005em] text-slate-600 outline-none",
-        "transition-colors duration-200 motion-reduce:transition-none hover:bg-[#0f3460]/[0.06] hover:text-[#0f3460]",
-        "focus-visible:ring-2 focus-visible:ring-blue-500/60 dark:hover:bg-white/5 dark:hover:text-slate-900",
-        touch ? "h-11" : "h-9",
-      )}
-    >
-      <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center" aria-hidden="true">
-        <Icon className="h-4 w-4 text-slate-400 transition-colors group-hover:text-slate-600 motion-reduce:transition-none" />
-      </span>
-      <span className="flex-1 text-left">Mode sombre</span>
-      <span
-        className={cn(
-          "relative inline-flex h-6 w-11 shrink-0 rounded-full transition-colors duration-200 motion-reduce:transition-none",
-          dark ? "bg-[#0f3460] dark:bg-blue-500" : "bg-[#0f3460]/15",
-        )}
-        aria-hidden="true"
-      >
-        <span
-          className={cn(
-            "absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-[#fff] shadow-[0_1px_2px_rgba(15,52,96,0.25),0_4px_8px_-2px_rgba(15,52,96,0.35)]",
-            dark && "translate-x-5",
-            animate && "transition-transform duration-200 ease-out motion-reduce:transition-none",
-          )}
-        />
-      </span>
-    </button>
+    <div className="space-y-1.5">
+      <p id={`${id}-label`} className="px-2.5 text-[12px] font-semibold text-pf-muted">Apparence</p>
+      {options}
+    </div>
   )
 }

@@ -1,17 +1,18 @@
+import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { resolveWorksiteViewer, worksiteAccessWhere } from "@/lib/chantiers/worksite-access"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat } from "lucide-react"
+import { HardHat } from "@/components/icons/icones"
 import { NouveauChantierDialog } from "@/components/chantiers/NouveauChantierDialog"
 import { ChantiersView } from "@/components/chantiers/ChantiersView"
-import { buildClientOptions, buildPersonnelIndex, matchesState } from "@/lib/chantiers/chantiers-view-filters"
+import { buildClientOptions, buildPersonnelIndex, matchesState, stateFilterFromParam } from "@/lib/chantiers/chantiers-view-filters"
 
 export const metadata: Metadata = { title: "Chantiers" }
 
-export default async function ChantiersPage() {
+export default async function ChantiersPage({ searchParams }: { searchParams: Promise<{ etat?: string | string[] }> }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
 
@@ -92,17 +93,16 @@ export default async function ChantiersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900">
-            {isAdmin ? "Chantiers" : "Mes chantiers"}
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            {enCours} en cours · {planifies} planifié{planifies > 1 ? "s" : ""}
-          </p>
+      <PageBanner
+        theme="chantiers"
+        title={isAdmin ? "Chantiers" : "Mes chantiers"}
+        subtitle={<>{enCours} en cours · {planifies} planifié{planifies > 1 ? "s" : ""}</>}
+      />
+      {isAdmin && !isEmployee && (
+        <div className="flex items-center justify-end">
+          <NouveauChantierDialog clients={clients} />
         </div>
-        {isAdmin && !isEmployee && <NouveauChantierDialog clients={clients} />}
-      </div>
+      )}
 
       {chantiers.length === 0 ? (
         <Card>
@@ -118,6 +118,7 @@ export default async function ChantiersPage() {
         </Card>
       ) : (
         <ChantiersView
+          initialState={stateFilterFromParam((await searchParams).etat)}
           chantiers={chantiersForView}
           clientOptions={clientOptions}
           personnelOptions={personnelOptions}

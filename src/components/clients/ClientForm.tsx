@@ -3,7 +3,7 @@
 import { useId } from "react"
 import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2 } from "lucide-react"
+import { Loader2 } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -147,7 +147,7 @@ export function ClientForm({ onSuccess, client }: ClientFormProps) {
 
       {/* Bouton */}
       <div className="flex justify-end pt-2">
-        <Button type="submit" disabled={isSubmitting} className="bg-[#0f3460] hover:bg-[#0a2540]">
+        <Button type="submit" disabled={isSubmitting} className="bg-pf-primary hover:bg-pf-primary/90">
           {isSubmitting ? (
             <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {client ? "Enregistrement..." : "Création..."}</>
           ) : (

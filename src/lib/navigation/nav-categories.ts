@@ -31,7 +31,7 @@ export const NAV_CATEGORY_DEFINITIONS: readonly NavCategoryDefinition[] = [
     hrefs: ["/mes-documents", "/rh/documents", "/employes", "/equipes", "/planning/equipe", "/absences", "/mes-absences", "/pointages", "/pointage", "/notes-de-frais", "/mes-notes-de-frais"],
   },
   { id: "commercial", label: "Commercial", icon: Handshake, hrefs: ["/clients", "/consultations", "/opportunites", "/articles", "/tableaux-de-bord"] },
-  { id: "finance", label: "Finance", icon: Calculator, hrefs: ["/devis", "/factures", "/factures/avoirs", "/comptabilite", "/factures-fournisseurs", "/budgets"] },
+  { id: "finance", label: "Finance", icon: Calculator, hrefs: ["/devis", "/factures", "/factures/avoirs", "/comptabilite", "/factures-fournisseurs", "/depot-factures-clients", "/budgets"] },
   { id: "administration", label: "Administration", icon: Settings, hrefs: ["/super-admin/entreprises", "/parametres"] },
 ]
 
@@ -109,6 +109,18 @@ const CATEGORY_BY_HREF: ReadonlyMap<string, { id: NavCategoryId; rank: number }>
   ...NAV_CATEGORY_EXTENSIONS_LOT_G.map((e) => [e.href, { id: e.id, rank: e.rank }] as const),
   ...NAV_CATEGORY_EXTENSIONS_LOT_H.map((e) => [e.href, { id: e.id, rank: e.rank }] as const),
   ...NAV_CATEGORY_EXTENSIONS_LOT_I.map((e) => [e.href, { id: e.id, rank: e.rank }] as const),
+  ["/imprimerie", { id: "terrain", rank: 0.5 }],
+  ["/messagerie", { id: "pilotage", rank: 0.6 }], // 13/12/2026 — « Messagerie » après « Tâches »
+  ["/taches", { id: "pilotage", rank: 0.5 }], // 13/12/2026 — « Tâches » juste après le tableau de bord
+  // Heures RH, lot 1 : « Planning horaire » en fin de catégorie Planning, sans toucher aux listes figées.
+  ["/planning-horaire", { id: "planning", rank: 5.5 }],
+  // Documents commerciaux : entre « Devis » (rang 0) et « Factures » (rang 1), sans toucher aux listes figées.
+  ["/bons-de-commande", { id: "finance", rank: 0.3 }],
+  ["/bons-de-livraison", { id: "finance", rank: 0.6 }],
+  // Accès délégués : suivi des factures fournisseurs, juste après « Comptabilité » (rang 3).
+  ["/comptabilite/fournisseurs", { id: "finance", rank: 3.5 }],
+  // Ticket carburant / péage : juste après « Mes notes de frais » (rang 10), sans toucher aux listes figées.
+  ["/ticket-carburant", { id: "rh", rank: 10.5 }],
 ])
 
 /** Catégorie d'un href (cartographie exacte) ; `null` pour une entrée du pied ; « autres » si inconnu. */

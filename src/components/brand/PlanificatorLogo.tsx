@@ -1,53 +1,32 @@
-"use client"
-
-import { useId } from "react"
 import { cn } from "@/lib/utils"
 
 /**
- * Marque Planificator — « P » géométrique sur tuile dégradé bleu → cyan.
- * SVG inline, sans asset distant ; lisible de 16 px (favicon) à 64 px.
+ * Marque Planificator — deux feuilles : la grande dans la couleur principale (violet bleuté, terracotta en « Terre »),
+ * la petite en vert d'eau. SVG inline, sans asset distant ; couleurs tirées des jetons `pf` (suivent l'Apparence).
  */
 export function PlanificatorMark({ className, title }: { className?: string; title?: string }) {
-  const gradientId = useId()
   return (
     <svg
-      viewBox="0 0 32 32"
+      viewBox="0 0 40 40"
       className={cn("h-8 w-8 shrink-0", className)}
       role={title ? "img" : undefined}
       aria-hidden={title ? undefined : true}
       aria-label={title}
     >
-      <defs>
-        <linearGradient id={gradientId} x1="4" y1="2" x2="30" y2="30" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#3b6cf6" />
-          <stop offset="0.55" stopColor="#2563eb" />
-          <stop offset="1" stopColor="#22b8e6" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill={`url(#${gradientId})`} />
-      {/* Fût + panse du P, traits arrondis */}
-      <path
-        d="M12 24V9h5.5a5 5 0 0 1 0 10H12"
-        fill="none"
-        stroke="#fff"
-        strokeWidth="3.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      {/* Point de planification */}
-      <circle cx="21.75" cy="23.75" r="1.9" fill="#fff" fillOpacity="0.75" />
+      <path d="M6 30C6 14 16 5 34 5c0 16-9 25-25 25z" fill="rgb(var(--pf-primary))" />
+      <path d="M14 35c0-9 6-15 20-15 0 9-6 15-20 15z" fill="rgb(var(--pf-accent))" fillOpacity="0.95" />
     </svg>
   )
 }
 
-/** Logo complet (marque + nom) de la sidebar ; couleurs de texte adaptées au thème clair ou sombre (Apparence). */
+/** Logo complet (marque + nom) de la barre latérale ; couleurs du texte selon l'Apparence. */
 export function PlanificatorLogo({ subtitle }: { subtitle?: string }) {
   return (
-    <div className="flex items-center gap-3">
-      <PlanificatorMark />
+    <div className="flex items-center gap-2.5">
+      <PlanificatorMark className="h-9 w-9" />
       <div className="min-w-0">
-        <p className="text-slate-900 font-bold text-[15px] leading-tight tracking-tight">Planificator</p>
-        {subtitle && <p className="text-slate-500 text-[11.5px] truncate">{subtitle}</p>}
+        <p className="font-display text-[17px] font-extrabold leading-tight tracking-[-0.03em] text-pf-ink">Planificator</p>
+        {subtitle && <p className="truncate text-[11.5px] text-pf-muted">{subtitle}</p>}
       </div>
     </div>
   )

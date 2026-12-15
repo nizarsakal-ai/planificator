@@ -3,7 +3,7 @@
 // générés automatiquement (aperçu en direct). « Autre » ouvre la saisie libre.
 import { useState } from "react"
 import { Input } from "@/components/ui/input"
-import { EVENT_CATALOG, EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
+import { EVENT_CATALOG, EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 
 const SELECT = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
 const OTHER = "__autre__"

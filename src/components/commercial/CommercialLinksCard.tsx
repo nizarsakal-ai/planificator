@@ -26,8 +26,8 @@ export async function CommercialLinksCard({ companyId, source, id, canDeliver, c
       {orders.length + notes.length === 0
         ? <p className="text-slate-400">Aucun document rattaché.</p>
         : <ul className="space-y-1">
-          {orders.map((o) => <li key={o.id} className="flex flex-wrap justify-between gap-2"><Link href={`/bons-de-commande/${o.id}`} className="text-[#0f3460] hover:underline">Bon de commande {o.number}</Link><span className="flex items-center gap-2 text-slate-500">{dateFr.format(o.issueDate)} <StatusPill map={CLIENT_ORDER_STATUS} status={o.status} /></span></li>)}
-          {notes.map((n) => <li key={n.id} className="flex flex-wrap justify-between gap-2"><Link href={`/bons-de-livraison/${n.id}`} className="text-[#0f3460] hover:underline">Bon de livraison {n.number}</Link><span className="flex items-center gap-2 text-slate-500">{dateFr.format(n.deliveryDate)} <StatusPill map={DELIVERY_STATUS} status={n.status} /></span></li>)}
+          {orders.map((o) => <li key={o.id} className="flex flex-wrap justify-between gap-2"><Link href={`/bons-de-commande/${o.id}`} className="text-pf-primary-ink hover:underline">Bon de commande {o.number}</Link><span className="flex items-center gap-2 text-slate-500">{dateFr.format(o.issueDate)} <StatusPill map={CLIENT_ORDER_STATUS} status={o.status} /></span></li>)}
+          {notes.map((n) => <li key={n.id} className="flex flex-wrap justify-between gap-2"><Link href={`/bons-de-livraison/${n.id}`} className="text-pf-primary-ink hover:underline">Bon de livraison {n.number}</Link><span className="flex items-center gap-2 text-slate-500">{dateFr.format(n.deliveryDate)} <StatusPill map={DELIVERY_STATUS} status={n.status} /></span></li>)}
         </ul>}
     </CardContent></Card>
   )

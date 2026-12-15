@@ -8,14 +8,17 @@
  * normalise les chaînes en NFC et relève de la version de chaînage comptable.
  *
  * - Clés d'objet triées (ordre des unités de code), sans espaces ; tableaux dans leur ordre.
- * - Seuls les entiers sûrs sont admis comme nombres (jsonb normalise les décimaux : 1.10 → 1.1).
+ * - Nombres admis : les entiers sûrs, et (heures RH, lot 9) les demis exacts comme 0.5 ou 2.5, pour les demi-journées
+ *   d'absence. Un demi s'écrit d'une seule façon (« 2.5 ») et jsonb le rend tel quel : l'empreinte reste stable. Tout
+ *   autre décimal reste refusé (jsonb normalise les décimaux : 1.10 → 1.1). Un instantané sans demi-journée garde
+ *   exactement la même forme et la même empreinte qu'avant.
  * - `undefined` est refusé (jamais d'omission silencieuse).
  */
 import { createHash } from "node:crypto"
 
 export function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") {
-    if (typeof value === "number" && !Number.isSafeInteger(value)) throw new RangeError("nombre non entier dans l'instantané")
+    if (typeof value === "number" && !Number.isSafeInteger(value) && !Number.isSafeInteger(value * 2)) throw new RangeError("nombre non entier dans l'instantané")
     if (value === undefined) throw new TypeError("valeur indéfinie")
     return JSON.stringify(value)
   }

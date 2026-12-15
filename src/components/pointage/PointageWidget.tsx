@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
-import { MapPin, LogIn, LogOut, Loader2, Navigation } from "lucide-react"
+import { MapPin, LogIn, LogOut, Loader2, Navigation } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { clockIn, clockOut } from "@/lib/actions/timeclock.actions"
 
@@ -176,7 +176,7 @@ export function PointageWidget({ today, worksites }: Props) {
         <Button
           onClick={handleClockOut}
           disabled={loading}
-          className="w-full h-14 text-base font-semibold bg-[#0f3460] hover:bg-[#0f3460]/90 text-white gap-2"
+          className="w-full h-14 text-base font-semibold bg-pf-primary hover:bg-pf-primary/90 text-white gap-2"
         >
           {loading ? (
             <><Loader2 className="h-5 w-5 animate-spin" /> Localisation…</>
@@ -225,9 +225,9 @@ export function PointageWidget({ today, worksites }: Props) {
         </div>
       )}
 
-      <div className="rounded-xl bg-blue-50 border border-blue-100 p-3 text-center">
-        <p className="text-sm font-medium text-blue-700">Journée terminée ✓</p>
-        <p className="text-xs text-blue-500 mt-0.5">Vos pointages ont été enregistrés.</p>
+      <div className="rounded-xl bg-pf-primary-soft border border-pf-primary/15 p-3 text-center">
+        <p className="text-sm font-medium text-pf-primary-ink">Journée terminée ✓</p>
+        <p className="text-xs text-pf-primary mt-0.5">Vos pointages ont été enregistrés.</p>
       </div>
     </div>
   )

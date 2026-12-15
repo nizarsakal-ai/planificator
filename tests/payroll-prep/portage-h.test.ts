@@ -26,7 +26,9 @@ describe("isolation du lot H", () => {
   })
   it("forme canonique locale : sémantique archivée (clés triées, entiers sûrs, undefined refusé) ; SHA-256 hexadécimal minuscule", () => {
     assert.equal(canonicalJson({ year: 2026, month: 10, lines: [{ name: "Martin Ana", bonusCents: "15000" }], warnings: [] }), `{"lines":[{"bonusCents":"15000","name":"Martin Ana"}],"month":10,"warnings":[],"year":2026}`)
-    assert.throws(() => canonicalJson({ a: 0.5 }), RangeError)
+    // Heures RH, lot 9 : les demis exacts (demi-journées d'absence) sont admis ; tout autre décimal reste refusé.
+    assert.equal(canonicalJson({ a: 0.5, b: 2.5, c: 3 }), `{"a":0.5,"b":2.5,"c":3}`)
+    for (const bad of [0.25, 1.1, 0.1 + 0.2, Number.NaN, Number.POSITIVE_INFINITY, 2 ** 53]) assert.throws(() => canonicalJson({ a: bad }), RangeError, String(bad))
     assert.throws(() => canonicalJson({ a: undefined }), TypeError)
     assert.equal(sha256Hex("abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad")
     assert.ok(code(read("src/lib/payroll-prep/prepay.service.ts")).includes(`import { canonicalJson, sha256Hex } from "@/lib/payroll-prep/canonical"`))
@@ -68,7 +70,7 @@ describe("actions H", () => {
     assert.doesNotMatch(c, /revalidatePath|from "next\/cache"|safePath|back\(/)
     assert.equal((c.match(/redirect\(/g) ?? []).length, 1)
     assert.ok(c.includes(`if (e instanceof PrepayAccessError && e.reason === "UNAUTHENTICATED") redirect("/login")`))
-    for (const n of ["openPeriodAction", "addVariableAction", "removeVariableAction", "closePeriodAction"]) {
+    for (const n of ["openPeriodAction", "addVariableAction", "removeVariableAction", "importExpenseReportsAction", "closePeriodAction"]) {
       assert.match(c, new RegExp(`export async function ${n}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\n  const form = formulaireDe\\(a, b\\)\\n  return run\\(`), n)
     }
     assert.ok(c.includes("cible: fichePeriode(r.value.id)"))
@@ -87,7 +89,7 @@ describe("actions H", () => {
 
 describe("écrans et export H", () => {
   it("garde avant lecture ; ZoneRetour, MessageRetour, FormulaireRetour ; aucun <form> brut ; liens natifs", () => {
-    const attendus: Record<string, string[]> = { [PAGES[0]]: ["openPeriodAction"], [PAGES[1]]: ["removeVariableAction", "addVariableAction", "closePeriodAction"] }
+    const attendus: Record<string, string[]> = { [PAGES[0]]: ["openPeriodAction"], [PAGES[1]]: ["removeVariableAction", "importExpenseReportsAction", "addVariableAction", "closePeriodAction"] }
     for (const f of PAGES) {
       const s = code(read(f))
       assert.ok(s.includes(`import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"`), f)
@@ -96,11 +98,12 @@ describe("écrans et export H", () => {
       assert.doesNotMatch(s, /<form[\s>]|from "next\/link"|<Link[\s>]/, f)
       for (const n of attendus[f]) assert.ok(s.includes(`<FormulaireRetour action={${n}}`), `${f} ${n}`)
       assert.equal((s.match(/<FormulaireRetour /g) ?? []).length, attendus[f].length, f)
-      assert.ok(s.indexOf("if (!ctx) return <AdminOnlyNotice />") < s.indexOf("<ZoneRetour"), f)
+      const guard = s.indexOf("if (!ctx) return <AdminOnlyNotice />")
+      assert.ok(guard >= 0 && guard < s.indexOf("<ZoneRetour"), f)
     }
     assert.ok(code(read(PAGES[0])).includes("<a href={`/pre-paie/${p.id}`}"))
     const fiche = code(read(PAGES[1]))
-    assert.ok(fiche.includes(`<a href="/pre-paie" className="text-xs text-[#0f3460] underline">← Pré-paie</a>`))
+    assert.ok(fiche.includes(`<a href="/pre-paie" className="text-xs text-pf-primary-ink underline">← Pré-paie</a>`))
     assert.ok(fiche.includes("<a href={`/pre-paie/${v.period.id}/export`}"))
   })
   it("export : garde HTTP, 409 si instantané non intègre, private no-store, nosniff, nom PROVISOIRE ; CSV neutralisé", () => {
@@ -118,8 +121,20 @@ describe("clôture cohérente", () => {
   const s = code(read("src/lib/payroll-prep/prepay.service.ts"))
   it("lecture répétable : verrou puis calcul dans le même instantané ; saisie et suppression touchent la période", () => {
     assert.ok(s.includes("{ isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead }"))
-    assert.ok(s.indexOf("const p = await lockOpen(tx, ctx, periodId)") < s.indexOf("const r = await computePeriod(tx, ctx.companyId, p)"))
-    assert.equal((s.match(/await touchPeriod\(tx, ctx, p\.id\)/g) ?? []).length, 2, "addVariable et removeVariable")
+    const close = s.split("async function closeInTx(")[1]?.split("\n}")[0]
+    assert.ok(close)
+    const locked = close.indexOf("const p = await lockOpen(tx, ctx, periodId)")
+    const computed = close.indexOf("const r = await computePeriod(tx, ctx.companyId, p)")
+    assert.ok(locked >= 0 && computed > locked, "verrou de clôture avant calcul")
+    for (const [name, method] of [["addVariable", "create"], ["removeVariable", "deleteMany"], ["importExpenseReports", "createMany"]]) {
+      const body = s.split("export async function " + name + "(")[1]?.split("\n}")[0]
+      assert.ok(body, name)
+      const lock = body.indexOf("await lockOpen(tx, ctx, ")
+      const write = body.indexOf("await tx.payrollManualVariable." + method + "(")
+      const touch = body.indexOf("await touchPeriod(tx, ctx, p.id)")
+      assert.ok(lock >= 0 && lock < write && write < touch, name + " : verrou avant écriture puis mise à jour de la période")
+      assert.equal(body.match(/await touchPeriod\(tx, ctx, p\.id\)/g)?.length, 1, name)
+    }
     assert.ok(s.includes(`UPDATE "payroll_periods" SET "updatedAt" = CURRENT_TIMESTAMP WHERE "id" = \${periodId} AND "companyId" = \${ctx.companyId} AND "status" = 'OPEN'`))
   })
   it("conflit : une relance au plus, puis issue métier explicite", () => {

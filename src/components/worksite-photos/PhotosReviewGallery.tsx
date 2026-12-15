@@ -1,7 +1,7 @@
 "use client"
 
 import { useRef, useState } from "react"
-import { CheckCircle2, Clock, Loader2, RotateCcw, Send, ShieldCheck, Trash2, TriangleAlert } from "lucide-react"
+import { CheckCircle2, Clock, Loader2, RotateCcw, Send, ShieldCheck, Trash2, TriangleAlert } from "@/components/icons/icones"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -128,11 +128,11 @@ export function PhotoReviewDetail({ photo, busy, locked = false, confirming, onA
         <dt className="text-slate-500">Prise</dt><dd className="text-slate-800">{fmt(photo.uploadedAt)} · {photo.uploadedByName}</dd>
       </dl>
       <section className="rounded-lg border border-slate-100 p-3" aria-label="Validation interne">
-        <p className="text-xs font-semibold uppercase text-slate-500">Validation interne</p>
+        <p className="text-xs font-semibold text-slate-500">Validation interne</p>
         <p className="text-sm text-slate-800">{approvalText(photo)}</p>
       </section>
       <section className="rounded-lg border border-slate-100 p-3" aria-label="Envoi au client">
-        <p className="text-xs font-semibold uppercase text-slate-500">Envoi au client</p>
+        <p className="text-xs font-semibold text-slate-500">Envoi au client</p>
         <p className="text-sm text-slate-800">{deliveryText(photo)}</p>
       </section>
       {deletion && <p className={`text-sm rounded-md px-3 py-2 border ${canResume ? "text-red-800 bg-red-50 border-red-100" : "text-slate-600 bg-slate-50 border-slate-200"}`} role={canResume ? "alert" : undefined}>{deletion}</p>}
@@ -183,13 +183,14 @@ interface DeliveryPreview {
   snapshot: string
   blocked: string | null
   enabled: boolean
+  mailCount?: number
 }
 
 const deliveryBlocks: Record<string, string> = {
   DELIVERY_PENDING: "Un précédent envoi est à vérifier. Le lot est bloqué pour éviter un doublon.",
   DELIVERY_NO_RECIPIENTS: "Aucun destinataire actif. Renseignez les destinataires dans la fiche chantier.",
   DELIVERY_NO_PHOTOS: "Aucune photo validée à envoyer.",
-  DELIVERY_TOO_LARGE: "Le lot dépasse la limite d’un seul e-mail (100 photos ou 24 Mio de fichiers).",
+  DELIVERY_TOO_LARGE: "Le lot est trop gros, même réparti sur plusieurs e-mails (6 e-mails de 24 Mo au plus).",
 }
 
 function WorksiteDeliveryPreview({ worksiteId, disabled, onSent }: {
@@ -240,7 +241,9 @@ function WorksiteDeliveryPreview({ worksiteId, disabled, onSent }: {
         return
       }
       setOpen(false)
-      toast.success(`Envoi accepté par la messagerie pour ${result.photoCount} photo(s).`)
+      const mails = result.mailCount > 1 ? ` en ${result.mailCount} e-mails` : ""
+      if (result.remainingPhotos) toast.warning(`${result.photoCount} photo(s) envoyée(s)${mails}. ${result.remainingPhotos} photo(s) restent à envoyer : relancez « Envoyer au client ».`)
+      else toast.success(`Envoi accepté par la messagerie pour ${result.photoCount} photo(s)${mails}.`)
       onSent()
     } catch {
       setPreview(null)
@@ -276,6 +279,7 @@ function WorksiteDeliveryPreview({ worksiteId, disabled, onSent }: {
           <div className="space-y-3">
             <p className="font-medium">{preview.worksiteName}</p>
             <p>{preview.photoCount} photo{preview.photoCount === 1 ? "" : "s"} validée{preview.photoCount === 1 ? "" : "s"} à envoyer</p>
+            {(preview.mailCount ?? 0) > 1 && <p className="text-sm text-slate-600">Le lot dépasse la taille d’un seul e-mail : il partira en {preview.mailCount} e-mails à la suite.</p>}
             <h3 className="text-sm font-semibold">Destinataires actifs du chantier</h3>
             {preview.recipients.length ? (
               <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -448,7 +452,7 @@ export function PhotosReviewGallery({ worksites, initialPage }: Props) {
           </select>
         </label>
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {worksiteId && filter === "APPROVED" && (
+          {worksiteId && (filter === "APPROVED" || filter === "ALL") && (
             <WorksiteDeliveryPreview key={worksiteId} worksiteId={worksiteId} disabled={locked}
               onSent={() => void load({ worksiteId, filter, cursor: null })} />
           )}
@@ -460,7 +464,7 @@ export function PhotosReviewGallery({ worksites, initialPage }: Props) {
         <div className="flex gap-1.5 overflow-x-auto pb-1" role="tablist" aria-label="État des photos">
           {FILTERS.map((f) => (
             <button key={f.value} type="button" role="tab" aria-selected={filter === f.value} onClick={() => changeFilters({ filter: f.value })} disabled={locked}
-              className={`shrink-0 rounded-full border px-3 py-2 text-xs font-medium disabled:opacity-60 ${filter === f.value ? "bg-[#0f3460] text-white border-[#0f3460]" : "bg-white text-slate-700 border-slate-200"}`}>
+              className={`shrink-0 rounded-full border px-3 py-2 text-xs font-medium disabled:opacity-60 ${filter === f.value ? "bg-pf-primary text-white border-pf-primary" : "bg-white text-slate-700 border-slate-200"}`}>
               {f.label}
             </button>
           ))}

@@ -24,7 +24,7 @@ import {
   SlidersHorizontal,
   X,
   RotateCcw,
-} from "lucide-react"
+} from "@/components/icons/icones"
 import {
   CHANTIER_STATE_FILTERS,
   DEFAULT_SORT,
@@ -165,14 +165,14 @@ export function ChantiersFilterBar(props: ChantiersFilterBarProps) {
               <SlidersHorizontal className="h-4 w-4" />
               <span className="hidden sm:inline">Filtres</span>
               {menuBadge > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1.5 text-[11px] font-semibold text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
                   {menuBadge}
                 </span>
               )}
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-[min(18rem,calc(100vw-2rem))]">
-            <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <DropdownMenuLabel className="text-xs font-semibold text-slate-500">
               Trier par
             </DropdownMenuLabel>
             <DropdownMenuRadioGroup value={sort} onValueChange={(v) => onSortChange(v as ChantierSort)}>
@@ -184,7 +184,7 @@ export function ChantiersFilterBar(props: ChantiersFilterBarProps) {
             </DropdownMenuRadioGroup>
 
             <DropdownMenuSeparator />
-            <DropdownMenuLabel className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <DropdownMenuLabel className="text-xs font-semibold text-slate-500">
               Filtrer
             </DropdownMenuLabel>
 

@@ -14,6 +14,8 @@ export type AttachmentDownloadErrorCode =
   | "ATTACHMENT_PERSISTENCE_FAILED"
   | "ATTACHMENT_COMPENSATION_FAILED"
   | "ATTACHMENT_ALREADY_IN_PROGRESS"
+  | "ARTIFACT_CAPABILITY_UNAVAILABLE"
+  | "ARTIFACT_RESOLUTION_FAILED"
   | "GMAIL_NOT_CONNECTED"
   | "LEGACY_MAILBOX_AMBIGUOUS"
   | "TENANT_MISMATCH"
@@ -59,19 +61,23 @@ export interface AttachmentMessageContext {
   companyId: string
   externalMessageId: string
   sourceMailboxKey: string
+  source?: "GMAIL" | "UPLOAD"
 }
 
-export interface GmailAttachmentFetchInput {
+export interface AttachmentFetchInput {
   companyId: string
   externalMessageId: string
   externalAttachmentId: string
   connectionId?: string
 }
 
-export interface GmailAttachmentFetchResult {
+export interface AttachmentFetchResult {
   data: Buffer
   sizeBytes: number
 }
+
+export type GmailAttachmentFetchInput = AttachmentFetchInput
+export type GmailAttachmentFetchResult = AttachmentFetchResult
 
 export interface AttachmentStorageInput {
   companyId: string
@@ -83,7 +89,7 @@ export interface AttachmentStorageInput {
 }
 
 export interface AttachmentStorageResult {
-  /** true uniquement si ce worker a créé l'objet Cloudinary lors de cet appel store(). */
+  /** true uniquement si ce worker a créé l'objet de stockage lors de cet appel store(). */
   created: boolean
   storagePublicId: string
   /** Obligatoire lorsque created === true. Absent si created === false (collision). */
@@ -97,6 +103,7 @@ export interface AttachmentStorageDestroyInput {
 }
 
 export interface StoredAttachmentUpdate {
+  releaseUploadSource?: boolean
   sha256: string
   storageUrl: string
   storagePublicId: string

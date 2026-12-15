@@ -4,7 +4,7 @@
  * Description métier seulement : aucun accès base, aucun écrivain, aucun mot de passe stocké (les mots de passe de
  * recette sont tirés au moment d'une exécution autorisée, puis hachés par bcrypt comme en production). Toutes les
  * valeurs portent le marqueur RECETTE et des adresses électroniques en « .invalid » (domaine réservé, non routable).
- * Les fournisseurs externes (stockage Cloudinary, IGN, prix carburants) ne sont PAS simulés dans Next : ils restent
+ * Les fournisseurs externes (stockage de fichiers OVH, IGN, prix carburants) ne sont PAS simulés dans Next : ils restent
  * absents et la recette vérifie les réponses « indisponible ». Les doubles éventuels sont nommés DOUBLE-RECETTE-*.
  */
 export const RECETTE_MARKER = "RECETTE"

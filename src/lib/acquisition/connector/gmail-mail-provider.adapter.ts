@@ -26,6 +26,7 @@ import {
   type ActivePartnerIdentities,
   type ActivePartnerIdentityListingPort,
 } from "@/lib/acquisition/connector/active-partner-domain-listing"
+import { prismaMailboxReadFrom, type MailboxReadFromPort } from "@/lib/acquisition/connector/consultations-mailbox-link"
 
 const DEFAULT_LOOKBACK_DAYS = 30
 
@@ -48,6 +49,8 @@ export interface GmailMailProviderAdapterDeps {
   domainListing?: ActivePartnerIdentityListingPort
   /** Absent → aucun filtrage (comportement historique, tests). */
   knownMessageIds?: KnownGmailMessageIdsPort
+  /** Boîte ajoutée après une autre : lue à partir de sa connexion. Absent → fenêtre habituelle. */
+  mailboxReadFrom?: MailboxReadFromPort
 }
 
 /**
@@ -159,9 +162,13 @@ function isActivePartnerIdentities(
  */
 export function buildAcquisitionGmailLookbackQuery(
   lookbackDays: number,
-  identities?: ActivePartnerIdentities | readonly string[]
+  identities?: ActivePartnerIdentities | readonly string[],
+  readFrom?: Date | null
 ): GmailLookbackQueryResult {
-  const after = `after:${formatGmailAfterDate(lookbackDays)}`
+  // `after:` accepte aussi un instant Unix en secondes : précis, sans ambiguïté de fuseau.
+  const after = readFrom && readFrom.getTime() > Date.now() - lookbackDays * 86_400_000
+    ? `after:${Math.floor(readFrom.getTime() / 1000)}`
+    : `after:${formatGmailAfterDate(lookbackDays)}`
 
   let domains: string[] = []
   let emails: string[] = []
@@ -229,6 +236,7 @@ export class GmailMailProviderAdapter implements MailProviderPort {
   private readonly lookbackDays: number
   private readonly domainListing: ActivePartnerIdentityListingPort
   private readonly knownMessageIds?: KnownGmailMessageIdsPort
+  private readonly mailboxReadFrom?: MailboxReadFromPort
 
   constructor(deps: GmailMailProviderAdapterDeps = {}) {
     this.connectionClient =
@@ -239,6 +247,7 @@ export class GmailMailProviderAdapter implements MailProviderPort {
       Number(process.env.ACQUISITION_GMAIL_LOOKBACK_DAYS ?? DEFAULT_LOOKBACK_DAYS)
     this.domainListing = deps.domainListing ?? emptyIdentityListing
     this.knownMessageIds = deps.knownMessageIds
+    this.mailboxReadFrom = deps.mailboxReadFrom
   }
 
   /** Retire les ids déjà traités ; une panne de lecture n'empêche jamais la synchro. */
@@ -252,9 +261,10 @@ export class GmailMailProviderAdapter implements MailProviderPort {
     }
   }
 
-  private async resolveLookbackQuery(companyId: string): Promise<string> {
+  private async resolveLookbackQuery(companyId: string, connectionId: string): Promise<string> {
     const identities = await this.domainListing.listActiveIdentities(companyId)
-    const built = buildAcquisitionGmailLookbackQuery(this.lookbackDays, identities)
+    const readFrom = await this.mailboxReadFrom?.({ companyId, connectionId })
+    const built = buildAcquisitionGmailLookbackQuery(this.lookbackDays, identities, readFrom)
     if (!built.ok) {
       throw new GmailProviderError({
         code: "NO_ACTIVE_PARTNER_IDENTITIES",
@@ -292,7 +302,7 @@ export class GmailMailProviderAdapter implements MailProviderPort {
     if (reconcile || paginationMode === "lookback" || !cursor) {
       return this.listViaQuery(
         accessToken,
-        await this.resolveLookbackQuery(companyId),
+        await this.resolveLookbackQuery(companyId, connectionId),
         pageSize,
         pageToken ?? undefined,
         { companyId, connectionId }
@@ -311,7 +321,7 @@ export class GmailMailProviderAdapter implements MailProviderPort {
       if (error instanceof GmailProviderError && error.code === "GMAIL_HISTORY_EXPIRED") {
         return this.listViaQuery(
           accessToken,
-          await this.resolveLookbackQuery(companyId),
+          await this.resolveLookbackQuery(companyId, connectionId),
           pageSize,
           pageToken ?? undefined,
           { companyId, connectionId }
@@ -464,6 +474,7 @@ export function createGmailMailProviderAdapter(
   return new GmailMailProviderAdapter({
     domainListing: activePartnerDomainListing,
     knownMessageIds: prismaKnownGmailMessageIds,
+    mailboxReadFrom: prismaMailboxReadFrom,
     ...deps,
   })
 }

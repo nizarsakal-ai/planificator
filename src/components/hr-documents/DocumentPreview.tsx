@@ -75,8 +75,8 @@ export function createPreviewSession({ fetchDocument = fetchHrDocument, urls = b
   }
 }
 
-const button = "rounded-lg border border-blue-200 px-3 py-2 text-sm text-blue-900 disabled:opacity-50"
-const notice = "rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm text-blue-950"
+const button = "rounded-lg border border-pf-primary/25 px-3 py-2 text-sm text-pf-primary-ink disabled:opacity-50"
+const notice = "rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink"
 
 /**
  * Sans DialogTrigger, Radix ne connaît pas le bouton d'origine : le focus est rendu explicitement au bouton

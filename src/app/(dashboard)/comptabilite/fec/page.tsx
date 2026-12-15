@@ -27,9 +27,9 @@ export default async function FecPage({ searchParams }: { searchParams: Promise<
         </form>
         {fec && (
           <div className="grid gap-2 sm:grid-cols-3">
-            <div className="rounded bg-slate-50 p-3"><p className="text-xs uppercase text-slate-500">Lignes</p><p className="text-lg font-semibold">{fec.lines}</p></div>
-            <div className="rounded bg-slate-50 p-3"><p className="text-xs uppercase text-slate-500">Total débit</p><p className="text-lg font-semibold tabular-nums">{formatEuro(fec.debitCents)}</p></div>
-            <div className="rounded bg-slate-50 p-3"><p className="text-xs uppercase text-slate-500">Total crédit</p><p className={`text-lg font-semibold tabular-nums ${fec.debitCents === fec.creditCents ? "text-green-700" : "text-red-700"}`}>{formatEuro(fec.creditCents)}</p></div>
+            <div className="rounded bg-slate-50 p-3"><p className="text-xs text-slate-500">Lignes</p><p className="text-lg font-semibold">{fec.lines}</p></div>
+            <div className="rounded bg-slate-50 p-3"><p className="text-xs text-slate-500">Total débit</p><p className="text-lg font-semibold tabular-nums">{formatEuro(fec.debitCents)}</p></div>
+            <div className="rounded bg-slate-50 p-3"><p className="text-xs text-slate-500">Total crédit</p><p className={`text-lg font-semibold tabular-nums ${fec.debitCents === fec.creditCents ? "text-green-700" : "text-red-700"}`}>{formatEuro(fec.creditCents)}</p></div>
           </div>
         )}
         {fec?.sirenMissing && <p className="text-amber-700">SIREN manquant (SIRET de la société non renseigné) : le fichier est nommé 000000000FEC… — à corriger dans les paramètres de l&apos;entreprise avant transmission.</p>}

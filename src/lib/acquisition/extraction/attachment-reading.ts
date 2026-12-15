@@ -34,6 +34,8 @@ import {
   PDF_PARSE_TIMEOUT_MS,
 } from "@/lib/acquisition/extraction/attachment-text-excerpts"
 import { extractXlsxText } from "@/lib/acquisition/extraction/xlsx-text-extract"
+import { stripImageMetadata } from "@/lib/ai/image-metadata"
+import { isAiDocumentMinimizationEnabled } from "@/lib/ai/document-minimization-flag"
 
 /**
  * Plafonds vision. Anthropic limite chaque image à 5 Mo — limite appliquée ici
@@ -123,6 +125,12 @@ export type AttachmentReadingOptions = {
   /** Échéance absolue (ms epoch). */
   deadlineAt?: number
   now?: () => number
+  /**
+   * Minimisation (AITD §5) : photos ré-encodées sans métadonnées (EXIF, GPS) avant l'envoi. Défaut : interrupteur
+   * AI_DOCUMENT_MINIMIZATION_ENABLED. Les PDF scannés partent tels quels (plans, bons de commande : l'image compte ;
+   * déjà bornés à 10 pages et 5 pièces).
+   */
+  stripImageMetadata?: boolean
 }
 
 function kindLabel(k: AttachmentFileKind): AttachmentReadKind {
@@ -377,7 +385,8 @@ export async function readAttachmentsForExtraction(
     }
   }
 
-  const visuals = await allocateVisualBudget(candidates, outcomes, { now, deadlineAt })
+  const stripImages = options.stripImageMetadata ?? isAiDocumentMinimizationEnabled()
+  const visuals = await allocateVisualBudget(candidates, outcomes, { now, deadlineAt }, stripImages)
   return { excerpts, visuals, outcomes, pdfOutcomes }
 }
 
@@ -389,7 +398,8 @@ export async function readAttachmentsForExtraction(
 async function allocateVisualBudget(
   candidates: VisualCandidate[],
   outcomes: AttachmentReadOutcome[],
-  clock: { now: () => number; deadlineAt: number }
+  clock: { now: () => number; deadlineAt: number },
+  stripImages = false
 ): Promise<AttachmentVisualInput[]> {
   const ordered = [
     ...candidates.filter((c) => c.kind === "pdf"),
@@ -403,6 +413,15 @@ async function allocateVisualBudget(
   }
 
   for (const c of ordered) {
+    if (stripImages && c.kind === "image") {
+      // Tailles et dimensions contrôlées ensuite sur l'image réellement envoyée. Illisible : écartée, jamais l'original.
+      try {
+        c.bytes = await stripImageMetadata(c.bytes, c.mediaType as "image/jpeg" | "image/png")
+      } catch {
+        ignore(c, "FAILED", "IMAGE_UNREADABLE")
+        continue
+      }
+    }
     const encoded = base64EncodedLength(c.bytes.byteLength)
     if (encoded > MAX_VISUAL_BASE64_BYTES) {
       ignore(c, "IGNORED_TOO_LARGE", "VISUAL_FILE_BYTES")

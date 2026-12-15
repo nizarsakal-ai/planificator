@@ -1,9 +1,29 @@
-import { readImportBoundedBody } from "./import-bounded-body"
-import { v2 as cloudinary } from "cloudinary"
 import { createHash, randomUUID } from "node:crypto"
 import { MileageDomainError } from "./mileage-domain"
-import { ensureCloudinaryConfigured } from "./cloudinary-config"
-/** Triplet CLOUDINARY_* ou CLOUDINARY_URL (même règle que l'adaptateur documents) ; 503 sinon, avant tout octet. */
-function configure(){ensureCloudinaryConfigured("SOURCE_STORAGE_NOT_CONFIGURED")}
-export async function storeImportSource(bytes:Buffer,companyId:string,truckId:string){configure();const opaque=(v:string)=>createHash("sha256").update(v).digest("hex").slice(0,24);const id=`vehicle-imports/${opaque(companyId)}/${opaque(truckId)}/${randomUUID()}`;await new Promise<void>((resolve,reject)=>{cloudinary.uploader.upload_stream({public_id:id,resource_type:"raw",type:"authenticated",overwrite:false,timeout:10000},(e,r)=>e||!r?reject(new MileageDomainError("SOURCE_STORAGE_FAILED",503)):resolve()).end(bytes)});return id}
-export async function readImportSource(id:string,fetchFn:typeof fetch=fetch){configure();if(!/^vehicle-imports\/[a-f0-9]{24}\/[a-f0-9]{24}\/[a-z0-9-]{36}$/.test(id))throw new MileageDomainError("SOURCE_UNAVAILABLE",503);const url=cloudinary.utils.private_download_url(id,"",{resource_type:"raw",type:"authenticated",expires_at:Math.floor(Date.now()/1000)+300,attachment:false});const res=await fetchFn(url,{cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});if(!res.ok)throw new MileageDomainError("SOURCE_UNAVAILABLE",503);return readImportBoundedBody(res,{decodedContent:true,maxBytes:4*1024*1024,timeoutMs:10000,limitCode:"SOURCE_SIZE_LIMIT",invalidStatus:502})}
+import {
+  getObjectStorage,
+  isObjectStorageNotConfigured,
+  parseObjectStorageRef,
+  toObjectStorageRef,
+  type ObjectStorage,
+} from "@/lib/storage/object-storage"
+const SOURCE_ID=/^vehicle-imports\/[a-f0-9]{24}\/[a-f0-9]{24}\/[a-z0-9-]{36}$/
+const MAX_SOURCE_BYTES=4*1024*1024
+function objectStorage(storage:()=>ObjectStorage):ObjectStorage{try{return storage()}catch(error){if(isObjectStorageNotConfigured(error))throw new MileageDomainError("SOURCE_STORAGE_NOT_CONFIGURED",503);throw error}}
+function sourceId(companyId:string,truckId:string){const opaque=(v:string)=>createHash("sha256").update(v).digest("hex").slice(0,24);return `vehicle-imports/${opaque(companyId)}/${opaque(truckId)}/${randomUUID()}`}
+
+/** Enregistre la source d'un import d'adresses chez OVH ; identifiant enregistré : `ovh-s3:vehicle-imports/…`. */
+export async function storeImportSource(bytes:Buffer,companyId:string,truckId:string,storage:()=>ObjectStorage=getObjectStorage){
+ const store=objectStorage(storage);const id=sourceId(companyId,truckId);let created:boolean;try{({created}=await store.put(id,bytes,{contentType:"application/octet-stream",ifNoneMatch:true}))}catch{throw new MileageDomainError("SOURCE_STORAGE_FAILED",503)}if(!created)throw new MileageDomainError("SOURCE_STORAGE_FAILED",503);return toObjectStorageRef(id)}
+
+/** Lit la source chez OVH. Un identifiant d'un ancien hébergement (sans préfixe `ovh-s3:`) : fichier indisponible (410). */
+export async function readImportSource(id:string,storage:()=>ObjectStorage=getObjectStorage){
+ const key=parseObjectStorageRef(id)
+ if(!key)throw new MileageDomainError("SOURCE_UNAVAILABLE",410)
+ if(!SOURCE_ID.test(key))throw new MileageDomainError("SOURCE_UNAVAILABLE",503);let object;try{object=await objectStorage(storage).get(key)}catch(error){if(error instanceof MileageDomainError)throw error;throw new MileageDomainError("SOURCE_UNAVAILABLE",503)}if(!object)throw new MileageDomainError("SOURCE_UNAVAILABLE",503);if(object.body.byteLength>MAX_SOURCE_BYTES)throw new MileageDomainError("SOURCE_SIZE_LIMIT",502);return Buffer.from(object.body)}
+
+/** Supprime une source (idempotent). Identifiants « pending/… » ou inconnus : rien à faire. */
+export async function deleteImportSource(id:string,storage:()=>ObjectStorage=getObjectStorage){
+ const key=parseObjectStorageRef(id)
+ if(!key||!SOURCE_ID.test(key))return
+ await objectStorage(storage).delete(key)}

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useRef } from "react"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight } from "@/components/icons/icones"
 
 interface Assignment {
   id: string
@@ -250,7 +250,7 @@ export function GanttChart({ chantiers }: GanttChartProps) {
                     <div
                       key={i}
                       className={`flex flex-col items-center justify-center border-r border-slate-100 text-[10px] font-medium ${
-                        isToday ? "bg-[#0f3460] text-white rounded" :
+                        isToday ? "bg-pf-primary text-white rounded" :
                         isWeekend ? "text-slate-300" : "text-slate-500"
                       }`}
                       style={{ width: DAY_WIDTH, minWidth: DAY_WIDTH }}

@@ -53,7 +53,7 @@ function pendingAttachment(over: Partial<AttachmentRow> = {}): AttachmentRow {
 
 const STORED_UPDATE = {
   sha256: "a".repeat(64),
-  storageUrl: "https://cloudinary.test/file",
+  storageUrl: "https://storage.test/file",
   storagePublicId: "acq/co-1/plan",
   storedAt: new Date("2026-10-31T10:05:00Z"),
   sizeBytes: 2048,

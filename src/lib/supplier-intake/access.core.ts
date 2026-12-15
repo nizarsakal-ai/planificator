@@ -1,6 +1,6 @@
 /** Supplemental intake permission, never an accounting administrator role. */
 export type IntakeContext = { userId: string; companyId: string }
-export type IntakeSession = { user?: { id?: string; companyId?: string | null; role?: string } } | null
+export type IntakeSession = { user?: { id?: string; companyId?: string | null; role?: string; baseRole?: string } } | null
 export function hasIntakeGrant(raw: string | undefined, ctx: IntakeContext): boolean {
   if (!raw || raw.length > 100_000) return false
   try {
@@ -19,9 +19,11 @@ export async function resolveIntakeAccess(deps: {
   try {
     if (!deps.enabled()) return null
     const user = (await deps.auth())?.user
-    if (!user?.id || !user.companyId || !["EMPLOYEE", "TEAM_LEADER"].includes(user.role ?? "")) return null
+    // Rôle RÉEL de l'appartenance : sur une route d'un module coché, la session est présentée ADMIN (accès délégués).
+    const role = user?.baseRole ?? user?.role ?? ""
+    if (!user?.id || !user.companyId || !["EMPLOYEE", "TEAM_LEADER"].includes(role)) return null
     const ctx = { userId: user.id, companyId: user.companyId }
-    if (!(hasIntakeGrant(deps.grants(), ctx) || await deps.employeeGrant?.(ctx, user.role!) === true) || !await deps.membershipActive(ctx, user.role!)) return null
+    if (!(hasIntakeGrant(deps.grants(), ctx) || await deps.employeeGrant?.(ctx, role) === true) || !await deps.membershipActive(ctx, role)) return null
     return ctx
   } catch { return null }
 }

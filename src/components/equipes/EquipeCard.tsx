@@ -1,7 +1,7 @@
 "use client"
 
 import Link from "next/link"
-import { Crown, HardHat, Truck, Users } from "lucide-react"
+import { Crown, HardHat, Truck, Users } from "@/components/icons/icones"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getInitials } from "@/lib/utils"
@@ -94,13 +94,13 @@ export function EquipeCard({ team, trucks, canManage }: EquipeCardProps) {
   return (
     <div className={`group relative ${team.active ? "" : "opacity-70"}`}>
       <Link href={`/equipes/${team.id}`} className="absolute inset-0 z-0 rounded-xl" aria-label={`Voir ${team.name}`} />
-      <Card className="h-full overflow-hidden border border-slate-100 transition-all group-hover:border-[#0f3460]/30 group-hover:shadow-md">
+      <Card className="h-full overflow-hidden border border-slate-100 transition-all group-hover:border-pf-primary/30 group-hover:shadow-md">
         <div className="h-1 w-full" style={{ backgroundColor: team.color ?? DEFAULT_TEAM_COLOR }} aria-hidden="true" />
         <CardContent className="space-y-3 p-4">
           <div className="flex items-start gap-3">
             <EquipeMark team={team} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold leading-tight text-slate-900 transition-colors group-hover:text-[#0f3460]">
+              <p className="truncate text-sm font-semibold leading-tight text-slate-900 transition-colors group-hover:text-pf-primary-ink">
                 {team.name}
               </p>
               <div className="mt-1 flex items-center gap-2">
@@ -146,7 +146,7 @@ export function EquipeCard({ team, trucks, canManage }: EquipeCardProps) {
 
           <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
             <MemberAvatars members={team.members} color={team.color} />
-            <div className="w-32 shrink-0 text-right">
+            <div className="min-w-0 max-w-[8rem] flex-1 text-right">
               <p className="text-[11px] text-slate-500">{hint.label}</p>
               <div className="mt-1 h-1 overflow-hidden rounded-full bg-slate-100" aria-hidden="true">
                 <div className={`h-full rounded-full ${HINT_TONE[hint.tone]}`} style={{ width: `${hint.ratio * 100}%` }} />

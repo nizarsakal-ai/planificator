@@ -40,7 +40,7 @@ export function EmployeeSubmission({ categories, images, requestId, onSubmitted,
     <label className="text-sm sm:col-span-2">Fichier ({images ? "PDF, JPG, PNG ou HEIC" : "PDF"}, {MAX_UPLOAD_LABEL} au maximum{images ? " ; les photos plus lourdes sont réduites automatiquement" : ""})<input required type="file" name="file" accept={accept} disabled={sending} className="mt-1 block max-w-full text-sm"/></label>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800 sm:col-span-2">{error}</p>}
     <p className="text-xs text-slate-500 sm:col-span-2">La pièce sera vérifiée par les RH avant toute utilisation. Elle n’est visible que par vous et les RH habilités.</p>
-    <button disabled={sending} className="w-fit rounded-lg bg-blue-800 px-4 py-2 text-sm text-white disabled:opacity-50">{sending ? "Transmission…" : "Transmettre aux RH"}</button>
+    <button disabled={sending} className="w-fit rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white disabled:opacity-50">{sending ? "Transmission…" : "Transmettre aux RH"}</button>
   </form>
 }
 
@@ -66,7 +66,7 @@ export function ResumeSubmission({ doc, onResumed, onCancel }: { doc: FolderDoc;
     <label className="text-sm">Fichier<input required type="file" name="file" disabled={sending} className="mt-1 block max-w-full text-sm"/></label>
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <div className="flex flex-wrap gap-2">
-      <button disabled={sending} className="rounded-lg bg-blue-800 px-4 py-2 text-sm text-white disabled:opacity-50">{sending ? "Reprise…" : "Reprendre l’envoi"}</button>
+      <button disabled={sending} className="rounded-lg bg-pf-primary hover:bg-pf-primary/90 px-4 py-2 text-sm text-white disabled:opacity-50">{sending ? "Reprise…" : "Reprendre l’envoi"}</button>
       <button type="button" disabled={sending} className="rounded-lg border px-4 py-2 text-sm" onClick={onCancel}>Annuler</button>
     </div>
   </form>

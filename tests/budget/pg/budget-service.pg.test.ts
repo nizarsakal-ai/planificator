@@ -49,8 +49,8 @@ async function refusDiffere(ecrire: (tx: Prisma.TransactionClient) => Promise<un
   else assert.equal(auCommit[0].status, "fulfilled", "Prisma 5 : erreur du COMMIT avalée (documenté)")
   assert.ok(await annule(), "refus au COMMIT : la base a annulé la transaction")
 }
-import { afterEquipmentChange, afterGoodsReceipt } from "@/lib/integration/event-sync"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
+import { afterEquipmentChange, afterGoodsReceipt } from "@/lib/integration/ops/event-sync"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 import { executeMileageCommand } from "@/lib/vehicules/mileage-service"
 import { executeExpenseCommand } from "@/lib/vehicules/v3/expense-service"
 

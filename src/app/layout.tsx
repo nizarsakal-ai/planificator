@@ -1,16 +1,21 @@
 import type { Metadata, Viewport } from "next"
-import { Inter } from "next/font/google"
+import { Manrope } from "next/font/google"
 import { SessionProvider } from "next-auth/react"
 import { Toaster } from "sonner"
 import { auth } from "@/auth"
 import { ServiceWorkerUpdater } from "@/components/ServiceWorkerUpdater"
 import { appearanceBootScript } from "@/lib/appearance/appearance"
+import { MotionProvider } from "@/components/motion/MotionProvider"
+import { SITE_URL } from "@/lib/seo/site"
 import "./globals.css"
 import "leaflet/dist/leaflet.css"
 
-const inter = Inter({ subsets: ["latin"] })
+// Police du design violet bleuté : Manrope (texte et titres), variables CSS pour Tailwind (`font-display`).
+const manrope = Manrope({ subsets: ["latin"], variable: "--font-sans", display: "swap" })
 
 export const metadata: Metadata = {
+  // SEO : base des URL absolues (canonical, Open Graph). Domaine canonique « www ».
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Planificator",
     template: "%s | Planificator",
@@ -35,7 +40,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#0f3460",
+  themeColor: "#5062e6",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -62,11 +67,18 @@ export default async function RootLayout({
         <meta name="apple-mobile-web-app-title" content="Planificator" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <body className={inter.className}>
+      <body className={`${manrope.className} ${manrope.variable} [--font-display:var(--font-sans)]`}>
         <SessionProvider session={session}>
           <ServiceWorkerUpdater />
-          {children}
-          <Toaster position="top-right" richColors closeButton />
+          <MotionProvider>{children}</MotionProvider>
+          {/* Messages en haut : décalés sous la barre d'état iOS (heure, encoche), sinon illisibles. */}
+          <Toaster
+            position="top-right"
+            richColors
+            closeButton
+            offset={{ top: "calc(env(safe-area-inset-top, 0px) + 24px)" }}
+            mobileOffset={{ top: "calc(env(safe-area-inset-top, 0px) + 16px)" }}
+          />
         </SessionProvider>
       </body>
     </html>

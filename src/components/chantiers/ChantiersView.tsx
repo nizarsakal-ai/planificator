@@ -2,7 +2,7 @@
 
 import { useDeferredValue, useMemo, useState } from "react"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat } from "lucide-react"
+import { HardHat } from "@/components/icons/icones"
 import {
   applyChantierView,
   buildChantierSetKey,
@@ -23,11 +23,13 @@ interface ChantiersViewProps {
   chantiers: ChantierCardData[]
   clientOptions: FilterOption[]
   personnelOptions: FilterOption[]
+  /** Filtre d'état à l'ouverture (lu dans l'URL par la page) ; l'utilisateur peut ensuite en changer. */
+  initialState?: ChantierStateFilter
 }
 
-export function ChantiersView({ chantiers, clientOptions, personnelOptions }: ChantiersViewProps) {
+export function ChantiersView({ chantiers, clientOptions, personnelOptions, initialState = DEFAULT_STATE_FILTER }: ChantiersViewProps) {
   const [view, setView] = useState<ChantierViewMode>("grid")
-  const [state, setState] = useState<ChantierStateFilter>(DEFAULT_STATE_FILTER)
+  const [state, setState] = useState<ChantierStateFilter>(initialState)
   const [search, setSearch] = useState("")
   const [filters, setFilters] = useState<ChantierComplementaryFilters>(EMPTY_COMPLEMENTARY_FILTERS)
   const [sort, setSort] = useState<ChantierSort>(DEFAULT_SORT)

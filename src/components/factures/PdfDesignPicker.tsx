@@ -2,7 +2,7 @@
 // 20/11/2026 — sélecteur du design des PDF : modèle (4 cartes avec vignette), 2 couleurs (palettes prêtes ou code libre),
 // format Rapide / Complet, options d'affichage, aperçu PDF. Contrôlé : l'état appartient au parent (paramètres ou brouillon).
 // La lisibilité est vérifiée ici pour guider la saisie ; le serveur revalide toujours (validateDesign).
-import { Check, Eye } from "lucide-react"
+import { Check, Eye } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import {
@@ -69,9 +69,9 @@ export function PdfDesignPicker({ value, onChange, bankAvailable }: { value: Pdf
             const selected = value.template === tpl
             return (
               <button key={tpl} type="button" role="radio" aria-checked={selected} onClick={() => set("template", tpl)}
-                className={`rounded-lg border p-2 text-left transition ${selected ? "border-[#0f3460] ring-2 ring-[#0f3460]/30" : "hover:border-slate-400"}`}>
+                className={`rounded-lg border p-2 text-left transition ${selected ? "border-pf-primary ring-2 ring-pf-primary/30" : "hover:border-slate-400"}`}>
                 <Thumbnail template={tpl} primary={value.primary} secondary={value.secondary} />
-                <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-slate-800">{selected && <Check className="h-4 w-4 text-[#0f3460]" />}{PDF_TEMPLATE_LABEL[tpl]}</span>
+                <span className="mt-2 flex items-center gap-1 text-sm font-semibold text-slate-800">{selected && <Check className="h-4 w-4 text-pf-primary-ink" />}{PDF_TEMPLATE_LABEL[tpl]}</span>
                 <span className="block text-xs text-slate-500">{PDF_TEMPLATE_DESCRIPTION[tpl]}</span>
               </button>
             )
@@ -84,7 +84,7 @@ export function PdfDesignPicker({ value, onChange, bankAvailable }: { value: Pdf
         <div className="mb-3 flex flex-wrap gap-2">
           {PDF_PALETTES.map((p) => (
             <button key={p.id} type="button" onClick={() => onChange({ ...value, primary: p.primary, secondary: p.secondary })} aria-pressed={activePalette === p.id}
-              className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${activePalette === p.id ? "border-[#0f3460] bg-slate-50 font-semibold" : "hover:border-slate-400"}`}>
+              className={`flex items-center gap-2 rounded-full border px-3 py-1 text-xs ${activePalette === p.id ? "border-pf-primary bg-slate-50 font-semibold" : "hover:border-slate-400"}`}>
               <span className="flex"><span className="h-4 w-4 rounded-full border border-white" style={{ background: p.primary }} /><span className="-ml-1.5 h-4 w-4 rounded-full border border-white" style={{ background: p.secondary }} /></span>
               {p.label}
             </button>
@@ -101,7 +101,7 @@ export function PdfDesignPicker({ value, onChange, bankAvailable }: { value: Pdf
         <legend className="mb-2 text-sm font-medium text-slate-700">Format</legend>
         <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
           {PDF_LAYOUTS.map((l) => (
-            <label key={l} className={`flex cursor-pointer gap-2 rounded-lg border p-3 ${value.layout === l ? "border-[#0f3460] ring-2 ring-[#0f3460]/30" : "hover:border-slate-400"}`}>
+            <label key={l} className={`flex cursor-pointer gap-2 rounded-lg border p-3 ${value.layout === l ? "border-pf-primary ring-2 ring-pf-primary/30" : "hover:border-slate-400"}`}>
               <input type="radio" name="pdf-layout" className="mt-1" checked={value.layout === l} onChange={() => set("layout", l)} />
               <span><span className="block text-sm font-semibold text-slate-800">{PDF_LAYOUT_LABEL[l]}</span><span className="block text-xs text-slate-500">{PDF_LAYOUT_DESCRIPTION[l]}</span></span>
             </label>

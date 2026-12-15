@@ -1,6 +1,6 @@
 /**
  * PLAN-ACQ-005D — Autorité conversion APPROVED → Client/Worksite/Documents → CONVERTED.
- * Une seule transaction interactive. Pas de Gmail / IA / Cloudinary write.
+ * Une seule transaction interactive. Pas de Gmail / IA / écriture de stockage.
  * Géocodage Nominatim : post-conversion hors TX (Lot G), non bloquant.
  */
 

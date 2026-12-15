@@ -1,0 +1,198 @@
+/*
+ * Charte graphique Planificator — jetons et composants de référence.
+ * Principe : la marque ne change pas (logo aux deux feuilles, violet bleuté, Manrope).
+ * Tout le reste est aplani : bordures fines, angles sobres, aucune décoration.
+ */
+
+:root {
+  /* Marque (inchangée) */
+  --primaire: #5062e6;
+  --primaire-survol: #3a4ac4;
+  --primaire-fond: #e9edfd;
+  --primaire-texte: #3a4ac4; /* liens et texte sur fond pâle */
+  --sur-primaire: #ffffff;
+  --feuille: #7fb59a; /* réservé au logo */
+
+  /* Neutres */
+  --encre: #1a1f47;
+  --texte: #2b3154;
+  --texte-2: #606784;
+  --texte-3: #8a90a8;
+  --fond: #f7f7f4;
+  --surface: #ffffff;
+  --surface-2: #f3f4f8;
+  --trait: #dfe3ec;
+  --trait-fort: #c5cbd9;
+
+  /* États */
+  --succes: #2f6b4f;
+  --succes-fond: #e5f1ea;
+  --alerte: #8a5a00;
+  --alerte-fond: #fbf1d8;
+  --danger: #b3261e;
+  --danger-fond: #fbe9e7;
+  --danger-trait: #e3b5b1;
+
+  /* Formes */
+  --rayon-1: 4px;  /* étiquettes */
+  --rayon-2: 6px;  /* boutons, champs */
+  --rayon-3: 8px;  /* cartes, fenêtres */
+  --ombre-flottant: 0 8px 24px rgba(26, 31, 71, 0.12); /* menus et fenêtres uniquement */
+
+  /* Espacements : multiples de 4 */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 24px; --e6: 32px; --e7: 48px;
+}
+
+/* Thème Nuit : bleu sombre, repose les yeux. Mêmes règles, autres valeurs. */
+:root[data-theme="nuit"] {
+  --primaire: #7888ff; --primaire-survol: #909dff; --primaire-fond: #323b6c; --primaire-texte: #c8d0ff; --sur-primaire: #10142e;
+  --feuille: #7fc8a9;
+  --encre: #eef0ff; --texte: #dfe3f7; --texte-2: #aab1d2; --texte-3: #8089b0;
+  --fond: #181d34; --surface: #242b4c; --surface-2: #1f2642; --trait: #384168; --trait-fort: #4a547f;
+  --succes: #9fdcc0; --succes-fond: #24403a;
+  --alerte: #f0cc80; --alerte-fond: #45391c;
+  --danger: #ffa59c; --danger-fond: #4d2629; --danger-trait: #7a3a3c;
+  --ombre-flottant: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* Thème Terre : terre et terracotta, toujours en clair. */
+:root[data-theme="terre"] {
+  --primaire: #c4572e; --primaire-survol: #a2401c; --primaire-fond: #f8e3d9; --primaire-texte: #a2401c;
+  --feuille: #8aa67a;
+  --encre: #2a1f17; --texte: #3d3027; --texte-2: #6e5f52; --texte-3: #9a8b7d;
+  --fond: #f7f1e8; --surface: #fffdf8; --surface-2: #f3ebde; --trait: #e7dccb; --trait-fort: #d2c3ad;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--fond);
+  color: var(--texte);
+  font-family: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p { margin: 0; }
+.num { white-space: nowrap; }
+
+/* ---------- Boutons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 36px; padding: 0 14px;
+  border: 1px solid transparent; border-radius: var(--rayon-2);
+  font: inherit; font-weight: 600; font-size: 14px; white-space: nowrap;
+  cursor: pointer;
+}
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn-principal { background: var(--primaire); color: var(--sur-primaire); }
+.btn-principal:hover, .btn-principal.survol { background: var(--primaire-survol); }
+.btn-secondaire { background: var(--surface); color: var(--encre); border-color: var(--trait-fort); }
+.btn-secondaire:hover, .btn-secondaire.survol { background: var(--surface-2); }
+.btn-discret { background: transparent; color: var(--primaire-texte); }
+.btn-discret:hover, .btn-discret.survol { background: var(--primaire-fond); }
+.btn-danger { background: var(--surface); color: var(--danger); border-color: var(--danger-trait); }
+.btn-danger:hover, .btn-danger.survol { background: var(--danger-fond); }
+.btn.focus, .btn:focus-visible { outline: 2px solid var(--primaire); outline-offset: 2px; }
+.btn[disabled] { background: var(--surface-2); color: var(--texte-3); border-color: var(--trait); cursor: not-allowed; }
+.btn-petit { height: 30px; padding: 0 10px; font-size: 13px; }
+.btn-grand { height: 42px; padding: 0 18px; font-size: 15px; }
+.btn-icone { width: 36px; padding: 0; }
+
+/* ---------- Champs ---------- */
+.champ { display: flex; flex-direction: column; gap: 6px; }
+.champ label { font-size: 13px; font-weight: 600; color: var(--encre); }
+.champ .aide { font-size: 12px; color: var(--texte-2); }
+.champ .erreur { font-size: 12px; color: var(--danger); font-weight: 500; }
+.saisie {
+  height: 36px; width: 100%; padding: 0 12px;
+  border: 1px solid var(--trait-fort); border-radius: var(--rayon-2);
+  background: var(--surface); color: var(--encre); font: inherit;
+}
+.saisie::placeholder { color: var(--texte-3); }
+.saisie.focus, .saisie:focus { outline: 2px solid var(--primaire); outline-offset: -1px; border-color: var(--primaire); }
+.saisie.invalide { border-color: var(--danger); }
+.saisie[disabled] { background: var(--surface-2); color: var(--texte-3); }
+select.saisie { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23606784' stroke-width='1.75'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 32px; }
+.case { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--encre); }
+.case i { width: 16px; height: 16px; border: 1px solid var(--trait-fort); border-radius: 3px; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; }
+.case.coche i { background: var(--primaire); border-color: var(--primaire); }
+.case.radio i { border-radius: 50%; }
+.case.radio.coche i { background: var(--surface); border: 5px solid var(--primaire); }
+.bascule { width: 34px; height: 20px; border-radius: 10px; background: var(--trait-fort); position: relative; display: inline-block; }
+.bascule::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; }
+.bascule.actif { background: var(--primaire); }
+.bascule.actif::after { left: 16px; }
+
+/* ---------- Étiquettes de statut ---------- */
+.etiquette {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 22px; padding: 0 8px; border-radius: var(--rayon-1);
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  background: var(--surface-2); color: var(--texte);
+}
+.etiquette::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--texte-3); }
+.etiquette.succes { background: var(--succes-fond); color: var(--succes); }
+.etiquette.succes::before { background: var(--succes); }
+.etiquette.alerte { background: var(--alerte-fond); color: var(--alerte); }
+.etiquette.alerte::before { background: var(--alerte); }
+.etiquette.danger { background: var(--danger-fond); color: var(--danger); }
+.etiquette.danger::before { background: var(--danger); }
+.etiquette.info { background: var(--primaire-fond); color: var(--primaire-texte); }
+.etiquette.info::before { background: var(--primaire); }
+
+/* ---------- Cartes et tableaux ---------- */
+.carte { background: var(--surface); border: 1px solid var(--trait); border-radius: var(--rayon-3); }
+.carte-entete { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--trait); }
+.carte-entete h3 { font-size: 15px; font-weight: 700; color: var(--encre); }
+.carte-corps { padding: 16px; }
+
+table.tableau { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tableau th { text-align: left; font-size: 12px; font-weight: 600; color: var(--texte-2); padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--trait); }
+.tableau td { padding: 11px 16px; border-bottom: 1px solid var(--trait); color: var(--texte); }
+.tableau tr:last-child td { border-bottom: 0; }
+.tableau td.fort { color: var(--encre); font-weight: 600; }
+.tableau .droite { text-align: right; }
+
+/* ---------- Onglets ---------- */
+.onglets { display: flex; gap: 20px; border-bottom: 1px solid var(--trait); }
+.onglets span { padding: 10px 0; font-weight: 600; color: var(--texte-2); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.onglets .actif { color: var(--encre); border-bottom-color: var(--primaire); }
+
+/* ---------- Messages ---------- */
+.message { display: flex; gap: 10px; padding: 12px 14px; border: 1px solid var(--trait); border-left-width: 3px; border-radius: var(--rayon-2); background: var(--surface); color: var(--texte); }
+.message b { color: var(--encre); }
+.message.danger { border-left-color: var(--danger); }
+.message.alerte { border-left-color: var(--alerte); }
+.message.succes { border-left-color: var(--succes); }
+.message.info { border-left-color: var(--primaire); }
+
+/* ---------- Barre de progression ---------- */
+.jauge { height: 6px; background: var(--surface-2); border-radius: 3px; overflow: hidden; }
+.jauge i { display: block; height: 100%; background: var(--primaire); }
+
+/* ---------- Mise en page des planches ---------- */
+.planche { width: 1440px; margin: 0 auto; padding: 40px 56px 56px; }
+.planche-entete { display: flex; align-items: center; justify-content: space-between; padding-bottom: 20px; border-bottom: 1px solid var(--trait-fort); margin-bottom: 32px; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo svg { width: 36px; height: 36px; }
+.logo b { font-size: 17px; font-weight: 800; letter-spacing: -0.03em; color: var(--encre); }
+.planche-entete .ref { font-size: 13px; color: var(--texte-2); }
+.planche h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; color: var(--encre); }
+.planche .chapo { margin-top: 6px; max-width: 760px; font-size: 15px; color: var(--texte-2); }
+.planche h2 { font-size: 18px; font-weight: 700; color: var(--encre); margin: 36px 0 14px; }
+.planche h2 small { font-size: 13px; font-weight: 500; color: var(--texte-2); margin-left: 10px; }
+.grille { display: grid; gap: 16px; }
+.rangee { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.legende { font-size: 12px; color: var(--texte-2); margin-top: 6px; }
+.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--texte-2); }
+
+/* ---------- Sélecteur de thème : Clair, Nuit, Terre ---------- */
+.themes { display: inline-flex; padding: 2px; border: 1px solid var(--trait-fort); border-radius: var(--rayon-2); background: var(--surface); }
+.themes span { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 4px; font-size: 13px; font-weight: 600; color: var(--texte-2); }
+.themes span svg { width: 16px; height: 16px; }
+.themes .actif { background: var(--primaire-fond); color: var(--encre); }
+.logo svg path:first-child { fill: var(--primaire); }
+.logo svg path:last-child { fill: var(--feuille); }

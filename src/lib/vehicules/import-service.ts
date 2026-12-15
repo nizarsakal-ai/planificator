@@ -1,3 +1,4 @@
+import { checkAiAccess } from "@/lib/ai/ai-access"
 import { writeVehicleAudit } from "./v3/v3-audit"
 import { isVehiclesV3Enabled } from "./v3/v3-feature-flag"
 import { z } from "zod"
@@ -18,7 +19,9 @@ export async function createImport(truckId:string,input:{bytes:Buffer;mime:strin
  const reserved=await deps.db.$transaction(async tx=>{await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"vehicle-import:"+s.companyId}))`;const {truck}=await authorizeVehicleLocked(tx,truckId,s,"CORRECTION");if(truck.archivedAt)throw new MileageDomainError("TRUCK_ARCHIVED",409);const count=await tx.vehicleAddressImport.count({where:{companyId:s.companyId,createdAt:{gte:new Date(Date.now()-86400000)}}});if(count>=20)throw new MileageDomainError("DAILY_IMPORT_QUOTA",429)
  return tx.vehicleAddressImport.create({data:{companyId:s.companyId,truckId,createdById:s.userId,filename:input.filename.replace(/[\x00-\x1f]/g,"").slice(0,200)||"document",mime:input.mime,sourceHash:hashSource(input.bytes),storageId:"pending/"+randomUUID(),candidates:[],warnings:["TRAITEMENT_EN_COURS"],status:"PROCESSING"}})},importTransactionOptions)
  let uploadedStorageId:string|undefined
- try {const result=await extractImport(input.bytes,input.mime,input.ocrConsent);const storageId=await storeImportSource(input.bytes,s.companyId,truckId);uploadedStorageId=storageId
+ try {// Lecture par l'IA seulement avec l'accord de l'utilisateur et l'IA autorisée pour la société ; sinon saisie manuelle.
+ const aiAllowed=input.ocrConsent?(await checkAiAccess(deps.db as never,{companyId:s.companyId,userId:s.userId})).ok:false
+ const result=await extractImport(input.bytes,input.mime,aiAllowed);const storageId=await storeImportSource(input.bytes,s.companyId,truckId);uploadedStorageId=storageId
  return await deps.db.$transaction(async tx=>{const {truck}=await authorizeVehicleLocked(tx,truckId,s,"CORRECTION");if(truck.archivedAt)throw new MileageDomainError("TRUCK_ARCHIVED",409);return tx.vehicleAddressImport.update({where:{id:reserved.id},data:{storageId,candidates:result.candidates,warnings:[...result.warnings,...assessCandidates(result.candidates)],status:"DRAFT"}})},importTransactionOptions)
  }catch(error){await deps.db.vehicleAddressImport.updateMany({where:{id:reserved.id,status:"PROCESSING"},data:{...(uploadedStorageId?{storageId:uploadedStorageId}:{}),status:"FAILED",warnings:["IMPORT_FAILED_RETRY_NEW_SOURCE"]}});throw error}
 }
