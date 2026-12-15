@@ -15,13 +15,13 @@ const weekly = [{ employeeId: "e1", startDate: parseDay("2026-01-01") as Date, e
 const segments = [
   seg("2026-12-12", "2026-12-12T08:00:00", "2026-12-12T12:00:00"),
   seg("2026-12-13", "2026-12-13T08:00:00", "2026-12-13T13:00:00"), // 5 h
-  seg("2026-12-20", "2026-12-20T22:00:00", "2026-12-21T01:00:00"), // jour de l'arrivée : dimanche, 3 h
+  seg("2026-12-20", "2026-12-20T22:00:00", "2026-12-21T01:00:00"), // commence dimanche : la part avant minuit seulement (lot 60)
   seg("2026-12-21", "2026-12-21T08:00:00", "2026-12-21T12:00:00"),
 ]
 
 describe("pré-paie : heures du dimanche", () => {
-  it("comptées par jour de travail (celui de l'arrivée)", () => {
-    assert.equal(computeHoursDetail(2026, 12, segments, weekly, TZ).get("e1")?.sundayMinutes, 480)
+  it("comptées à l'heure près sur le dimanche (lot 60)", () => {
+    assert.equal(computeHoursDetail(2026, 12, segments, weekly, TZ).get("e1")?.sundayMinutes, 360)
   })
   it("absentes du détail quand il n'y en a pas (anciennes périodes inchangées)", () => {
     const d = computeHoursDetail(2026, 12, [segments[0], segments[3]], weekly, TZ).get("e1")

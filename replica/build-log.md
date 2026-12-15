@@ -1367,3 +1367,22 @@ semaine civile seulement »), qui donnait de fausses alertes.
 - Lecture seule, bornée à la société de la session et aux salariés affichés ; lot confort. Pas de migration.
 - Vérifié : 715 tests sur 715 ; types ; compilation ; démo locale (les deux cas ci-dessus).
 - Limite dite : pas de dérogation (travail du dimanche autorisé, repos par roulement, jeunes travailleurs).
+
+## Lot 60 : dimanche, jours fériés et 1er mai à l'heure près (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite aux lots 44 et 45 (« jour où commence le
+créneau ») : un créneau de nuit n'était compté dimanche, férié ou 1er mai que s'il commençait ce jour-là.
+
+- Rapport d'heures, classeur Excel et pré-paie : les heures du dimanche, d'un jour férié retenu et du 1er mai sont
+  celles qui tombent ce jour-là, à l'heure près ; un créneau (ou un aller-retour pointé) qui passe minuit est coupé à
+  minuit, heure de la société, changement d'heure compris. Pause du créneau répartie au prorata.
+- Exemples : veille de Noël 20 h – 4 h : 4 h fériées (avant : aucune) ; samedi 22 h – dimanche 6 h : 6 h de dimanche
+  (avant : aucune) ; dimanche 23 h – lundi 2 h : 1 h de dimanche (avant : 3 h).
+- Le créneau reste rattaché à la période du jour où il commence (total prévu inchangé) : la nuit du 30 avril au 1er mai
+  apporte ses heures du 1er mai au rapport d'avril.
+- Textes d'aide de l'écran et du classeur mis à jour. Pas de migration ni de nouvelle requête. Les périodes de pré-paie
+  déjà clôturées gardent leur détail.
+- Vérifié : 727 tests sur 727 (dont 6 anciens tests réécrits pour la nouvelle règle) ; types ; compilation ; démo locale
+  (Jean, décembre 2026 : samedi 22 h – dimanche 6 h, veille de Noël 20 h – 4 h, dimanche 23 h – lundi 2 h : « Dim. 7h00 »
+  et « Férié 4h00 » ; avant ce lot : 3h00 et rien).
+- Limite dite : les repères de la vue de la semaine (1er mai chômé) restent au jour où commence le créneau.

@@ -14,7 +14,7 @@
  *   ou un salarié sans matricule n'est pas exporté, et il est signalé.
  * AUCUN calcul de salaire, de majoration en euros ni de cotisation.
  */
-import { addDays, contractAt, formatDay, mondayOf, nightMinutes, parseDay, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, contractAt, formatDay, isMayDay, isSunday, mondayOf, nightMinutes, parseDay, splitComplementaryWeek, splitWeekExtra, workMinutesOnDays } from "@/lib/hr-hours/hr-hours.core"
 import { isRetainedHoliday } from "@/lib/hr-hours/leave.core"
 import { LEGAL_HOURS_RULES, hourLabel, isLegalRules, nightWindow, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 import {
@@ -72,11 +72,13 @@ export function computeHoursDetail(year: number, month: number, segments: readon
     a.night += nightMinutes(s, timeZone, nightWindow(rules))
     // Lot 15 : un aller-retour compte pour son jour de travail (celui de l'arrivée) ; 11 jours fériés légaux de métropole,
     // lot 24 : ou les seuls jours retenus par la convention.
-    if (isRetainedHoliday(day, rules)) a.holiday += minutes
+    // Lot 60 : à l'heure près sur le jour où elles tombent (un aller-retour qui passe minuit est coupé à minuit local).
+    const segment = { startAt: s.startAt, endAt: s.endAt, breakMinutes: 0 }
+    a.holiday += workMinutesOnDays(segment, timeZone, (d) => { const x = parseDay(d); return x !== null && isRetainedHoliday(x, rules) })
     // Lot 43 : le 1er mai, payé double s'il est travaillé, à part et quel que soit le choix des jours fériés.
-    if (s.day.slice(5) === "05-01") a.mayDay += minutes
+    a.mayDay += workMinutesOnDays(segment, timeZone, isMayDay)
     // Lot 45 : le dimanche, à part (majoration selon la convention ou le contrat).
-    if (day.getUTCDay() === 0) a.sunday += minutes
+    a.sunday += workMinutesOnDays(segment, timeZone, isSunday)
   }
   const out = new Map<string, HoursDetail>()
   for (const [employeeId, a] of acc) {

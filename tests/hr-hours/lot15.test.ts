@@ -29,11 +29,11 @@ describe("heures d'un jour férié : calcul", () => {
     for (const day of ["2026-04-06", "2026-05-14", "2026-05-25", "2026-12-25", "2027-01-01"]) assert.equal(one(day), 120, day)
     for (const day of ["2026-05-03", "2026-12-24", "2026-04-05"]) assert.equal(one(day), 0, day)
   })
-  it("le jour de travail est celui de l'arrivée : une nuit commencée la veille d'un férié n'est pas fériée, celle du férié l'est en entier", () => {
+  it("lot 60 : à l'heure près, une nuit commencée la veille d'un férié l'est après minuit, celle du férié jusqu'à minuit", () => {
     const eve = computeHoursDetail(2026, 7, [seg("e1", "2026-07-13", "2026-07-13T20:00:00", "2026-07-14T04:00:00")], contract(2100), TZ).get("e1")
-    assert.equal(eve?.holidayMinutes, 0)
+    assert.equal(eve?.holidayMinutes, 360)
     const night = computeHoursDetail(2026, 7, [seg("e1", "2026-07-14", "2026-07-14T20:00:00", "2026-07-15T04:00:00")], contract(2100), TZ).get("e1")
-    assert.equal(night?.holidayMinutes, 480)
+    assert.equal(night?.holidayMinutes, 120)
   })
   it("un jour férié du mois précédent (semaine à cheval) n'est pas compté dans ce mois ; aller-retour incohérent ignoré", () => {
     // Semaine du lundi 28 décembre 2026 au dimanche 3 janvier 2027 : le 1er janvier est en janvier, Noël n'y est pas.
