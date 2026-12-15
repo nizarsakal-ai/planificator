@@ -1397,3 +1397,20 @@ Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au
 - Lecture seule, lot confort. Pas de migration ni de nouvelle requête.
 - Vérifié : 732 tests sur 732 ; types ; compilation ; démo locale (Jean, jeudi 30 avril 2026 22 h – vendredi 1er mai
   4 h : « 1 créneau le 1er mai, jour chômé » et repère « 1er mai travaillé » dans la semaine du 27 avril).
+
+## Lot 62 : travailleur de nuit reconnu sur 12 mois (16/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 39 (« la qualité de travailleur de
+nuit est jugée sur la seule semaine affichée, pas sur 270 h par an »).
+
+- Planning de la semaine (repère « Travailleur de nuit » et « Plus de 8 h (travail de nuit) ») et message
+  d'enregistrement d'un créneau : est aussi travailleur de nuit le salarié qui a au moins 270 h dans la plage de nuit
+  de la société sur les 12 mois consécutifs qui finissent avec la semaine affichée (L3122-23, règle par défaut).
+- Pour un salarié reconnu ainsi, seuls les jours de plus de 8 h qui comprennent du travail de nuit sont signalés (une
+  journée de 9 h en plein jour n'est pas une alerte). L'infobulle du repère dit d'où vient la qualité.
+- Une requête de plus (créneaux des 12 mois des salariés affichés, ou du seul salarié pour le message). Lecture seule,
+  bornée à la société de la session ; lot confort. Pas de migration.
+- Vérifié : 741 tests sur 741 ; types ; compilation ; démo locale (semaine du 14 décembre 2026 : Jean, 40 nuits de 9 h
+  depuis janvier, une nuit de 9 h cette semaine et une journée de 9 h 30 : « Travailleur de nuit » et « Plus de 8 h
+  (travail de nuit) » sur la nuit seulement ; Marie, une seule nuit de 9 h : rien).
+- Limite dite : pas d'horaire habituel (seul le planning saisi compte) ; heures de nuit pause comprise.
