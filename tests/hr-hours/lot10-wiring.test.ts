@@ -44,7 +44,7 @@ describe("« Mon contrat »", () => {
     assert.doesNotMatch(page, /name="(employeeId|companyId|userId|status|contractId)"/)
   })
   it("actions du salarié : drapeau, fiche de la session, aucun identifiant de salarié ni de société lu du formulaire", () => {
-    for (const name of ["signMyContractAction", "declineMyContractAction"]) {
+    for (const name of ["signMyContractAction", "declineMyContractAction", "requestSignatureCodeAction"]) {
       const b = body(actions, name)
       assert.match(b, /return runSelf\(/)
       assert.doesNotMatch(b, /"employeeId"|"companyId"|"userId"|requireHrHoursAdmin/)
@@ -52,11 +52,12 @@ describe("« Mon contrat »", () => {
     const runSelf = actions.slice(actions.indexOf("async function runSelf("), actions.indexOf("export async function requestSignatureAction("))
     assert.match(runSelf, /if \(!isHrHoursEnabled\(\)\) return retour\(false/)
     assert.match(runSelf, /await resolveHrSelf\(\)/)
-    assert.match(body(actions, "signMyContractAction"), /accept: form\.get\("accept"\) === "oui" \}, serverNow\(\)\)/)
+    // Signature avec code (13/12/2026) : le service décide selon CONTRACT_SIGNATURE_OTP_ENABLED (éteint = lot 10).
+    assert.match(body(actions, "signMyContractAction"), /accept: form\.get\("accept"\) === "oui", code \}, serverNow\(\), contractSignatureDeps\(\)\)/)
   })
   it("actions du responsable : toutes passent par la garde administrateur", () => {
-    for (const name of ["requestSignatureAction", "withdrawSignatureAction", "createDepartmentAction", "renameDepartmentAction", "deleteDepartmentAction", "assignDepartmentAction"]) assert.match(body(actions, name), /return run\(async \(ctx\)/)
-    assert.deepEqual([...actions.matchAll(/export async function (\w+)\(/g)].map((m) => m[1]).sort(), ["assignDepartmentAction", "createDepartmentAction", "declineMyContractAction", "deleteDepartmentAction", "renameDepartmentAction", "requestSignatureAction", "signMyContractAction", "withdrawSignatureAction"])
+    for (const name of ["requestSignatureAction", "withdrawSignatureAction", "remindSignatureAction", "createDepartmentAction", "renameDepartmentAction", "deleteDepartmentAction", "assignDepartmentAction", "countersignContractAction", "deliverSignedContractAction"]) assert.match(body(actions, name), /return run\(async \(ctx\)/)
+    assert.deepEqual([...actions.matchAll(/export async function (\w+)\(/g)].map((m) => m[1]).sort(), ["assignDepartmentAction", "countersignContractAction", "createDepartmentAction", "declineMyContractAction", "deleteDepartmentAction", "deliverSignedContractAction", "remindSignatureAction", "renameDepartmentAction", "requestSignatureAction", "requestSignatureCodeAction", "signMyContractAction", "withdrawSignatureAction"])
   })
   it("service : signature bornée à la fiche de la session, verrou, nom vérifié et contrat inchangé avant l'écriture", () => {
     const lock = service.slice(service.indexOf("async function lockMine("), service.indexOf("async function notifyRequester("))
@@ -94,7 +95,7 @@ describe("écrans du responsable", () => {
   it("liens « Mon contrat » sous le drapeau du module ; journal : deux types de plus, avec leur libellé", () => {
     for (const f of ["src/app/(dashboard)/mes-absences/page.tsx", "src/app/(dashboard)/planning/moi/page.tsx"]) assert.match(code(read(f)), /\{isHrHoursEnabled\(\) && \(\s*<p[^>]*>\s*<a href="\/mon-contrat"/)
     for (const t of ["EmployeeContractSignature", "HrDepartment"]) assert.ok(ALL_JOURNAL_TYPES.includes(t), t)
-    assert.equal(entityLabel("EmployeeContractSignature"), "Signature de contrat")
+    assert.equal(entityLabel("EmployeeContractSignature"), "Signature (contrat, avenant ou attestation)") // libellé élargi au lot 27
     assert.equal(entityLabel("HrDepartment"), "Service")
   })
 })

@@ -15,26 +15,24 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { createLogement, parseLogementText } from "@/lib/actions/logement.actions"
+import { housingPlaceIdToSubmit, type StayPrefill } from "@/lib/housing/housing-prefill"
 
 interface Team {
   id: string
   name: string
 }
 
-interface ParsedData {
-  teamName?: string | null
-  startDate?: string | null
-  endDate?: string | null
-  address?: string | null
-  city?: string | null
-  zipCode?: string | null
-  doorCode?: string | null
-  contactName?: string | null
-  contactPhone?: string | null
-  notes?: string | null
-}
-
-export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
+export function NouveauLogementDialog({
+  teams,
+  prefill,
+  trigger,
+}: {
+  teams: Team[]
+  /** Valeurs de départ du formulaire (ex. depuis l'alerte « équipes sans logement »). */
+  prefill?: Partial<StayPrefill>
+  /** Bouton d'ouverture ; par défaut « Nouveau logement ». */
+  trigger?: React.ReactNode
+}) {
   const router = useRouter()
   const [open, setOpen]       = useState(false)
   const [tab, setTab]         = useState<"form" | "ai">("form")
@@ -43,21 +41,23 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
   const [aiLoading, setAiLoading] = useState(false)
 
   // Form fields
-  const [teamId, setTeamId]         = useState("")
-  const [startDate, setStartDate]   = useState("")
-  const [endDate, setEndDate]       = useState("")
-  const [address, setAddress]       = useState("")
-  const [city, setCity]             = useState("")
-  const [zipCode, setZipCode]       = useState("")
+  const [teamId, setTeamId]         = useState(prefill?.teamId ?? "")
+  const [startDate, setStartDate]   = useState(prefill?.startDate ?? "")
+  const [endDate, setEndDate]       = useState(prefill?.endDate ?? "")
+  const [address, setAddress]       = useState(prefill?.address ?? "")
+  const [city, setCity]             = useState(prefill?.city ?? "")
+  const [zipCode, setZipCode]       = useState(prefill?.zipCode ?? "")
   const [doorCode, setDoorCode]     = useState("")
-  const [contactName, setContactName]   = useState("")
-  const [contactPhone, setContactPhone] = useState("")
-  const [notes, setNotes]           = useState("")
+  const [contactName, setContactName]   = useState(prefill?.contactName ?? "")
+  const [contactPhone, setContactPhone] = useState(prefill?.contactPhone ?? "")
+  const [notes, setNotes]           = useState(prefill?.notes ?? "")
+
+  const placeId = housingPlaceIdToSubmit(prefill, { address, city, zipCode })
 
   function resetForm() {
-    setTeamId(""); setStartDate(""); setEndDate("")
-    setAddress(""); setCity(""); setZipCode("")
-    setDoorCode(""); setContactName(""); setContactPhone(""); setNotes("")
+    setTeamId(prefill?.teamId ?? ""); setStartDate(prefill?.startDate ?? ""); setEndDate(prefill?.endDate ?? "")
+    setAddress(prefill?.address ?? ""); setCity(prefill?.city ?? ""); setZipCode(prefill?.zipCode ?? "")
+    setDoorCode(""); setContactName(prefill?.contactName ?? ""); setContactPhone(prefill?.contactPhone ?? ""); setNotes(prefill?.notes ?? "")
     setAiText("")
   }
 
@@ -69,7 +69,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
 
     if (result.error) { toast.error(result.error); return }
 
-    const d: ParsedData = result.data ?? {}
+    const d = result.data ?? {}
 
     // Pré-remplir les champs avec les données IA
     if (d.teamName) {
@@ -91,6 +91,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
 
     setTab("form")
     toast.success("Formulaire pré-rempli — vérifiez et validez.")
+    if (result.notice) toast.warning(result.notice)
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -108,6 +109,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
       formData.append("contactName",  contactName)
       formData.append("contactPhone", contactPhone)
       formData.append("notes",        notes)
+      if (placeId) formData.append("housingPlaceId", placeId)
 
       const result = await createLogement(formData)
       if (result?.error) {
@@ -126,10 +128,12 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
   return (
     <Dialog open={open} onOpenChange={(v) => { setOpen(v); if (!v) resetForm() }}>
       <DialogTrigger asChild>
-        <Button className="bg-pf-primary hover:bg-pf-primary/90 gap-1.5">
-          <BedDouble className="h-4 w-4" />
-          Nouveau logement
-        </Button>
+        {trigger ?? (
+          <Button className="bg-pf-primary hover:bg-pf-primary/90 gap-1.5">
+            <BedDouble className="h-4 w-4" />
+            Nouveau logement
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -164,7 +168,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
         {tab === "ai" && (
           <div className="space-y-3">
             <p className="text-xs text-slate-500">
-              Décrivez la réservation en langage naturel. L'IA remplira le formulaire automatiquement.
+              Décrivez la réservation en langage naturel. L’IA remplira le formulaire automatiquement.
             </p>
             <textarea
               value={aiText}
@@ -182,7 +186,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
               {aiLoading ? (
                 <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Analyse en cours…</>
               ) : (
-                <><ScanText className="h-4 w-4 mr-2" /> Analyser avec l'IA</>
+                <><ScanText className="h-4 w-4 mr-2" /> Analyser avec l’IA</>
               )}
             </Button>
           </div>
@@ -210,7 +214,7 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
             {/* Dates */}
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1">
-                <Label className="text-xs text-slate-500">Date d'arrivée *</Label>
+                <Label className="text-xs text-slate-500">Date d’arrivée *</Label>
                 <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} required />
               </div>
               <div className="space-y-1">
@@ -235,6 +239,12 @@ export function NouveauLogementDialog({ teams }: { teams: Team[] }) {
                 <Input value={zipCode} onChange={(e) => setZipCode(e.target.value)} placeholder="75011" />
               </div>
             </div>
+
+            {prefill?.housingPlaceId && !placeId && (
+              <p role="status" className="text-xs text-amber-700">
+                L’adresse ne correspond plus à la fiche sélectionnée. Le séjour sera enregistré sans lien direct avec cette fiche.
+              </p>
+            )}
 
             {/* Accès */}
             <div className="space-y-1">

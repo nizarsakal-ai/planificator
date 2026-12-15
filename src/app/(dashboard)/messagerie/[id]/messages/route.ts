@@ -5,7 +5,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { resolveHrSelf } from "@/lib/hr-hours/access"
 import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
-import { pollThread } from "@/lib/hr-hours/staff-chat.service"
+import { changedSince, pollThread } from "@/lib/hr-hours/staff-chat.service"
 import { serverNow } from "@/lib/billing/clock"
 
 export const dynamic = "force-dynamic"
@@ -26,5 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   if (Number.isNaN(afterAt.getTime())) return none(400)
   const messages = await pollThread(prisma, self, id, afterAt, serverNow())
   if (!messages) return none(404)
-  return NextResponse.json({ messages }, { status: 200, headers: HEADERS })
+  // Lot 16 : les messages modifiés ou supprimés depuis la dernière relève, pour les mettre à jour à l'écran.
+  const changed = (await changedSince(prisma, self, id, afterAt)) ?? []
+  return NextResponse.json({ messages, changed }, { status: 200, headers: HEADERS })
 }

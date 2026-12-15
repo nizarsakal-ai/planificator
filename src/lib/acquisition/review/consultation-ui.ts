@@ -254,6 +254,7 @@ const READING_REASON_SUFFIX: Record<string, string> = {
   PROVIDER_REJECTED: "refusée par le fournisseur",
   XLSX_LIMITS: "classeur trop volumineux",
   LOAD_BUDGET: "trop de pièces volumineuses",
+  IMAGE_UNREADABLE: "photo illisible",
 }
 
 export const ATTACHMENT_READING_TONE_CLASS: Record<AttachmentReadingTone, string> = {

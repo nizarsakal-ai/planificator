@@ -88,7 +88,7 @@ export function ProfilForm({ user }: Props) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleProfil(onProfil)} className="space-y-4">
+          <form method="post" onSubmit={handleProfil(onProfil)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="name">Nom complet</Label>
               <Input id="name" {...regProfil("name")} className={errProfil.name ? "border-red-400" : ""} />
@@ -123,7 +123,7 @@ export function ProfilForm({ user }: Props) {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handlePwd(onPassword)} className="space-y-4">
+          <form method="post" onSubmit={handlePwd(onPassword)} className="space-y-4">
             <div className="space-y-1.5">
               <Label htmlFor="currentPassword">Mot de passe actuel</Label>
               <Input id="currentPassword" type="password" {...regPwd("currentPassword")} className={errPwd.currentPassword ? "border-red-400" : ""} />

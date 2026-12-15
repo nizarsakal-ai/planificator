@@ -61,13 +61,14 @@ describe("câblage", () => {
   })
   it("écran : distance lisible, repère « Loin du chantier », jamais de coordonnées affichées ; le salarié est prévenu", () => {
     const view = read("src/components/hr-hours/AttendanceDayView.tsx")
-    assert.match(view, /\{p\.distance && <span className=\{`text-xs \$\{p\.distance\.inZone \? "text-slate-500" : "font-medium text-amber-800"\}`\}>à \{fmtDistance\(p\.distance\.meters\)\} du chantier<\/span>\}/)
+    assert.match(view, /p\.distance\.inZone \? "Dans la zone du chantier" : `Hors zone \(plus de \$\{WORKSITE_ZONE_METERS\} m\)`/)
+    assert.doesNotMatch(view, /fmtDistance\(p\.distance\.meters\)/)
     assert.match(view, /r\.punches\.some\(\(p\) => !p\.voided && p\.distance && !p\.distance\.inZone\) && <span[^>]*>Loin du chantier<\/span>/)
     assert.match(view, /adresse non située : distance inconnue/)
     assert.doesNotMatch(code(view), /\.lat\b|\.lng\b|latitude|longitude/)
-    assert.match(read("src/components/pointage/PunchWidget.tsx"), /votre responsable voit la distance qui la sépare du chantier choisi/)
+    assert.match(read("src/components/pointage/PunchWidget.tsx"), /votre responsable voit seulement si vous étiez dans la zone du chantier choisi/)
   })
   it("aucune migration dans ce lot", () => {
-    assert.equal(readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort().at(-1), "20261216090000_hr_deadline_documents_complementary_hours")
+    assert.deepEqual(readdirSync("prisma/migrations").filter((d) => d > "20261216090000_z" && d < "20261217090000"), [], "aucune migration entre celle du lot 11 et celle du lot 15")
   })
 })

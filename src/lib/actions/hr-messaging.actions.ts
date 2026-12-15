@@ -7,7 +7,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { resolveHrHoursAccess, resolveHrSelf, type HrSelfContext } from "@/lib/hr-hours/access"
 import { isHrMessagingEnabled } from "@/lib/hr-hours/hr-messaging-feature-flag"
-import { CHAT_ERRORS, MAX_BODY } from "@/lib/hr-hours/staff-chat.core"
+import { CHAT_ERRORS, MAX_ATTACHMENT_BYTES, MAX_BODY } from "@/lib/hr-hours/staff-chat.core"
 import * as chat from "@/lib/hr-hours/staff-chat.service"
 import { serverNow } from "@/lib/billing/clock"
 
@@ -56,17 +56,51 @@ export async function createGroupAction(form: FormData): Promise<void> {
 }
 
 export type SendState = { ok: boolean; error: string; sent: number }
-/** Envoie un message dans une conversation où la personne connectée participe. */
+/** Envoie un message dans une conversation où la personne connectée participe. Lot 18 : pièce jointe facultative
+ * (champ « file »), dont la taille est contrôlée avant lecture ; son type est reconnu par le service d'après son contenu. */
 export async function sendMessageAction(prev: SendState, form: FormData): Promise<SendState> {
   const self = await me()
   if (!self) return { ok: false, error: CHAT_ERRORS.profile, sent: prev.sent }
   const body = text(form, "body")
   if (body.length > MAX_BODY * 2) return { ok: false, error: CHAT_ERRORS.body, sent: prev.sent }
+  const upload = form.get("file")
+  const hasFile = typeof upload === "object" && upload !== null && "arrayBuffer" in upload && upload.size > 0
+  if (hasFile && upload.size > MAX_ATTACHMENT_BYTES) return { ok: false, error: CHAT_ERRORS.attachmentSize, sent: prev.sent }
   try {
-    const result = await chat.postMessage(prisma, self, id(form, "conversationId"), body, serverNow())
+    const file = hasFile ? { name: upload.name.slice(0, 300), bytes: new Uint8Array(await upload.arrayBuffer()) } : undefined
+    const result = await chat.postMessage(prisma, self, id(form, "conversationId"), body, serverNow(), file)
     return result.ok ? { ok: true, error: "", sent: prev.sent + 1 } : { ok: false, error: result.error, sent: prev.sent }
   } catch (e) {
     console.error("[messagerie] envoi en échec", e instanceof Error ? e.name : "erreur")
     return { ok: false, error: UNAVAILABLE, sent: prev.sent }
+  }
+}
+
+export type ChangeState = { ok: boolean; error: string; done: number }
+/** Lot 16 : l'auteur corrige son message (15 minutes au plus après l'envoi). */
+export async function editMessageAction(prev: ChangeState, form: FormData): Promise<ChangeState> {
+  const self = await me()
+  if (!self) return { ok: false, error: CHAT_ERRORS.profile, done: prev.done }
+  const body = text(form, "body")
+  if (body.length > MAX_BODY * 2) return { ok: false, error: CHAT_ERRORS.body, done: prev.done }
+  try {
+    const result = await chat.editMessage(prisma, self, id(form, "conversationId"), id(form, "messageId"), body, serverNow())
+    return result.ok ? { ok: true, error: "", done: prev.done + 1 } : { ok: false, error: result.error, done: prev.done }
+  } catch (e) {
+    console.error("[messagerie] modification en échec", e instanceof Error ? e.name : "erreur")
+    return { ok: false, error: UNAVAILABLE, done: prev.done }
+  }
+}
+
+/** Lot 16 : l'auteur supprime son message (15 minutes au plus après l'envoi). Le texte est effacé. */
+export async function deleteMessageAction(prev: ChangeState, form: FormData): Promise<ChangeState> {
+  const self = await me()
+  if (!self) return { ok: false, error: CHAT_ERRORS.profile, done: prev.done }
+  try {
+    const result = await chat.deleteMessage(prisma, self, id(form, "conversationId"), id(form, "messageId"), serverNow())
+    return result.ok ? { ok: true, error: "", done: prev.done + 1 } : { ok: false, error: result.error, done: prev.done }
+  } catch (e) {
+    console.error("[messagerie] suppression en échec", e instanceof Error ? e.name : "erreur")
+    return { ok: false, error: UNAVAILABLE, done: prev.done }
   }
 }

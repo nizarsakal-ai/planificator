@@ -183,13 +183,14 @@ interface DeliveryPreview {
   snapshot: string
   blocked: string | null
   enabled: boolean
+  mailCount?: number
 }
 
 const deliveryBlocks: Record<string, string> = {
   DELIVERY_PENDING: "Un précédent envoi est à vérifier. Le lot est bloqué pour éviter un doublon.",
   DELIVERY_NO_RECIPIENTS: "Aucun destinataire actif. Renseignez les destinataires dans la fiche chantier.",
   DELIVERY_NO_PHOTOS: "Aucune photo validée à envoyer.",
-  DELIVERY_TOO_LARGE: "Le lot dépasse la limite d’un seul e-mail (100 photos ou 24 Mio de fichiers).",
+  DELIVERY_TOO_LARGE: "Le lot est trop gros, même réparti sur plusieurs e-mails (6 e-mails de 24 Mo au plus).",
 }
 
 function WorksiteDeliveryPreview({ worksiteId, disabled, onSent }: {
@@ -240,7 +241,9 @@ function WorksiteDeliveryPreview({ worksiteId, disabled, onSent }: {
         return
       }
       setOpen(false)
-      toast.success(`Envoi accepté par la messagerie pour ${result.photoCount} photo(s).`)
+      const mails = result.mailCount > 1 ? ` en ${result.mailCount} e-mails` : ""
+      if (result.remainingPhotos) toast.warning(`${result.photoCount} photo(s) envoyée(s)${mails}. ${result.remainingPhotos} photo(s) restent à envoyer : relancez « Envoyer au client ».`)
+      else toast.success(`Envoi accepté par la messagerie pour ${result.photoCount} photo(s)${mails}.`)
       onSent()
     } catch {
       setPreview(null)
@@ -276,6 +279,7 @@ function WorksiteDeliveryPreview({ worksiteId, disabled, onSent }: {
           <div className="space-y-3">
             <p className="font-medium">{preview.worksiteName}</p>
             <p>{preview.photoCount} photo{preview.photoCount === 1 ? "" : "s"} validée{preview.photoCount === 1 ? "" : "s"} à envoyer</p>
+            {(preview.mailCount ?? 0) > 1 && <p className="text-sm text-slate-600">Le lot dépasse la taille d’un seul e-mail : il partira en {preview.mailCount} e-mails à la suite.</p>}
             <h3 className="text-sm font-semibold">Destinataires actifs du chantier</h3>
             {preview.recipients.length ? (
               <ul className="list-disc space-y-1 pl-5 text-sm">

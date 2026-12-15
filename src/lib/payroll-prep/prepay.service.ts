@@ -26,13 +26,17 @@ import {
 } from "@/lib/payroll-prep/prepay.core"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
-import { addDays, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
+import { addDays, mandatoryRestMinutes, mondayOf, parseDay, safeTimeZone } from "@/lib/hr-hours/hr-hours.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
-import { NO_HOURS, computeHoursDetail, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
+import { compRestTakenMinutes } from "@/lib/hr-hours/mandatory-rest.core"
+import { annualQuotaMinutes } from "@/lib/hr-hours/hours-rules.core"
+import { NO_HOURS, computeHoursDetail, yearOvertimeMinutes, type WorkedSegment } from "@/lib/payroll-prep/payroll-detail.core"
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
+import { AUDIT_EXPENSES_IMPORTED, NOTHING_TO_IMPORT, importedMessage, importedRefs, planExpenseImport } from "@/lib/payroll-prep/expense-import.core"
 
 type Db = PrismaClient
 type Tx = Prisma.TransactionClient
-type Reader = Pick<Tx, "employee" | "timeclock" | "absence" | "payrollManualVariable" | "timeclockEvent" | "employeeContract" | "salaryAdvance" | "companySettings">
+type Reader = Pick<Tx, "employee" | "timeclock" | "absence" | "payrollManualVariable" | "timeclockEvent" | "employeeContract" | "salaryAdvance" | "companySettings" | "hrHoursRules">
 export interface PrepayContext { companyId: string; userId: string }
 export type PrepayResultT<T = undefined> = { ok: true; value: T } | { ok: false; error: string }
 
@@ -68,6 +72,40 @@ export const snapshotSha256 = (s: PeriodSnapshot) => sha256Hex(canonicalJson(s))
 /** Détails génériques du journal pour la saisie et la suppression d'une variable (aucune donnée salarié ni montant). */
 export const AUDIT_VARIABLE_ADDED = "Variable de pré-paie ajoutée."
 export const AUDIT_VARIABLE_REMOVED = "Variable de pré-paie supprimée."
+
+/**
+ * Lot 32 : notes de frais VALIDÉES datées du mois, de salariés actifs de la société, pas encore reprises dans la période
+ * (référence portée par le libellé des variables « Frais »). Lecture seule : sert à l'aperçu et à la reprise.
+ */
+async function expenseCandidates(tx: Pick<Tx, "expenseReport" | "payrollManualVariable">, companyId: string, period: { id: string; year: number; month: number }) {
+  const { start, end } = monthBounds(period.year, period.month)
+  const [reports, vars] = await Promise.all([
+    tx.expenseReport.findMany({
+      where: { companyId, status: "APPROVED", date: { gte: start, lt: end }, employee: { companyId, active: true } },
+      select: { id: true, employeeId: true, date: true, category: true, amount: true }, orderBy: [{ date: "asc" }, { id: "asc" }], take: 2000,
+    }),
+    tx.payrollManualVariable.findMany({ where: { companyId, periodId: period.id, kind: "EXPENSE" }, select: { label: true } }),
+  ])
+  return planExpenseImport(reports, importedRefs(vars.map((v) => v.label)))
+}
+/** Lot 32 : aperçu (nombre et total) des notes de frais validées à reprendre dans une période ouverte. */
+export async function previewExpenseImport(db: Db, companyId: string, period: { id: string; year: number; month: number }): Promise<{ count: number; totalCents: bigint; invalid: number }> {
+  const plan = await expenseCandidates(db, companyId, period)
+  return { count: plan.rows.length, totalCents: plan.totalCents, invalid: plan.invalid }
+}
+/** Lot 32 : reprise, sous le verrou de la période ouverte ; une variable « Frais » par note, jamais deux fois. */
+export async function importExpenseReports(db: Db, ctx: PrepayContext, periodId: string): Promise<PrepayResultT<{ count: number; invalid: number }>> {
+  return inTx(db, async (tx) => {
+    const p = await lockOpen(tx, ctx, periodId)
+    const plan = await expenseCandidates(tx, ctx.companyId, p)
+    if (plan.rows.length === 0) fail(plan.invalid > 0 ? importedMessage(0, plan.invalid) : NOTHING_TO_IMPORT)
+    await tx.payrollManualVariable.createMany({ data: plan.rows.map((r) => ({ companyId: ctx.companyId, periodId: p.id, employeeId: r.employeeId, kind: "EXPENSE" as const, amountCents: r.amountCents, label: r.label, createdById: ctx.userId })) })
+    await touchPeriod(tx, ctx, p.id)
+    // Journal minimal, comme une saisie : ni salarié, ni libellé, ni montant.
+    await audit(tx, ctx, "UPDATED", p.id, AUDIT_EXPENSES_IMPORTED)
+    return { count: plan.rows.length, invalid: plan.invalid }
+  })
+}
 
 export async function openPeriod(db: Db, ctx: PrepayContext, year: number, month: number, now: Date = serverNow()): Promise<PrepayResultT<{ id: string }>> {
   const v = validatePeriod(year, month, parisToday(now))
@@ -128,7 +166,8 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const { start, end } = monthBounds(period.year, period.month)
   const payroll = isHrPayrollEnabled()
   // Lot 4 : les pointages sont lus depuis le lundi de la première semaine, pour des semaines entières.
-  const wideStart = payroll ? mondayOf(start) : start
+  // Lot 47 : depuis le lundi de la semaine du 1er janvier, pour les heures supplémentaires de l'année (contingent annuel).
+  const wideStart = payroll ? mondayOf(parseDay(`${period.year}-01-01`) as Date) : start
   const summaries = await db.timeclock.findMany({ where: { companyId, date: { gte: wideStart, lt: end } }, orderBy: [{ date: "asc" }, { id: "asc" }], select: { employeeId: true, date: true, checkInAt: true, checkOutAt: true } })
   let pointed: TimeclockFact[] = summaries
   if (payroll && isHrAttendanceEnabled()) {
@@ -153,7 +192,30 @@ export async function computePeriod(db: Reader, companyId: string, period: { id:
   const settings = await db.companySettings.findFirst({ where: { companyId }, select: { timezone: true } })
   const contracts = await db.employeeContract.findMany({ where: { companyId, startDate: { lt: end } }, take: 5000, select: { employeeId: true, startDate: true, endDate: true, weeklyMinutes: true } })
   const segments: WorkedSegment[] = pointed.flatMap((t) => (t.checkInAt && t.checkOutAt ? [{ employeeId: t.employeeId, day: formatDay(t.date), startAt: t.checkInAt, endAt: t.checkOutAt }] : []))
-  const details = computeHoursDetail(period.year, period.month, segments, contracts, safeTimeZone(settings?.timezone))
+  // Lot 23 : règles de la convention collective de la société (absentes : règle légale).
+  const timeZone = safeTimeZone(settings?.timezone), rules = await getHoursRules(db, companyId)
+  const details = computeHoursDetail(period.year, period.month, segments, contracts, timeZone, rules)
+  // Lot 47 : heures supplémentaires pointées depuis le 1er janvier, gardées seulement s'il y en a.
+  const year = yearOvertimeMinutes(period.year, period.month, segments, contracts, timeZone, rules)
+  // Lot 49 : repos obligatoire dû au-delà du contingent, selon l'effectif (salariés actifs de la société).
+  const headcount = year.size > 0 ? await db.employee.count({ where: { companyId, active: true } }) : 0
+  // Lot 53 : contingent de la convention (220 h sans réglage), gardé dans le détail pour l'affichage.
+  const quota = annualQuotaMinutes(rules)
+  for (const [id, minutes] of year) {
+    const rest = mandatoryRestMinutes(minutes, headcount, quota)
+    details.set(id, { ...(details.get(id) ?? NO_HOURS), yearOvertimeMinutes: minutes, yearOvertimeQuotaMinutes: quota, ...(rest > 0 ? { mandatoryRestMinutes: rest } : {}) })
+  }
+  // Lot 51 : repos compensateurs validés pris dans l'année, pour les salariés qui doivent du repos.
+  const owing = [...details].filter(([, d]) => (d.mandatoryRestMinutes ?? 0) > 0).map(([id]) => id)
+  if (owing.length > 0) {
+    const lastDay = addDays(end, -1)
+    const rests = await db.absence.findMany({
+      where: { companyId, employeeId: { in: owing }, type: "COMP_REST", status: "APPROVED", startDate: { lte: lastDay }, endDate: { gte: parseDay(`${period.year}-01-01`) as Date } },
+      take: 5000, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true },
+    })
+    const taken = compRestTakenMinutes(rests, contracts, lastDay)
+    for (const id of owing) details.set(id, { ...(details.get(id) ?? NO_HOURS), restTakenMinutes: taken.get(id) ?? 0 })
+  }
   const granted = new Map<string, bigint>()
   const firstDay = formatDay(start)
   for (const a of advances) {

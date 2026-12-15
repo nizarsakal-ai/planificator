@@ -79,6 +79,18 @@
     --pf-accent: 138 166 122;
     --pf-accent-soft: 231 238 223;
     --pf-accent-ink: 76 106 62;
+    /* Échelle slate réchauffée : sans cela, onglets, vignettes et textes secondaires restent bleutés sur fond crème. */
+    --slate-50: 250 246 240;
+    --slate-100: 243 236 226;
+    --slate-200: 231 220 203;
+    --slate-300: 212 198 179;
+    --slate-400: 152 136 120;
+    --slate-500: 110 95 82;
+    --slate-600: 90 76 64;
+    --slate-700: 68 56 46;
+    --slate-800: 50 40 32;
+    --slate-900: 42 31 23;
+    --slate-950: 26 18 12;
   }
 
   /*

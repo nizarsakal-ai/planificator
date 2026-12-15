@@ -44,7 +44,7 @@ test("PG: tenant authority, human version approval, concurrent review/consume, i
  }finally{delete process.env.PLANIFICATOR_VEHICLES_V3_ENABLED;await db.$disconnect()}})
 
 test("PG: real import reservation accepts the void advisory lock and records storage failure without losing its source hash",async()=>{
- const keys=["PLANIFICATOR_VEHICLES_V3_ENABLED","CLOUDINARY_URL","CLOUDINARY_CLOUD_NAME","CLOUDINARY_API_KEY","CLOUDINARY_API_SECRET"] as const
+ const keys=["PLANIFICATOR_VEHICLES_V3_ENABLED","OVH_S3_ENDPOINT","OVH_S3_REGION","OVH_S3_BUCKET","OVH_S3_ACCESS_KEY_ID","OVH_S3_SECRET_ACCESS_KEY"] as const
  const previous=Object.fromEntries(keys.map(k=>[k,process.env[k]]));const client=new PrismaClient({datasources:{db:{url:value}}})
  try{
   for(const k of keys)delete process.env[k];process.env.PLANIFICATOR_VEHICLES_V3_ENABLED="true"

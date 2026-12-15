@@ -61,7 +61,7 @@ jobs:
         run: |
           set -o pipefail
           node --import tsx --experimental-test-module-mocks --test tests/accounting/supplier-intake.test.ts tests/accounting/supplier-intake.actions.test.ts | tee ci-evidence/supplier-intake.log
-          for suite in test:accounting test:accounting:c5 test:billing test:billing:c1 test:billing:c2 test:billing:c3 test:billing:c4 test:billing:fix test:invoiceimport test:navigation test:database test:prospection test:lot-f test:lot-g test:imprimerie; do
+          for suite in test:accounting test:accounting:c5 test:billing test:billing:c1 test:billing:c2 test:billing:c3 test:billing:c4 test:billing:fix test:invoiceimport test:navigation test:database test:prospection test:lot-f test:lot-g test:imprimerie test:storage test:retention test:build:migrations test:chantiers test:ai test:copilot test:housing test:booking test:acquisition; do
             npm run -s "$suite" | tee "ci-evidence/${suite//:/_}.log"
           done
       - name: RH access gates and employee-scoped PostgreSQL
@@ -104,6 +104,8 @@ jobs:
           sh tests/billing/pg/with-disposable-db.sh ci_google_calendar npm run -s test:google-calendar:pg | tee ci-evidence/google-calendar-pg.log
           sh tests/billing/pg/with-disposable-db.sh ci_live_rate_limits npm run -s test:live-rate-limits:pg | tee ci-evidence/live-rate-limits-pg.log
           sh tests/billing/pg/with-disposable-db.sh ci_connector_retention npm run -s test:connector-retention:pg | tee ci-evidence/connector-retention-pg.log
+          sh tests/billing/pg/with-disposable-db.sh ci_email_retention npm run -s test:email-retention:pg | tee ci-evidence/email-retention-pg.log
+          sh tests/billing/pg/with-disposable-db.sh ci_hr_pv_retention npm run -s test:hr-pv-retention:pg | tee ci-evidence/hr-pv-retention-pg.log
       - name: PostgreSQL non-regression
         env:
           NODE_ENV: test
@@ -122,6 +124,14 @@ jobs:
           # Base jetable DÉDIÉE (le test de migration exécute ROLLBACK.sql puis redéploie) ; DATABASE_URL vidé pour le seul
           # processus de test, afin que le garde-fou WORKSITE_PHOTOS_TEST_DATABASE_URL ≠ DATABASE_URL reste actif.
           sh tests/billing/pg/with-disposable-db.sh ci_worksite_photos sh -c 'WORKSITE_PHOTOS_TEST_DATABASE_URL="$DATABASE_URL" DATABASE_URL= npm run -s test:worksite-photos:pg' | tee ci-evidence/worksite-photos-pg.log
+      - name: Contract signature with one-time code (unit and disposable PostgreSQL)
+        env:
+          NODE_ENV: test
+          CONTRACT_SIGNATURE_OTP_ENABLED: 'false'
+        run: |
+          set -o pipefail
+          npm run -s test:hr-contract-signature | tee ci-evidence/hr-contract-signature.log
+          sh tests/billing/pg/with-disposable-db.sh ci_hr_contract_signature npm run -s test:hr-contract-signature:pg | tee ci-evidence/hr-contract-signature-pg.log
       - name: Legacy migration and precheck scenarios
         env:
           NODE_ENV: test

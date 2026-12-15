@@ -36,6 +36,8 @@ describe("catalogue des modules", () => {
   })
   it("ADMIN : seules les habilitations propres se cochent ; CLIENT et SUPER_ADMIN : rien", () => {
     assert.deepEqual(grantableKeysForRole("ADMIN"), ["documents-rh"])
+    // Ticket carburant / péage : d'office pour un ADMIN, cochable pour EMPLOYEE / TEAM_LEADER.
+    assert.ok(grantableKeysForRole("TEAM_LEADER").includes("ticket-carburant"))
     assert.deepEqual(grantableKeysForRole("CLIENT"), [])
     assert.deepEqual(grantableKeysForRole("SUPER_ADMIN"), [])
     assert.equal(grantableKeysForRole("EMPLOYEE").length, MODULE_KEYS.length)

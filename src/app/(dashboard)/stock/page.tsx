@@ -14,7 +14,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { SELECT_CLASS, StockFlash } from "@/components/stock/StockFlash"
 import { ArticleOptions } from "@/components/stock/ArticleOptions"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 
 export default async function StockPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ctx = await stockPageAccess()

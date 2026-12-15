@@ -24,6 +24,7 @@ import * as svc from "@/lib/reserves/reserves.service"
 import { MAX_REPORT_RESERVES, RESERVE_ERRORS, sha256Hex, snapshotSha256 } from "@/lib/reserves/reserves.core"
 import { getReportForPdf, getReserveFile, getWorksiteReception } from "@/lib/reserves/queries"
 import { flushDeferredConstraints } from "@/lib/deferred-constraints"
+import { worksiteDeletionRefusal } from "@/lib/chantiers/worksite-deletion"
 
 const db = new PrismaClient()
 const A = { companyId: "coRA", userId: "uRA" }
@@ -328,13 +329,14 @@ describe("isolation et suppression de chantier (E10)", () => {
   it("chantier portant une réserve : suppression refusée par la clé RESTRICT (P2003) ; chantier sans réserve : supprimable", async () => {
     await site("wRDEL1"); await site("wRDEL2")
     ok(await svc.createReserve(db, A, { worksiteId: "wRDEL1", title: "Réserve bloquante", location: "Lieu", severity: "MINOR" }))
-    await assert.rejects(db.worksite.delete({ where: { id: "wRDEL1" } }), (e: unknown) => e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2003")
+    const refused = await db.worksite.delete({ where: { id: "wRDEL1" } }).then(() => null, (e: unknown) => e)
+    assert.ok(refused instanceof Prisma.PrismaClientKnownRequestError && refused.code === "P2003", "refus P2003")
     assert.equal(await db.worksite.count({ where: { id: "wRDEL1" } }), 1, "aucune suppression")
+    // Action Chantiers : le motif affiché est celui de la contrainte violée (plus « factures » pour une réserve).
+    assert.equal(worksiteDeletionRefusal(refused), "Ce chantier a des réserves : il ne peut pas être supprimé. Archivez-le plutôt.")
     await db.worksite.delete({ where: { id: "wRDEL2" } })
     assert.equal(await db.worksite.count({ where: { id: "wRDEL2" } }), 0, "comportement inchangé sans réserve")
-    // Action Chantiers (non modifiée par le lot D) : le P2003 y est déjà rendu en refus. Libellé hérité imprécis (« factures »)
-    // quand une réserve ou un PV bloque : réserve d'ergonomie documentée, hors périmètre.
     const action = readFileSync("src/lib/actions/chantier.actions.ts", "utf8")
-    assert.match(action, /\(error as \{ code\?: string \}\)\.code === "P2003"\) \{\n\s+return \{ error: "Ce chantier a des factures : il ne peut pas être supprimé\. Archivez-le plutôt\." \}/)
+    assert.match(action, /const refusal = worksiteDeletionRefusal\(error\)\n\s+if \(refusal\) return \{ error: refusal \}/)
   })
 })

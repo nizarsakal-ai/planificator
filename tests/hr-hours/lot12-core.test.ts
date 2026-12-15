@@ -31,14 +31,14 @@ describe("rapport d'heures : heures d'un jour férié", () => {
   const shifts = [
     shift("a", "2026-11-10T07:00:00Z", "2026-11-10T15:00:00Z"), // mardi, 8 h
     shift("b", "2026-11-11T07:00:00Z", "2026-11-11T13:00:00Z"), // férié, 6 h
-    shift("c", "2026-11-10T22:00:00Z", "2026-11-11T02:00:00Z"), // commence le mardi à 23 h : compté le mardi, pas le férié
-    shift("d", "2026-11-11T22:30:00Z", "2026-11-12T01:30:00Z"), // commence le férié à 23 h 30 : 3 h fériées
+    shift("c", "2026-11-10T22:00:00Z", "2026-11-11T02:00:00Z"), // commence le mardi à 23 h : ses 3 h après minuit sont fériées (lot 60)
+    shift("d", "2026-11-11T22:30:00Z", "2026-11-12T01:30:00Z"), // commence le férié à 23 h 30 : 30 min fériées (lot 60)
   ]
   const base = { employees: [{ id: "e1", firstName: "Ana", lastName: "Martin", jobTitle: null }], contracts: [contract], shifts, timeclocks: [], from: day("2026-11-01"), to: day("2026-11-30"), timeZone: TZ }
   const isHoliday = (d: string) => isPublicHoliday(day(d))
-  it("les créneaux qui commencent un jour férié sont comptés, au jour local de la société", () => {
+  it("les heures qui tombent un jour férié sont comptées, au jour local de la société (lot 60 : à l'heure près)", () => {
     const r = buildHoursReport({ ...base, isHoliday })[0]
-    assert.equal(r.holidayMinutes, 9 * 60)
+    assert.equal(r.holidayMinutes, 9 * 60 + 30)
     assert.equal(r.plannedMinutes, 21 * 60, "déjà comptées dans le total prévu, jamais en plus")
   })
   it("sans calendrier fourni : zéro, et le reste du rapport est identique", () => {
@@ -57,7 +57,7 @@ describe("import : contrat facultatif", () => {
   const row = (...contract: string[]) => ["Ana", "Martin", "ana@exemple.fr", "", "", "15/01/2026", ...contract]
   const only = (r: ReturnType<typeof validateImportRows>) => { assert.ok(r.ok); return (r as { ok: true; value: { contractType: string; weeklyHours: string; contractEnd: string; hourlyRate: string; errors: string[] }[] }).value[0] }
   it("colonnes du contrat reconnues, toutes facultatives", () => {
-    assert.deepEqual(HEADER.slice(6), ["Type de contrat", "Heures par semaine", "Fin de contrat", "Taux horaire"])
+    assert.deepEqual(HEADER.slice(6, 10), ["Type de contrat", "Heures par semaine", "Fin de contrat", "Taux horaire"])
     assert.ok(IMPORT_COLUMNS.slice(6).every((c) => !c.required))
     const m = mapImportHeader(["Prénom", "Nom", "E-mail", "CONTRAT", "Heures hebdo", "Date de fin", "Taux"])
     assert.ok(m.ok && m.value.contractType === 3 && m.value.weeklyHours === 4 && m.value.contractEnd === 5 && m.value.hourlyRate === 6)

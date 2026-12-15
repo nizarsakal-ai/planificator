@@ -8,10 +8,10 @@ import { ACCOUNTING_TABS, activeAccountingTab } from "@/lib/accounting/ui/accoun
 export function AccountingNav() {
   const active = activeAccountingTab(usePathname())
   return (
-    <nav aria-label="Comptabilité" className="flex flex-wrap items-center gap-1 border-b border-slate-200 pb-2">
+    <nav aria-label="Comptabilité" className="flex flex-wrap items-center gap-1 border-b border-slate-200">
       {ACCOUNTING_TABS.map((item) => (
         <Link key={item.href} href={item.href} aria-current={item.href === active ? "page" : undefined}
-          className={cn("rounded-md px-3 py-1.5 text-sm font-medium", item.href === active ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}>
+          className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", item.href === active ? "border-pf-primary text-pf-primary-ink" : "border-transparent text-slate-600 hover:border-slate-300 hover:text-slate-900")}>
           {item.label}
         </Link>
       ))}

@@ -163,6 +163,18 @@ describe("onglets et liens du lot 6", () => {
   })
   it("périmètre : le fil privé RH des documents et la navigation figée ne sont pas touchés", () => {
     for (const f of ["src/lib/hr-hours/staff-chat.service.ts", "src/lib/actions/hr-messaging.actions.ts"]) assert.doesNotMatch(code(read(f)), /hrMessage|hr-documents|HrDocument/, f)
-    assert.doesNotMatch(read("src/lib/navigation/nav-config.ts"), /messagerie|pointeuses/)
+    // 13/12/2026 — « Messagerie » entre au menu à la demande du gérant, par une entrée composée (drapeau serveur) ; les listes
+    // de base par rôle restent figées et « pointeuses » reste hors menu.
+    const nav = read("src/lib/navigation/nav-config.ts")
+    assert.doesNotMatch(nav, /pointeuses/)
+    assert.equal(nav.match(/href: "\/messagerie"/g)?.length, 1, "une seule entrée, celle de MESSAGING_NAV_ITEM")
+    assert.match(nav, /export const MESSAGING_NAV_ITEM: NavItem = \{ label: "Messagerie", href: "\/messagerie"/)
+  })
+  it("dictée au micro : le fil réutilise la dictée du navigateur, sans envoi automatique ni service ajouté", () => {
+    const thread = read("src/components/hr-hours/ChatThread.tsx")
+    assert.match(thread, /import \{ useDictation \} from "@\/components\/copilot\/copilot-field"/)
+    assert.match(thread, /dictation\.supported && \(\s+<Button type="button"/, "bouton affiché seulement si le navigateur sait dicter, et qui ne soumet pas le formulaire")
+    assert.match(thread, /\.slice\(0, 2000\)/, "texte dicté borné comme le champ")
+    assert.doesNotMatch(code(thread), /MediaRecorder|getUserMedia|requestSubmit\(\)[^}]*dictation/, "aucun enregistrement audio, aucun envoi déclenché par la dictée")
   })
 })

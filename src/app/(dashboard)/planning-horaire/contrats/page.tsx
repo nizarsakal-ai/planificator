@@ -97,7 +97,7 @@ export default async function HrHoursContractsPage({ searchParams }: { searchPar
             {contracts.map((c) => {
               const current = c.startDate.getTime() <= today.getTime() && (!c.endDate || c.endDate.getTime() >= today.getTime())
               const last = signed.get(c.id)
-              const sig = last ? signatureState(last, contractTerms(c)) : null
+              const sig = last ? signatureState(last, contractTerms(c), todayKey) : null
               return (
                 <tr key={c.id} className="border-t align-top">
                   <td className="max-w-56 truncate px-3 py-2 font-medium text-slate-900">{names.get(c.employeeId) ?? "Salarié inactif"}</td>

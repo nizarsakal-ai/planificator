@@ -57,6 +57,10 @@ export interface DocumentPdfData {
   signatureKind?: "quote" | "delivery"
   /** 21/11/2026 — document sans montants (bon de livraison) : bloc des totaux masqué. */
   hideTotals?: boolean
+  /** 13/12/2026 — document présenté hors taxes (pro forma HT) : ni lignes de TVA ni total TTC, « Total HT » mis en avant. */
+  totalsHtOnly?: boolean
+  /** 13/12/2026 — colonne « Remise » masquée quand aucune ligne ne porte de remise, même sur le modèle Classique (pro forma). */
+  hideEmptyDiscountColumn?: boolean
 }
 
 export function sellerParty(company: { name: string; address: string | null; siret: string | null; email: string | null; phone: string | null }, s: BillingSettingsView): PdfParty {

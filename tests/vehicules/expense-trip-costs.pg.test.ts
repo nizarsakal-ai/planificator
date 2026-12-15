@@ -12,7 +12,7 @@ const db=new PrismaClient({datasources:{db:{url}}})
 process.env.PLANIFICATOR_VEHICLES_V3_ENABLED="true"
 test("PG: corrections preserve receipt links, explicit two-trip costs, current source state, corrected distance, null zero/open",async()=>{try{
  const f=await fixture(db);const deps={...f.deps(),validateDocumentVersion:async(tx:any,s:any)=>!!await tx.vehicleDocumentVersion.findFirst({where:{id:s.versionId,companyId:s.companyId,truckId:s.truckId}})}
- const document=await uploadVehicleDocument(f.truck.id,{category:"EXPENSE_RECEIPT",title:"Facture privée"},{filename:"facture.pdf",declaredMimeType:"application/pdf",bytes:Buffer.from("%PDF-1.4\n%%EOF\n")},randomUUID(),{...deps,storage:{provider:"cloudinary",async store(location:any){return {storageKey:`private-${location.versionId}`,created:true}},async destroy(){},async createSignedUrl(key:string){return `https://private.invalid/${key}`}}})
+ const document=await uploadVehicleDocument(f.truck.id,{category:"EXPENSE_RECEIPT",title:"Facture privée"},{filename:"facture.pdf",declaredMimeType:"application/pdf",bytes:Buffer.from("%PDF-1.4\n%%EOF\n")},randomUUID(),{...deps,storage:{provider:"ovh-s3",async store(location:any){return {storageKey:`private-${location.versionId}`,created:true}},async destroy(){},async createSignedUrl(key:string){return `https://private.invalid/${key}`}}})
  const privateVersionId=document.receipt.versionId
  const run=async(body:unknown)=>(await executeExpenseCommand(f.truck.id,body,randomUUID(),deps)).expense as any
  const mileage=(action:"READING"|"START"|"END"|"CORRECTION",body:unknown)=>executeMileageCommand(f.truck.id,action,body,randomUUID(),f.deps())

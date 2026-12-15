@@ -357,7 +357,7 @@ function mockStorage(): AttachmentStoragePort {
     store: async (input) => {
       n += 1
       return {
-        storageUrl: `https://cloudinary.test/${input.companyId}/${input.attachmentId}`,
+        storageUrl: `https://storage.test/${input.companyId}/${input.attachmentId}`,
         storagePublicId: `planificator/${input.companyId}/acquisition/${input.acquisitionMessageId}/${input.attachmentId}/file-${n}`,
         created: true,
       }

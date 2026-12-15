@@ -72,11 +72,14 @@ export default async function ClientChantierDetailPage({ params }: { params: Pro
   const docs      = chantier.documents.filter(d => d.type === "DOCUMENT")
 
   function resolveDocumentUrl(doc: {
+    id: string
     url: string | null
     sourceAcquisitionAttachmentId: string | null
   }): string | null {
+    // Pièce jointe d'e-mail : servie par /api/documents (contrôle « chantier de ma fiche client »), et non par la
+    // route des consultations, réservée au back-office.
     if (doc.sourceAcquisitionAttachmentId) {
-      return `/api/acquisition/attachments/${doc.sourceAcquisitionAttachmentId}`
+      return `/api/documents/${doc.id}`
     }
     return doc.url
   }
@@ -275,7 +278,9 @@ export default async function ClientChantierDetailPage({ params }: { params: Pro
                 return (
                   <a key={p.id} href={href} target="_blank" rel="noopener noreferrer">
                     <div className="aspect-video rounded-lg overflow-hidden bg-slate-100 hover:opacity-90 transition-opacity">
-                      <Image src={href} alt={p.name} width={300} height={200} className="w-full h-full object-cover" />
+                      {/* unoptimized : l'optimiseur d'images de Next lit le fichier sans la session de l'utilisateur
+                          (refus des chemins privés /api/fichiers/…) et n'accepte aucun hôte distant (remotePatterns vide). */}
+                      <Image src={href} alt={p.name} width={300} height={200} className="w-full h-full object-cover" unoptimized />
                     </div>
                   </a>
                 )

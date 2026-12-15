@@ -3,12 +3,18 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import { prisma } from "@/lib/prisma"
 import type { HrHoursContext } from "@/lib/hr-hours/access"
-import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, longDay, parseDay } from "@/lib/hr-hours/hr-hours.core"
-import { getWeekView } from "@/lib/hr-hours/hr-hours.service"
+import { addDays, contractAt, dayLabel, fmtClock, fmtMinutes, fmtWeekly, formatDay, LEGAL_WEEK_MINUTES, longDay, nightMinutes, parseDay } from "@/lib/hr-hours/hr-hours.core"
+import { annualQuotaMinutes, nightWindow, quotaPhrase } from "@/lib/hr-hours/hours-rules.core"
+import { getWeekView, yearOvertimeThroughWeek } from "@/lib/hr-hours/hr-hours.service"
 import { publicHolidayName } from "@/lib/hr-hours/leave.core"
 import { copyWeekAction, createShiftAction, deleteShiftAction, publishWeekAction, updateShiftAction } from "@/lib/actions/hr-hours.actions"
 import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
+import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
+import { outsideAvailability, outsideLabel } from "@/lib/hr-hours/comfort.core"
+import { MIN_WEEKLY_REST_MINUTES, legalAlerts, legalAlertsLabel, mayDayShifts, nightAlerts, partTimeAlerts, partTimeSplitAlerts, underMinimumPartTime } from "@/lib/hr-hours/legal-limits.core"
+import { nightMinutesOverYear, shiftsJustAfter, shiftsJustBefore, workMinutesOverTwelveWeeks } from "@/lib/hr-hours/legal-limits.service"
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -34,6 +40,38 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   // Lot 5 : bouton « À remplacer » et repère visuel, seulement si le lot est allumé.
   const comfort = isHrComfortEnabled()
   const toReplaceCount = comfort ? v.shifts.filter((s) => s.toReplace).length : 0
+  // Lot 33 : créneaux hors des disponibilités déclarées (information seule, salariés ayant déclaré au moins une plage).
+  const slots = comfort ? await availabilityByEmployee(prisma, ctx.companyId, v.employees.map((e) => e.id)) : new Map()
+  const outside = new Set(v.shifts.filter((s) => outsideAvailability(slots.get(s.employeeId) ?? [], s.day, s.startMinute, s.workMinutes + s.breakMinutes)).map((s) => s.id))
+  // Lot 34 : 10 h par jour, 48 h par semaine, 11 h de repos entre deux journées (information seule).
+  // Lots 35 et 36 : repos de 35 h, 7 jours travaillés, 44 h en moyenne sur 12 semaines. Lot 38 : pause de 20 min dès 6 h.
+  const shown = v.employees.map((e) => e.id)
+  // Lot 59 : 35 h avant et après la semaine pour le repos hebdomadaire à cheval sur deux semaines.
+  const legal = comfort
+    ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, shown, v.from, v.timeZone, MIN_WEEKLY_REST_MINUTES), { fromMs: v.from.getTime(), toMs: v.to.getTime(), restReachMinutes: MIN_WEEKLY_REST_MINUTES }, await workMinutesOverTwelveWeeks(prisma, ctx.companyId, shown, monday, v.timeZone), await shiftsJustAfter(prisma, ctx.companyId, shown, v.to, v.timeZone))
+    : legalAlerts([])
+  // Lot 37 : temps partiel au-delà du plafond des heures complémentaires (règle de la société) ou planifié 35 h ou plus.
+  const contractOf = (employeeId: string) => { const mine = v.contracts.filter((c) => c.employeeId === employeeId); return contractAt(mine, days[6]) ?? contractAt(mine, monday) }
+  const rules = comfort ? await getHoursRules(prisma, ctx.companyId) : null
+  const partTime = rules
+    ? partTimeAlerts(v.employees.map((e) => ({ employeeId: e.id, plannedMinutes: v.shifts.filter((s) => s.employeeId === e.id).reduce((n, s) => n + s.workMinutes, 0), contractWeeklyMinutes: contractOf(e.id)?.weeklyMinutes ?? null })), rules)
+    : partTimeAlerts([])
+  const capWord = rules?.complementaryCap === "THIRD" ? "un tiers" : "un dixième"
+  // Lot 39 : travailleur de nuit (3 h de nuit au moins 2 jours, plage de la société) et ses journées de plus de 8 h.
+  // Lot 62 : ou 270 h de nuit sur les 12 mois qui finissent avec la semaine affichée.
+  const yearNight = rules ? await nightMinutesOverYear(prisma, ctx.companyId, shown, days[6], v.timeZone, nightWindow(rules)) : new Map<string, number>()
+  const night = rules
+    ? nightAlerts(v.shifts, new Map(v.shifts.map((s) => [s.id, nightMinutes({ startAt: new Date(s.startMs), endAt: new Date(s.endMs) }, v.timeZone, nightWindow(rules))])), yearNight)
+    : nightAlerts([], new Map())
+  // Lot 40 : temps partiel, une seule coupure par jour, de 2 h au plus.
+  const split = comfort
+    ? partTimeSplitAlerts(v.shifts, new Set(v.employees.filter((e) => { const w = contractOf(e.id)?.weeklyMinutes; return w !== undefined && w < LEGAL_WEEK_MINUTES }).map((e) => e.id)))
+    : new Set<string>()
+  // Lot 41 : créneaux du 1er mai (jour chômé) ; contrat à temps partiel de moins de 24 h (repère sur la ligne).
+  const mayDay = comfort ? mayDayShifts(v.shifts, v.timeZone) : new Set<string>()
+  const legalLabel = legalAlertsLabel(legal, partTime, night, split, mayDay)
+  // Lot 52 : heures supplémentaires prévues depuis le 1er janvier, semaine affichée comprise, au-delà du contingent.
+  const yearOvertime = comfort ? await yearOvertimeThroughWeek(prisma, ctx.companyId, shown, days[6], v.timeZone) : new Map<string, number>()
   return (
     <ZoneRetour rendu={Date.now()}>
     <div className="space-y-4">
@@ -116,7 +154,7 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                 {v.employees.map((e) => {
                   const mine = v.shifts.filter((s) => s.employeeId === e.id)
                   const planned = mine.reduce((n, s) => n + s.workMinutes, 0)
-                  const contract = contractAt(v.contracts.filter((c) => c.employeeId === e.id), days[6]) ?? contractAt(v.contracts.filter((c) => c.employeeId === e.id), monday)
+                  const contract = contractOf(e.id)
                   const over = contract ? planned - contract.weeklyMinutes : 0
                   return (
                     <tr key={e.id} className="border-t align-top">
@@ -135,6 +173,13 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                               {cell.map((s) => (
                                 <li key={s.id} className={`rounded-md border px-2 py-1 ${comfort && s.toReplace ? "border-amber-300 bg-amber-50" : s.status === "PUBLISHED" ? "border-green-200 bg-green-50" : "border-dashed border-slate-300 bg-white"}`}>
                                   {comfort && s.toReplace && <span className="block text-xs font-semibold text-amber-800">À remplacer</span>}
+                                  {outside.has(s.id) && <span className="block text-xs font-semibold text-orange-700" title="Ce créneau sort des plages de disponibilité déclarées par le salarié">Hors disponibilités</span>}
+                                  {legal.longDay.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Plus de 10 h de travail ce jour-là pour ce salarié">Journée de plus de 10 h</span>}
+                                  {night.longNightDay.has(s.id) && <span className="block text-xs font-semibold text-red-700" title={night.byYear?.has(s.employeeId) ? "Travailleur de nuit (270 h de nuit sur 12 mois) : 8 h de travail au plus un jour de nuit" : "Travailleur de nuit cette semaine : 8 h de travail au plus par jour"}>Plus de 8 h (travail de nuit)</span>}
+                                  {mayDay.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Le 1er mai est chômé, sauf dans les activités qui ne peuvent pas s'interrompre ; travaillé, il est payé double">1er mai travaillé</span>}
+                                  {split.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Temps partiel : une seule coupure par jour, de 2 h au plus">Coupure non conforme</span>}
+                                  {legal.noBreak.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Au moins 20 min de pause dès 6 h de travail d'affilée">Sans pause de 20 min</span>}
+                                  {legal.shortRest.has(s.id) && <span className="block text-xs font-semibold text-red-700" title="Moins de 11 h de repos depuis la fin de la journée précédente">Repos de moins de 11 h</span>}
                                   <span className="block font-medium tabular-nums text-slate-900">{fmtClock(s.startMinute)} – {fmtClock(s.endMinute)}</span>
                                   <span className="block text-xs text-slate-600">{fmtMinutes(s.workMinutes, "0h00")}{s.breakMinutes > 0 ? ` · pause ${s.breakMinutes} min` : ""}{s.status === "DRAFT" ? " · brouillon" : ""}</span>
                                   {s.position && <span className="block truncate text-xs text-slate-600">{s.position}</span>}
@@ -173,6 +218,15 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
                         {contract
                           ? <span className={`block text-xs ${over > 0 ? "font-medium text-amber-700" : "text-slate-500"}`}>sur {fmtWeekly(contract.weeklyMinutes)}{over > 0 ? ` (+${fmtMinutes(over)})` : ""}</span>
                           : <a href="/planning-horaire/contrats" className="block text-xs text-pf-primary-ink underline">Contrat à saisir</a>}
+                        {legal.longWeek.has(e.id) && <span className="block text-xs font-semibold text-red-700">Plus de 48 h</span>}
+                        {legal.noWeeklyRest.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Aucune période de 35 h d'affilée sans travail entre lundi 0 h et dimanche minuit">Pas de repos de 35 h</span>}
+                        {legal.longAverage.has(e.id) && <span className="block text-xs font-semibold text-red-700" title={`Moyenne de ${fmtMinutes(legal.longAverage.get(e.id) ?? 0)} par semaine sur cette semaine et les 11 précédentes`}>Moyenne au-delà de 44 h sur 12 semaines</span>}
+                        {legal.sevenDays.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Au plus 6 jours de travail par semaine">7 jours travaillés</span>}
+                        {night.nightWorkers.has(e.id) && <span className="block text-xs font-medium text-slate-700" title={night.byYear?.has(e.id) ? "Au moins 270 h dans la plage de nuit sur les 12 derniers mois, cette semaine comprise" : "Au moins 3 h dans la plage de nuit au moins 2 jours de la semaine"}>Travailleur de nuit</span>}
+                        {rules && (yearOvertime.get(e.id) ?? 0) > annualQuotaMinutes(rules) && <span className="block text-xs font-semibold text-red-700" title={`Heures supplémentaires prévues depuis le 1er janvier, cette semaine comprise, au-delà du ${quotaPhrase(rules)} : contrepartie obligatoire en repos et avis du CSE s'il existe`}>Contingent annuel dépassé ({fmtMinutes(yearOvertime.get(e.id) ?? 0)})</span>}
+                        {comfort && underMinimumPartTime(contract?.weeklyMinutes) && <span className="block text-xs font-medium text-slate-700" title="Temps partiel : 24 h par semaine au moins, sauf demande écrite et motivée du salarié ou accord de branche">Contrat de moins de 24 h</span>}
+                        {partTime.overCap.has(e.id) && <span className="block text-xs font-semibold text-red-700" title={`Plafond de ${fmtMinutes(partTime.overCap.get(e.id) ?? 0)} d'heures complémentaires par semaine : ${capWord} de la durée du contrat`}>Complémentaires au-delà du plafond</span>}
+                        {partTime.fullTime.has(e.id) && <span className="block text-xs font-semibold text-red-700" title="Les heures complémentaires ne peuvent pas porter un temps partiel à 35 h par semaine">Temps partiel à 35 h ou plus</span>}
                       </td>
                     </tr>
                   )
@@ -181,6 +235,14 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
             </table>
           </CardContent></Card>
 
+          {legalLabel && (
+            <p role="status" className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">{legalLabel}</p>
+          )}
+          {outside.size > 0 && (
+            <p className="rounded-md border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-900">
+              {outsideLabel(outside.size)} <a href="/planning-horaire/disponibilites" className="font-medium underline">Voir les disponibilités</a>
+            </p>
+          )}
           {toReplaceCount > 0 && (
             <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
               {toReplaceCount} créneau{toReplaceCount > 1 ? "x" : ""} à remplacer cette semaine. <a href="/planning-horaire/remplacements" className="font-medium underline">Voir les remplaçants suggérés</a>

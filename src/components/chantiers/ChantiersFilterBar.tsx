@@ -165,7 +165,7 @@ export function ChantiersFilterBar(props: ChantiersFilterBarProps) {
               <SlidersHorizontal className="h-4 w-4" />
               <span className="hidden sm:inline">Filtres</span>
               {menuBadge > 0 && (
-                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-slate-900 px-1.5 text-[11px] font-semibold text-white">
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
                   {menuBadge}
                 </span>
               )}

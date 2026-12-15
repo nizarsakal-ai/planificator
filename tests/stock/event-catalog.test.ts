@@ -1,7 +1,7 @@
 /** Catalogue événementiel partagé Matériel / Stock : références stables, uniques et lisibles. */
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { EVENT_STOCK_ARTICLES, EVENT_REF_PREFIX, eventArticleReference } from "@/components/equipment/event-catalog"
+import { EVENT_STOCK_ARTICLES, EVENT_REF_PREFIX, eventArticleReference } from "@/lib/equipment/event-catalog"
 
 describe("catalogue événementiel en stock", () => {
   it("références uniques, préfixées, sans accent, 40 caractères au plus", () => {

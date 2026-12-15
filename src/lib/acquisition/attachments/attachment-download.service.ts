@@ -11,7 +11,7 @@ import {
   validateAttachmentContent,
 } from "@/lib/acquisition/attachments/attachment-policy"
 import type { AttachmentStoragePort } from "@/lib/acquisition/attachments/attachment-storage.port"
-import { cloudinaryAttachmentStorage } from "@/lib/acquisition/attachments/attachment-storage.port"
+import { defaultAttachmentStorage } from "@/lib/acquisition/attachments/attachment-storage.s3"
 import type { AttachmentSourcePort } from "@/lib/acquisition/attachments/attachment-source.port"
 import { resolveMailArtifactProvider } from "@/lib/acquisition/artifacts/resolve-mail-artifact-provider"
 import { getAttachmentRecoveryCronConfig } from "@/lib/acquisition/attachments/attachment-recovery-cron-feature-flag"
@@ -95,7 +95,7 @@ function policyFailureStatus(code: AttachmentDownloadErrorCode): "FAILED" | "REJ
   return "FAILED"
 }
 
-async function compensateCloudinaryUpload(
+async function compensateStorageUpload(
   storage: AttachmentStoragePort,
   stored: AttachmentStorageResult,
   log: (event: string, payload?: Record<string, unknown>) => void,
@@ -207,7 +207,7 @@ export async function downloadAcquisitionAttachment(
 ): Promise<AttachmentDownloadResult> {
   const db = deps.db ?? prisma
   const repository = deps.repository ?? acquisitionAttachmentRepository
-  const storage: AttachmentStoragePort = deps.storage ?? cloudinaryAttachmentStorage
+  const storage: AttachmentStoragePort = deps.storage ?? defaultAttachmentStorage
   const log = deps.log ?? defaultLog
   const now = input.now ?? (() => new Date())
   const random = input.random ?? Math.random
@@ -428,7 +428,7 @@ export async function downloadAcquisitionAttachment(
 
   if (persist.status === "ALREADY_STORED") {
     if (!isUpload) {
-      await compensateCloudinaryUpload(storage, stored, log, input.attachmentId)
+      await compensateStorageUpload(storage, stored, log, input.attachmentId)
     }
     return alreadyStoredResult(
       persist.attachment.id,
@@ -458,7 +458,7 @@ export async function downloadAcquisitionAttachment(
     return failureResult(input.attachmentId, "ATTACHMENT_STORAGE_FAILED")
   }
 
-  await compensateCloudinaryUpload(storage, stored, log, input.attachmentId)
+  await compensateStorageUpload(storage, stored, log, input.attachmentId)
   await markFail("FAILED", "ATTACHMENT_PERSISTENCE_FAILED")
   return failureResult(input.attachmentId, "ATTACHMENT_PERSISTENCE_FAILED")
 }

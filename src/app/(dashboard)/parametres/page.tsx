@@ -18,6 +18,7 @@ import { WorksitePhotosDriveCard } from "@/components/parametres/WorksitePhotosD
 import { isWorksitePhotosEnabled } from "@/lib/worksite-photos/feature-flag"
 import { CompanyIdentityCard } from "@/components/parametres/CompanyIdentityCard"
 import { CompanyAiSwitchCard } from "@/components/parametres/CompanyAiSwitchCard"
+import { hasCompanyAiConsent } from "@/lib/ai/ai-access"
 import { FileBadge } from "@/components/icons/icones"
 import { getBillingSettings } from "@/lib/billing/settings"
 import { assessIssuerIdentity, issuerLegalFooter } from "@/lib/billing/company-identity"
@@ -147,7 +148,7 @@ export default async function ParametresPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <CompanyAiSwitchCard enabled={company.settings?.aiEnabled ?? true} />
+            <CompanyAiSwitchCard enabled={company.settings?.aiEnabled ?? true} consentOnBehalf={hasCompanyAiConsent(company.settings)} consentStale={Boolean(company.settings?.aiConsentOnBehalfAt) && !hasCompanyAiConsent(company.settings)} />
           </CardContent>
         </Card>
 

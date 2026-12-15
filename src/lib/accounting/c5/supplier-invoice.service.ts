@@ -12,7 +12,7 @@ import { ensureBaseReferential } from "@/lib/accounting/engine/setup"
 import type { LifecycleResult } from "@/lib/billing/quotes/quote-lifecycle.core"
 import { LifecycleAbort, withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { parseEuroInputToCents } from "@/lib/billing/money"
-import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtraction } from "./ocr-provider"
+import { MAX_OCR_FILE_BYTES, OcrError, getOcrProvider, sniffMime, type OcrExtraction, type OcrExtractOptions } from "./ocr-provider"
 import { createSireneLookup, describeSireneDecision, enrichSupplierExtraction, isSireneLookupEnabled } from "./ocr-enrichment"
 import { postSupplierInvoiceEntry, reverseSupplierInvoiceEntry } from "./postings"
 import { serverNow } from "@/lib/billing/clock"
@@ -160,7 +160,7 @@ export async function updateSupplierInvoice(db: Db, ctx: AccountingContext, id: 
 }
 
 /** Extraction OCR d'un fichier stocké (interface injectable ; désactivée ⇒ erreur explicite, saisie manuelle). */
-export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fileId: string): Promise<LifecycleResult<OcrExtraction>> {
+export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fileId: string, opts?: OcrExtractOptions): Promise<LifecycleResult<OcrExtraction>> {
   const f = await db.supplierInvoiceFile.findFirst({ where: { id: fileId, companyId: ctx.companyId }, select: { data: true, mime: true } })
   if (!f) return { ok: false, error: "Fichier introuvable." }
   // Accord de l'utilisateur et interrupteur IA de la société, avant d'envoyer le document à la lecture automatique.
@@ -171,7 +171,7 @@ export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fil
     if (!access.ok) return { ok: false, error: access.message }
   }
   try {
-    const r = await provider.extract({ data: Buffer.from(f.data), mime: f.mime })
+    const r = await provider.extract({ data: Buffer.from(f.data), mime: f.mime }, opts)
     // Compléments après lecture (TVA d'un ticket TTC seul, SIRET par l'annuaire) : propositions signalées, jamais une validation.
     const sireneEnabled = isSireneLookupEnabled()
     console.info(`[sirene] recherche=${describeSireneDecision(r, sireneEnabled)}`)

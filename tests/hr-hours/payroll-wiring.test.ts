@@ -38,7 +38,7 @@ describe("migration de la paie préparée", () => {
     const list = /"element" IN \(([^)]+)\)/.exec(sql)?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
     // Lot 11 : la liste fermée a gagné les heures complémentaires ; celle du lot 4 en reste un sous-ensemble.
     for (const e of list ?? []) assert.ok((PAYROLL_ELEMENTS as readonly string[]).includes(e), e)
-    const latest = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261216090000_hr_deadline_documents_complementary_hours/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
+    const latest = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261220090000_hr_payroll_complementary_25/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
     assert.deepEqual(latest, [...PAYROLL_ELEMENTS], "même liste d'éléments en base et dans le code")
   })
   it("schéma Prisma : mêmes tables, aucune cascade", () => {
@@ -89,7 +89,7 @@ describe("drapeau et gardes", () => {
     assert.match(src, /^"use server"/)
     assert.match(src, /if \(!isHrPayrollEnabled\(\)\) throw new HrHoursAccessError\("MODULE_DISABLED"\)\s+result = await fn\(authority === "heures" \? await requireHrHoursAdmin\(\) : await requirePrepayAdmin\(\)\)/)
     assert.doesNotMatch(src, /form\.get\("companyId"\)|champ\(form, "companyId"/)
-    const expected = { createAdvanceAction: "heures", decideAdvanceAction: "heures", deleteAdvanceAction: "heures", saveExportCodesAction: "pre-paie", savePayrollNumbersAction: "pre-paie" }
+    const expected = { createAdvanceAction: "heures", decideAdvanceAction: "heures", deleteAdvanceAction: "heures", saveExportCodesAction: "pre-paie", savePayrollNumbersAction: "pre-paie", saveHoursRulesAction: "pre-paie" } // lot 23 : règles de la convention
     for (const [name, authority] of Object.entries(expected)) assert.match(src, new RegExp(`export async function ${name}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\s+const form = formulaireDe\\(a, b\\)\\s+return run\\("${authority}", `), name)
     // Lot 9 : deux actions du salarié pour lui-même (runSelf), sans droit d'administrateur ; rien d'autre n'est exporté.
     const self = ["requestMyAdvanceAction", "cancelMyAdvanceAction"]
@@ -108,7 +108,7 @@ describe("drapeau et gardes", () => {
     const src = code(read("src/lib/payroll-prep/prepay.service.ts"))
     assert.match(src, /const payroll = isHrPayrollEnabled\(\)/)
     assert.match(src, /if \(!payroll\) return r\n/)
-    assert.match(src, /const wideStart = payroll \? mondayOf\(start\) : start/)
+    assert.match(src, /const wideStart = payroll \? mondayOf\((?:start|parseDay\(`\$\{period\.year\}-01-01`\) as Date)\) : start/)
     assert.match(src, /if \(payroll && isHrAttendanceEnabled\(\)\)/)
     assert.match(src, /const advances = payroll \? await db\.salaryAdvance\.findMany\(\{ where: \{ companyId, year: period\.year, month: period\.month, status: \{ not: "REJECTED" \} \}/)
   })
@@ -116,7 +116,7 @@ describe("drapeau et gardes", () => {
     const ex = code(read("src/app/(dashboard)/pre-paie/[periodId]/export/route.ts"))
     const guard = ex.indexOf("const access = await resolvePrepayAccess()")
     assert.ok(guard > 0 && ex.indexOf("getExportSettings(") > guard && ex.indexOf("searchParams") > guard)
-    assert.match(ex, /if \(format !== null && format !== "paie"\) return none\(404\)/)
+    assert.match(ex, /if \(format !== null && format !== "paie"(?: && format !== "detail")?\) return none\(404\)/)
     assert.match(ex, /if \(format === "paie"\) \{\s+if \(!isHrPayrollEnabled\(\)\) return none\(404\)/)
     assert.ok(ex.indexOf("if (!v.intact)") < ex.indexOf('if (format === "paie")'), "instantané altéré : aucun export, quel que soit le format")
   })

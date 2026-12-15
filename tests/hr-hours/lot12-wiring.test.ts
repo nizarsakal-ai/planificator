@@ -14,23 +14,23 @@ const body = (src: string, name: string) => { const i = src.indexOf(`export asyn
 describe("base de données", () => {
   it("ce lot n'ajoute aucune migration : celle du lot 11 reste la dernière", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), "20261216090000_hr_deadline_documents_complementary_hours")
+    assert.deepEqual(readdirSync("prisma/migrations").filter((d) => d > "20261216090000_z" && d < "20261217090000"), [], "aucune migration entre celle du lot 11 et celle du lot 15")
   })
 })
 
 describe("jours fériés", () => {
   it("rapport : le calendrier légal est fourni par le service ; colonne à l'écran, au total et au classeur", () => {
     const svc = code(read("src/lib/hr-hours/hr-hours.service.ts"))
-    assert.match(body(svc, "getHoursReport"), /isHoliday: \(day\) => \{ const d = parseDay\(day\); return d !== null && isPublicHoliday\(d\) \}/)
+    assert.match(body(svc, "getHoursReport"), /isHoliday: \(day\) => \{ const d = parseDay\(day\); return d !== null && isRetainedHoliday\(d, rules\) \}/) // lot 24 : jours retenus par la convention
     const view = read("src/components/hr-hours/HoursReportView.tsx")
     assert.match(view, /<abbr title="Heures prévues un jour férié" className="no-underline">Férié<\/abbr>/)
     assert.match(view, /fmtMinutes\(r\.holidayMinutes\)/)
     assert.match(view, /fmtMinutes\(total\(\(r\) => r\.holidayMinutes\)\)/)
-    assert.match(view, /colSpan=\{6\} className="border-l px-3 py-1 text-center">Total prévu/)
+    assert.match(view, /colSpan=\{[78]\} className="border-l px-3 py-1 text-center">Total prévu/)
     assert.match(view, /déjà comptées dans le total/)
     const xlsx = read("src/lib/hr-hours/hours-report-xlsx.ts")
-    assert.match(xlsx, /"Heures de nuit", "Heures un jour férié", "Jours prévus"/)
-    assert.match(xlsx, /hours\(r\.nightMinutes\), hours\(r\.holidayMinutes\), r\.plannedDays/)
+    assert.match(xlsx, /"Heures de nuit", ("Heures du dimanche", )?"Heures un jour férié", ("Heures du 1er mai \(payé double\)", )?"Jours prévus"/)
+    assert.match(xlsx, /hours\(r\.nightMinutes\), (hours\(r\.sundayMinutes\), )?hours\(r\.holidayMinutes\), (hours\(r\.mayDayMinutes\), )?r\.plannedDays/)
   })
   it("planning : le jour férié est nommé dans l'en-tête de sa colonne", () => {
     const view = read("src/components/hr-hours/WeekPlanningView.tsx")
@@ -79,14 +79,14 @@ describe("import : contrat de la ligne", () => {
   })
   it("la confirmation renvoie les colonnes du contrat et le serveur recontrôle tout", () => {
     const form = read("src/components/hr-hours/EmployeeImportForm.tsx")
-    assert.match(form, /hiredAt, contractType, weeklyHours, contractEnd, hourlyRate \}\) => \(\{ line, firstName, lastName, email, jobTitle, phone, hiredAt, contractType, weeklyHours, contractEnd, hourlyRate \}\)/)
+    assert.match(form, /hiredAt, contractType, weeklyHours, contractEnd, hourlyRate(, team, teamLead)? \}\) => \(\{ line, firstName, lastName, email, jobTitle, phone, hiredAt, contractType, weeklyHours, contractEnd, hourlyRate(, team, teamLead)? \}\)/)
     assert.match(form, /<th scope="col" className=\{TH\}>Contrat<\/th>/)
     const actions = code(read("src/lib/actions/hr-import.actions.ts"))
     assert.match(actions, /const KEYS = IMPORT_COLUMNS\.map\(\(c\) => c\.key\)/)
     assert.match(body(actions, "confirmEmployeeImportAction"), /validateImportRows\(HEADER, lines, \(i\) => numbers\[i\]\)/)
   })
   it("modèle et page d'aide à jour", () => {
-    assert.match(read("src/lib/hr-hours/employee-import-xlsx.ts"), /"15\/01\/2026", "CDI", "35", "", "12,50"\]/)
+    assert.match(read("src/lib/hr-hours/employee-import-xlsx.ts"), /"15\/01\/2026", "CDI", "35", "", "12,50"[\],]/)
     assert.match(read("src/app/(dashboard)/planning-horaire/import/page.tsx"), /le contrat est créé avec la fiche et commence à la date d&apos;embauche/)
   })
 })

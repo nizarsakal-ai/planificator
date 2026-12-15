@@ -40,7 +40,7 @@ const PUBLIC_MESSAGES: Record<string, string> = {
   DELIVERY_PENDING: "Résultat d’envoi à vérifier. Le lot est bloqué pour éviter un doublon.",
   DELIVERY_NO_RECIPIENTS: "Aucun destinataire actif pour ce chantier.",
   DELIVERY_NO_PHOTOS: "Aucune photo validée à envoyer.",
-  DELIVERY_TOO_LARGE: "Le lot dépasse la taille ou le nombre de pièces jointes autorisés pour un seul e-mail.",
+  DELIVERY_TOO_LARGE: "Le lot est trop gros, même réparti sur plusieurs e-mails (6 e-mails de 24 Mo au plus).",
   DELIVERY_DISABLED: "L’envoi groupé est désactivé.",
   DELIVERY_REJECTED: "Le service de messagerie a refusé l’envoi.",
   PHOTO_NOT_PENDING: "Photo déjà envoyée : validation impossible", PHOTO_REMOVED: "Photo déjà supprimée",

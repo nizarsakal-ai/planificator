@@ -590,3 +590,827 @@ Limites dites :
 Vérifié : 332 tests unitaires et de câblage ; 5 tests sur base jetable pour ce lot ; suites sur base des lots 3, 4 et
 7 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : présences d'un jour avec un badgeage à 90 m, un à
 2,6 km (repère « Loin du chantier ») et un sans position.
+
+## Lot 15 : heures travaillées un jour férié dans la pré-paie (09/12/2026)
+
+Deux lignes du relevé de parité complétées (rapport d'activité, export de paie), sans changement de score : elles
+restent partielles. Une migration additive, aucun nouveau drapeau (le détail suit `HR_PAYROLL_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Colonne « Dont férié » | fait | Pré-paie, tableau « Détail des heures et acomptes » |
+| Élément d'export | fait | Réglages de l'export : « Heures travaillées un jour férié », avec son code ; fichier d'export |
+| Clôture | fait | Les heures d'un jour férié sont figées avec la période |
+
+Migration `20261217090000_hr_payroll_holiday_hours` : la liste fermée des éléments d'export en base accepte une
+valeur de plus (`HOLIDAY_HOURS`). Aucune table, colonne ou ligne créée, modifiée ni supprimée.
+
+Limites dites :
+- information seule : ces heures sont déjà comptées dans les autres colonnes, aucune majoration n'est calculée
+  (elle dépend de la convention collective) ;
+- les 11 jours fériés légaux de métropole ; pas l'Alsace-Moselle, pas l'outre-mer, pas de jour ajouté par l'entreprise ;
+- un aller-retour compte pour son jour d'arrivée : une nuit commencée la veille d'un jour férié n'est pas comptée ;
+- les périodes clôturées avant ce lot restent sans ce détail (zéro affiché, rien exporté) ;
+- le rapport d'heures mensuel (lot 1) n'a pas cette colonne ; le dimanche n'est pas distingué.
+
+Vérifié : 343 tests unitaires et de câblage ; 7 tests sur base jetable pour ce lot ; suites sur base de la pré-paie,
+de la paie (lot 4) et des lots 9, 11 et 12 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : un mois
+de mai avec 12 h et 7 h 30 de jours fériés, et l'élément signalé « sans code » tant que son code n'est pas réglé.
+
+## Lot 16 : modifier ou supprimer son message dans la messagerie (09/12/2026)
+
+Une ligne du relevé de parité complétée (messagerie interne), sans changement de score : elle reste partielle (pas de
+vrai temps réel, pas de pièce jointe). Une migration additive, aucun nouveau drapeau (suit `HR_MESSAGING_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Modifier son message | fait | Conversation : « Modifier » sous ses messages de moins de 15 minutes ; mention « modifié » |
+| Supprimer son message | fait | Conversation : « Supprimer », avec confirmation ; le fil garde « Message supprimé » |
+| Vu par les autres | fait | À la relève suivante (5 secondes au plus), sans recharger la page |
+| Liste des conversations | fait | L'aperçu d'un dernier message supprimé dit « Message supprimé » |
+
+Migration `20261218090000_hr_staff_message_edit_delete` : deux colonnes facultatives sur `staff_messages`
+(`editedAt`, `deletedAt`), la borne du texte élargie au texte vide d'un message supprimé, deux bornes de cohérence.
+Aucune ligne existante lue ni réécrite.
+
+Limites dites :
+- l'auteur seulement, et 15 minutes au plus après l'envoi (durée fixe, non réglable) ; un administrateur ne peut ni
+  modifier ni supprimer le message d'un autre ;
+- le texte supprimé est effacé de la base : il n'est pas récupérable ; l'ancien texte d'un message modifié non plus ;
+- la notification déjà envoyée (« X vous a écrit ») reste, sans texte ; aucune nouvelle notification ;
+- pas d'historique des modifications ; toujours pas de pièce jointe ni de vrai temps réel.
+
+Vérifié : 356 tests unitaires et de câblage ; 11 tests sur base jetable pour ce lot ; suites sur base du lot 6 et de la
+purge des messages ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local : un message modifié puis
+supprimé, la mention « modifié », la confirmation de suppression et l'aperçu « Message supprimé » dans la liste.
+
+## Lot 17 : équipe et chef d'équipe dans l'import Excel des salariés (09/12/2026)
+
+Une ligne du relevé de parité passe à « fait » (import des salariés par Excel) : 85,9/100 (84,9 avant). Aucune
+migration, aucun nouveau drapeau (suit `HR_HOURS_ENABLED` et `HR_COMFORT_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Colonne « Équipe » | fait | Le salarié rejoint l'équipe de ce nom (casse, accents et espaces ignorés) |
+| Colonne « Chef de l'équipe » | fait | « oui » : la ligne crée l'équipe et son salarié la dirige (rôle chef d'équipe) |
+| Membres d'une équipe nouvelle | fait | Les autres lignes du même fichier la rejoignent, même placées avant celle du chef |
+| Aperçu | fait | Colonne Équipe et note par ligne (« Rejoint… », « Crée… ») ; erreurs nommées |
+| Modèle Excel et page d'aide | fait | Deux colonnes ajoutées au modèle ; règle expliquée sur la page |
+
+Règles :
+- le chef d'une équipe existante ne change jamais par import (ligne refusée : il se change depuis Équipes) ;
+- équipe archivée, nom porté par plusieurs équipes, équipe inconnue sans ligne de chef : ligne refusée, rien créé ;
+- deux lignes chefs de la même équipe nouvelle : la seconde est refusée ;
+- la règle est appliquée à l'aperçu, recontrôlée à la confirmation sur l'état présent de la société, puis de nouveau
+  dans la transaction de chaque ligne (la fiche est annulée si l'équipe ne peut pas être créée ou rejointe) ;
+- les chefs sont créés avant leurs membres ; le résultat reste dans l'ordre des lignes du fichier.
+
+Limites dites :
+- une seule équipe par ligne ; pas de couleur d'équipe (couleur par défaut, modifiable dans Équipes) ;
+- un salarié déjà présent dans l'entreprise reste ignoré : l'import ne l'ajoute pas à une équipe ;
+- si la ligne d'un chef échoue, les membres de son équipe nouvelle sont refusés (à refaire après correction).
+
+Vérifié : 369 tests unitaires et de câblage ; sur base jetable, 5 tests pour ce lot, plus les suites de l'import des
+lots 5 et 12 ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en local, avec un classeur fictif de 6 lignes :
+aperçu (rejoindre, créer, chef d'une équipe existante refusé, équipe inconnue refusée), création de 4 salariés, équipe
+nouvelle créée avec son chef et un membre, rôle chef d'équipe vérifié en base.
+
+## Lot 18 : pièce jointe dans la messagerie (10/12/2026)
+
+Le score de parité ne bouge pas (85,9/100) : la ligne « Messagerie interne » reste partielle, faute de vrai temps réel.
+Une migration additive (`20261219090000_hr_staff_message_attachments`) ; aucun nouveau drapeau (suit
+`HR_HOURS_ENABLED` et `HR_MESSAGING_ENABLED`).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Joindre un fichier | fait | « Joindre un fichier » sous la zone de saisie ; une pièce jointe par message ; texte facultatif avec elle |
+| Types acceptés | fait | PDF, JPEG, PNG, WebP, reconnus par les premiers octets du fichier, jamais par son nom ; l'extension suit le type réel |
+| Taille | fait | 3 Mo au plus, refusé dans le navigateur avant l'envoi puis contrôlé par le serveur avant lecture et en base ; 500 Mo par société |
+| Affichage | fait | Image en vignette, PDF en lien ; nom, taille et « Télécharger » ; aperçu « Pièce jointe » dans la liste |
+| Ouverture | fait | Route réservée aux participants (404 sinon), sans cache partagé, `nosniff` et politique de sécurité qui interdit tout script |
+| Suppression | fait | Supprimer le message efface le fichier de la base ; la purge d'un an efface aussi les fichiers |
+
+Choix : le fichier est gardé dans la base (table à part, jamais relue en listant les messages), comme le texte des
+messages, sans prestataire de stockage supplémentaire. Pas de suppression en cascade : le fichier est effacé
+explicitement avant son message, et la base refuse qu'un message disparaisse en laissant son fichier.
+
+Limites dites :
+- une seule pièce jointe par message ; pas d'autres formats (Word, Excel, vidéo) ;
+- une pièce jointe ne se remplace pas : on supprime le message (dans les 15 minutes) et on le renvoie ;
+- pas d'analyse antivirus : seuls des PDF et des images, reconnus par leur contenu, sont acceptés.
+
+Correction trouvée par les tests : la règle de la base sur la description d'une pièce jointe laissait passer une
+colonne vide (en SQL, une condition sur une valeur vide n'est ni vraie ni fausse) ; les conditions « non vide » sont
+maintenant explicites.
+
+Vérifié : 382 tests unitaires et de câblage ; sur base jetable, 11 tests pour ce lot, plus les suites de la
+messagerie (lots 6 et 16) et de la purge des messages ; `tsc` et `npm run build` (sans clé d'e-mail). À l'écran en
+local : image et PDF envoyés, vignette et lien affichés, PDF ouvert dans le navigateur, téléchargements avec le bon
+type, fichier trop lourd refusé avant l'envoi, faux PDF (page web renommée) refusé, suppression qui efface le fichier
+en base.
+
+## Lot 19 : connexion avec Google pour un compte existant (10/12/2026)
+
+Une ligne du relevé de parité passe d'« absente » à « partielle » (inscription et connexion Google) : 87,0/100 (85,9
+avant). Aucune migration. Nouveau drapeau `GOOGLE_SIGNIN_ENABLED`, éteint par défaut.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Bouton « Continuer avec Google » | fait | Page de connexion, sous le formulaire ; affiché seulement si la connexion Google est allumée |
+| Adresse prouvée par Google | fait | `email_verified` doit valoir exactement vrai ; adresse comparée sans tenir compte des majuscules |
+| Compte existant seulement | fait | Google ne crée jamais de compte ; compte actif et accès à une société active exigés, comme avec le mot de passe |
+| Refus | fait | Retour sur la page de connexion avec un message générique ; motif précis journalisé côté serveur, sans adresse |
+| Rien de Google gardé | fait | Ni jeton, ni photo, ni identifiant Google ; portée « openid email profile » ; choix du compte à chaque fois |
+
+Choix : les contrôles du compte (actif, société active, date de dernière connexion, droits délégués) sont sortis dans
+`src/lib/auth/session-user.ts`, partagés par le mot de passe et par Google, pour qu'aucune des deux voies ne puisse
+en oublier un. Le client OAuth Google déjà utilisé par l'application (Gmail, Drive) sert aussi à la connexion.
+
+Pour l'allumer (à faire par l'administrateur du projet Google Cloud) :
+- ajouter l'adresse de retour `https://www.planificatorpro.fr/api/auth/callback/google` (et celle de la préproduction)
+  au client OAuth existant ;
+- mettre `GOOGLE_SIGNIN_ENABLED=true` dans Vercel.
+
+Limites dites :
+- pas d'inscription d'une société avec Google : on crée d'abord son entreprise par e-mail ;
+- une personne dont l'adresse Google diffère de celle de son compte ne peut pas se connecter avec Google ;
+- pas de liaison d'un compte à une autre adresse Google.
+
+Vérifié : 391 tests unitaires et de câblage, plus les 28 tests de la connexion et les 7 tests de rendu de la page ; sur
+base jetable, 3 tests (compte actif, adresse non vérifiée, compte absent, inactif ou société fermée, aucun compte
+créé) ; `tsc` et `npm run build`. En local, avec un client Google fictif : bouton affiché, message de refus, adresse
+de redirection vers Google correcte (portée minimale, choix du compte, retour `/api/auth/callback/google`) ;
+connexion par mot de passe et son refus inchangés.
+
+## Lot 20 : créer son entreprise avec Google (10/12/2026)
+
+La ligne « Inscription et connexion Google » passe de « partielle » à « faite » : 88,0/100 (87,0 avant). Aucune
+migration. Même drapeau que le lot 19 (`GOOGLE_SIGNIN_ENABLED`, éteint par défaut).
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Bloc « Ou créer mon entreprise avec Google » | fait | Page d'inscription, sous le formulaire ; affiché seulement si la connexion Google est allumée |
+| Nom de l'entreprise et CGU avant Google | fait | Vérifiés par le serveur, puis gardés 10 minutes dans un cookie signé (HMAC, secret de session), lu une seule fois au retour |
+| Création | fait | Entreprise, réglages, administrateur et trace d'acceptation des CGU dans la même transaction que l'inscription par e-mail (module `company-signup` partagé) |
+| Pas de mot de passe | fait | Mot de passe aléatoire inconnu de tous ; « Mot de passe oublié » permet d'en choisir un |
+| Adresse déjà prise | fait | Connexion au compte existant, rien n'est créé |
+
+Choix : le cookie porte la version des CGU acceptée ; s'il a changé de version entre-temps, il est refusé. Sans
+cookie valide, la règle du lot 19 tient : Google ne crée jamais de compte.
+
+Limites dites : le nom de l'administrateur vient de Google (modifiable ensuite dans son profil) ; une erreur pendant
+la création renvoie sur la page de connexion avec le message générique.
+
+Vérifié : 399 tests (`test:hr-hours`), tests de connexion et juridiques (dont 13 nouveaux) ; sur base jetable, 3 tests
+(création complète, adresse déjà prise, sans intention ou adresse non vérifiée) et les 3 du lot 19 ; `tsc` et
+`npm run build`. En local avec un client Google fictif : bloc affiché, envoi du formulaire puis départ vers Google.
+
+## Lot 21 : plusieurs entreprises sur un même compte (10/12/2026)
+
+La ligne « Plusieurs organisations sur un même compte » passe de « absente » à « faite » : 89,1/100 (88,0 avant).
+Le relevé était en retard : un compte pouvait déjà avoir une fiche dans plusieurs entreprises (invitation d'un compte
+existant) et changer d'entreprise active par le sélecteur de la barre du haut. Il manquait la page et la création.
+Aucune migration.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Page « Mes entreprises » | fait | Menu du compte (sauf client et super-administrateur) : entreprises du compte, rôle, entreprise active, bouton « Ouvrir » |
+| Créer une autre entreprise | fait | Administrateur seulement ; nom et CGU ; il devient administrateur par une fiche dans la nouvelle entreprise ; bascule directe vers elle |
+| Entreprise d'origine | fait | Inchangée (le compte garde son entreprise principale et son rôle) |
+| Plafond | fait | 10 entreprises au plus par compte |
+| CGU | fait | Acceptation tracée dans l'historique de la nouvelle entreprise (`via: account`) |
+
+Choix : la règle du nom et des CGU est partagée avec l'inscription avec Google (`planCompanyForm`).
+
+Vérifié : 406 tests (`test:hr-hours`), tests de navigation, de connexion et juridiques ; sur base jetable, 2 tests
+(création complète, accès administrateur aux deux entreprises) et ceux des lots 19 et 20 ; `tsc` et `npm run build`.
+En local : création de « Filiale Sud » depuis la page, bascule automatique, les deux entreprises listées et le
+sélecteur affiché.
+
+## Lot 22 : majoration et plafond des heures complémentaires (10/12/2026)
+
+Score inchangé (89,1/100) : la ligne « Rapport d'activité » reste « partielle » (conventions collectives non traitées),
+mais une de ses limites dites tombe. Une migration additive (liste fermée des éléments d'export élargie de
+`COMPLEMENTARY_25`), à appliquer à la main sur Neon avant la fusion.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Majoration | fait | Par semaine : 10 % jusqu'au dixième de la durée du contrat, 25 % au-delà (`splitComplementaryWeek`) |
+| Plafond | fait | Semaine au-delà du dixième signalée ; au-delà du tiers en rouge (permis jusqu'au tiers seulement par convention) |
+| Rapport d'heures | fait | « dont … à 25 % » et alerte sous la colonne « Compl. » ; deux colonnes de plus dans Excel |
+| Pré-paie | fait | Même détail ; périodes d'avant ce lot inchangées (tout sur l'élément « à 10 % ») |
+| Export paie | fait | Deux éléments : « Heures complémentaires à 10 % » (code existant) et « … à 25 % » (nouveau code à saisir) |
+
+Règle légale par défaut (Code du travail L3123-20, -21, -28, -29), à faire valider par le cabinet ; une convention
+qui prévoit d'autres taux n'est pas prise en compte.
+
+Vérifié : 419 tests (`test:hr-hours`, dont 13 nouveaux ; 7 anciens tests adaptés : libellé de l'élément, rang des
+codes, colonnes Excel, liste des migrations) ; base jetable : `test:hr-lot22:pg` (2) ; script Neon essayé sur une
+base jetable dans l'état de la production (appliqué une fois, refusé au second passage et sur la mauvaise base) ;
+`tsc` et `npm run build`.
+
+## Lot 23 : règles de la convention collective pour les heures (10/12/2026)
+
+Score inchangé (89,1/100) : la ligne « Rapport d'activité » reste « partielle » (plage de nuit et majoration des jours
+fériés propres à chaque convention non traitées). Une migration additive (table neuve `hr_hours_rules`, vide au
+départ : toutes les sociétés gardent la règle légale), à appliquer à la main sur Neon avant la fusion.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Réglage | fait | Réglages de la pré-paie : plafond des complémentaires (dixième ou tiers), taux unique des complémentaires, taux unique des supplémentaires (10 à 100 %, vide = règle légale) |
+| Rapport d'heures | fait | Plafond au tiers : seul le dépassement du tiers est signalé ; taux unique : plus de part « à 25 % » ; règles dites sous le tableau et dans Excel |
+| Pré-paie | fait | Calcul selon les règles, gardées avec la période ; taux unique des supplémentaires : tout sur le premier élément ; colonne « Supp. X % » |
+| Export paie | fait | Libellés des éléments selon les règles (« non utilisé » pour le second élément d'un taux unique) |
+
+Les taux saisis ne sont pas contrôlés contre le texte de la convention (Code du travail L3123-20, L3123-21, L3121-33).
+
+Vérifié : 433 tests (`test:hr-hours`, dont 14 nouveaux ; 6 anciens tests adaptés : nouveau compteur « au-delà du
+tiers », plafond selon la convention, liste des actions et des migrations) ; base jetable : `test:hr-lot23:pg` (3) ;
+script Neon essayé sur une base jetable dans l'état de la production ; démo locale (réglage enregistré, rapport de
+décembre recalculé) ; `tsc` et `npm run build`.
+
+
+## Lot 24 : plage de nuit et jours fériés de la convention collective (10/12/2026)
+
+Score inchangé (89,1/100) : la ligne « Rapport d'activité » reste « partielle ». Il manque encore le format Silae validé
+et le calcul des majorations, que fait le cabinet. Une migration additive : trois colonnes facultatives sur
+`hr_hours_rules`, vides au départ, donc plage légale 21 h – 6 h et les 11 jours fériés. Elle est à appliquer à la main
+sur Neon avant la fusion.
+
+| Point | Fait | Où |
+| --- | --- | --- |
+| Réglage | fait | Réglages de la pré-paie : début (20 h à minuit) et fin (5 h à 7 h) de la plage de nuit ; cases des 11 jours fériés (décocher ceux que la convention ne majore pas) |
+| Rapport d'heures | fait | Heures de nuit selon la plage (une plage qui commence à minuit ne déborde pas sur la veille) ; heures « férié » sur les seuls jours retenus ; règles dites sous le tableau et dans Excel |
+| Pré-paie | fait | Même calcul sur les heures pointées ; règles gardées avec la période (une période d'avant ce lot garde la règle légale) |
+| Export paie | fait | Libellés « Heures de nuit (minuit – 6 h, votre convention) » et « jours retenus par votre convention » |
+
+Exemple : la convention 3252 (création et événement) majore de 25 % les heures entre minuit et 6 h (article 5.8) et de
+100 % les heures du 1er janvier, du 1er mai et du 25 décembre (article 6.2.2).
+
+Le test sur base jetable a trouvé un défaut, corrigé avant la PR : sans `IS NOT NULL` explicites, la contrainte laissait
+passer un début de nuit sans fin (une comparaison avec NULL donne NULL, et PostgreSQL l'accepte).
+
+Vérifié :
+- 448 tests (`test:hr-hours`), dont 15 nouveaux ; 5 anciens fichiers adaptés : textes de la règle dite, liste des migrations, valeurs par défaut des règles ;
+- base jetable : `test:hr-lot24:pg` (2) et `test:hr-lot23:pg` (3) ;
+- script Neon essayé sur une base jetable dans l'état de la production : appliqué une fois, refusé à la 2e fois et sur la mauvaise base ;
+- démo locale : plage de minuit à 6 h, trois jours fériés ; nuit de décembre recalculée de 5 h à 2 h ;
+- `tsc` et `npm run build`.
+
+## Lot 25 : base mensuelle et pauses dans le rapport d'activité (10/12/2026)
+
+Score : 90,6/100 (89,1 avant) ; indispensables 20 sur 22. La ligne « Rapport d'activité » devient « faite » : le
+rapport d'activité de l'original montre type de contrat, durée hebdo, taux horaire, base mensuelle, pauses, heures par
+semaine, travaillées, normales, nuit, supplémentaires. Il manquait la base mensuelle et les pauses.
+
+- Base mensuelle : durée hebdomadaire × 52 ÷ 12, à la minute (35 h = 151h40), avec le salaire de base du contrat
+  sous elle s'il est saisi. Écran : colonne « Base mens. » dans le groupe Contrat ; Excel : « Base mensuelle (heures) »
+  à côté de « Base mensuelle (€) » qui existait.
+- Pauses : somme des pauses saisies sur les créneaux du mois (déjà retirées des heures prévues depuis le lot 1).
+  Écran : colonne « Pauses » après le total prévu, et au total ; Excel : « Pauses déduites ».
+- Aucune migration : les deux valeurs se calculent avec ce qui est déjà en base (durée hebdo, salaire de base, pause
+  des créneaux). Rien à appliquer sur Neon.
+- Tests d'ordre des migrations des lots 17, 23 et 24 rendus indépendants des migrations ajoutées après eux (la
+  migration du stockage OVH, fusionnée entre-temps, les faisait échouer).
+- Vérifié : 455 tests sur 455 ; types ; compilation ; démo locale sur une base jetable (Oda, 4 créneaux de 9 h avec
+  1 h de pause : 32h00 prévues, 4h00 de pauses, base 151h40 et 1900,00 € ; export Excel 151,67 h, 1 900 €, 4 h).
+
+## Lot 26 : messagerie interne en temps réel (10/12/2026)
+
+Score : 91,7/100 (90,6 avant) ; indispensables 20 sur 22 (inchangé). La ligne « Messagerie interne en temps réel »
+devient « faite » : elle restait partielle parce que la page relisait la conversation toutes les 5 secondes.
+
+- Flux poussé par le serveur (« server-sent events ») : route `/messagerie/[id]/flux`, mêmes contrôles que la relève
+  (drapeaux, personne connectée, participant, sinon 404). Le serveur regarde la base toutes les 2 s et envoie les
+  nouveaux messages, les modifications et les suppressions ; battement toutes les 15 s quand rien ne bouge ; fermeture
+  volontaire à 50 s (la fonction Vercel s'arrête à 60 s) avec le curseur, et la page rouvre aussitôt un flux.
+- La page n'ouvre le flux que si l'onglet est visible ; onglet caché, flux fermé. Flux coupé (réseau) : relève
+  toutes les 5 s comme avant et nouvel essai de flux 30 s plus tard. Navigateur sans flux : relève comme avant.
+- Les modifications sont cherchées depuis le regard précédent, pour ne pas renvoyer sans fin la même.
+- Coût : une fonction serveur ouverte par conversation affichée, deux lectures en base toutes les 2 s (la relève en
+  faisait autant toutes les 5 s, depuis le navigateur). Pas de service extérieur, aucune migration.
+- Vérifié : 465 tests sur 465 (10 nouveaux, boucle testée avec un faux temps) ; types ; compilation ; démo locale sur
+  base jetable : message ajouté en base reçu par le flux (curl), puis affiché dans la page ouverte en moins de 3 s
+  sans relève, et une modification affichée avec « modifié ».
+
+## Lot 27 : attestations et documents à signer (10/12/2026)
+
+- L'original fait signer « contrats, avenants, attestations » à partir de modèles. Planificator signait déjà le contrat et les avenants (lots 10 et 13) ; il fait maintenant signer aussi des attestations.
+- Fiche salarié, carte « Contrat de travail » : nouveau lien « Faire signer une attestation ». Le responsable choisit un modèle (remise de matériel, règlement intérieur, consignes de sécurité, charte informatique, texte libre). Le titre et le texte se remplissent avec le nom, le poste, l'entreprise et la date du jour ; ce qui est entre crochets est à compléter. Tout reste modifiable avant l'envoi. Les modèles sont rédigés pour Planificator.
+- Une attestation porte son texte seul, sans les termes du contrat. Elle reste signable, puis signée, même si le contrat change ensuite. Le contrat et les avenants deviennent toujours « à refaire » dans ce cas.
+- Une demande en attente au plus pour le contrat ou un avenant, et une au plus pour une attestation, par contrat. C'est vérifié par le service et par deux index uniques en base.
+- « Mon contrat » et le PDF signé n'affichent pas de section « Termes » pour une attestation. Le journal parle de « Signature (contrat, avenant ou attestation) ».
+- Migration `20261225090000_hr_signature_attestation` : une valeur `ATTESTATION` ajoutée à l'énumération, et l'index « une demande en attente » remplacé par deux. Additive : aucune ligne modifiée.
+- Contrôles : 475 tests purs, 4 tests sur base jetable (lot 27) et les 15 du lot 10 ; types et compilation OK. Démo locale : envoi du modèle « Règlement intérieur », contrat passé de 35 h à 39 h, signature par la salariée, PDF lu (pas de section « Termes »).
+- Reste partiel : pas de certificat de signature qualifiée.
+
+## Lot 28 : page des signatures (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. La ligne « Signature électronique » reste partielle : il manque
+toujours un certificat qualifié ou un prestataire de signature. Ce lot reprend l'écran S17 et le parcours F08 de la
+recon (choisir le modèle et le salarié, envoyer, suivre le refus, relancer).
+
+- Nouvel onglet « Signatures » du planning horaire (`/planning-horaire/signatures`), réservé aux administrateurs du
+  module : toutes les demandes de signature de la société (contrats, avenants, attestations), 500 au plus, les plus
+  récentes d'abord ; filtres Toutes / En attente / Signées / Refusées / Retirées avec leurs compteurs.
+- Envoi depuis la page : salarié actif (contrat en cours, sinon le plus récent), nature, modèle d'attestation rempli
+  avec la fiche ; même action et mêmes contrôles que depuis la fiche du salarié.
+- Relance d'une demande en attente : notification « Rappel : document à signer » au salarié (sans contenu du document),
+  trace au journal ; une relance au plus par 24 heures et par document (ligne verrouillée) ; refusée pour un salarié
+  inactif, une autre société ou un document adressé à soi-même.
+- Suivi : « en attente depuis N jours », signalé à partir de 7 jours ; date de la dernière relance ; signature, refus
+  et motif, retrait ; PDF du document signé ; lien vers la fiche.
+- Le responsable prévenu d'une signature ou d'un refus arrive désormais sur cette page (avant : page Contrats).
+- Pas de modification de la base : la dernière relance est lue dans le journal (HistoryLog).
+- Vérifié : 486 tests sur 486 ; sur base jetable 6 tests pour ce lot, plus les suites des lots 27 (4) et 10 (15) ;
+  types ; compilation ; démo locale (relance, signalement à 9 jours, envoi d'une attestation à un autre salarié,
+  notifications en base).
+- Limites dites : relance dans l'application seulement, sans e-mail ; pas de date limite de signature (document
+  « expiré ») : seulement le signalement après 7 jours.
+
+## Lot 29 : date limite de signature (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Dernier cas limite du parcours F08 de la recon : le document
+expiré. La ligne « Signature électronique » reste partielle (pas de certificat qualifié ni de prestataire).
+
+- Champ facultatif « À signer au plus tard le » dans les trois formulaires d'envoi (page des signatures, contrat ou
+  avenant et attestation depuis la fiche) : de aujourd'hui à un an plus tard, jour de la société (fuseau des réglages).
+- Le dernier jour est inclus. Le lendemain, la demande est « Délai dépassé » : le salarié ne peut plus signer (le refus
+  reste possible) et voit pourquoi dans « Mon contrat » ; le responsable ne peut plus relancer.
+- Renvoyer le même type de document retire d'elle-même l'ancienne demande au délai dépassé, avec une trace au journal ;
+  une demande encore dans les délais bloque toujours un nouvel envoi.
+- Date et état affichés sur la page des signatures, la fiche du salarié, la page Contrats et « Mon contrat ».
+- Migration additive `20261228090000_hr_signature_due_date` : une colonne `dueDate` (DATE) facultative, vide partout.
+- Vérifié : 493 tests sur 493 ; sur base jetable 4 tests pour ce lot (dont le passage de minuit à Paris), plus les
+  suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation ; démo locale (côté salarié : signature masquée après
+  le délai ; côté responsable : badge, relance masquée, renvoi qui retire l'ancienne demande).
+- Limites dites : aucun rappel automatique avant l'échéance ; pas d'e-mail.
+## Lot 30 : e-mail pour un document à signer (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Comble la limite dite aux lots 28 et 29 (« relance dans
+l'application seulement, sans e-mail »). Branche partie de main : indépendante du lot 29.
+
+- Quand le responsable envoie un document à signer ou relance le salarié, celui-ci reçoit aussi un e-mail, en plus de
+  la notification dans l'application. Le message donne le nom de la société et le lien vers « Mon contrat » ; il ne
+  contient ni le document, ni son titre, ni le nom du salarié.
+- Envoi par le compte Resend existant, avec l'expéditeur vérifié de Planificator et une clé d'idempotence (une par
+  demande, une par relance). L'envoi a lieu après l'enregistrement : un échec n'annule rien, le responsable voit
+  « L'e-mail n'a pas pu partir : la notification dans l'application reste. »
+- Jamais d'e-mail au responsable lui-même, à un salarié inactif, pour une demande close ou d'une autre société. Lien
+  https exigé. Un envoi réussi est tracé au journal sans donnée personnelle.
+- Interrupteur `HR_SIGNATURE_MAIL_ENABLED`, éteint par défaut : rien ne change en production tant qu'il n'est pas mis
+  à `true` sur Vercel. Pas de migration.
+- Vérifié : 495 tests sur 495 ; sur base jetable 4 tests pour ce lot (transport factice, aucun envoi réel), plus les
+  suites des lots 28 (6), 27 (4) et 10 (15) ; types ; compilation.
+- Limites dites : pas de démo d'un vrai e-mail (impossible en local) ; pas d'e-mail pour un document signé ou refusé
+  côté responsable ; pas de rappel automatique avant une date limite.
+
+## Lot 31 : e-mail au responsable après la réponse du salarié (10/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Comble la limite dite au lot 30. Branche partie de main,
+indépendante du lot 29.
+
+- Quand le salarié signe ou refuse un document, le responsable qui l'a envoyé reçoit aussi un e-mail, en plus de la
+  notification dans l'application : nom de la société, issue (signé ou refusé) et lien vers la page « Signatures ».
+  Ni le nom du salarié, ni le document, ni le motif du refus.
+- Seulement pour la réponse du salarié de la session, et si le responsable est encore administrateur actif de la
+  société et n'est pas le salarié lui-même. Une clé d'idempotence par demande (une seule réponse possible).
+- Envoi après l'enregistrement de la réponse, jamais bloquant ; le message affiché au salarié ne change pas.
+- Même interrupteur que le lot 30 (`HR_SIGNATURE_MAIL_ENABLED`, éteint par défaut). Pas de migration.
+- Vérifié : 500 tests sur 500 ; sur base jetable 4 tests pour ce lot (transport factice), plus les lots 30 (4), 28 (6)
+  et 10 (15) ; types ; compilation.
+- Limites dites : pas de démo d'un vrai e-mail (impossible en local).
+
+## Lot 32 : notes de frais validées reprises dans la pré-paie (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Parcours F09 de la recon (« repris dans l'export ») : jusqu'ici
+la colonne « Frais » de la pré-paie ne se remplissait qu'à la main, même pour une note de frais déjà validée.
+
+- Sur une période ouverte, la pré-paie annonce les notes de frais validées du mois pas encore reprises (nombre et
+  total) et propose « Reprendre en « Frais » ». Chaque note devient une variable « Frais » du salarié, visible et
+  supprimable comme une saisie, puis part dans l'export avec les autres frais.
+- Seulement les notes VALIDÉES, datées du mois, de salariés actifs de la société. Jamais d'office : bouton du
+  responsable. Jamais deux fois : la variable porte la référence de sa note ; la supprimer libère la note.
+- Sous le verrou de la période ouverte (période clôturée refusée) ; journal minimal sans salarié ni montant. Montant
+  invalide (nul ou négatif) mis de côté et signalé. Drapeau des heures RH (HR_PAYROLL_ENABLED). Pas de migration.
+- Vérifié : 505 tests sur 505 ; sur base jetable 4 tests pour ce lot, plus les suites existantes de la pré-paie (10) et
+  de la paie RH (14) ; types ; compilation ; démo locale (2 notes validées reprises, la note en attente laissée).
+- Limites dites : la référence de la note est portée par le libellé (pas de lien en base) ; une note modifiée après
+  reprise n'est pas mise à jour (supprimer puis reprendre).
+
+## Lot 33 : créneau placé hors des disponibilités signalé dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Cas limite du parcours F03 de la recon (planifier une équipe) :
+jusqu'ici les disponibilités déclarées ne servaient qu'au classement des remplaçants ; un responsable pouvait placer
+un créneau en dehors sans rien voir.
+
+- Dans le planning de la semaine, un créneau qui sort des plages déclarées par le salarié porte « Hors disponibilités »,
+  et un bandeau sous le tableau compte ces créneaux, avec un lien vers la page des disponibilités.
+- Information seule : rien n'est refusé ni bloqué. Un salarié qui n'a rien déclaré n'est jamais signalé. Créneau de
+  nuit : les deux jours doivent être couverts (même règle que les suggestions de remplaçants) ; pause comprise.
+- Plages lues pour les seuls salariés affichés, dans la société de la session. Drapeau du confort (HR_COMFORT_ENABLED).
+  Pas de migration.
+- Vérifié : 507 tests sur 507 ; sur base jetable 1 test pour ce lot plus la suite existante du confort (20) ; types ;
+  compilation ; démo locale (un créneau du soir signalé, salarié sans disponibilité non signalé).
+- Limite dite : pas d'alerte au moment de l'ajout du créneau, seulement dans la vue de la semaine.
+
+## Lot 34 : durées maximales et repos quotidien signalés dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Cas limite « dépassement d'heures » du parcours F03 de la
+recon (planifier une équipe) : le planning montrait l'écart avec le contrat, mais rien sur les limites légales.
+
+- Dans le planning de la semaine, un créneau porte « Journée de plus de 10 h » quand le salarié dépasse 10 h de travail
+  ce jour-là (pause déduite), et « Repos de moins de 11 h » quand il commence moins de 11 h après la fin de la journée
+  précédente. La colonne de la semaine porte « Plus de 48 h ». Un bandeau rouge sous le tableau résume le tout.
+- Le repos du lundi tient compte des créneaux du dimanche soir (lus pour les seuls salariés affichés, dans la société de
+  la session). Journée coupée le même jour : pas un repos quotidien. Créneau de nuit : repos compté depuis sa vraie fin.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration.
+- Vérifié : 524 tests sur 524 ; sur base jetable 1 test pour ce lot, plus les suites des lots 33, 12, 8 et du planning ;
+  types ; compilation ; démo locale (journée de 11 h, repos de 8 h 30 après un dimanche soir, semaine de 54 h).
+- Limites dites : pas de dérogation par accord ou convention (12 h par jour, repos réduit), pas de moyenne de 44 h sur
+  12 semaines, pas de repos hebdomadaire de 35 h, pas de règle propre aux salariés mineurs ; pas d'alerte au moment de
+  l'ajout du créneau, seulement dans la vue de la semaine.
+
+## Lot 35 : repos hebdomadaire et septième jour signalés dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 34, même cas limite « dépassement d'heures » du
+parcours F03 : il manquait le repos hebdomadaire.
+
+- Colonne de la semaine : « Pas de repos de 35 h » quand le salarié n'a aucune période de 35 h d'affilée sans travail
+  entre le lundi 0 h et le lundi suivant 0 h (heure de la société) ; « 7 jours travaillés » quand il a un créneau
+  chacun des 7 jours. Le bandeau rouge du lot 34 compte aussi ces salariés.
+- Un créneau de nuit du dimanche d'avant qui déborde sur le lundi occupe ce temps (lecture déjà bornée du lot 34).
+  Seuls les salariés qui ont un créneau dans la semaine sont regardés.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration.
+- Vérifié : 536 tests sur 536 ; sur base jetable 1 test pour ce lot, plus les suites du lot 34 et du planning ; types ;
+  compilation ; démo locale (un salarié 7 jours sur 7, un autre du lundi au samedi 8 h – 20 h).
+- Limites dites : le repos est cherché dans la semaine civile seulement (un repos à cheval sur deux semaines n'est pas
+  compté en entier) ; pas de dérogation (travail du dimanche autorisé, repos par roulement, jeunes travailleurs) ;
+  alerte dans la vue de la semaine seulement.
+
+## Lot 36 : 44 h en moyenne sur 12 semaines signalées dans le planning (11/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 et 35 : il manquait la durée moyenne.
+
+- Colonne de la semaine : « Moyenne au-delà de 44 h sur 12 semaines » quand les heures planifiées du salarié sur la
+  semaine affichée et les 11 précédentes dépassent 528 h (moyenne au survol). Une semaine sans créneau compte pour 0 h.
+  Le bandeau rouge compte aussi ces salariés.
+- Les totaux sont lus en une requête groupée, bornée à la société et aux salariés affichés, à l'heure de la société
+  (changement d'heure compris) ; pause déduite. Seuls les salariés qui ont un créneau dans la semaine affichée sont
+  regardés.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration.
+- Vérifié : 549 tests sur 549 ; sur base jetable 1 test pour ce lot, plus les suites des lots 35 et 34 et du planning ;
+  types ; compilation ; démo locale (salariée à 47 h cette semaine, au-delà de 44 h en moyenne sur 12 semaines).
+- Limites dites : seule la période de 12 semaines qui finit avec la semaine affichée est vérifiée (pas toutes les
+  périodes glissantes) ; heures planifiées, pas pointées ; congés et absences comptés pour 0 h ; pas de dérogation
+  (46 h par accord, décret de branche).
+
+## Lot 37 : temps partiel au-delà du plafond ou porté à 35 h signalé dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 36 : le planning disait « +X » sur un
+temps partiel sans dire si la limite était franchie.
+
+- Colonne de la semaine : « Complémentaires au-delà du plafond » quand les heures planifiées dépassent le contrat de
+  plus d'un dixième de sa durée, ou d'un tiers si la société l'a réglé ainsi (lot 23) ; le plafond s'affiche au
+  survol. « Temps partiel à 35 h ou plus » quand un contrat de moins de 35 h est planifié 35 h ou plus.
+- Le bandeau rouge compte aussi ces salariés. Contrat lu de la même façon que pour la ligne (« sur 20 h »).
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête (règles de la société déjà lues ailleurs).
+- Vérifié : 558 tests sur 558 ; types ; compilation ; démo locale (contrat de 20 h planifié 23 h : au-delà du plafond de 2 h ; contrat de 34 h planifié 35 h : signalé).
+- Limites dites : semaine par semaine (pas de moyenne sur le mois ou l'année pour les temps partiels aménagés) ;
+  heures planifiées, pas pointées ; avenant de complément d'heures non pris en compte.
+
+## Lot 38 : pause de 20 min dès 6 h signalée dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 37 (limites légales dans le planning).
+
+- Sur le créneau : « Sans pause de 20 min » quand le salarié travaille 6 h ou plus d'affilée sans pause saisie de
+  20 min (L3121-16). Deux créneaux séparés de 20 min ou plus comptent comme une pause (journée coupée) ; séparés de
+  moins, ils forment un seul bloc. Le bandeau rouge compte ces créneaux.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête.
+- Vérifié : 565 tests sur 565 ; types ; compilation ; démo locale (7 h sans pause : signalé ; 7 h avec 30 min : non ; journée coupée de 10 min : signalée ; coupée d'1 h : non).
+- Limites dites : l'heure de la pause dans le créneau n'est pas connue (une pause saisie de 20 min suffit) ; pas de
+  règle propre aux jeunes de moins de 18 ans (30 min dès 4 h 30), l'âge n'étant pas saisi.
+
+## Lot 39 : travail de nuit signalé dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 38 (limites légales dans le planning).
+
+- Colonne de la semaine : « Travailleur de nuit » quand le salarié a au moins 3 h dans la plage de nuit de la société
+  (réglée au lot 24, 21 h – 6 h par défaut) au moins 2 jours de la semaine affichée (L3122-5).
+- Sur le créneau : « Plus de 8 h (travail de nuit) » quand ce salarié dépasse 8 h de travail sur un jour (L3122-6),
+  jour où commence le créneau. Le bandeau rouge compte ces créneaux.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête (règles de la société déjà lues au lot 37).
+- Au passage : le test du lot 29 exigeait que sa migration soit la dernière du dossier ; une migration des logements
+  arrivée depuis sur main le faisait échouer. Il vérifie maintenant qu'elle est présente.
+- Vérifié : 573 tests sur 573 ; types ; compilation ; démo locale (trois nuits dont une de 9 h : travailleur de nuit et nuit de 9 h signalés ; journée de 9 h d'un salarié de jour : rien).
+- Limites dites : la qualité de travailleur de nuit est jugée sur la seule semaine affichée (pas sur l'horaire habituel
+  ni sur 270 h par an) ; pas de dérogation (12 h par accord) ; heures de nuit pause comprise, changement d'heure ignoré.
+
+## Lot 40 : coupures d'un temps partiel signalées dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 39 (limites légales dans le planning).
+
+- Sur le créneau : « Coupure non conforme » quand un salarié à temps partiel (contrat de moins de 35 h) a, sur un même
+  jour, plus d'une coupure entre ses créneaux ou une coupure de plus de 2 h (L3123-30). Tous les créneaux du jour sont
+  signalés ; le bandeau rouge les compte. La pause saisie dans un créneau n'est pas une coupure.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête.
+- Vérifié : 580 tests sur 580 ; types ; compilation ; démo locale (coupure de 3 h et deux coupures dans la journée : signalées ; coupure d'1 h : non ; temps plein coupé 3 h : rien).
+- Limites dites : pas de dérogation par accord de branche (coupure plus longue contre contreparties) ; jour où
+  commence le créneau.
+
+## Lot 41 : temps partiel de moins de 24 h et 1er mai dans le planning (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 34 à 40 (limites légales dans le planning).
+
+- Sur la ligne du salarié : repère neutre « Contrat de moins de 24 h » pour un temps partiel sous 24 h par semaine
+  (L3123-27). Ce n'est pas une alerte : la durée est permise sur demande écrite et motivée du salarié ou par accord de
+  branche (L3123-7).
+- Sur le créneau : « 1er mai travaillé » quand il commence un 1er mai (jour chômé, L3133-4 ; payé double s'il est
+  travaillé, L3133-6) ; le bandeau rouge les compte.
+- Information seule : rien n'est refusé ni bloqué. Drapeau du confort (HR_COMFORT_ENABLED). Pas de migration ni de
+  nouvelle requête.
+- Vérifié : 585 tests sur 585 ; types ; compilation ; démo locale (semaine du 27 avril 2026 : les deux créneaux du 1er mai signalés ; contrat de 20 h repéré ; contrat de 35 h sans repère).
+- Limites dites : la majoration du 1er mai n'est pas ajoutée au rapport d'heures ni à l'export de paie ; pas de
+  liste des activités qui ne peuvent pas s'interrompre ; jour où commence le créneau.
+
+## Lot 42 : heures du 1er mai dans le rapport d'heures (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 41.
+
+- Rapport d'heures : sous la colonne « Férié », la ligne « 1er mai : … » (en rouge) quand le salarié a des créneaux qui
+  commencent un 1er mai ; ces heures sont payées double si elles sont travaillées (L3133-6). Comptées même si la
+  société n'a pas retenu le 1er mai dans ses jours fériés.
+- Classeur Excel : nouvelle colonne « Heures du 1er mai (payé double) », juste après « Heures un jour férié » ; la note
+  du haut le dit.
+- Pas de migration ni de nouvelle requête.
+- Vérifié : 590 tests sur 590 ; types ; compilation ; démo locale (mai 2026 : 7h00 de 1er mai sur 14h00 fériées pour un salarié qui travaille aussi le 8 mai ; 4h00 pour un temps partiel).
+- Limite dite : la pré-paie et son export ne portent pas encore ces heures à part (elles restent dans les heures de
+  jour férié si le 1er mai est retenu).
+
+## Lot 43 : heures du 1er mai dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 41 et 42.
+
+- Détail des heures de la période de pré-paie : sous la colonne des heures de jour férié, la ligne rouge « 1er mai : … »
+  quand le salarié a pointé un 1er mai (payé double, L3133-6), même si la société n'a pas retenu ce jour comme férié.
+- Le chiffre est gardé dans le détail de la période (champ facultatif, présent seulement s'il y en a) : le détail des
+  autres mois et des périodes déjà clôturées ne change pas.
+- Pas de migration ni de nouvelle requête.
+- Vérifié : 595 tests sur 595 ; types ; compilation ; démo locale (pré-paie de mai 2026 : 7,00 h de 1er mai pour un salarié, 4,00 h pour un temps partiel).
+- Limite dite : pas encore d'élément « 1er mai » dans l'export pour le logiciel de paie. La liste des éléments est
+  contrôlée en base : l'ajouter demande une migration (à décider).
+
+## Lot 44 : heures du dimanche dans le rapport d'heures (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22.
+
+- Rapport d'heures : nouvelle colonne « Dim. » (avec son total) dans « Total prévu » : heures des créneaux qui
+  commencent un dimanche, déjà comptées dans le total, pour la majoration que prévoit la convention ou le contrat.
+- Classeur Excel : colonne « Heures du dimanche » juste après « Heures de nuit » ; la note du haut le dit.
+- Pas de migration ni de nouvelle requête. Pas de taux de majoration du dimanche (il dépend de la convention).
+- Vérifié : 618 tests sur 618 ; types ; compilation ; démo locale (décembre 2026 : 9h00 de dimanche sur 13h00 pour un salarié ; rien pour un salarié qui ne travaille pas le dimanche).
+- Limites dites : pas encore dans la pré-paie ni dans l'export de paie ; jour où commence le créneau.
+
+## Lot 45 : heures du dimanche dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 44.
+
+- Détail des heures de la période de pré-paie : sous la colonne des heures de nuit, la ligne « Dimanche : … » quand le
+  salarié a pointé un dimanche (jour de travail = jour de l'arrivée), pour la majoration prévue par la convention ou
+  le contrat.
+- Chiffre gardé dans le détail de la période seulement s'il y en a : les autres périodes ne changent pas.
+- Pas de migration ni de nouvelle requête.
+- Vérifié : 622 tests sur 622 ; types ; compilation ; démo locale (pré-paie de décembre 2026 : 9,00 h de dimanche pour un salarié ; rien pour un salarié qui ne pointe pas le dimanche).
+- Limite dite : pas d'élément « dimanche » dans l'export pour le logiciel de paie (liste contrôlée en base : il faut
+  une migration, comme pour le 1er mai).
+
+## Lot 46 : contingent annuel d'heures supplémentaires (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22.
+
+- Rapport d'heures : sous les heures supplémentaires du mois, « Année : … / 220 h » = heures supplémentaires depuis le
+  1er janvier (semaines entières terminées jusqu'à la fin du mois affiché), en rouge au-delà du contingent légal de
+  220 h (au-delà : contrepartie obligatoire en repos).
+- Classeur Excel : colonne « Heures supplémentaires depuis le 1er janvier » juste après « Heures supplémentaires ».
+- Une requête de plus (créneaux de l'année des salariés du rapport). Pas de migration.
+- Vérifié : 628 tests sur 628 ; types ; compilation ; démo locale (décembre 2026 : 510 h depuis le 1er janvier pour un salarié à 45 h par semaine, en rouge ; 65 h pour une salariée, en gris).
+- Limites dites : 220 h fixe (pas encore de réglage du contingent de la convention) ; calcul sur le planning prévu,
+  comme le reste du rapport.
+
+## Lot 47 : contingent annuel dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
+
+- Détail des heures de la période : sous les heures à 50 %, « Année : … / 220 » = heures supplémentaires pointées
+  depuis le 1er janvier (somme des parts à 25 % et 50 % des mois de l'année jusqu'à celui de la période), en rouge
+  au-delà du contingent légal de 220 h.
+- Les pointages sont lus depuis la semaine du 1er janvier (au lieu de la première semaine du mois) quand le lot paie
+  est allumé ; le calcul du mois ne change pas.
+- Chiffre gardé dans le détail seulement s'il y en a. Pas de migration.
+- Vérifié : 633 tests sur 633 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : 705 h depuis le 1er janvier pour un salarié à 50 h pointées par semaine, en rouge ; 60 h pour une autre, en gris).
+- Limites dites : 220 h fixe ; pas d'élément à part dans l'export pour le logiciel de paie.
+
+## Lot 48 : contrepartie obligatoire en repos (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
+
+- Rapport d'heures : sous « Année : … / 220 h », « Repos dû : … » quand le salarié dépasse le contingent annuel :
+  50 % des heures en plus jusqu'à 20 salariés, 100 % au-delà (règle légale par défaut).
+- Effectif = salariés actifs de la société (une requête de comptage en plus).
+- Classeur Excel : colonne « Repos obligatoire dû (au-delà du contingent) ». Pas de migration.
+- Vérifié : 639 tests sur 639 ; types ; compilation ; démo locale (décembre 2026, 4 salariés : 510 h dans l'année, soit 290 h au-delà du contingent et 145 h de repos dû ; rien pour une salariée à 65 h).
+- Limites dites : repos dû cumulé sur l'année, pas encore décompté des repos déjà pris ; effectif du jour, pas
+  l'effectif moyen ; calcul sur le planning prévu.
+
+## Lot 49 : repos obligatoire dû dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 47 et 48.
+
+- Détail des heures de la période : sous « Année : … / 220 », « Repos dû : … » quand les heures supplémentaires
+  pointées de l'année dépassent le contingent (50 % jusqu'à 20 salariés, 100 % au-delà, même règle que le rapport).
+- Effectif compté seulement s'il y a des heures supplémentaires dans l'année. Pas de migration.
+- Vérifié : 643 tests sur 643 ; types ; compilation ; démo locale (pré-paie de novembre 2026, 4 salariés : 705 h pointées dans l'année, 242,50 h de repos dû ; rien pour une salariée à 60 h).
+- Limites dites : repos déjà pris non déduits ; pas d'élément à part dans l'export pour le logiciel de paie.
+
+## Lot 50 : repos déjà pris déduits du repos dû (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 48.
+
+- Rapport d'heures : sous « Repos dû », « pris … · reste … » = repos compensateurs validés depuis le 1er janvier et
+  repos encore à donner (jamais négatif).
+- Conversion : jours décomptés du lundi au vendredi (fériés exclus, demi-journées comprises) × durée hebdomadaire du
+  contrat ÷ 5 (7 h sans contrat).
+- Classeur Excel : colonne « Repos compensateur pris depuis le 1er janvier ». Une requête de plus, seulement pour les
+  salariés qui doivent du repos. Pas de migration.
+- Vérifié : 650 tests sur 650 ; types ; compilation ; démo locale (décembre 2026 : 145 h de repos dû, 5 jours de repos compensateur validés = 35 h pris, reste 110 h ; une demande en attente n'est pas comptée).
+- Limites dites : pas encore dans la pré-paie ; tous les repos compensateurs sont comptés (pas de distinction avec le
+  repos de remplacement des heures supplémentaires).
+
+## Lot 51 : repos pris et reste dans la pré-paie (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite des lots 49 et 50.
+
+- Détail des heures de la période : sous « Repos dû », « pris … · reste … » = repos compensateurs validés depuis le
+  1er janvier jusqu'au dernier jour du mois, et repos encore à donner (même conversion que le rapport, lot 50).
+- Requête des repos seulement pour les salariés qui doivent du repos. Pas de migration.
+- Vérifié : 653 tests sur 653 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : 242,50 h de repos dû, 5 jours validés en septembre = 35 h pris, reste 207,50 h ; un repos de décembre n'est pas compté).
+- Limite dite : pas d'élément à part dans l'export pour le logiciel de paie.
+
+## Lot 52 : contingent annuel au planning de la semaine (13/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 46.
+
+- Planning de la semaine : sur la ligne du salarié, repère rouge « Contingent annuel dépassé (…) » quand ses heures
+  supplémentaires prévues depuis le 1er janvier, semaine affichée comprise, dépassent 220 h. Information seule, comme
+  les autres repères (lot confort allumé).
+- Deux requêtes de plus (créneaux de l'année et contrats des salariés affichés). Pas de migration.
+- Vérifié : 656 tests sur 656 ; types ; compilation ; démo locale (semaine du 7 décembre 2026 : Jean, 10 h de plus par semaine depuis janvier, « Contingent annuel dépassé (490h00) » ; Marie, 5 h cette semaine seulement, pas de repère).
+- Limite dite : 220 h fixe.
+
+## Lot 53 : contingent annuel réglable (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite des lots 46 à 52 (220 h fixe).
+
+- Réglages de la pré-paie : champ « Contingent annuel d'heures supplémentaires (h) », de 50 à 600 h ; vide ou 220 = règle
+  légale. Appliqué au rapport (« Année : … / N h », repos dû), à la pré-paie (contingent gardé dans le détail ; les périodes
+  plus anciennes restent sur 220 h) et au planning de la semaine.
+- **Migration** `20270101090000_hr_hours_annual_quota` : une colonne facultative sur `hr_hours_rules`, bornée en base.
+  À passer sur Neon avant la fusion, sur accord de Nizar.
+- Vérifié : 663 tests sur 663 ; types ; compilation ; démo locale (migration passée sur une base vide ; 700 h refusé par la base ; contingent 300 h : Jean 255 h sans alerte, Marie 510 h en rouge avec 105 h de repos dû ; 250 h enregistré depuis le formulaire et relu).
+- Hors lot, déjà en échec sur main avant ce lot : `tests/marketing-shop/lot-i-static.test.ts` et
+  `tests/payroll-prep/migration.test.ts` (un test chacun).
+## Lot 54 : détail des heures en CSV (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Indépendant du lot 53 (en attente de sa migration).
+
+- Pré-paie, page d'une période : lien « Détail des heures (CSV) » à côté de l'export pour le logiciel de paie
+  (`?format=detail`, lot paie allumé). Une ligne par salarié : heures normales, complémentaires (dont 25 %),
+  supplémentaires à 25 et 50 %, nuit, jour férié (dont 1er mai), dimanche, heures supplémentaires depuis le 1er janvier,
+  repos obligatoire dû, pris et restant, acomptes. Donne au cabinet ce qui n'a pas d'élément dans l'export de paie.
+- Même format que l'export des variables (« ; », CRLF, BOM, cellules neutralisées). Période sans détail des heures :
+  cellules vides. Instantané altéré : 409 comme les autres exports. Pas de migration.
+- Vérifié : 663 tests sur 663 ; types ; compilation ; démo locale (pré-paie de novembre 2026 : fichier detail-heures-2026-11-PROVISOIRE.csv ; Jean 714 h depuis janvier, 247 h de repos dû, 35 h pris, 212 h restant, 9 h un dimanche ; format inconnu = 404). Les 3 échecs de tests/payroll-prep existaient déjà sur main.
+
+## Lot 55 : créneau hors disponibilités signalé dès son enregistrement (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 33 (« pas d'alerte au moment de
+l'ajout du créneau, seulement dans la vue de la semaine »).
+
+- Ajout ou modification d'un créneau qui sort des plages déclarées par le salarié : le message devient « Créneau
+  ajouté. Attention : ce créneau sort des disponibilités déclarées par le salarié. » Information seule, rien n'est
+  refusé ; même règle que le repère « Hors disponibilités » de la semaine (salarié sans déclaration jamais signalé).
+- Lot confort allumé (HR_COMFORT_ENABLED). Lecture faite après l'enregistrement ; si elle échoue, le message reste
+  celui de l'enregistrement réussi. Pas de migration.
+- Vérifié : 677 tests sur 677 ; types ; compilation ; démo locale (Jean disponible lundi 8 h – 17 h : créneau 15 h – 21 h
+  averti ; mardi 9 h – 12 h, message simple).
+
+## Lot 56 : limites légales dites dès l'enregistrement du créneau (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Suite du lot 55 : les limites des lots 34, 35 et 38 n'étaient
+signalées que dans la vue de la semaine.
+
+- Ajout ou modification d'un créneau : le message de réussite ajoute « Limites légales : … » quand ce créneau touche
+  une limite : plus de 10 h ce jour, moins de 11 h de repos (avant ce créneau ou avant le suivant du salarié), pas de
+  pause de 20 min dès 6 h, plus de 48 h sur la semaine, 7 jours sur 7, pas de repos de 35 h. Information seule.
+- Mêmes règles que les repères de la semaine, calculées sur la semaine du seul salarié (société de la session). Lot
+  confort allumé ; lecture après l'enregistrement, sans effet sur lui si elle échoue. Pas de migration.
+- Vérifié : 686 tests sur 686 ; types ; compilation ; démo locale (Jean, mardi 6 h – 12 h ; ajout lundi 14 h – 23 h sans
+  pause : « moins de 11 h de repos ; pas de pause de 20 min », comme les repères de la semaine).
+- Limite dite : la moyenne de 44 h sur 12 semaines, le travail de nuit et le temps partiel restent signalés dans la
+  vue de la semaine seulement ; un créneau du dimanche n'est pas comparé au lundi de la semaine suivante (levé au lot 57).
+
+## Lot 57 : repos jusqu'au lundi suivant et moyenne sur 12 semaines dès l'enregistrement (14/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève deux limites dites au lot 56.
+
+- Ajout ou modification d'un créneau du dimanche : comparé au premier créneau du salarié le lundi suivant ; « moins de
+  11 h de repos » si le repos depuis la fin de la journée du dimanche est trop court.
+- Même message : « plus de 44 h en moyenne sur 12 semaines » quand la semaine du créneau et les 11 précédentes
+  dépassent cette moyenne (même calcul que la vue de la semaine, lot 36).
+- Lecture seule après l'enregistrement, bornée à la société de la session et au seul salarié ; lot confort allumé ;
+  sans effet sur l'enregistrement si elle échoue. Pas de migration.
+- Vérifié : 694 tests sur 694 ; types ; compilation ; démo locale (Jean, lundi 21 décembre 6 h – 12 h et 50 h par
+  semaine depuis fin septembre ; ajout dimanche 14 h – 23 h : « moins de 11 h de repos ; plus de 44 h en moyenne sur
+  12 semaines »).
+- Limite dite : le travail de nuit et le temps partiel restent signalés dans la vue de la semaine seulement.
+
+## Lot 58 : nuit, temps partiel et 1er mai dits dès l'enregistrement du créneau (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la dernière limite dite au lot 57.
+
+- Ajout ou modification d'un créneau : le message « Limites légales : … » ajoute, comme les repères de la semaine
+  (lots 37, 39, 40 et 41) : plus de 8 h ce jour pour un travailleur de nuit (plage de nuit de la société), plafond des
+  heures complémentaires dépassé, temps partiel planifié 35 h ou plus, coupure de temps partiel hors règle, 1er mai.
+- Contrat du seul salarié en vigueur dans la semaine, règles de la société ; lecture seule après l'enregistrement,
+  sans effet sur lui si elle échoue ; lot confort allumé. Pas de migration.
+- Message de réussite tenu sous 300 caractères (limite du bandeau) : au-delà, coupé à la dernière limite entière et
+  fini par « … ».
+- Vérifié : 706 tests sur 706 ; types ; compilation ; démo locale (Jean, contrat de 24 h, lundi 20 h – minuit, mardi
+  8 h – 10 h ; ajout mardi 14 h – minuit : « plus de 10 h ce jour ; plus de 8 h ce jour pour un travailleur de nuit ;
+  coupure de temps partiel hors règle », comme les repères de la semaine).
+- Limite dite : le contrat de moins de 24 h reste un repère de la ligne du salarié, pas une alerte du message.
+
+## Lot 59 : repos de 35 h à cheval sur deux semaines (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 35 (« le repos est cherché dans la
+semaine civile seulement »), qui donnait de fausses alertes.
+
+- Vue de la semaine et message d'enregistrement d'un créneau : le repos hebdomadaire est mesuré avec les créneaux des
+  35 h qui précèdent et qui suivent la semaine. Un repos à cheval (samedi soir → lundi matin) compte en entier s'il a
+  au moins 24 h dans la semaine (le jour de repos) ; sinon il ne compte pas pour cette semaine.
+- Exemple : du lundi au samedi 9 h – 17 h, reprise le lundi suivant à 8 h : 39 h de repos, plus d'alerte (avant ce
+  lot : 31 h comptées jusqu'au lundi 0 h, « Pas de repos de 35 h »). Reprise à 3 h : 34 h, alerte maintenue.
+- Lecture seule, bornée à la société de la session et aux salariés affichés ; lot confort. Pas de migration.
+- Vérifié : 715 tests sur 715 ; types ; compilation ; démo locale (les deux cas ci-dessus).
+- Limite dite : pas de dérogation (travail du dimanche autorisé, repos par roulement, jeunes travailleurs).
+
+## Lot 60 : dimanche, jours fériés et 1er mai à l'heure près (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite aux lots 44 et 45 (« jour où commence le
+créneau ») : un créneau de nuit n'était compté dimanche, férié ou 1er mai que s'il commençait ce jour-là.
+
+- Rapport d'heures, classeur Excel et pré-paie : les heures du dimanche, d'un jour férié retenu et du 1er mai sont
+  celles qui tombent ce jour-là, à l'heure près ; un créneau (ou un aller-retour pointé) qui passe minuit est coupé à
+  minuit, heure de la société, changement d'heure compris. Pause du créneau répartie au prorata.
+- Exemples : veille de Noël 20 h – 4 h : 4 h fériées (avant : aucune) ; samedi 22 h – dimanche 6 h : 6 h de dimanche
+  (avant : aucune) ; dimanche 23 h – lundi 2 h : 1 h de dimanche (avant : 3 h).
+- Le créneau reste rattaché à la période du jour où il commence (total prévu inchangé) : la nuit du 30 avril au 1er mai
+  apporte ses heures du 1er mai au rapport d'avril.
+- Textes d'aide de l'écran et du classeur mis à jour. Pas de migration ni de nouvelle requête. Les périodes de pré-paie
+  déjà clôturées gardent leur détail.
+- Vérifié : 727 tests sur 727 (dont 6 anciens tests réécrits pour la nouvelle règle) ; types ; compilation ; démo locale
+  (Jean, décembre 2026 : samedi 22 h – dimanche 6 h, veille de Noël 20 h – 4 h, dimanche 23 h – lundi 2 h : « Dim. 7h00 »
+  et « Férié 4h00 » ; avant ce lot : 3h00 et rien).
+- Limite dite : les repères de la vue de la semaine (1er mai chômé) restent au jour où commence le créneau.
+
+## Lot 61 : nuit du 30 avril au 1er mai signalée au planning (15/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 60.
+
+- Planning de la semaine (repère « 1er mai travaillé » et bandeau « … le 1er mai, jour chômé ») et message
+  d'enregistrement d'un créneau (« 1er mai chômé ») : un créneau commencé le 30 avril qui passe minuit compte aussi,
+  dans le fuseau de la société, comme le rapport d'heures depuis le lot 60. Un créneau qui finit à minuit pile, non.
+- Lecture seule, lot confort. Pas de migration ni de nouvelle requête.
+- Vérifié : 732 tests sur 732 ; types ; compilation ; démo locale (Jean, jeudi 30 avril 2026 22 h – vendredi 1er mai
+  4 h : « 1 créneau le 1er mai, jour chômé » et repère « 1er mai travaillé » dans la semaine du 27 avril).
+
+## Lot 62 : travailleur de nuit reconnu sur 12 mois (16/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 39 (« la qualité de travailleur de
+nuit est jugée sur la seule semaine affichée, pas sur 270 h par an »).
+
+- Planning de la semaine (repère « Travailleur de nuit » et « Plus de 8 h (travail de nuit) ») et message
+  d'enregistrement d'un créneau : est aussi travailleur de nuit le salarié qui a au moins 270 h dans la plage de nuit
+  de la société sur les 12 mois consécutifs qui finissent avec la semaine affichée (L3122-23, règle par défaut).
+- Pour un salarié reconnu ainsi, seuls les jours de plus de 8 h qui comprennent du travail de nuit sont signalés (une
+  journée de 9 h en plein jour n'est pas une alerte). L'infobulle du repère dit d'où vient la qualité.
+- Une requête de plus (créneaux des 12 mois des salariés affichés, ou du seul salarié pour le message). Lecture seule,
+  bornée à la société de la session ; lot confort. Pas de migration.
+- Vérifié : 741 tests sur 741 ; types ; compilation ; démo locale (semaine du 14 décembre 2026 : Jean, 40 nuits de 9 h
+  depuis janvier, une nuit de 9 h cette semaine et une journée de 9 h 30 : « Travailleur de nuit » et « Plus de 8 h
+  (travail de nuit) » sur la nuit seulement ; Marie, une seule nuit de 9 h : rien).
+- Limite dite : pas d'horaire habituel (seul le planning saisi compte) ; heures de nuit pause comprise.

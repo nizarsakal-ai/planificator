@@ -10,6 +10,7 @@ import { updateWorksiteWithPhotoRecipients } from "@/lib/actions/chantier-photo-
 import { PHOTO_RECIPIENTS_FORBIDDEN, readPhotoRecipientsField } from "@/lib/chantiers/photo-recipients"
 import { readManualCoordinates, resolveWorksiteCoordinates } from "@/lib/chantiers/worksite-coordinates"
 import { ymdToUtc } from "@/lib/chantiers/assignment-range"
+import { WORKSITE_HAS_INVOICES_MESSAGE, worksiteDeletionRefusal } from "@/lib/chantiers/worksite-deletion"
 import type { CoreResult, WriteActor } from "@/lib/actions/write-actor"
 import {
   updateChantierSchema,
@@ -376,16 +377,16 @@ export async function deleteChantier(worksiteId: string) {
   // Lot B (ADR-PLAN-003) : les factures sont des pièces conservées ; un chantier facturé ne se supprime pas.
   const invoiceCount = await prisma.invoice.count({ where: { worksiteId, companyId: user.companyId! } })
   if (invoiceCount > 0) {
-    return { error: "Ce chantier a des factures : il ne peut pas être supprimé. Archivez-le plutôt." }
+    return { error: WORKSITE_HAS_INVOICES_MESSAGE }
   }
 
   try {
     await prisma.worksite.delete({ where: { id: worksiteId } })
   } catch (error) {
-    // Facture créée entre le contrôle et la suppression : la contrainte Restrict refuse (P2003).
-    if (typeof error === "object" && error !== null && "code" in error && (error as { code?: string }).code === "P2003") {
-      return { error: "Ce chantier a des factures : il ne peut pas être supprimé. Archivez-le plutôt." }
-    }
+    // Pièce conservée rattachée au chantier (photo de camion, bon, réserve… ou facture créée entre le contrôle et
+    // la suppression) : la contrainte Restrict refuse (P2003) ; le motif affiché est celui de la contrainte violée.
+    const refusal = worksiteDeletionRefusal(error)
+    if (refusal) return { error: refusal }
     throw error
   }
 
@@ -509,6 +510,8 @@ export async function addEmployeeToBlock(
       findEmployee: (where) => prisma.employee.findFirst({ where, select: { id: true } }),
       findAssignments: (where) => prisma.assignment.findMany({ where, select: { id: true, date: true } }),
       createEmployeeAssignment: (data) => prisma.employeeAssignment.create({ data }),
+      findTakenDates: async (employeeId, dates) =>
+        (await prisma.employeeAssignment.findMany({ where: { employeeId, date: { in: dates } }, select: { date: true } })).map((r) => r.date),
       findConflicts: (where) =>
         prisma.employeeAssignment.findMany({
           where,

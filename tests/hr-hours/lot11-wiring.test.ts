@@ -16,9 +16,9 @@ const PAGES = "src/app/(dashboard)/planning-horaire"
 describe("base de données", () => {
   const sql = read(`prisma/migrations/${MIGRATION}/migration.sql`)
   const statements = sql.split("\n").filter((l) => !l.startsWith("--")).join("\n")
-  it("la migration du lot 11 est la dernière ; elle ne touche que deux tables et ne supprime aucune donnée", () => {
+  it("la migration du lot 11 est suivie de celle du lot 15 ; elle ne touche que deux tables et ne supprime aucune donnée", () => {
     const dirs = readdirSync("prisma/migrations").filter((d) => /^\d{14}_/.test(d)).sort()
-    assert.equal(dirs.at(-1), MIGRATION)
+    assert.ok(dirs.includes(MIGRATION) && dirs.indexOf("20261217090000_hr_payroll_holiday_hours") > dirs.indexOf(MIGRATION))
     assert.deepEqual([...new Set([...statements.matchAll(/ALTER TABLE "([a-z_]+)"/g)].map((m) => m[1]))].sort(), ["employee_deadlines", "payroll_export_codes"])
     assert.doesNotMatch(statements, /CREATE TABLE|DROP TABLE|DROP COLUMN|ALTER COLUMN|RENAME|TRUNCATE|\bINSERT\b|DELETE FROM|\bUPDATE "/)
     assert.deepEqual([...statements.matchAll(/DROP CONSTRAINT "([a-z_A-Z]+)"/g)].map((m) => m[1]), ["payroll_export_codes_element_known"], "seule contrainte retirée, aussitôt recréée plus large")
@@ -31,7 +31,7 @@ describe("base de données", () => {
   })
   it("liste fermée des éléments d'export : celle du code, et toutes les anciennes valeurs y sont encore", () => {
     const list: string[] | undefined = /"element" IN \(([^)]+)\)/.exec(statements)?.[1].split(",").map((s) => s.trim().replace(/'/g, ""))
-    assert.deepEqual(list, [...PAYROLL_ELEMENTS])
+    assert.deepEqual(list, PAYROLL_ELEMENTS.filter((e) => e !== "HOLIDAY_HOURS" && e !== "COMPLEMENTARY_25"), "HOLIDAY_HOURS (lot 15) et COMPLEMENTARY_25 (lot 22) arrivent par leur propre migration")
     const before = /"element" IN \(([^)]+)\)/.exec(read("prisma/migrations/20261211090000_hr_payroll_advances_export/migration.sql"))?.[1].split(",").map((s) => s.trim().replace(/'/g, "")) ?? []
     assert.equal(before.length, 12)
     for (const e of before) assert.ok((list as readonly string[] | undefined)?.includes(e), e)
@@ -107,10 +107,10 @@ describe("rapport d'heures : heures complémentaires et filtre par service", () 
     assert.match(view, /title="Heures complémentaires \(temps partiel\)"/)
     assert.match(view, /fmtMinutes\(r\.complementaryMinutes\)/)
     assert.match(view, /fmtMinutes\(total\(\(r\) => r\.complementaryMinutes\)\)/)
-    assert.match(view, /colSpan=\{6\} className="border-l px-3 py-1 text-center">Total prévu/)
+    assert.match(view, /colSpan=\{[78]\} className="border-l px-3 py-1 text-center">Total prévu/)
     const xlsx = read("src/lib/hr-hours/hours-report-xlsx.ts")
-    assert.match(xlsx, /"Heures normales", "Heures complémentaires", "Heures supplémentaires"/)
-    assert.match(xlsx, /hours\(r\.normalMinutes\), hours\(r\.complementaryMinutes\), hours\(r\.overtimeMinutes\)/)
+    assert.match(xlsx, /"Heures normales", "Heures complémentaires", "dont complémentaires à 25 %", capLabel, "Heures supplémentaires"/) // lot 22 ; lot 23 : plafond selon la convention
+    assert.match(xlsx, /hours\(r\.normalMinutes\), hours\(r\.complementaryMinutes\), hours\(r\.complementary25Minutes\), rules\.complementaryCap === "THIRD" \? r\.complementaryOverThirdWeeks : r\.complementaryOverTenthWeeks, hours\(r\.overtimeMinutes\)/)
   })
   it("pré-paie : colonne « Compl. » et règle dite", () => {
     const page = read("src/app/(dashboard)/pre-paie/[periodId]/page.tsx")

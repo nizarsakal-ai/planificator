@@ -143,6 +143,16 @@ enum AccommodationStatus {
   CANCELLED // Annulé
 }
 
+/// Type d'hébergement du carnet des logements.
+enum HousingPlaceKind {
+  UNKNOWN
+  HOTEL
+  APARTMENT
+  HOUSE
+  GITE
+  OTHER
+}
+
 enum ExpenseCategory {
   TRANSPORT // Transport / carburant / péage
   REPAS // Repas / restauration
@@ -389,6 +399,7 @@ model Company {
   timeclocks                      Timeclock[]
   settings                        CompanySettings?
   accommodations                  Accommodation[]
+  housingPlaces                   HousingPlace[]
   gmailConnection                 GmailConnection?
   processedGmailMessages          ProcessedGmailMessage[]
   pendingAccommodations           PendingAccommodation[]
@@ -519,21 +530,27 @@ model Company {
   leavePolicies              LeavePolicy[]
   kioskDevices               KioskDevice[]
   payrollExportCodes         PayrollExportCode[]
+  hrHoursRules               HrHoursRules?
 
   @@map("companies")
 }
 
 // Paramètres de l'entreprise — extensible sans toucher au schéma principal
 model CompanySettings {
-  id                    String  @id @default(cuid())
-  companyId             String  @unique
-  defaultDailyHours     Float   @default(10) // heures travaillées par journée
-  archiveDelayHours     Int     @default(48) // délai avant archivage auto après COMPLETED
-  invitationExpiryHours Int     @default(24) // durée de validité des liens d'invitation
-  timezone              String  @default("Europe/Paris")
-  primaryColor          String  @default("#0f3460")
+  id                       String    @id @default(cuid())
+  companyId                String    @unique
+  defaultDailyHours        Float     @default(10) // heures travaillées par journée
+  archiveDelayHours        Int       @default(48) // délai avant archivage auto après COMPLETED
+  invitationExpiryHours    Int       @default(24) // durée de validité des liens d'invitation
+  timezone                 String    @default("Europe/Paris")
+  primaryColor             String    @default("#0f3460")
   // La société peut couper toutes les fonctions d'IA (accord de sous-traitance) : assistant, lectures automatiques, extraction.
-  aiEnabled             Boolean @default(true)
+  aiEnabled                Boolean   @default(true)
+  // Accord collectif : un ADMIN accepte, au nom de la société, l'utilisation de l'IA ; les utilisateurs n'ont alors plus à
+  // l'accepter un par un. Désactivé tant qu'un ADMIN ne l'a pas enregistré (auteur, date et version du texte conservés).
+  aiConsentOnBehalfAt      DateTime?
+  aiConsentOnBehalfBy      String?
+  aiConsentOnBehalfVersion String?
 
   // Relations
   company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
@@ -999,6 +1016,8 @@ model User {
   // Accord de l'utilisateur avant tout envoi de ses données à l'IA (Apple 5.1.2, politique de confidentialité §4).
   aiConsentAt      DateTime?
   aiConsentVersion String?
+  // Retrait explicite de l'accord : prime sur l'accord collectif de la société (« retirer à tout moment dans Mon profil »).
+  aiOptOutAt       DateTime?
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
 
@@ -1320,7 +1339,7 @@ model Document {
   longitude                     Float?
   type                          DocumentType @default(DOCUMENT)
   uploadedAt                    DateTime     @default(now())
-  // PLAN-ACQ-005D — bridge Cloudinary authenticated (pas de re-upload)
+  // PLAN-ACQ-005D — pont vers la pièce jointe stockée (pas de re-upload)
   storagePublicId               String?
   sourceAcquisitionAttachmentId String?      @unique
 
@@ -1636,7 +1655,7 @@ model Signature {
   id           String   @id @default(cuid())
   assignmentId String   @unique
   signedById   String // employeeId of the team leader who signed
-  signatureUrl String // Cloudinary URL of the signature image
+  signatureUrl String // chemin /api/fichiers/… de l'image de signature (stockage OVH)
   signedAt     DateTime @default(now())
 
   assignment Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
@@ -1680,12 +1699,21 @@ model Accommodation {
   gmailSourceMessageId String?
   source               String? @default("manual") // "manual" | "gmail-scan" | "n8n" | "agent"
 
+  /// Lieu du carnet des logements auquel ce séjour est rattaché (null = pas encore rangé).
+  housingPlaceId String?
+
+  /// Prix total du séjour en centimes d'euro (null = inconnu).
+  totalPriceCents       Int?
+  /// Dernier jour où l'annulation est gratuite, inclus (null = inconnu ou non remboursable).
+  freeCancellationUntil DateTime? @db.Date
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   // Relations
-  company Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
-  team    Team    @relation(fields: [teamId], references: [id])
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  team         Team          @relation(fields: [teamId], references: [id])
+  housingPlace HousingPlace? @relation(fields: [housingPlaceId], references: [id], onDelete: SetNull)
 
   @@unique([companyId, bookingReference])
   @@unique([companyId, gmailSourceMessageId])
@@ -1694,7 +1722,62 @@ model Accommodation {
   @@index([startDate])
   @@index([bookingReference])
   @@index([status])
+  @@index([housingPlaceId])
   @@map("accommodations")
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// CARNET DES LOGEMENTS — un lieu réutilisable d'un chantier à l'autre
+// Chaque séjour (Accommodation) est rangé dans un lieu, retrouvé par son adresse normalisée.
+// ═══════════════════════════════════════════════════════════════════════════
+
+model HousingPlace {
+  id        String           @id @default(cuid())
+  companyId String
+  name      String?
+  kind      HousingPlaceKind @default(UNKNOWN)
+
+  address  String
+  city     String?
+  zipCode  String?
+  /// Clé de rapprochement : adresse + code postal sans accents, ponctuation ni abréviations.
+  matchKey String
+
+  latitude  Float?
+  longitude Float?
+
+  beds              Int?
+  bedrooms          Int?
+  /// Lits pour une personne (lits séparés) et lits pour deux.
+  singleBeds        Int?
+  doubleBeds        Int?
+  truckParking      Boolean?
+  kitchen           Boolean?
+  wifi              Boolean?
+  nightlyPriceCents Int?
+  bookingUrl        String?
+
+  hostName   String?
+  hostPhone  String?
+  hostEmail  String?
+  supplierId String?
+
+  /// Note de l'équipe, de 1 à 5.
+  rating        Int?
+  ratingComment String?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  company        Company         @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  supplier       Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  accommodations Accommodation[]
+
+  @@unique([companyId, matchKey])
+  @@index([companyId])
+  @@index([supplierId])
+  @@map("housing_places")
 }
 
 // ═══════════════════════════════════════════════════════════════════════════
@@ -3480,6 +3563,7 @@ model Supplier {
   purchaseOrders        PurchaseOrder[]
   equipmentRentals      EquipmentRentalContract[]
   equipmentMaintenances EquipmentMaintenance[]
+  housingPlaces         HousingPlace[]
 
   @@unique([companyId, id])
   @@unique([companyId, siret])
@@ -5758,6 +5842,7 @@ model EmployeeContract {
 enum ContractSignatureKind {
   CONTRACT
   AMENDMENT
+  ATTESTATION // lot 27 : attestation ou document à signer (texte seul, sans les termes du contrat)
 }
 
 enum ContractSignatureStatus {
@@ -5784,13 +5869,49 @@ model EmployeeContractSignature {
   signerUserId  String?
   signerName    String? // nom retapé par le salarié au moment de signer
   declineReason String?
+  dueDate       DateTime?               @db.Date // lot 29 : dernier jour pour signer (inclus) ; vide = sans limite
+  // Signature avec code (13/12/2026, drapeau CONTRACT_SIGNATURE_OTP_ENABLED) : tout reste vide tant que le drapeau est éteint.
+  signMethod         ContractSignMethod? // EMAIL_OTP : code reçu par e-mail et nom retapé ; NAME_ONLY : nom retapé seul
+  signerEmail        String? // adresse qui a reçu le code (montrée masquée à l'écran)
+  otpVerifiedAt      DateTime? // vérification du code
+  employerSignerId   String? // administrateur qui a contresigné pour l'employeur
+  employerSignerName String? // nom retapé par l'administrateur
+  employerSignedAt   DateTime?
+  deliveredAt        DateTime? // e-mail « contrat signé » accepté par le prestataire (remise au salarié)
 
   contract EmployeeContract @relation(fields: [contractId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   employee Employee         @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
+  otps     ContractSignatureOtp[]
 
   @@index([contractId, status])
   @@index([employeeId, companyId, status])
   @@map("employee_contract_signatures")
+}
+
+enum ContractSignMethod {
+  NAME_ONLY
+  EMAIL_OTP
+}
+
+/// Code à usage unique envoyé par e-mail au salarié qui signe. Seule l'empreinte (HMAC-SHA-256 salé) est stockée ;
+/// le code n'est jamais enregistré ni journalisé. 10 minutes de validité, 5 essais au plus.
+model ContractSignatureOtp {
+  id          String    @id @default(cuid())
+  companyId   String
+  signatureId String
+  userId      String
+  email       String
+  salt        String
+  codeHash    String
+  attempts    Int       @default(0)
+  expiresAt   DateTime
+  consumedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  signature EmployeeContractSignature @relation(fields: [signatureId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([signatureId, userId, createdAt])
+  @@map("contract_signature_otps")
 }
 
 model HrDepartment {
@@ -6076,7 +6197,7 @@ model SalaryAdvance {
 model PayrollExportCode {
   id          String   @id @default(cuid())
   companyId   String
-  element     String // NORMAL_HOURS, COMPLEMENTARY_HOURS (lot 11), OVERTIME_25… (liste fermée, contrôlée en base)
+  element     String // NORMAL_HOURS, COMPLEMENTARY_HOURS (lot 11), COMPLEMENTARY_25 (lot 22), HOLIDAY_HOURS (lot 15), OVERTIME_25… (liste fermée, contrôlée en base)
   exportCode  String // rubrique du dossier de paie, fournie par le cabinet comptable
   updatedById String
   updatedAt   DateTime @updatedAt
@@ -6085,6 +6206,27 @@ model PayrollExportCode {
 
   @@unique([companyId, element])
   @@map("payroll_export_codes")
+}
+
+/// Heures RH, lot 23 — règles de la convention collective pour le calcul des heures (une ligne par société au plus ;
+/// absente : règle légale). Taux unique de 10 à 100 % ou vide (règle légale) ; bornes contrôlées en base.
+model HrHoursRules {
+  id                   String   @id @default(cuid())
+  companyId            String   @unique
+  complementaryCap     String   @default("TENTH") // TENTH (dixième, règle légale) ou THIRD (tiers, par convention ou accord)
+  complementaryRatePct Int? // taux unique de chaque heure complémentaire ; vide : 10 % jusqu'au dixième, 25 % au-delà
+  overtimeRatePct      Int? // taux unique de chaque heure supplémentaire ; vide : 25 % les 8 premières, 50 % au-delà
+  nightStartMinute     Int? // lot 24 : début de la plage de nuit (minutes depuis minuit) ; vide avec la fin : 21 h – 6 h
+  nightEndMinute       Int? // lot 24 : fin de la plage de nuit
+  holidayMask          Int? // lot 24 : jours fériés retenus (bit i = i-e des 11 jours légaux) ; vide : les 11
+  annualOvertimeQuotaHours Int? // lot 53 : contingent annuel d'heures supplémentaires fixé par la convention ; vide : 220 h
+  updatedById          String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@map("hr_hours_rules")
 }
 
 model EmployeePayrollNumber {
@@ -6209,19 +6351,39 @@ model StaffParticipant {
 }
 
 model StaffMessage {
-  id             String   @id @default(cuid())
+  id             String    @id @default(cuid())
   companyId      String
   conversationId String
   authorId       String // fiche salarié de l'auteur
-  body           String
-  createdAt      DateTime @default(now())
+  body           String // vide une fois le message supprimé (lot 16)
+  createdAt      DateTime  @default(now())
+  editedAt       DateTime? // lot 16 : dernière modification par l'auteur
+  deletedAt      DateTime? // lot 16 : suppression par l'auteur ; le texte est alors effacé
+  // Lot 18 : pièce jointe facultative (PDF, JPEG, PNG ou WebP, 3 Mo au plus) ; contenu dans StaffMessageFile.
+  attachmentName String?
+  attachmentType String?
+  attachmentSize Int?
 
+  file         StaffMessageFile?
   conversation StaffConversation @relation(fields: [conversationId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
   author       Employee          @relation(fields: [authorId, companyId], references: [id, companyId], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([conversationId, createdAt])
   @@index([companyId])
   @@map("staff_messages")
+}
+
+// Lot 18 : contenu d'une pièce jointe de la messagerie, supprimé explicitement avec son message (auteur ou purge d'un an).
+model StaffMessageFile {
+  messageId String   @id
+  companyId String
+  bytes     Bytes
+  createdAt DateTime @default(now())
+
+  message StaffMessage @relation(fields: [messageId], references: [id], onDelete: NoAction, onUpdate: Cascade)
+
+  @@index([companyId])
+  @@map("staff_message_files")
 }
 
 model EmployeeDeviceBadge {

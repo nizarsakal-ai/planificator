@@ -608,11 +608,11 @@ describe("runAcquisitionAttachmentDownloadOrchestrator", () => {
     })
     const serialized = JSON.stringify(events)
     assert.ok(!serialized.includes("storagePublicId"))
-    assert.ok(!serialized.includes("cloudinary"))
+    assert.ok(!serialized.includes("ovh-s3:"))
     assert.ok(!serialized.includes("Bearer"))
   })
 
-  it("aucun appel Gmail/Cloudinary direct — uniquement downloadAttachment", async () => {
+  it("aucun appel Gmail/stockage direct — uniquement downloadAttachment", async () => {
     process.env.ACQUISITION_ATTACHMENT_DOWNLOAD_CRON_ENABLED = "true"
     process.env.PLANIFICATOR_ACQUISITION_ENABLED = "true"
     process.env.ACQUISITION_ATTACHMENT_DOWNLOAD_ENABLED = "true"

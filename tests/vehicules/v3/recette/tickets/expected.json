@@ -1,0 +1,42 @@
+{
+  "t1-gazole-net": {
+    "fuel": true,
+    "amount": "95.50",
+    "litres": "52.30",
+    "day": "2026-11-05",
+    "mileage": 123456,
+    "refund": false
+  },
+  "t2-gazole-photo-de-travers": {
+    "fuel": true,
+    "amount": "78.40",
+    "litres": "42.85",
+    "day": "2026-11-06",
+    "mileage": null,
+    "refund": false
+  },
+  "t3-sp95-e10": {
+    "fuel": true,
+    "amount": "54.90",
+    "litres": "30.00",
+    "day": "2026-11-07",
+    "mileage": null,
+    "refund": false
+  },
+  "t4-non-carburant": {
+    "fuel": false,
+    "amount": "12.40",
+    "litres": null,
+    "day": "2026-11-07",
+    "mileage": null,
+    "refund": false
+  },
+  "t5-remboursement": {
+    "fuel": true,
+    "amount": null,
+    "litres": null,
+    "day": "2026-11-08",
+    "mileage": null,
+    "refund": true
+  }
+}

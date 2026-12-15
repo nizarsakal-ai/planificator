@@ -1,6 +1,7 @@
 // Heures RH, lot 13 : mise en page du PDF d'un contrat ou d'un avenant signé (contenu figé à la demande de signature).
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer"
 import { SIGNATURE_KIND_LABEL } from "@/lib/hr-hours/staff.core"
+import { SIGN_METHOD_LABEL, maskEmail, methodOf } from "@/lib/hr-hours/contract-signature.core"
 import type { SignedDocument } from "@/lib/hr-hours/staff.service"
 
 const STAMP = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" })
@@ -26,18 +27,28 @@ export function SignedPdf({ d }: { d: SignedDocument }) {
         <Text style={S.company}>{d.companyName}</Text>
         <Text style={S.title}>{d.title}</Text>
         <Text style={S.kind}>{SIGNATURE_KIND_LABEL[d.kind]} · {d.employeeName}</Text>
-        <Text style={S.h2}>Termes du contrat</Text>
-        <Text style={S.para}>{d.terms}</Text>
+        {/* Lot 27 : une attestation n'a pas de termes de contrat joints. */}
+        {d.terms !== "" && <Text style={S.h2}>Termes du contrat</Text>}
+        {d.terms !== "" && <Text style={S.para}>{d.terms}</Text>}
         {paragraphs.length > 0 && <Text style={S.h2}>Texte soumis à la signature</Text>}
         {paragraphs.map((p, i) => <Text key={i} style={S.para}>{p}</Text>)}
         <View style={S.box} wrap={false}>
-          <Text style={[S.boxLine, { fontFamily: "Helvetica-Bold" }]}>Signé électroniquement par {d.signerName}</Text>
+          <Text style={[S.boxLine, { fontFamily: "Helvetica-Bold" }]}>{d.signMethod ? "Signature du salarié : " : "Signé électroniquement par "}{d.signerName}</Text>
           <Text style={S.boxLine}>Le {STAMP.format(d.respondedAt)} (heure de Paris), depuis son compte personnel.</Text>
+          {d.signMethod && <Text style={S.boxLine}>Méthode : {SIGN_METHOD_LABEL[methodOf(d.signMethod)]}{d.signMethod === "EMAIL_OTP" && d.signerEmail ? ` (code envoyé à ${maskEmail(d.signerEmail)}${d.otpVerifiedAt ? `, vérifié le ${STAMP.format(d.otpVerifiedAt)}` : ""})` : ""}.</Text>}
           <Text style={S.boxLine}>Document envoyé à la signature le {STAMP.format(d.requestedAt)}.</Text>
           <Text style={S.boxLine}>Empreinte SHA-256 du contenu signé :</Text>
           <Text style={S.mono}>{d.contentHash}</Text>
         </View>
-        <Text style={S.footer} fixed>Signature électronique simple : le salarié connecté à son compte a retapé son nom et confirmé son accord. Ce n&apos;est pas une signature qualifiée par un prestataire certifié. Référence {d.id}.</Text>
+        {d.employerSignedAt && d.employerSignerName && (
+          <View style={S.box} wrap={false}>
+            <Text style={[S.boxLine, { fontFamily: "Helvetica-Bold" }]}>Signature de l&apos;employeur : {d.employerSignerName}, pour {d.companyName}</Text>
+            <Text style={S.boxLine}>Le {STAMP.format(d.employerSignedAt)} (heure de Paris), depuis son compte d&apos;administrateur.</Text>
+            <Text style={S.boxLine}>Même contenu signé, même empreinte SHA-256 :</Text>
+            <Text style={S.mono}>{d.contentHash}</Text>
+          </View>
+        )}
+        <Text style={S.footer} fixed>Signature électronique simple : le salarié connecté à son compte a {d.signMethod === "EMAIL_OTP" ? "saisi un code à usage unique reçu par e-mail, retapé son nom" : "retapé son nom"} et confirmé son accord{d.employerSignedAt ? " ; un administrateur a signé pour l'employeur" : ""}. Ce n&apos;est pas une signature qualifiée par un prestataire certifié. Référence {d.id}.</Text>
       </Page>
     </Document>
   )

@@ -26,6 +26,8 @@ import {
   hasUsefulBookingData,
   regexFallbackParser,
 } from "@/lib/booking/extract-booking-fields"
+import { createOrGetBookingScanResult } from "@/lib/booking/booking-scan-result"
+import { groupStaysForList, stayDisplayStatus } from "@/lib/housing/housing-list"
 import { htmlToPlainText } from "@/lib/text/html-to-plain-text"
 import {
   formatDateOnlyForInput,
@@ -697,6 +699,57 @@ describe("PLAN-BOOKING-E2E-PROOF-001 — fixture + extraction déterministe (san
 
     const again = regexFallbackParser(plain)
     assert.deepEqual(again, parsed)
+  })
+
+  it("courriel fictif → scan et rejeu → confirmation manuelle → classement du séjour, en mémoire", async () => {
+    const parsed = await extractBookingFields(plain, "fixture-chain", null)
+    const input = {
+      companyId: "co1", messageId: "fixture-chain", parsed, snippet: plain,
+      matchedTeamId: null, adminId: null,
+    }
+    const rows: PendingRow[] = []
+    const tx = {
+      pendingAccommodation: {
+        findFirst: async ({ where }: { where: Pick<PendingRow, "companyId" | "gmailMessageId"> }) =>
+          rows.find(r => r.companyId === where.companyId && r.gmailMessageId === where.gmailMessageId) ?? null,
+        create: async ({ data }: { data: Partial<PendingRow> }) => {
+          // Aucun champ métier fourni par défaut : seule la sortie du scan alimente le séjour.
+          const row = basePending({ address: null, city: null, zipCode: null, startDate: null, endDate: null,
+            propertyName: null, contactName: null, contactPhone: null, doorCode: null, ...data })
+          rows.push(row)
+          return row
+        },
+        update: async ({ data }: { data: Partial<PendingRow> }) => Object.assign(rows[0], data),
+      },
+      user: { findMany: async () => [] },
+    }
+    const scanned = await createOrGetBookingScanResult(tx as never, input)
+    const replay = await createOrGetBookingScanResult(tx as never, input)
+    assert.equal(scanned.resultType, "PENDING_ACCOMMODATION")
+    assert.equal(scanned.createdNew, true)
+    assert.equal(replay.createdNew, false)
+    assert.equal(scanned.resultEntityId, replay.resultEntityId)
+    assert.equal(rows.length, 1)
+    assert.equal(rows[0].status, "PENDING")
+    const { state, deps } = makeConfirmWorld({
+      pendings: rows, teams: [{ ...teamCo1(), companyId: "co1", active: true }],
+    })
+    const confirm = () => confirmPendingAccommodationImpl(rows[0].id, "team1", deps(session("ADMIN")))
+    assert.deepEqual(await confirm(), { success: true, idempotent: false })
+    assert.deepEqual(await confirm(), { success: true, idempotent: true })
+    assert.equal(state.accommodations.length, 1)
+    const stay = state.accommodations[0]
+    assert.equal(stay.gmailSourceMessageId, "fixture-chain")
+    assert.equal(stay.address, "42 rue des Lilas Inventés")
+    assert.equal(formatDateOnlyForInput(stay.startDate), "2026-08-15")
+    assert.equal(formatDateOnlyForInput(stay.endDate), "2026-08-18")
+    assert.ok(state.revalidated.includes("/logements"))
+    const display = (day: number) => stayDisplayStatus({ ...stay, status: "UPCOMING" }, utcDate(2026, 8, day))
+    for (const [day, group] of [[14, "upcoming"], [15, "active"], [18, "active"], [19, "past"]] as const) {
+      const list = groupStaysForList([{ ...stay, statusDisplay: display(day) }])
+      assert.equal(list[group][0].id, state.pendings[0].accommodationId)
+    }
+    assert.equal(stayDisplayStatus({ ...stay, status: "CANCELLED" }, utcDate(2026, 8, 15)), "CANCELLED")
   })
 
   it("façade gmail.actions délègue aux cores testés", () => {

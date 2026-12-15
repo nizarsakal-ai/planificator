@@ -5,14 +5,17 @@
  * consultatif par salarié (deux saisies simultanées pour le même salarié passent l'une après l'autre).
  * Aucun calcul de salaire ni de cotisation.
  */
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
+import { annualQuotaMinutes, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 import { Prisma, type PrismaClient } from "@prisma/client"
-import { coversWholeDay, isPublicHoliday } from "@/lib/hr-hours/leave.core"
+import { coversWholeDay, isPublicHoliday, isRetainedHoliday } from "@/lib/hr-hours/leave.core"
 import {
   HR_HOURS_ERRORS, addDays, buildHoursReport, contractsOverlap, formatDay, localParts, localToUtc, longDay, mondayOf, parseDay, planContract, planShift, safeTimeZone,
-  shiftsOverlap, weeksOf, type ContractLike, type ContractType, type ReportRow,
+  mandatoryRestMinutes, shiftsOverlap, weeksOf, yearToDateOvertime, type ContractLike, type ContractType, type ReportRow,
 } from "@/lib/hr-hours/hr-hours.core"
 
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
+import { compRestTakenMinutes } from "@/lib/hr-hours/mandatory-rest.core"
 import { punchPairsForReport } from "@/lib/hr-hours/attendance.service"
 import { releaseContractSignatures } from "@/lib/hr-hours/staff.service"
 
@@ -123,7 +126,14 @@ export async function listContractsView(db: Db, companyId: string) {
 
 // ───────────────────────────── créneaux ─────────────────────────────
 
-export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ id: string; monday: string }>> {
+/** Lot 55 : où tombe le créneau enregistré (jour et minute locaux, durée pause comprise), pour l'avertissement de disponibilité. */
+export interface PlacedShift { shiftId: string; employeeId: string; day: string; startMinute: number; lengthMinutes: number; timeZone: string }
+function placedOf(shiftId: string, employeeId: string, s: { startAt: Date; endAt: Date }, timeZone: string): PlacedShift {
+  const p = localParts(s.startAt, timeZone)
+  return { shiftId, employeeId, day: p.day, startMinute: p.minute, lengthMinutes: Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60000), timeZone }
+}
+
+export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ id: string; monday: string; placed: PlacedShift }>> {
   const timeZone = await companyTimeZone(db, ctx.companyId)
   const plan = planShift(input, timeZone)
   if (!plan.ok) return plan
@@ -142,7 +152,7 @@ export async function createShift(db: Db, ctx: HrHoursCtx, employeeId: string, i
       select: { id: true },
     })
     await audit(tx, ctx, "CREATED", "WorkShift", created.id, `Créneau de ${employee.firstName} ${employee.lastName} le ${formatDay(s.day)} (${input.start}–${input.end})`)
-    return { id: created.id, monday: formatDay(mondayOf(s.day)) }
+    return { id: created.id, monday: formatDay(mondayOf(s.day)), placed: placedOf(created.id, employee.id, s, timeZone) }
   })
 }
 
@@ -168,7 +178,7 @@ async function notifyEmployees(tx: Tx, companyId: string, employeeIds: readonly 
 
 /** Lot 7 : modifie un créneau (jour, heures, pause, poste, remarque). Le statut est conservé ; un créneau déjà publié
  * prévient le salarié. Refusé si la présence du jour (ancien ou nouveau) est déjà validée. */
-export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ monday: string }>> {
+export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, input: Parameters<typeof planShift>[0]): Promise<HrHoursResult<{ monday: string; placed: PlacedShift }>> {
   const timeZone = await companyTimeZone(db, ctx.companyId)
   const plan = planShift(input, timeZone)
   if (!plan.ok) return plan
@@ -192,7 +202,7 @@ export async function updateShift(db: Db, ctx: HrHoursCtx, shiftId: string, inpu
     await tx.shiftOffer.updateMany({ where: { shiftId: shift.id, companyId: ctx.companyId, status: "PENDING" }, data: { status: "CANCELLED", respondedAt: new Date() } })
     await audit(tx, ctx, "UPDATED", "WorkShift", shift.id, `Créneau modifié : ${formatDay(s.day)} (${input.start}–${input.end})`)
     if (shift.status === "PUBLISHED") await notifyEmployees(tx, ctx.companyId, [shift.employeeId], "Un de vos horaires a changé", () => `Nouveau créneau le ${longDay(s.day)}, de ${input.start} à ${input.end}.`)
-    return { monday: formatDay(mondayOf(s.day)) }
+    return { monday: formatDay(mondayOf(s.day)), placed: placedOf(shift.id, shift.employeeId, s, timeZone) }
   })
 }
 
@@ -265,7 +275,7 @@ export async function publishWeek(db: Db, ctx: HrHoursCtx, mondayInput: string, 
   })
 }
 
-export interface WeekShift { id: string; employeeId: string; day: string; startMinute: number; endMinute: number; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; status: "DRAFT" | "PUBLISHED"; toReplace: boolean }
+export interface WeekShift { id: string; employeeId: string; day: string; startMinute: number; endMinute: number; workMinutes: number; breakMinutes: number; position: string | null; note: string | null; status: "DRAFT" | "PUBLISHED"; toReplace: boolean; startMs: number; endMs: number }
 /** Semaine de planning : salariés actifs, créneaux rangés par jour local, contrat en vigueur et absences validées. */
 export async function getWeekView(db: Db, companyId: string, monday: Date, opts: { departmentId?: string | null } = {}) {
   const { timeZone, from, to } = await weekBounds(db, companyId, monday)
@@ -280,11 +290,11 @@ export async function getWeekView(db: Db, companyId: string, monday: Date, opts:
   const weekShifts: WeekShift[] = shifts.map((s) => {
     const start = localParts(s.startAt, timeZone), end = localParts(s.endAt, timeZone)
     const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / 60_000)
-    return { id: s.id, employeeId: s.employeeId, day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, status: s.status, toReplace: s.toReplace }
+    return { id: s.id, employeeId: s.employeeId, day: start.day, startMinute: start.minute, endMinute: end.minute, workMinutes: Math.max(0, length - s.breakMinutes), breakMinutes: s.breakMinutes, position: s.position, note: s.note, status: s.status, toReplace: s.toReplace, startMs: s.startAt.getTime(), endMs: s.endAt.getTime() }
   })
   const absentDays = new Set<string>(), halfAbsentDays = new Set<string>()
   for (const a of absences) for (let d = a.startDate.getTime() < monday.getTime() ? monday : a.startDate; d.getTime() <= Math.min(a.endDate.getTime(), sunday.getTime()); d = addDays(d, 1)) (coversWholeDay(a, d) ? absentDays : halfAbsentDays).add(`${a.employeeId}|${formatDay(d)}`)
-  return { timeZone, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, halfAbsentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
+  return { timeZone, from, to, employees, shifts: weekShifts, contracts: contracts as ContractLike[], absentDays, halfAbsentDays, draftCount: weekShifts.filter((s) => s.status === "DRAFT").length }
 }
 
 export const MY_SHIFTS_DAYS = 28
@@ -307,11 +317,28 @@ export async function listMyUpcomingShifts(db: Db, companyId: string, employeeId
   })
 }
 
+/**
+ * Lot 52 — heures supplémentaires prévues depuis le 1er janvier jusqu'au dimanche `sunday` (semaine affichée comprise),
+ * pour les salariés donnés ; même calcul que le rapport (lot 46). Sert au repère « Contingent annuel dépassé ».
+ */
+export async function yearOvertimeThroughWeek(db: Db, companyId: string, employeeIds: readonly string[], sunday: Date, timeZone: string): Promise<Map<string, number>> {
+  if (employeeIds.length === 0) return new Map()
+  const yearMondays = weeksOf(parseDay(`${sunday.getUTCFullYear()}-01-01`) as Date, sunday)
+  const [shifts, contracts] = await Promise.all([
+    db.workShift.findMany({
+      where: { companyId, employeeId: { in: [...employeeIds] }, startAt: { gte: localToUtc(yearMondays[0], 0, timeZone), lt: localToUtc(addDays(sunday, 1), 0, timeZone) } },
+      take: 100000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true },
+    }),
+    db.employeeContract.findMany({ where: { companyId, employeeId: { in: [...employeeIds] }, startDate: { lte: sunday } }, take: 5000, select: { id: true, employeeId: true, type: true, startDate: true, endDate: true, weeklyMinutes: true, hourlyRateCents: true, monthlyBaseCents: true } }),
+  ])
+  return yearToDateOvertime({ employeeIds, contracts: contracts as ContractLike[], shifts, to: sunday, timeZone })
+}
+
 // ───────────────────────────── rapport ─────────────────────────────
 
 /** Rapport d'heures de [from, to] (jours civils inclus). Salariés actifs, plus ceux qui ont un créneau dans la période. */
 /** `departmentId` (lot 11) : ne garde que les salariés rangés dans ce service ; un identifiant inconnu ne renvoie personne. */
-export async function getHoursReport(db: Db, companyId: string, from: Date, to: Date, opts: { departmentId?: string | null } = {}): Promise<{ rows: ReportRow[]; mondays: string[]; timeZone: string }> {
+export async function getHoursReport(db: Db, companyId: string, from: Date, to: Date, opts: { departmentId?: string | null } = {}): Promise<{ rows: ReportRow[]; mondays: string[]; timeZone: string; rules: HoursRules }> {
   const timeZone = await companyTimeZone(db, companyId)
   const mondays = weeksOf(from, to)
   const wideFrom = localToUtc(mondays[0], 0, timeZone), wideTo = localToUtc(addDays(mondays[mondays.length - 1], 7), 0, timeZone)
@@ -329,6 +356,34 @@ export async function getHoursReport(db: Db, companyId: string, from: Date, to: 
     orderBy: [{ lastName: "asc" }, { firstName: "asc" }], take: 500,
     select: { id: true, firstName: true, lastName: true, jobTitle: true },
   })
-  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isPublicHoliday(d) } })
-  return { rows, mondays: mondays.map(formatDay), timeZone }
+  // Lot 23 : règles de la convention collective (plafond et taux des complémentaires) ; absentes : règle légale.
+  const rules = await getHoursRules(db, companyId)
+  const rows = buildHoursReport({ employees, contracts: contracts as (ContractLike & { type: ContractType })[], shifts, timeclocks: pointed, from, to, timeZone, isHoliday: (day) => { const d = parseDay(day); return d !== null && isRetainedHoliday(d, rules) }, rules })
+  // Lot 46 : heures supplémentaires depuis le 1er janvier (contingent annuel), sur les créneaux des salariés du rapport.
+  const yearMondays = weeksOf(parseDay(`${to.getUTCFullYear()}-01-01`) as Date, to)
+  const ids = rows.map((r) => r.employee.id)
+  if (ids.length > 0) {
+    const yearShifts = await db.workShift.findMany({
+      where: { companyId, employeeId: { in: ids }, startAt: { gte: localToUtc(yearMondays[0], 0, timeZone), lt: wideTo } },
+      take: 100000, select: { id: true, employeeId: true, startAt: true, endAt: true, breakMinutes: true },
+    })
+    const year = yearToDateOvertime({ employeeIds: ids, contracts: contracts as ContractLike[], shifts: yearShifts, to, timeZone })
+    // Lot 48 : contrepartie obligatoire en repos au-delà du contingent, selon l'effectif (salariés actifs de la société).
+    const headcount = await db.employee.count({ where: { companyId, active: true } })
+    for (const r of rows) {
+      r.yearOvertimeMinutes = year.get(r.employee.id) ?? 0
+      r.mandatoryRestMinutes = mandatoryRestMinutes(r.yearOvertimeMinutes, headcount, annualQuotaMinutes(rules))
+    }
+    // Lot 50 : repos compensateurs validés pris dans l'année, déduits du repos dû à l'affichage.
+    const owing = rows.filter((r) => (r.mandatoryRestMinutes ?? 0) > 0).map((r) => r.employee.id)
+    if (owing.length > 0) {
+      const rests = await db.absence.findMany({
+        where: { companyId, employeeId: { in: owing }, type: "COMP_REST", status: "APPROVED", startDate: { lte: to }, endDate: { gte: parseDay(`${to.getUTCFullYear()}-01-01`) as Date } },
+        take: 5000, select: { employeeId: true, startDate: true, endDate: true, startsAfternoon: true, endsAtNoon: true },
+      })
+      const taken = compRestTakenMinutes(rests, contracts, to)
+      for (const id of owing) { const r = rows.find((x) => x.employee.id === id); if (r) r.restTakenMinutes = taken.get(id) ?? 0 }
+    }
+  }
+  return { rows, mondays: mondays.map(formatDay), timeZone, rules }
 }

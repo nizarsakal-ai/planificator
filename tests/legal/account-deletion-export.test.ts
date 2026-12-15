@@ -6,7 +6,7 @@ process.env.DATABASE_URL ??= "postgresql://test:test@localhost:5432/test"
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
 import { authorizedCallback } from "@/auth.config"
-import { anonymizedEmail, cloudinaryPublicIdFromUrl, deleteOwnAccountImpl, type AccountDeletionDeps } from "@/lib/account/account-deletion.core"
+import { anonymizedEmail, deleteOwnAccountImpl, type AccountDeletionDeps } from "@/lib/account/account-deletion.core"
 import { buildPersonalDataExport, exportFileName, stripSensitive } from "@/lib/account/personal-data-export"
 import { privacyContactEmail } from "@/lib/legal/legal-documents"
 
@@ -87,20 +87,13 @@ describe("suppression de son compte", () => {
     assert.equal(r.ok, false); if (!r.ok) { assert.equal(r.code, "LAST_ADMIN"); assert.deepEqual(r.companies, ["A"]) }
   })
   it("efface la photo de profil après la suppression", async () => {
-    const { d, deleted } = deps({ avatars: ["https://res.cloudinary.com/x/image/upload/v1/planificator/c1/avatars/employee-e1.jpg"] })
+    const { d, deleted } = deps({ avatars: ["/api/fichiers/companies/c1/avatars/u.jpg"] })
     assert.deepEqual(await deleteOwnAccountImpl(ok, d), { ok: true })
     assert.equal(deleted.length, 1)
   })
   it("un échec chez l'hébergeur de la photo ne fait pas échouer la suppression du compte", async () => {
-    const { d } = deps({ avatars: ["https://res.cloudinary.com/x/image/upload/v1/a.jpg"], deleteAvatars: async () => { throw new Error("réseau") } })
+    const { d } = deps({ avatars: ["/api/fichiers/companies/c1/avatars/v.jpg"], deleteAvatars: async () => { throw new Error("réseau") } })
     assert.deepEqual(await deleteOwnAccountImpl(ok, d), { ok: true })
-  })
-  it("identifiant Cloudinary tiré de l'adresse, jamais d'une adresse étrangère", () => {
-    assert.equal(cloudinaryPublicIdFromUrl("https://res.cloudinary.com/demo/image/upload/v1732/planificator/c1/avatars/employee-e1.jpg"), "planificator/c1/avatars/employee-e1")
-    assert.equal(cloudinaryPublicIdFromUrl("https://res.cloudinary.com/demo/image/upload/c_fill,w_300/v1732/a/b.png"), "a/b")
-    assert.equal(cloudinaryPublicIdFromUrl("https://exemple.fr/image/upload/v1/a.jpg"), null)
-    assert.equal(cloudinaryPublicIdFromUrl("pas une url"), null)
-    assert.equal(cloudinaryPublicIdFromUrl(null), null)
   })
 })
 

@@ -1,3 +1,4 @@
+import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 // Relevés bancaires PDF.
 // 1) Lecture EXACTE : le texte du PDF est repositionné en lignes et en colonnes ; une opération = une ligne qui commence par une
 //    date et porte un montant sous l'en-tête « Débit » ou « Crédit » (ou « Montant » signé). Les montants sont ceux du fichier,
@@ -6,6 +7,8 @@
 //    l'OCR des factures fournisseurs. Le résultat est toujours présenté à l'utilisateur avec ses totaux avant import.
 import { parseBankAmount } from "@/lib/accounting/c5/bank-import"
 import { isBillingOcrEnabled } from "@/lib/billing/billing-feature-flag"
+import { isAiDocumentMinimizationEnabled } from "@/lib/ai/document-minimization-flag"
+import { stripImageMetadata } from "@/lib/ai/image-metadata"
 
 export interface PdfCell { x: number; right: number; text: string }
 export interface PdfLine { page: number; y: number; h: number; cells: PdfCell[] }
@@ -170,17 +173,35 @@ export function parseStatementPayload(text: string): Table {
   return { header: ["Date", "Libellé", "Montant", "Référence"], rows }
 }
 
+type BankImageType = "image/png" | "image/webp" | "image/jpeg"
+export type BankStatementBlock =
+  | { type: "document"; source: { type: "base64"; media_type: "application/pdf"; data: string } }
+  | { type: "image"; source: { type: "base64"; media_type: BankImageType; data: string } }
+
+/**
+ * Document envoyé à la lecture par reconnaissance. Le PDF part TOUJOURS entier et tel quel : toutes les opérations sont
+ * demandées, et le signe de chaque montant dépend de sa colonne (Débit / Crédit), donc de la mise en page ; on n'y
+ * envoie ni texte extrait ni pages choisies. Seule minimisation (interrupteur AI_DOCUMENT_MINIMIZATION_ENABLED) :
+ * une photo de relevé perd ses métadonnées (EXIF, GPS) ; illisible ⇒ erreur, jamais l'original.
+ */
+export async function buildBankStatementBlock(file: { data: Buffer; mime: string }, env: Record<string, string | undefined> = process.env): Promise<BankStatementBlock> {
+  if (file.mime === "application/pdf") return { type: "document", source: { type: "base64", media_type: "application/pdf", data: file.data.toString("base64") } }
+  const mediaType: BankImageType = file.mime === "image/png" ? "image/png" : file.mime === "image/webp" ? "image/webp" : "image/jpeg"
+  let data = file.data
+  if (isAiDocumentMinimizationEnabled(env)) {
+    try { data = await stripImageMetadata(file.data, mediaType) } catch { throw new Error("Photo du relevé illisible : importez le relevé en PDF, CSV ou OFX.") }
+  }
+  return { type: "image", source: { type: "base64", media_type: mediaType, data: data.toString("base64") } }
+}
+
 /** Lecteur par reconnaissance, ou null s'il n'est pas activé (drapeau OCR de facturation + clé d'API) ; jamais en test. */
 export function getBankAiReader(): ((file: { data: Buffer; mime: string }) => Promise<Table>) | null {
   const apiKey = process.env.ANTHROPIC_API_KEY
   if (process.env.NODE_ENV === "test" || process.env.NODE_TEST_CONTEXT || !isBillingOcrEnabled() || !apiKey) return null
   return async (file) => {
     const { default: Anthropic } = await import("@anthropic-ai/sdk")
-    const client = new Anthropic({ apiKey, maxRetries: 0, timeout: 240_000 })
-    const data = file.data.toString("base64")
-    const block = file.mime === "application/pdf"
-      ? { type: "document" as const, source: { type: "base64" as const, media_type: "application/pdf" as const, data } }
-      : { type: "image" as const, source: { type: "base64" as const, media_type: (file.mime === "image/png" ? "image/png" : file.mime === "image/webp" ? "image/webp" : "image/jpeg") as "image/png" | "image/webp" | "image/jpeg", data } }
+    const client = new Anthropic({ baseURL: ANTHROPIC_API_BASE_URL, apiKey, maxRetries: 0, timeout: 240_000 })
+    const block = await buildBankStatementBlock(file)
     let res
     try {
       res = await client.messages.stream({ model: process.env.BILLING_OCR_MODEL ?? "claude-sonnet-5-5", max_tokens: 32_000, messages: [{ role: "user", content: [block, { type: "text", text: BANK_STATEMENT_PROMPT }] }] }).finalMessage()

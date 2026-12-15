@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { auth } from "@/auth"
+import { businessDay } from "@/lib/time/business-day"
 import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -17,7 +18,11 @@ import {
   FileText,
   CalendarOff,
   Download,
+  BedDouble,
 } from "@/components/icons/icones"
+import { loadHousingNeeds } from "@/lib/housing/housing-needs"
+import { housingGeocoder } from "@/lib/housing/housing-geocode"
+import { housingDashboardSummary, housingDashboardText } from "@/lib/housing/housing-dashboard"
 import { cn } from "@/lib/utils"
 import { AssignmentsChart } from "@/components/dashboard/AssignmentsChart"
 import { WorksiteStatusChart } from "@/components/dashboard/WorksiteStatusChart"
@@ -33,6 +38,8 @@ import { getHrTodo, hrTodoIsEmpty } from "@/lib/hr-hours/hr-todo.service"
 import { teamScopeOf } from "@/lib/hr-hours/attendance.core"
 import { HrTodoStrip } from "@/components/hr-hours/HrTodoStrip"
 import { loadInterventionExtras } from "@/lib/dashboard/next-intervention-extras"
+import { isFinanceDashboardEnabled } from "@/lib/finance-dashboard/finance-feature-flag"
+import { FinanceOverview, FinanceReportView, FinanceTabs, viewFromParam, type DashboardView } from "@/components/dashboard/finance/FinanceDashboard"
 import {
   AgendaRow, DashboardHero, LEAF, MonthCell, PANEL, Pill, SectionHeading, StatCard,
   greetingFirstName, startOfTodayUtc, toNextIntervention, type HeroProps,
@@ -64,6 +71,7 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
             icon={Building2}
             description="Multi-tenant"
             color="blue"
+            href="/super-admin/entreprises"
           />
           <StatCard
             title="Utilisateurs totaux"
@@ -71,12 +79,13 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
             icon={Users}
             description="Tous rôles confondus"
             color="green"
+            href="/super-admin/entreprises"
           />
           <div className={cn(PANEL, "flex flex-col justify-center gap-1.5 p-[18px] sm:col-span-2 xl:col-span-1")}>
             <p className="text-sm font-bold text-pf-ink">Accès rapide</p>
             <p className="text-sm text-pf-muted">
               Gérez les entreprises depuis le menu{" "}
-              <span className="font-semibold text-pf-ink">Entreprises</span>{" "}
+              <Link href="/super-admin/entreprises" className="rounded-sm font-semibold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Entreprises</Link>{" "}
               dans la barre latérale.
             </p>
           </div>
@@ -89,12 +98,36 @@ async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroP
 // ─── Dashboard Admin ─────────────────────────────────────────────────────────
 
 /** `hero` absent : rendu sous « Mon entreprise » pour le Super Admin, sans second bandeau. */
-async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: HeroProps }) {
+/**
+ * `finance` présent (drapeau FINANCE_DASHBOARD_ENABLED, ADMIN/SUPER_ADMIN) : onglets « Vue d'ensemble » / « Rapport
+ * financier ». Vue d'ensemble = bloc financier en tête puis le contenu ci-dessous, inchangé ; rapport = onglet seul.
+ */
+interface FinanceDashboardParams { view: DashboardView; annee?: string; du?: string; au?: string; par?: string }
+
+async function AdminDashboard({ companyId, hero, finance }: { companyId: string; hero?: HeroProps; finance?: FinanceDashboardParams }) {
+  if (finance?.view === "finances") {
+    return (
+      <div className="space-y-6">
+        {hero && <DashboardHero {...hero} lead="Rapport financier de votre entreprise." />}
+        <FinanceTabs view="finances" />
+        <FinanceReportView companyId={companyId} params={{ du: finance.du, au: finance.au, par: finance.par }} />
+      </div>
+    )
+  }
+
   const now   = new Date()
   const day30 = new Date(now); day30.setDate(day30.getDate() - 29); day30.setHours(0,0,0,0)
 
   const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
   const endOfMonth   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59)
+
+  // Logements : équipes sans logement à venir et séjours à vérifier (jamais bloquant pour le tableau de bord).
+  const housingPromise = loadHousingNeeds(prisma, companyId, businessDay(now), housingGeocoder)
+    .then(housingDashboardSummary)
+    .catch((err) => {
+      console.error("[tableau de bord] logements", err instanceof Error ? err.name : "Error")
+      return null
+    })
 
   const [
     employeesCount, teamsCount, clientsCount,
@@ -153,6 +186,7 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
   // Heures RH, lot 7 : ce qui attend une décision (lecture seule, bornée par la société ; chaque compteur suit son drapeau).
   const hrTodo = isHrHoursEnabled() ? await getHrTodo(prisma, companyId, now, { attendance: isHrAttendanceEnabled(), comfort: isHrComfortEnabled() }) : null
 
+  const housing = await housingPromise
   const nextExtras = nextAssignment ? await loadInterventionExtras(prisma, companyId, nextAssignment.worksite) : null
   const totalHours = hoursResult._sum.hoursWorked ?? 0
   const currentMonth = now.getMonth() + 1
@@ -185,10 +219,10 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
   const statusMap: Record<string, number> = {}
   worksitesByStatus.forEach((w) => { statusMap[w.status] = w._count._all })
   const pieData = [
-    { name: "Planifié",   value: statusMap["PLANNED"]     ?? 0, color: "#94a3b8" },
-    { name: "En cours",   value: statusMap["IN_PROGRESS"] ?? 0, color: "#5062e6" },
-    { name: "Prolongé",   value: statusMap["EXTENDED"]    ?? 0, color: "#f59e0b" },
-    { name: "Terminé",    value: statusMap["COMPLETED"]   ?? 0, color: "#22c55e" },
+    { name: "Planifié",   value: statusMap["PLANNED"]     ?? 0, color: "#94a3b8", href: "/chantiers?etat=planned" },
+    { name: "En cours",   value: statusMap["IN_PROGRESS"] ?? 0, color: "#5062e6", href: "/chantiers?etat=active" },
+    { name: "Prolongé",   value: statusMap["EXTENDED"]    ?? 0, color: "#f59e0b", href: "/chantiers?etat=active" },
+    { name: "Terminé",    value: statusMap["COMPLETED"]   ?? 0, color: "#22c55e", href: "/chantiers?etat=done" },
   ]
 
   const newTask = <NouvelleTacheDialog employees={taskEmployees} worksites={taskWorksites} />
@@ -205,6 +239,13 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
           <div className="flex items-center justify-end">{newTask}</div>
         )}
       </Reveal>
+
+      {finance && (
+        <Reveal className="space-y-4">
+          <FinanceTabs view="apercu" />
+          <FinanceOverview companyId={companyId} year={finance.annee} />
+        </Reveal>
+      )}
 
       {/* Heures RH, lot 7 : présences à valider, échéances proches, créneaux à remplacer (rien si tout est à zéro). */}
       {hrTodo && !hrTodoIsEmpty(hrTodo) && <Reveal><HrTodoStrip todo={hrTodo} /></Reveal>}
@@ -227,16 +268,32 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
         </Reveal>
       )}
 
+      {/* Logements : équipes sans logement à venir, séjours à vérifier */}
+      {housing && (
+        <Reveal className="flex flex-wrap items-center gap-3 rounded-lg border border-pf-hotel/30 bg-pf-hotel-soft py-3 pl-4 pr-3.5">
+          <span className={cn("grid h-8 w-8 shrink-0 place-items-center bg-pf-card text-pf-hotel", LEAF)}>
+            <BedDouble className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <p className="text-sm font-bold text-pf-ink">{housingDashboardText(housing)}</p>
+          <Link
+            href="/logements"
+            className="ml-[44px] inline-flex items-center gap-1.5 rounded-md border border-pf-hotel/30 bg-pf-card px-3 py-1.5 text-sm font-bold text-pf-ink outline-none transition-colors hover:bg-pf-card/80 focus-visible:ring-2 focus-visible:ring-pf-primary/60 sm:ml-auto"
+          >
+            Voir les logements <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </Link>
+        </Reveal>
+      )}
+
       {/* KPIs */}
       <Reveal>
         <SectionHeading title="Effectifs & activité">
           <span className="text-xs text-pf-muted">Données actives</span>
         </SectionHeading>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard title="Employés"          value={employeesCount} icon={Users}    description="Actifs"                              color="blue"   />
-          <StatCard title="Équipes"           value={teamsCount}     icon={Layers}   description="Actives"                             color="green"  />
-          <StatCard title="Clients"           value={clientsCount}   icon={UserCheck} description="Actifs"                             color="orange" />
-          <StatCard title="Chantiers actifs"  value={worksitesCount} icon={HardHat}  description="Planifiés, en cours ou prolongés"    color="purple" />
+          <StatCard title="Employés"          value={employeesCount} icon={Users}    description="Actifs"                              color="blue"   href="/employes" />
+          <StatCard title="Équipes"           value={teamsCount}     icon={Layers}   description="Actives"                             color="green"  href="/equipes" />
+          <StatCard title="Clients"           value={clientsCount}   icon={UserCheck} description="Actifs"                             color="orange" href="/clients" />
+          <StatCard title="Chantiers actifs"  value={worksitesCount} icon={HardHat}  description="Planifiés, en cours ou prolongés"    color="purple" href="/chantiers" />
         </div>
       </Reveal>
 
@@ -256,10 +313,10 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
             </a>
           </SectionHeading>
           <div className={cn(PANEL, "grid flex-1 grid-cols-2 overflow-hidden")}>
-            <MonthCell index={0} title="Heures totales" value={Math.round(totalHours)} unit="h" icon={Clock} description="Rapports du mois" color="blue" />
-            <MonthCell index={1} title="Rapports journaliers" value={dailyReportsCount} icon={FileText} description="Ce mois" color="green" />
-            <MonthCell index={2} title="Chantiers en cours" value={activeWorksites} icon={HardHat} description="En cours ou prolongés" color="slate" />
-            <MonthCell index={3} title="Absences en attente" value={pendingAbsences} icon={CalendarOff} description="À valider" color="amber" warn={pendingAbsences > 0} />
+            <MonthCell index={0} title="Heures totales" value={Math.round(totalHours)} unit="h" icon={Clock} description="Rapports du mois" color="blue" href="/rapports" />
+            <MonthCell index={1} title="Rapports journaliers" value={dailyReportsCount} icon={FileText} description="Ce mois" color="green" href="/rapports" />
+            <MonthCell index={2} title="Chantiers en cours" value={activeWorksites} icon={HardHat} description="En cours ou prolongés" color="slate" href="/chantiers?etat=active" />
+            <MonthCell index={3} title="Absences en attente" value={pendingAbsences} icon={CalendarOff} description="À valider" color="amber" warn={pendingAbsences > 0} href="/absences" />
           </div>
         </Reveal>
       </div>
@@ -273,6 +330,7 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
                 <TrendingUp className="h-4 w-4 text-pf-primary" aria-hidden="true" /> Affectations
               </h3>
               <p className="mt-1 text-xs text-pf-muted">30 derniers jours, par semaine</p>
+              <Link href="/planning" className="mt-1.5 inline-block rounded-sm text-[12.5px] font-bold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Voir le planning →</Link>
             </div>
             <p className="text-right font-display text-[26px] font-extrabold leading-none tracking-[-0.03em] text-pf-ink tabular-nums">
               <CountUp value={totalAssignments} />
@@ -296,7 +354,10 @@ async function AdminDashboard({ companyId, hero }: { companyId: string; hero?: H
           <h3 className="flex items-center gap-2 text-sm font-bold text-pf-ink">
             <HardHat className="h-4 w-4 text-pf-primary" aria-hidden="true" /> Répartition des chantiers
           </h3>
-          <p className="mt-1 text-xs text-pf-muted">Tous statuts</p>
+          <p className="mt-1 text-xs text-pf-muted">
+            Tous statuts ·{" "}
+            <Link href="/chantiers?etat=all" className="rounded-sm font-bold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Voir les chantiers →</Link>
+          </p>
           <div className="flex flex-1 items-center pt-3">
             <div className="w-full">
               <WorksiteStatusChart data={pieData} />
@@ -378,6 +439,7 @@ async function TeamLeaderDashboard({
           icon={Users}
           description={team ? `Équipe ${team.name}` : "Aucune équipe assignée"}
           color="blue"
+          href="/equipes"
         />
         <StatCard
           title="Affectations à venir"
@@ -385,6 +447,7 @@ async function TeamLeaderDashboard({
           icon={Calendar}
           description="Dans les prochains jours"
           color="green"
+          href="/planning/equipe"
         />
       </Reveal>
 
@@ -396,7 +459,7 @@ async function TeamLeaderDashboard({
         <Reveal className={cn(PANEL, "p-2")}>
           <h3 className="px-3 pb-2.5 pt-3 text-[15px] font-bold text-pf-ink">Prochaines affectations</h3>
           {team.assignments.map((a) => (
-            <AgendaRow key={a.id} date={a.date} title={a.worksite.name}>
+            <AgendaRow key={a.id} date={a.date} title={a.worksite.name} href={`/chantiers/${a.worksite.id}`}>
               {a.status === "CONFIRMED" ? (
                 <Pill tone="ok">Confirmé</Pill>
               ) : a.status === "REFUSED" ? (
@@ -458,6 +521,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
               : "Non assigné à une équipe"
           }
           color="blue"
+          href="/planning/moi"
         />
         <StatCard
           title="Jours planifiés"
@@ -465,6 +529,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
           icon={Calendar}
           description={`${days} prochains jours`}
           color="green"
+          href="/planning/moi"
         />
       </Reveal>
 
@@ -499,7 +564,7 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
         </div>
         {employee && employee.employeeAssignments.length > 0 ? (
           employee.employeeAssignments.map((ea) => (
-            <AgendaRow key={ea.id} date={ea.date} title={ea.assignment.worksite.name}>
+            <AgendaRow key={ea.id} date={ea.date} title={ea.assignment.worksite.name} href={`/chantiers/${ea.assignment.worksite.id}`}>
               <Pill tone="plan">Planifié</Pill>
             </AgendaRow>
           ))
@@ -518,12 +583,12 @@ async function EmployeeDashboard({ userId, companyId, days, hero }: { userId: st
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ days?: string }>
+  searchParams: Promise<{ days?: string; vue?: string; annee?: string; du?: string; au?: string; par?: string }>
 }) {
   const session = await auth()
   if (!session?.user) redirect("/login")
 
-  const { days: daysParam } = await searchParams
+  const { days: daysParam, vue, annee, du, au, par } = await searchParams
   const planningDays: 7 | 30 = daysParam === "30" ? 30 : 7
 
   const { id: userId, role, companyId, name } = session.user
@@ -563,6 +628,12 @@ export default async function DashboardPage({
     roleLabel: roleLabel[role] ?? role,
   }
 
+  // Tableau de bord financier : drapeau serveur + ADMIN/SUPER_ADMIN avec société (sinon accueil strictement inchangé).
+  const finance: FinanceDashboardParams | undefined =
+    isFinanceDashboardEnabled() && (role === "ADMIN" || role === "SUPER_ADMIN") && companyId
+      ? { view: viewFromParam(vue), annee, du, au, par }
+      : undefined
+
   // Contenu selon le rôle ; sans contenu propre au rôle, le bandeau d'accueil reste affiché seul.
   if (role === "SUPER_ADMIN") {
     // Veille prospection : drapeau serveur + SUPER_ADMIN + société active (même garde que la page /opportunites).
@@ -577,14 +648,14 @@ export default async function DashboardPage({
               <span className="text-xs font-bold text-pf-muted">Mon entreprise</span>
               <div className="h-px flex-1 bg-pf-line" />
             </div>
-            <AdminDashboard companyId={companyId} />
+            <AdminDashboard companyId={companyId} finance={finance} />
           </>
         )}
       </DashboardV2>
     )
   }
 
-  if (role === "ADMIN" && companyId) return <DashboardV2><AdminDashboard companyId={companyId} hero={hero} /></DashboardV2>
+  if (role === "ADMIN" && companyId) return <DashboardV2><AdminDashboard companyId={companyId} hero={hero} finance={finance} /></DashboardV2>
 
   if (role === "TEAM_LEADER" && companyId) {
     return <DashboardV2><TeamLeaderDashboard userId={userId} companyId={companyId} hero={hero} /></DashboardV2>

@@ -48,12 +48,15 @@ export function ConsultationDetail({
   conversionEnabled,
   clients,
   summaryEnabled = false,
+  housingSlot = null,
 }: {
   bundle: ImportDraftReviewBundle
   extractionEnabled: boolean
   conversionEnabled: boolean
   clients: ConversionClientOption[]
   summaryEnabled?: boolean
+  /** Encadré « Logements proposés », calculé par la page (null = rien à proposer). */
+  housingSlot?: React.ReactNode
 }) {
   const { draft, message, content, attachments } = bundle
   const warnings = mapWarningDataToPublicView(draft.warningData)
@@ -201,6 +204,8 @@ export function ConsultationDetail({
           />
         </CardContent>
       </Card>
+
+      {housingSlot}
 
       {(draft.status === "APPROVED" || draft.status === "CONVERTED") && (
         <Card>

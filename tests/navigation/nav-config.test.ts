@@ -282,3 +282,32 @@ describe("nav-config — libellés de rôle inchangés", () => {
     })
   })
 })
+
+describe("entrée « Tâches » (13/12/2026)", () => {
+  it("ajoutée juste après le tableau de bord, une seule fois, seulement si visible ; menu de base inchangé", async () => {
+    const { TASKS_NAV_ITEM, withTasksNavItem } = await import("@/lib/navigation/nav-config")
+    const base = getNavItems("ADMIN")
+    assert.deepEqual(withTasksNavItem(base, false).map((i) => i.href), base.map((i) => i.href))
+    const withTasks = withTasksNavItem(base, true)
+    assert.equal(withTasks.length, base.length + 1)
+    assert.equal(withTasks[withTasks.findIndex((i) => i.href === "/dashboard") + 1], TASKS_NAV_ITEM)
+    assert.equal(withTasksNavItem(withTasks, true).length, withTasks.length, "idempotent")
+    assert.ok(!base.some((i) => i.href === "/taches"))
+  })
+})
+
+describe("entrée « Messagerie » (13/12/2026)", () => {
+  it("après « Tâches » si présente, sinon après le tableau de bord ; une seule fois ; seulement si visible", async () => {
+    const { MESSAGING_NAV_ITEM, withMessagingNavItem, withTasksNavItem } = await import("@/lib/navigation/nav-config")
+    const { groupNavItems } = await import("@/lib/navigation/nav-categories")
+    const base = getNavItems("EMPLOYEE")
+    assert.deepEqual(withMessagingNavItem(base, false).map((i) => i.href), base.map((i) => i.href))
+    const employee = withMessagingNavItem(base, true)
+    assert.equal(employee.filter((i) => i.href === "/messagerie").length, 1)
+    assert.equal(withMessagingNavItem(employee, true).length, employee.length, "idempotent")
+    const admin = withMessagingNavItem(withTasksNavItem(getNavItems("ADMIN"), true), true)
+    assert.equal(admin[admin.findIndex((i) => i.href === "/taches") + 1], MESSAGING_NAV_ITEM)
+    const pilotage = groupNavItems(admin).categories.find((c) => c.id === "pilotage")!.items.map((i) => i.href)
+    assert.deepEqual(pilotage.slice(0, 3), ["/dashboard", "/taches", "/messagerie"])
+  })
+})

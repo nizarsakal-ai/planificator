@@ -5,14 +5,17 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { prepayPageAccess } from "@/lib/payroll-prep/access"
 import { isHrPayrollEnabled } from "@/lib/hr-hours/hr-payroll-feature-flag"
-import { ELEMENT_LABEL, PAYROLL_ELEMENTS } from "@/lib/payroll-prep/payroll-detail.core"
+import { PAYROLL_ELEMENTS, elementLabel } from "@/lib/payroll-prep/payroll-detail.core"
+import { COMPLEMENTARY_CAPS, COMPLEMENTARY_CAP_LABEL, LEGAL_ANNUAL_QUOTA_HOURS, MAX_ANNUAL_QUOTA_HOURS, MAX_CONVENTION_RATE_PCT, MIN_ANNUAL_QUOTA_HOURS, MIN_CONVENTION_RATE_PCT, NIGHT_END_CHOICES, NIGHT_START_CHOICES, holidayRetained, hourLabel, nightWindow, rulesSentence, timeRulesSentence } from "@/lib/hr-hours/hours-rules.core"
+import { PUBLIC_HOLIDAY_NAMES } from "@/lib/hr-hours/leave.core"
+import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { getExportSettings } from "@/lib/payroll-prep/payroll-detail.service"
-import { saveExportCodesAction, savePayrollNumbersAction } from "@/lib/actions/hr-payroll.actions"
+import { saveExportCodesAction, saveHoursRulesAction, savePayrollNumbersAction } from "@/lib/actions/hr-payroll.actions"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
-import { StockFlash } from "@/components/stock/StockFlash"
+import { SELECT_CLASS, StockFlash } from "@/components/stock/StockFlash"
 import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"
 
 export const metadata: Metadata = { title: "Réglages de l'export de paie" }
@@ -23,7 +26,7 @@ export default async function PayrollExportSettingsPage({ searchParams }: { sear
   const ctx = await prepayPageAccess()
   if (!ctx) return <AdminOnlyNotice />
   const sp = await searchParams
-  const v = await getExportSettings(prisma, ctx.companyId)
+  const [v, rules] = await Promise.all([getExportSettings(prisma, ctx.companyId), getHoursRules(prisma, ctx.companyId)])
   const withNumber = v.employees.filter((e) => e.payrollNumber).length
   return (
     <ZoneRetour rendu={Date.now()}>
@@ -38,12 +41,72 @@ export default async function PayrollExportSettingsPage({ searchParams }: { sear
       </div>
       <MessageRetour><StockFlash params={sp} /></MessageRetour>
 
+      {/* Lot 23 : règles de la convention collective appliquées au rapport d'heures et à la pré-paie. */}
+      <Card><CardContent className="space-y-3 p-4">
+        <h2 className="text-sm font-semibold text-slate-900">Règles de votre convention collective</h2>
+        <p className="text-sm text-slate-500">
+          Sans réglage, Planificator applique le Code du travail. Si votre convention collective ou un accord d&apos;entreprise prévoit autre chose, indiquez-le ici.
+          Vérifiez les valeurs avec votre cabinet comptable : elles ne sont pas contrôlées contre le texte de la convention.
+        </p>
+        <p className="text-sm text-slate-700">{rulesSentence(rules)} {timeRulesSentence(rules, PUBLIC_HOLIDAY_NAMES)}</p>
+        <FormulaireRetour action={saveHoursRulesAction} className="space-y-3">
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Plafond des heures complémentaires
+              <select name="complementaryCap" defaultValue={rules.complementaryCap} className={SELECT_CLASS}>
+                {COMPLEMENTARY_CAPS.map((c) => <option key={c} value={c}>{COMPLEMENTARY_CAP_LABEL[c]}</option>)}
+              </select>
+            </label>
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Taux unique des heures complémentaires (%)
+              <Input name="complementaryRatePct" type="number" inputMode="numeric" min={MIN_CONVENTION_RATE_PCT} max={MAX_CONVENTION_RATE_PCT} step={1} defaultValue={rules.complementaryRatePct ?? ""} placeholder="Vide : 10 % puis 25 %" />
+            </label>
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Taux unique des heures supplémentaires (%)
+              <Input name="overtimeRatePct" type="number" inputMode="numeric" min={MIN_CONVENTION_RATE_PCT} max={MAX_CONVENTION_RATE_PCT} step={1} defaultValue={rules.overtimeRatePct ?? ""} placeholder="Vide : 25 % puis 50 %" />
+            </label>
+            {/* Lot 53 : contingent annuel d'heures supplémentaires de la convention. */}
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Contingent annuel d&apos;heures supplémentaires (h)
+              <Input name="annualOvertimeQuotaHours" type="number" inputMode="numeric" min={MIN_ANNUAL_QUOTA_HOURS} max={MAX_ANNUAL_QUOTA_HOURS} step={1} defaultValue={rules.annualOvertimeQuotaHours ?? ""} placeholder={`Vide : ${LEGAL_ANNUAL_QUOTA_HOURS} h (règle légale)`} />
+            </label>
+          </div>
+          {/* Lot 24 : plage des heures de nuit et jours fériés retenus. */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Heures de nuit : début
+              <select name="nightStartMinute" defaultValue={String(nightWindow(rules).startMinute)} className={SELECT_CLASS}>
+                {NIGHT_START_CHOICES.map((m) => <option key={m} value={m}>{hourLabel(m)}{m === 21 * 60 ? " (règle légale)" : ""}</option>)}
+              </select>
+            </label>
+            <label className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">Heures de nuit : fin
+              <select name="nightEndMinute" defaultValue={String(nightWindow(rules).endMinute)} className={SELECT_CLASS}>
+                {NIGHT_END_CHOICES.map((m) => <option key={m} value={m}>{hourLabel(m)}{m === 6 * 60 ? " (règle légale)" : ""}</option>)}
+              </select>
+            </label>
+          </div>
+          <fieldset className="space-y-1">
+            <legend className="text-sm font-medium text-slate-700">Jours fériés comptés dans les heures « jour férié »</legend>
+            <input type="hidden" name="holidaysShown" value="1" />
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3 lg:grid-cols-4">
+              {PUBLIC_HOLIDAY_NAMES.map((name, i) => (
+                <label key={name} className="flex items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" name="holiday" value={i} defaultChecked={holidayRetained(rules, i)} className="h-4 w-4" />{name}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <p className="text-xs text-slate-500">
+            Taux unique : de {MIN_CONVENTION_RATE_PCT} à {MAX_CONVENTION_RATE_PCT} %, appliqué à chaque heure ; toutes les heures passent alors sur le premier élément de l&apos;export.
+            Contingent annuel : de {MIN_ANNUAL_QUOTA_HOURS} à {MAX_ANNUAL_QUOTA_HOURS} h si votre convention fixe un autre chiffre que {LEGAL_ANNUAL_QUOTA_HOURS} h ; il sert aux repères « Année » et au repos dû au-delà.
+            Heures de nuit : indiquez la plage que votre convention majore (par exemple de minuit à 6 h). Jours fériés : décochez ceux que votre convention ne majore pas ; les 11 cochés = règle par défaut.
+            Les périodes de pré-paie déjà clôturées ne changent pas.
+          </p>
+          <Button type="submit">Enregistrer les règles</Button>
+        </FormulaireRetour>
+      </CardContent></Card>
+
       <Card><CardContent className="space-y-3 p-4">
         <h2 className="text-sm font-semibold text-slate-900">Codes des éléments</h2>
         <FormulaireRetour action={saveExportCodesAction} className="space-y-3">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {PAYROLL_ELEMENTS.map((e) => (
-              <label key={e} className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">{ELEMENT_LABEL[e]}
+              <label key={e} className="grid min-w-0 grid-cols-1 gap-1 text-sm font-medium text-slate-700">{elementLabel(e, rules)}
                 <Input name={`code_${e}`} defaultValue={v.codes[e] ?? ""} maxLength={20} pattern={CODE_PATTERN} placeholder="Code du cabinet" autoComplete="off" />
               </label>
             ))}

@@ -111,22 +111,3 @@ export async function deleteOwnAccountImpl(
 export function anonymizedEmail(userId: string): string {
   return `compte-supprime-${userId}@supprime.invalid`
 }
-
-/**
- * Identifiant Cloudinary d'une image à partir de son adresse de livraison
- * (https://res.cloudinary.com/<cloud>/image/upload/[transformations/][v123/]<public_id>.<ext>). Null si l'adresse n'est
- * pas une image Cloudinary reconnue : on n'efface jamais au hasard.
- */
-export function cloudinaryPublicIdFromUrl(url: string | null | undefined): string | null {
-  if (!url) return null
-  let parsed: URL
-  try { parsed = new URL(url) } catch { return null }
-  if (parsed.hostname !== "res.cloudinary.com") return null
-  const m = parsed.pathname.match(/^\/[^/]+\/image\/upload\/(.+)$/)
-  if (!m) return null
-  const parts = m[1].split("/")
-  const v = parts.findIndex((p) => /^v\d+$/.test(p))
-  const rest = (v >= 0 ? parts.slice(v + 1) : parts).join("/")
-  const id = decodeURIComponent(rest.replace(/\.[a-z0-9]+$/i, ""))
-  return id || null
-}

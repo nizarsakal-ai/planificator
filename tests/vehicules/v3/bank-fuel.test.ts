@@ -1,6 +1,6 @@
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
-import { bankLineIdempotencyKey, cardDigits, cityOf, classifyCardSpend, isFuelLine, learnCardTrucks, resolveFuelLines } from "@/lib/vehicules/v3/bank-fuel-domain"
+import { bankLineIdempotencyKey, cardDigits, statementFuelLines, cityOf, classifyCardSpend, isFuelLine, learnCardTrucks, resolveFuelLines } from "@/lib/vehicules/v3/bank-fuel-domain"
 import { bankFuelExpenseCommand, splitForTruck } from "@/lib/vehicules/v3/bank-fuel-service"
 import { parseExpenseCommand } from "@/lib/vehicules/v3/expense-domain"
 
@@ -111,5 +111,24 @@ describe("création de la dépense", () => {
     assert.deepEqual(r.toConfirm.map((s) => s.id), ["b"])
     assert.equal(r.recordedCount, 1)
     assert.equal(r.forTruck[0].amount, "0.01".replace("0.01", "1.00"))
+  })
+})
+
+describe("pleins sans enseigne reconnue (recette 24/11)", () => {
+  const ticket = { truckId: "b", day: "2026-11-06", amountCents: 7840, reference: null }
+  it("aire d'autoroute ou grande surface : plein si un ticket carburant enregistré correspond", () => {
+    const lines = [line("a", "2026-11-06", "CARTE X2222 06/11 AIRE DES CORBIERES", 78.4), line("b", "2026-11-06", "CARTE X2222 06/11 INTERMARCHE", 12.4)]
+    assert.deepEqual(statementFuelLines(lines, [ticket]).map((l) => l.id), ["a"])
+  })
+  it("sans ticket correspondant, sans carte, péage ou repas, plein bancaire déjà créé : rien", () => {
+    assert.deepEqual(statementFuelLines([line("a", "2026-11-06", "CARTE X2222 AIRE DES CORBIERES", 78.4)], []), [])
+    assert.deepEqual(statementFuelLines([line("a", "2026-11-06", "PRLV AIRE DES CORBIERES", 78.4)], [ticket]), [])
+    assert.deepEqual(statementFuelLines([line("a", "2026-11-06", "CARTE X2222 VINCI AUTOROUTES", 78.4)], [ticket]), [])
+    assert.deepEqual(statementFuelLines([line("a", "2026-11-06", "CARTE X2222 AIRE", 78.4)], [{ ...ticket, reference: "BANQUE:z" }]), [])
+  })
+  it("une fois reconnu, le plein du ticket apprend la carte et n'est jamais recréé", () => {
+    const lines = statementFuelLines([line("a", "2026-11-06", "CARTE X2222 06/11 AIRE DES CORBIERES", 78.4)], [ticket])
+    assert.deepEqual(resolveFuelLines({ lines, tours: [], expenses: [ticket] })[0].resolution, { kind: "RECORDED", truckId: "b" })
+    assert.equal(learnCardTrucks(lines, [], [ticket]).get("2222"), "b")
   })
 })

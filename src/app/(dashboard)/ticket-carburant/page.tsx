@@ -7,7 +7,8 @@ import { DriverFuelTicket } from "@/components/vehicules/v3/DriverFuelTicket"
 export const metadata: Metadata = { title: "Ticket carburant" }
 
 /**
- * Page chauffeur : photo du ticket au moment du plein. Le droit (chauffeur attitré du camion) est relu par
+ * Page ticket : photo du ticket au moment du plein ou du péage. Le droit (chauffeur attitré du camion, ou accès
+ * « tous véhicules » : coche de la fiche ou administrateur) est relu par
  * l'API à chaque lecture et à chaque envoi ; la page n'autorise rien par elle-même.
  */
 export default async function TicketCarburantPage() {

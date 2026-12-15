@@ -1,6 +1,7 @@
 // Heures RH, lot 1 : logique pure (aucune base, aucune session) du contrat, du planning à l'heure et du rapport d'heures.
 // Durées en minutes entières ; montants en centimes entiers ; instants en UTC, jours civils dans le fuseau de la société.
 // Aucun calcul de paie : le rapport compte des heures, il ne produit ni salaire ni cotisation.
+import { LEGAL_HOURS_RULES, nightWindow, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 
 export const MINUTE_MS = 60_000
 export const DAY_MS = 86_400_000
@@ -184,14 +185,50 @@ export const shiftsOverlap = (a: Pick<ShiftLike, "startAt" | "endAt">, b: Pick<S
 export const shiftWorkMinutes = (s: Pick<ShiftLike, "startAt" | "endAt" | "breakMinutes">) =>
   Math.max(0, Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS) - s.breakMinutes)
 
-/** Minutes d'un créneau dans la plage de nuit locale (21 h – 6 h), pause non déduite. Le changement d'heure est ignoré. */
-export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: string): number {
+/**
+ * Lot 60 — minutes brutes d'un intervalle par jour civil local « AAAA-MM-JJ », coupé à minuit dans le fuseau (le
+ * changement d'heure est suivi : un jour peut compter 23 h ou 25 h).
+ */
+export function minutesByLocalDay(startAt: Date, endAt: Date, timeZone: string): Map<string, number> {
+  const out = new Map<string, number>()
+  let cursor = startAt
+  while (cursor.getTime() < endAt.getTime()) {
+    const day = localParts(cursor, timeZone).day
+    const next = localToUtc(addDays(parseDay(day) as Date, 1), 0, timeZone)
+    if (next.getTime() <= cursor.getTime()) break
+    const until = next.getTime() < endAt.getTime() ? next : endAt
+    out.set(day, (out.get(day) ?? 0) + Math.round((until.getTime() - cursor.getTime()) / MINUTE_MS))
+    cursor = until
+  }
+  return out
+}
+
+/**
+ * Lot 60 — minutes de travail d'un créneau qui tombent les jours retenus par `keep` (jour civil local), à l'heure près :
+ * un créneau du samedi 22 h au dimanche 6 h compte 6 h de dimanche. La pause est répartie au prorata des heures.
+ */
+export function workMinutesOnDays(s: Pick<ShiftLike, "startAt" | "endAt" | "breakMinutes">, timeZone: string, keep: (day: string) => boolean): number {
+  const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS)
+  if (length <= 0) return 0
+  let raw = 0
+  for (const [day, minutes] of minutesByLocalDay(s.startAt, s.endAt, timeZone)) if (keep(day)) raw += minutes
+  const work = shiftWorkMinutes(s)
+  return raw >= length ? work : Math.round((raw * work) / length)
+}
+
+/**
+ * Minutes d'un créneau dans la plage de nuit locale, pause non déduite. Le changement d'heure est ignoré.
+ * Lot 24 : plage réglable par la convention (`window`, minutes depuis minuit) ; par défaut 21 h – 6 h. Une plage qui
+ * commence à minuit (début < fin) ne déborde pas sur la veille.
+ */
+export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: string, window: { startMinute: number; endMinute: number } = nightWindow()): number {
   const start = localParts(s.startAt, timeZone).minute
   const end = start + Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS)
+  const crosses = window.startMinute > window.endMinute
   let total = 0
-  // Axe continu en minutes depuis minuit du jour de début : nuits [−3 h, 6 h), [21 h, 30 h), [45 h, 54 h).
+  // Axe continu en minutes depuis minuit du jour de début : une nuit par jour, la veille, ce jour et le lendemain.
   for (const offset of [-1440, 0, 1440]) {
-    const from = NIGHT_START_MINUTE + offset, to = NIGHT_END_MINUTE + 1440 + offset
+    const from = window.startMinute + offset, to = window.endMinute + (crosses ? 1440 : 0) + offset
     total += Math.max(0, Math.min(end, to) - Math.max(start, from))
   }
   return total
@@ -202,11 +239,27 @@ export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: 
 /**
  * Lot 11 — heures d'une semaine au-delà de la durée du contrat. Temps partiel (contrat sous 35 h) : les heures jusqu'à
  * 35 h sont complémentaires, celles au-delà supplémentaires. Contrat à 35 h ou plus : tout est supplémentaire, comme
- * avant ce lot. Règle légale par défaut ; plafond des heures complémentaires et majorations non contrôlés ici.
+ * avant ce lot. Règle légale par défaut ; majoration et plafond des complémentaires : `splitComplementaryWeek` (lot 22).
  */
 export function splitWeekExtra(totalMinutes: number, weeklyMinutes: number): { complementaryMinutes: number; overtimeMinutes: number } {
   const legal = Math.max(weeklyMinutes, LEGAL_WEEK_MINUTES)
   return { complementaryMinutes: Math.max(0, Math.min(totalMinutes, legal) - weeklyMinutes), overtimeMinutes: Math.max(0, totalMinutes - legal) }
+}
+
+/**
+ * Lot 22 — heures complémentaires d'une semaine, règle légale par défaut (Code du travail) : plafond d'un dixième de
+ * la durée du contrat (L3123-28), porté au tiers au plus par convention ou accord (L3123-20) ; majoration de 10 %
+ * jusqu'au dixième (L3123-29), de 25 % au-delà (L3123-21). Les conventions qui prévoient autre chose sont à régler
+ * par le cabinet. Au-delà du tiers, l'heure reste comptée à 25 % mais la semaine est signalée.
+ * Lot 23 : avec un taux unique de la convention, toutes les heures vont sur la première part (`at10Minutes`, alors
+ * « au taux de la convention ») ; `overCap` dit si la semaine dépasse le plafond réglé (dixième ou tiers).
+ */
+export function splitComplementaryWeek(complementaryMinutes: number, weeklyMinutes: number, rules: HoursRules = LEGAL_HOURS_RULES): { at10Minutes: number; at25Minutes: number; overTenth: boolean; overThird: boolean; overCap: boolean } {
+  const c = Math.max(0, complementaryMinutes)
+  const tenth = Math.floor(weeklyMinutes / 10), third = Math.floor(weeklyMinutes / 3)
+  const at10Minutes = rules.complementaryRatePct === null ? Math.min(c, tenth) : c
+  const overTenth = c > tenth, overThird = c > third
+  return { at10Minutes, at25Minutes: c - at10Minutes, overTenth, overThird, overCap: rules.complementaryCap === "THIRD" ? overThird : overTenth }
 }
 
 export interface ReportEmployee { id: string; firstName: string; lastName: string; jobTitle: string | null }
@@ -219,18 +272,66 @@ export interface ReportRow {
   weeks: ReportWeek[]
   plannedMinutes: number
   plannedDays: number
+  /** Lot 25 — pauses des créneaux de la période, déjà retirées des heures prévues. */
+  breakMinutes: number
   nightMinutes: number
   /** Heures supplémentaires (au-delà du contrat, et de 35 h pour un temps partiel), semaines entières qui se TERMINENT dans la période. */
   overtimeMinutes: number
   /** Lot 11 — heures complémentaires d'un temps partiel : au-delà du contrat, jusqu'à 35 h. Mêmes semaines. */
   complementaryMinutes: number
+  /** Lot 22 — part des complémentaires au-delà du dixième du contrat (majorée à 25 %), et semaines en dépassement. */
+  complementary25Minutes: number
+  complementaryOverTenthWeeks: number
+  complementaryOverThirdWeeks: number
   /** Lot 12 — minutes prévues un jour férié (créneaux qui COMMENCENT ce jour-là) ; déjà comptées dans le total prévu. */
   holidayMinutes: number
+  /** Lot 42 — minutes prévues un 1er mai (jour chômé, payé double s'il est travaillé, L3133-6), quel que soit le choix
+   *  des jours fériés retenus ; déjà comptées dans le total prévu. */
+  mayDayMinutes: number
+  /** Lot 44 — minutes prévues un dimanche (créneaux qui COMMENCENT ce jour-là), pour une majoration prévue par la
+   *  convention ou le contrat ; déjà comptées dans le total prévu. */
+  sundayMinutes: number
+  /** Lot 46 — heures supplémentaires depuis le 1er janvier de l'année de fin de période (semaines entières terminées
+   *  au plus tard à la fin de la période) ; absent si le service ne l'a pas calculé. */
+  yearOvertimeMinutes?: number
+  /** Lot 48 — contrepartie obligatoire en repos due au-delà du contingent annuel (minutes) ; absent si non calculé. */
+  mandatoryRestMinutes?: number
+  /** Lot 50 — repos compensateurs validés pris depuis le 1er janvier (minutes) ; absent si non calculé. */
+  restTakenMinutes?: number
   normalMinutes: number
   /** Minutes pointées (départ − arrivée, pointages complets de 16 h au plus). */
   workedMinutes: number
   /** Écart pointé − prévu ; `null` sans pointage complet. */
   gapMinutes: number | null
+}
+
+/** Lot 46 — contingent annuel légal d'heures supplémentaires (D3121-24), sauf autre chiffre de la convention. */
+export const ANNUAL_OVERTIME_QUOTA_MINUTES = 220 * 60
+
+/**
+ * Lot 46 — heures supplémentaires de chaque salarié depuis le 1er janvier de l'année de `to` jusqu'à `to` : semaines
+ * entières qui se terminent dans cet intervalle, même calcul que le rapport. `shifts` doit couvrir du lundi de la
+ * semaine du 1er janvier jusqu'au dimanche de la semaine de `to`.
+ */
+export function yearToDateOvertime(input: { employeeIds: readonly string[]; contracts: readonly ContractLike[]; shifts: readonly ShiftLike[]; to: Date; timeZone: string }): Map<string, number> {
+  const from = parseDay(`${input.to.getUTCFullYear()}-01-01`) as Date
+  const rows = buildHoursReport({
+    employees: input.employeeIds.map((id) => ({ id, firstName: "", lastName: "", jobTitle: null })),
+    contracts: input.contracts, shifts: input.shifts, timeclocks: [], from, to: input.to, timeZone: input.timeZone,
+  })
+  return new Map(rows.map((r) => [r.employee.id, r.overtimeMinutes]))
+}
+
+/** Lot 48 — au-delà de ce nombre de salariés, la contrepartie obligatoire en repos est de 100 % (50 % jusqu'à 20). */
+export const MANDATORY_REST_FULL_ABOVE_HEADCOUNT = 20
+
+/**
+ * Lot 48 — contrepartie obligatoire en repos (L3121-30, règle par défaut) : pour chaque heure supplémentaire au-delà du
+ * contingent annuel, 50 % de repos jusqu'à 20 salariés, 100 % au-delà. Arrondi à la minute inférieure.
+ */
+export function mandatoryRestMinutes(yearOvertimeMinutes: number, headcount: number, quotaMinutes: number = ANNUAL_OVERTIME_QUOTA_MINUTES): number {
+  const over = Math.max(0, yearOvertimeMinutes - quotaMinutes)
+  return headcount > MANDATORY_REST_FULL_ABOVE_HEADCOUNT ? over : Math.floor(over / 2)
 }
 
 /** Premier et dernier jour civils d'un mois « AAAA-MM » ; `null` si invalide. */
@@ -252,21 +353,28 @@ export function weeksOf(from: Date, to: Date): Date[] {
  * Rapport d'heures de la période [from, to] (jours civils inclus). `shifts` doit couvrir les semaines entières qui touchent
  * la période (du lundi de la première au dimanche de la dernière), pour que les heures supplémentaires soient exactes.
  */
+/** Lot 60 — jour civil « AAAA-MM-JJ » : dimanche ; 1er mai. */
+export const isSunday = (day: string) => parseDay(day)?.getUTCDay() === 0
+export const isMayDay = (day: string) => day.slice(5) === "05-01"
+
 export function buildHoursReport(input: {
   employees: readonly ReportEmployee[]; contracts: readonly ContractLike[]; shifts: readonly ShiftLike[]; timeclocks: readonly TimeclockLike[]
   from: Date; to: Date; timeZone: string
   /** Lot 12 — dit si un jour civil « AAAA-MM-JJ » est férié ; sans lui, aucune heure n'est comptée comme fériée. */
   isHoliday?: (day: string) => boolean
+  /** Lot 23 — règles de la convention collective ; sans elles, règle légale. */
+  rules?: HoursRules
 }): ReportRow[] {
   const { from, to, timeZone } = input
   const mondays = weeksOf(from, to)
+  const window = nightWindow(input.rules)
   const inPeriod = (day: Date) => day.getTime() >= from.getTime() && day.getTime() <= to.getTime()
   return input.employees.map((employee) => {
     const contracts = input.contracts.filter((c) => c.employeeId === employee.id)
     const contract = contractAt(contracts, to) ?? contractAt(contracts, from) ?? contracts.filter((c) => c.startDate.getTime() <= to.getTime()).sort((a, b) => b.startDate.getTime() - a.startDate.getTime())[0] ?? null
     const wholeWeek = new Map<string, number>(), periodWeek = new Map<string, number>()
     const days = new Set<string>()
-    let plannedMinutes = 0, night = 0, holidayMinutes = 0
+    let plannedMinutes = 0, night = 0, holidayMinutes = 0, mayDayMinutes = 0, sundayMinutes = 0, breakMinutes = 0
     for (const s of input.shifts) {
       if (s.employeeId !== employee.id) continue
       const day = parseDay(localParts(s.startAt, timeZone).day) as Date
@@ -276,10 +384,14 @@ export function buildHoursReport(input: {
       periodWeek.set(monday, (periodWeek.get(monday) ?? 0) + minutes)
       days.add(formatDay(day))
       plannedMinutes += minutes
-      night += nightMinutes(s, timeZone)
-      if (input.isHoliday?.(formatDay(day))) holidayMinutes += minutes
+      breakMinutes += s.breakMinutes
+      night += nightMinutes(s, timeZone, window)
+      // Lot 60 : férié, 1er mai et dimanche comptés à l'heure près sur le jour où elles tombent (créneau qui passe minuit).
+      if (input.isHoliday) holidayMinutes += workMinutesOnDays(s, timeZone, input.isHoliday)
+      mayDayMinutes += workMinutesOnDays(s, timeZone, isMayDay)
+      sundayMinutes += workMinutesOnDays(s, timeZone, isSunday)
     }
-    let overtimeMinutes = 0, complementaryMinutes = 0
+    let overtimeMinutes = 0, complementaryMinutes = 0, complementary25Minutes = 0, complementaryOverTenthWeeks = 0, complementaryOverThirdWeeks = 0
     for (const monday of mondays) {
       const sunday = addDays(monday, 6)
       if (!inPeriod(sunday)) continue
@@ -288,6 +400,12 @@ export function buildHoursReport(input: {
       const extra = splitWeekExtra(wholeWeek.get(formatDay(monday)) ?? 0, weekly)
       overtimeMinutes += extra.overtimeMinutes
       complementaryMinutes += extra.complementaryMinutes
+      if (extra.complementaryMinutes > 0) {
+        const tiers = splitComplementaryWeek(extra.complementaryMinutes, weekly, input.rules)
+        complementary25Minutes += tiers.at25Minutes
+        if (tiers.overTenth) complementaryOverTenthWeeks++
+        if (tiers.overThird) complementaryOverThirdWeeks++
+      }
     }
     let workedMinutes = 0, complete = 0
     for (const t of input.timeclocks) {
@@ -300,12 +418,19 @@ export function buildHoursReport(input: {
     return {
       employee, contract,
       weeks: mondays.map((m) => ({ monday: formatDay(m), plannedMinutes: periodWeek.get(formatDay(m)) ?? 0 })),
-      plannedMinutes, plannedDays: days.size, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes,
+      plannedMinutes, plannedDays: days.size, breakMinutes, nightMinutes: night, overtimeMinutes, complementaryMinutes, holidayMinutes, mayDayMinutes, sundayMinutes,
+      complementary25Minutes, complementaryOverTenthWeeks, complementaryOverThirdWeeks,
       normalMinutes: Math.max(0, plannedMinutes - overtimeMinutes - complementaryMinutes), workedMinutes,
       gapMinutes: complete > 0 ? workedMinutes - plannedMinutes : null,
     }
   })
 }
+
+/**
+ * Lot 25 — base mensuelle en minutes d'un contrat : durée hebdomadaire × 52 semaines ÷ 12 mois, arrondie à la minute
+ * (35 h → 151 h 40, soit 151,67 h).
+ */
+export const monthlyBaseMinutes = (weeklyMinutes: number) => Math.round((weeklyMinutes * 52) / 12)
 
 // ───────────────────────────── affichage ─────────────────────────────
 
