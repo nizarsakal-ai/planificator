@@ -27,6 +27,10 @@
  *    de la société au moins 2 jours (L3122-5) ; la plage est celle réglée au lot 24 (21 h – 6 h par défaut) ;
  *  - un travailleur de nuit ne travaille pas plus de 8 h par jour (L3122-6) : ses créneaux d'un jour de plus de 8 h
  *    sont signalés (jour où commence le créneau, comme au lot 34).
+ * Lot 62 — travailleur de nuit sur 12 mois :
+ *  - l'est aussi le salarié qui a au moins 270 h de travail dans la plage de nuit sur les 12 mois consécutifs qui
+ *    finissent avec la semaine affichée (L3122-23, règle supplétive) ; pour lui, seuls les jours de plus de 8 h qui
+ *    comprennent du travail de nuit sont signalés.
  * Lot 40 — coupures d'un temps partiel :
  *  - au plus une interruption d'activité par jour, de 2 h au plus (L3123-30, sauf accord de branche) : l'écart entre
  *    deux créneaux d'un même jour (jour où commence le créneau) ; la pause saisie dans un créneau n'est pas une coupure.
@@ -39,7 +43,7 @@
  * le signalement reste une alerte à lire par le responsable.
  */
 
-import { LEGAL_WEEK_MINUTES, isMayDay, minutesByLocalDay, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
+import { LEGAL_WEEK_MINUTES, addDays, isMayDay, minutesByLocalDay, splitComplementaryWeek, splitWeekExtra } from "@/lib/hr-hours/hr-hours.core"
 import { LEGAL_HOURS_RULES, type HoursRules } from "@/lib/hr-hours/hours-rules.core"
 
 export const MAX_DAILY_WORK_MINUTES = 10 * 60
@@ -52,6 +56,7 @@ export const AVERAGE_WEEKS = 12
 export const NIGHT_WORKER_MIN_NIGHT_MINUTES = 3 * 60
 export const NIGHT_WORKER_MIN_DAYS = 2
 export const MAX_NIGHT_WORKER_DAILY_MINUTES = 8 * 60
+export const NIGHT_WORKER_YEAR_MINUTES = 270 * 60
 export const MAX_PART_TIME_INTERRUPTIONS = 1
 export const MAX_PART_TIME_INTERRUPTION_MINUTES = 2 * 60
 export const MIN_PART_TIME_WEEKLY_MINUTES = 24 * 60
@@ -227,28 +232,46 @@ export function partTimeAlerts(weeks: readonly PartTimeWeek[], rules: HoursRules
 }
 
 export interface NightAlerts {
-  /** Salariés travailleurs de nuit sur la semaine affichée. */
+  /** Salariés travailleurs de nuit sur la semaine affichée (ou sur 12 mois, lot 62). */
   nightWorkers: Set<string>
   /** Créneaux d'un jour de plus de 8 h de travail pour un travailleur de nuit. */
   longNightDay: Set<string>
+  /** Lot 62 : travailleurs de nuit par leurs 270 h de nuit sur 12 mois seulement (pas par la semaine affichée). */
+  byYear?: Set<string>
 }
 
-/** `nightByShift` : minutes de chaque créneau dans la plage de nuit de la société (absent : 0). */
-export function nightAlerts(week: readonly TimedShift[], nightByShift: ReadonlyMap<string, number>): NightAlerts {
-  const nightWorkers = new Set<string>(), longNightDay = new Set<string>()
+/** Lot 62 — premier jour des 12 mois consécutifs qui finissent le dimanche `sunday` (minuit UTC du jour local). */
+export function nightYearStart(sunday: Date): Date {
+  const d = new Date(sunday.getTime())
+  d.setUTCFullYear(d.getUTCFullYear() - 1)
+  return addDays(d, 1)
+}
+
+/**
+ * `nightByShift` : minutes de chaque créneau dans la plage de nuit de la société (absent : 0). `yearNightMinutes`
+ * (lot 62) : minutes de nuit de chaque salarié sur les 12 mois qui finissent avec la semaine.
+ */
+export function nightAlerts(week: readonly TimedShift[], nightByShift: ReadonlyMap<string, number>, yearNightMinutes?: ReadonlyMap<string, number>): NightAlerts {
+  const nightWorkers = new Set<string>(), longNightDay = new Set<string>(), byYear = new Set<string>()
   const perDay = new Map<string, TimedShift[]>()
   for (const s of week) perDay.set(`${s.employeeId}|${s.day}`, [...(perDay.get(`${s.employeeId}|${s.day}`) ?? []), s])
-  const nightDays = new Map<string, number>()
-  for (const list of perDay.values()) {
+  const nightDays = new Map<string, number>(), nightOfDay = new Map<string, number>()
+  for (const [key, list] of perDay) {
     const night = list.reduce((n, s) => n + Math.max(0, nightByShift.get(s.id) ?? 0), 0)
+    nightOfDay.set(key, night)
     if (night >= NIGHT_WORKER_MIN_NIGHT_MINUTES) nightDays.set(list[0].employeeId, (nightDays.get(list[0].employeeId) ?? 0) + 1)
   }
   for (const [employeeId, n] of nightDays) if (n >= NIGHT_WORKER_MIN_DAYS) nightWorkers.add(employeeId)
-  for (const list of perDay.values()) {
-    if (!nightWorkers.has(list[0].employeeId)) continue
+  for (const [employeeId, m] of yearNightMinutes ?? []) {
+    if (m >= NIGHT_WORKER_YEAR_MINUTES && !nightWorkers.has(employeeId)) { nightWorkers.add(employeeId); byYear.add(employeeId) }
+  }
+  for (const [key, list] of perDay) {
+    const employeeId = list[0].employeeId
+    if (!nightWorkers.has(employeeId)) continue
+    if (byYear.has(employeeId) && (nightOfDay.get(key) ?? 0) <= 0) continue
     if (list.reduce((n, s) => n + Math.max(0, s.workMinutes), 0) > MAX_NIGHT_WORKER_DAILY_MINUTES) for (const s of list) longNightDay.add(s.id)
   }
-  return { nightWorkers, longNightDay }
+  return { nightWorkers, longNightDay, byYear }
 }
 
 /**
