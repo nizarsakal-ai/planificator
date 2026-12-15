@@ -12,8 +12,8 @@ import { markShiftToReplaceAction } from "@/lib/actions/hr-comfort.actions"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
 import { availabilityByEmployee } from "@/lib/hr-hours/comfort.service"
 import { outsideAvailability, outsideLabel } from "@/lib/hr-hours/comfort.core"
-import { legalAlerts, legalAlertsLabel, mayDayShifts, nightAlerts, partTimeAlerts, partTimeSplitAlerts, underMinimumPartTime } from "@/lib/hr-hours/legal-limits.core"
-import { shiftsJustBefore, workMinutesOverTwelveWeeks } from "@/lib/hr-hours/legal-limits.service"
+import { MIN_WEEKLY_REST_MINUTES, legalAlerts, legalAlertsLabel, mayDayShifts, nightAlerts, partTimeAlerts, partTimeSplitAlerts, underMinimumPartTime } from "@/lib/hr-hours/legal-limits.core"
+import { shiftsJustAfter, shiftsJustBefore, workMinutesOverTwelveWeeks } from "@/lib/hr-hours/legal-limits.service"
 import { getHoursRules } from "@/lib/hr-hours/hours-rules.service"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -46,8 +46,9 @@ export async function WeekPlanningView({ ctx, monday, today, params }: { ctx: Hr
   // Lot 34 : 10 h par jour, 48 h par semaine, 11 h de repos entre deux journées (information seule).
   // Lots 35 et 36 : repos de 35 h, 7 jours travaillés, 44 h en moyenne sur 12 semaines. Lot 38 : pause de 20 min dès 6 h.
   const shown = v.employees.map((e) => e.id)
+  // Lot 59 : 35 h avant et après la semaine pour le repos hebdomadaire à cheval sur deux semaines.
   const legal = comfort
-    ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, shown, v.from, v.timeZone), { fromMs: v.from.getTime(), toMs: v.to.getTime() }, await workMinutesOverTwelveWeeks(prisma, ctx.companyId, shown, monday, v.timeZone))
+    ? legalAlerts(v.shifts, await shiftsJustBefore(prisma, ctx.companyId, shown, v.from, v.timeZone, MIN_WEEKLY_REST_MINUTES), { fromMs: v.from.getTime(), toMs: v.to.getTime(), restReachMinutes: MIN_WEEKLY_REST_MINUTES }, await workMinutesOverTwelveWeeks(prisma, ctx.companyId, shown, monday, v.timeZone), await shiftsJustAfter(prisma, ctx.companyId, shown, v.to, v.timeZone))
     : legalAlerts([])
   // Lot 37 : temps partiel au-delà du plafond des heures complémentaires (règle de la société) ou planifié 35 h ou plus.
   const contractOf = (employeeId: string) => { const mine = v.contracts.filter((c) => c.employeeId === employeeId); return contractAt(mine, days[6]) ?? contractAt(mine, monday) }
