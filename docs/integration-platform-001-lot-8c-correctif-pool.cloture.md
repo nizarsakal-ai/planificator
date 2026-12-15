@@ -3,10 +3,11 @@
 | | |
 |---|---|
 | **PR** | [nizarsakal-ai/planificator#217](https://github.com/nizarsakal-ai/planificator/pull/217) |
-| **État vérifié le 24/11/2026** | **#217** : seule PR ouverte de ce correctif. **Brouillon**, non fusionnée, `mergeable_state: clean`, aucune activité depuis le 23/11 à 22:26 UTC. Tête `435d617` (branche `claude/focused-hamilton-7h2am6`), base `5b0e75f` ; main est à `fe0f567`. |
-| **CI sur `435d617`** | `release-gates` ✅, `Vercel Preview Comments` ✅, 4 aperçus Vercel prêts. |
+| **État au 15/12/2026** | **Fusionnée** (squash) le 15/12/2026 à 23:20 UTC. Commit sur main : `a90481a`. |
+| **Dernière tête vérifiée** | `d7f4f560` (main du 15/12 intégré) : `release-gates` ✅, `Vercel Preview Comments` ✅, 4 aperçus Vercel prêts, `mergeable_state: clean`. |
+| **Production** | Déploiement `dpl_E5Kts6Y14UZSdLaetDj5SWZ2gPBt` sur `a90481a` : **READY**, servi sur galyaevents.fr et planificatorpro.fr. `get_runtime_errors` : aucune erreur dans les 15 minutes après la mise en service. |
 | **Migration** | Aucune. |
-| **Verdict** | **Prête à fusionner** une fois sortie du brouillon. Elle reste la seule correction du défaut, qui est toujours présent sur main. |
+| **Verdict** | **Clos côté code.** Le défaut est corrigé sur main et en production. Reste facultative : la recette Preview sur l'infrastructure réelle (§7). |
 
 ## 1. Défaut
 
@@ -98,11 +99,15 @@ sh tests/billing/pg/with-disposable-db.sh gcal npm run -s test:google-calendar:p
 
 Rien n'a été déployé, activé ni configuré pour ce scénario. Toutes les étapes ci-dessous sont à faire **plus tard**, par une personne habilitée, après décision.
 
-### 7.1 Bloquant constaté : le déploiement Preview actuel de #217 ne convient pas
+### 7.1 Bloquant du 24/11 : levé
 
-L'aperçu Vercel de #217 a été construit sur `435d617`, **avant** `812b2c3`. Dans cette version, l'adresse de retour OAuth est déduite de `NEXTAUTH_URL` y compris en Preview. Elle ne tient pas compte de `GOOGLE_CALENDAR_PREVIEW_ORIGIN`.
+Le 24/11, l'aperçu de #217 avait été construit sur `435d617`, **avant** `812b2c3`. Son adresse de retour OAuth était encore déduite de `NEXTAUTH_URL` en Preview.
 
-Une recette Preview exige donc d'abord de **fusionner main dans la branche de #217**. La fusion simulée passe sans conflit (§4). Cela demande un push, exclu de cette reprise, puis un nouvel aperçu construit automatiquement par Vercel.
+Ce bloquant est levé :
+- main a été intégré dans la branche le 24/11 (`8a438f2`), puis de nouveau le 15/12 (`d7f4f560`) ;
+- #217 est fusionnée depuis le 15/12.
+
+Tout aperçu construit à partir du main actuel contient à la fois le correctif et l'isolation Preview. La « version témoin » du §7.4 n'existe plus que sur un commit antérieur à `a90481a`.
 
 ### 7.2 Ce que la recette prouve, et ce qu'elle ne prouve pas
 
@@ -153,10 +158,16 @@ Une recette Preview exige donc d'abord de **fusionner main dans la branche de #2
   - après révocation, connexion `DISABLED` et identifiants `REVOKED`.
 - Valeur effective de `connection_limit` dans le `DATABASE_URL` Preview. Noter seulement le paramètre, jamais l'URL complète.
 
-## 8. Restant à décider (hors de cette reprise)
+## 8. Suivi
 
-- Fusionner main dans la branche de #217 (push), pour la mettre à jour et obtenir un aperçu exploitable (§7.1).
-- Sortir #217 du brouillon et la fusionner (aucune migration).
-- Ce dossier est committé **localement** sur la branche isolée `docs/lot-8c-cloture`, créée depuis `origin/main` `fe0f567`. Il n'est pas poussé et reste séparé de #217.
+| Étape | État |
+|---|---|
+| Intégrer main dans la branche de #217 | ✅ 24/11 (`8a438f2`), puis 15/12 (`d7f4f560`) |
+| Sortir #217 du brouillon et la fusionner | ✅ 15/12/2026, commit `a90481a` |
+| Vérification en production | ✅ déploiement READY, aucune erreur d'exécution dans les 15 minutes suivantes |
+| Recette Preview sur l'infrastructure réelle (§7) | ⏳ facultative. Elle demande la configuration Preview du §7.3, dont le client OAuth Google Preview. |
+| Preuves manquantes du §6 (pool réel en prod, usage réel, configuration, journaux) | ⏳ toujours ouvertes |
 
-Hors périmètre : Studio G2 (session dédiée), toute modification OAuth et tout déploiement.
+Non vérifié en conditions réelles : une synchronisation Google Agenda effective en prod. On ne sait pas si les connexions réelles et le client OAuth Google y sont configurés (§6, points 2 et 3). La correction repose sur les preuves du §4.
+
+Hors périmètre : Studio G2 (session dédiée).
