@@ -83,7 +83,7 @@ describe("NotificationBell : câblage", () => {
   const source = readFileSync(new URL("../../src/components/notifications/NotificationBell.tsx", import.meta.url), "utf8")
   it("le chargement passe par chargerSiEnLigne et l'effet rend le retrait de l'écouteur", () => {
     assert.match(source, /const load = \(\) => chargerSiEnLigne\(charger, /)
-    assert.match(source, /return ecouterRetourReseau\(window, \(\) => \{ load\(\) \}\)/)
+    assert.match(source, /return ecouterRetourReseau\(window, \(\) => \{ if \(rechargementPwaSurDashboard\(window\)\) return; load\(\) \}\)/)
     assert.equal(source.match(/getNotifications\(\)/g)?.length, 1)
   })
   it("aucune interception d'erreur ajoutée dans le composant", () => {

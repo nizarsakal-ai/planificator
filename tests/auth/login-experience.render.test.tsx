@@ -24,6 +24,34 @@ before(async () => {
 const read = (path: string) => readFileSync(path, "utf8")
 
 describe("page de connexion", () => {
+  it("avant hydratation, aucun identifiant ne peut partir dans une URL", () => {
+    const html = renderToStaticMarkup(createElement(LoginExperience))
+    const form = html.match(/<form\b[^>]*>[^]*?<\/form>/g)?.find((item) => item.includes('id="password"'))
+    assert.ok(form)
+    assert.match(form, /^<form\b[^>]*\bmethod="post"/i)
+    assert.match(form, /<noscript>[^<]*JavaScript/)
+    for (const id of ["email", "password"]) {
+      const field = form.match(/<input\b[^>]*>/g)?.find((item) => item.includes(`id="${id}"`))
+      assert.ok(field)
+      assert.match(field, /\sdisabled(?:=|\s|>)/)
+    }
+    assert.match(form, /<button type="submit"[^>]*\sdisabled(?:=|\s|>)/)
+  })
+  it("les formulaires de mot de passe ont une méthode POST explicite", () => {
+    for (const path of [
+      "src/components/auth/LoginForm.tsx",
+      "src/components/auth/InscriptionForm.tsx",
+      "src/components/profil/ProfilForm.tsx",
+      "src/components/profil/AccountDataCard.tsx",
+      "src/components/employes/EmployeForm.tsx",
+      "src/app/(auth)/invitation/page.tsx",
+      "src/app/(auth)/reinitialiser/page.tsx",
+    ]) {
+      const forms = read(path).match(/<form\b[^>]*>[^]*?<\/form>/g)?.filter((form) => form.includes('"password"')) ?? []
+      assert.ok(forms.length > 0, path)
+      for (const form of forms) assert.match(form, /^<form\b[^>]*\bmethod="post"/i, path)
+    }
+  })
   it("formulaire, libellés, liens et ordre inchangés ; un seul h1", () => {
     const html = renderToStaticMarkup(createElement(LoginExperience))
     assert.equal((html.match(/<h1\b/g) ?? []).length, 1)

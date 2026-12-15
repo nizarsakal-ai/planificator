@@ -102,7 +102,7 @@ export default function InvitationPage() {
           {companyName && <p className="text-sm text-slate-500 mt-1">Vous rejoignez <strong>{companyName}</strong></p>}
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Nom complet *</Label>
               <Input placeholder="Jean Dupont" {...register("name")} className={errors.name ? "border-red-400" : ""} />

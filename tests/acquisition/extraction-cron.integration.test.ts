@@ -444,7 +444,7 @@ describe("OPS-004 extraction cron — intégration PostgreSQL", RUN, () => {
           status: "FAILED",
           extractionAttemptCount: 1,
           lastExtractionErrorAt: new Date(now.getTime() - 3_600_000),
-          lastExtractionErrorCode: "PROVIDER_INVALID_OUTPUT",
+          lastExtractionErrorCode: "PROVIDER_TIMEOUT",
           extractionRetryable,
         },
       })
@@ -457,6 +457,23 @@ describe("OPS-004 extraction cron — intégration PostgreSQL", RUN, () => {
       })
       assert.ok(!candidates.some((c) => c.draftId === seeded.draftId))
     }
+  })
+
+  it("PROVIDER_INVALID_OUTPUT reste réessayable après délai même sans le marqueur", async () => {
+    const { draftId } = await seedMessage(companyB, "Chantier : Sortie invalide\nRéférence : REF-INV", "Sortie invalide")
+    const now = new Date()
+    await db.worksiteImportDraft.update({
+      where: { id: draftId },
+      data: {
+        status: "FAILED", extractionAttemptCount: 1, extractionRetryable: false,
+        lastExtractionErrorAt: new Date(now.getTime() - 60000),
+        lastExtractionErrorCode: "PROVIDER_INVALID_OUTPUT",
+      },
+    })
+    const options = { companyId: companyB, now, maxAttempts: 3, limit: 50, reclaimTtlMs: 120000 }
+    const before = await selection().listEligibleCandidatesForCompany({ ...options, now: new Date(now.getTime() - 1) })
+    assert.ok(!before.some(c => c.draftId === draftId))
+    assert.ok((await selection().listEligibleCandidatesForCompany(options)).some(c => c.draftId === draftId))
   })
 
   it("FAILED backoff dû / non dû + maxAttempts exclu", async () => {
@@ -646,6 +663,89 @@ describe("OPS-004 extraction cron — intégration PostgreSQL", RUN, () => {
     }
   })
 
+  it("dernière tentative AUTO : refus et panne de restitution, reprise après expiration uniquement", async () => {
+    const seeded = await seedMessage(companyA, "Chantier : Reprise finale", "Reprise finale")
+    const original = process.env.ACQUISITION_EXTRACTION_PROVIDER
+    const cfg = getExtractionCronConfig()
+    const before = cfg.maxAttempts - 1
+    const now = new Date()
+    const input = { companyId: companyA, draftId: seeded.draftId }
+    const where = { id: seeded.draftId }
+    await db.worksiteImportDraft.update({ where, data: { extractionAttemptCount: before } })
+    let releases = 0, checks = 0, sends = 0
+    class OutageRepository extends DraftExtractionRepository {
+      async releaseUnsentAutoClaim(): Promise<boolean> {
+        releases++
+        throw new Error("panne de restitution simulée")
+      }
+    }
+    const provider: ExtractionProviderPort = {
+      async extract() { sends++; throw new Error("PROVIDER_TIMEOUT") },
+    }
+    const repository = new DraftExtractionRepository(db)
+    try {
+      process.env.ACQUISITION_EXTRACTION_PROVIDER = "anthropic"
+      const denied = await runDraftExtractionSystem({ ...input, now: () => now }, {
+        repository: new OutageRepository(db), provider,
+        checkAiAccess: async () => ++checks === 1 ? { ok: true }
+          : { ok: false, code: "AI_DISABLED_FOR_COMPANY", message: "Refus simulé" },
+      })
+      assert.equal(denied.ok, false)
+      assert.equal(sends, 0)
+      assert.equal(releases, 2)
+      const held = await db.worksiteImportDraft.findUniqueOrThrow({ where })
+      assert.equal(held.status, "EXTRACTING")
+      assert.equal(held.extractionAttemptCount, before)
+      const candidates = async (delta: number) => (await selection().listEligibleCandidatesForCompany({
+        companyId: companyA, now: new Date(now.getTime() + delta), limit: 500,
+        maxAttempts: cfg.maxAttempts, reclaimTtlMs: cfg.reclaimTtlMs,
+      })).some(c => c.draftId === seeded.draftId)
+      assert.equal(await candidates(cfg.reclaimTtlMs), false)
+      assert.equal(await candidates(cfg.reclaimTtlMs + 1), true)
+      const retryAt = new Date(now.getTime() + cfg.reclaimTtlMs + 1)
+      const result = await runDraftExtractionSystem({ ...input, now: () => retryAt }, {
+        repository, provider, checkAiAccess: async () => ({ ok: true }),
+      })
+      assert.equal(result.outcome, "FAILED")
+      assert.equal(sends, 1)
+      const after = await db.worksiteImportDraft.findUniqueOrThrow({ where })
+      assert.equal(after.status, "FAILED")
+      assert.equal(after.extractionAttemptCount, cfg.maxAttempts)
+      assert.equal(await candidates(cfg.reclaimTtlMs + 86400000), false)
+    } finally {
+      if (original === undefined) delete process.env.ACQUISITION_EXTRACTION_PROVIDER
+      else process.env.ACQUISITION_EXTRACTION_PROVIDER = original
+    }
+  })
+
+  it("débit final : une ancienne lecture ne peut ni reprendre, ni restituer, ni redébiter", async () => {
+    const { draftId } = await seedMessage(companyA, "Chantier : Version finale", "Version finale")
+    const repo = new DraftExtractionRepository(db)
+    const { maxAttempts, reclaimTtlMs } = getExtractionCronConfig()
+    await db.worksiteImportDraft.update({ where: { id: draftId }, data: { extractionAttemptCount: maxAttempts - 1 } })
+    const before = await repo.findDraft(companyA, draftId)
+    assert.ok(before)
+    const now = new Date()
+    const held = await repo.claimExtracting({
+      companyId: companyA, draftId, expectedVersion: before.version, now,
+      allowedStatuses: ["PENDING_EXTRACTION"], reclaimBefore: null, deferAtCount: maxAttempts - 1,
+    })
+    assert.ok(held)
+    assert.equal(await repo.consumeDeferredAttempt(before, { assertOwnedAndLock: async () => "NOT_OWNED" }), false)
+    assert.equal(await repo.consumeDeferredAttempt({ ...before, companyId: companyB }), false)
+    assert.equal(await repo.consumeDeferredAttempt(before), true)
+    assert.equal(await repo.consumeDeferredAttempt(before), false)
+    assert.equal(await repo.releaseUnsentAutoClaim(before, undefined, true), false)
+    const stale = await repo.claimExtracting({
+      companyId: companyA, draftId, expectedVersion: held.version, allowedStatuses: ["PENDING_EXTRACTION", "FAILED"],
+      now: new Date(now.getTime() + reclaimTtlMs + 1), reclaimBefore: new Date(now.getTime() + 1),
+    })
+    assert.equal(stale, null)
+    const saved = await repo.findDraft(companyA, draftId)
+    assert.equal(saved?.extractionAttemptCount, maxAttempts)
+    assert.equal(saved?.version, held.version + 1)
+  })
+
   it("ALREADY_EXTRACTED + conflit version concurrent", async () => {
     const seeded = await seedMessage(
       companyA,
@@ -714,7 +814,8 @@ describe("OPS-004 extraction cron — intégration PostgreSQL", RUN, () => {
       maxAttempts: cfg.maxAttempts,
       reclaimTtlMs: cfg.reclaimTtlMs,
     })
-    if (companies.includes(companyB)) {
+    assert.ok(companies.includes(companyB))
+    {
       const forB = await selection().listEligibleCandidatesForCompany({
         companyId: companyB,
         limit: 20,
@@ -733,6 +834,22 @@ describe("OPS-004 extraction cron — intégration PostgreSQL", RUN, () => {
       reclaimTtlMs: cfg.reclaimTtlMs,
     })
     assert.ok(!forA.some((c) => c.draftId === onlyB.draftId))
+  })
+
+  it("la désactivation de l'IA après le listing bloque la deuxième lecture", async () => {
+    const { draftId } = await seedMessage(companyB, "Chantier : Désactivation\nRéférence : REF-OFF", "Désactivation")
+    const opts = { now: new Date(), maxAttempts: 3, limit: 100, reclaimTtlMs: 120000 }
+    const read = () => selection().listEligibleCandidatesForCompany({ ...opts, companyId: companyB })
+    assert.ok((await selection().listCompanyIdsWithEligibleExtraction(opts)).includes(companyB))
+    assert.ok((await read()).some(c => c.draftId === draftId))
+    const entry = await db.companySettings.create({ data: { companyId: companyB, aiEnabled: false } })
+    try {
+      assert.deepEqual(await read(), [])
+      assert.ok(!(await selection().listCompanyIdsWithEligibleExtraction(opts)).includes(companyB))
+    } finally {
+      await db.companySettings.delete({ where: { id: entry.id } })
+    }
+    assert.ok((await read()).some(c => c.draftId === draftId))
   })
 
   it("wrapper système extrait sans Role", async () => {

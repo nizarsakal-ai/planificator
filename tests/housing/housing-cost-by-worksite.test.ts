@@ -62,7 +62,7 @@ test("loadHousingCostByWorksite : lignes triées, sans chantier en dernier, séj
       },
     },
   }
-  const r = await loadHousingCostByWorksite(db as never, "co", new Date(2026, 11, 13))
+  const r = await loadHousingCostByWorksite(db as never, "co", new Date("2026-12-01T00:00:00Z"))
   assert.deepEqual(r.months, ["2026-11", "2026-12"])
   assert.equal(r.staysWithoutPrice, 1)
   assert.deepEqual(

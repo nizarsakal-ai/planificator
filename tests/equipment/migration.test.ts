@@ -5,6 +5,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
+import { LOT_B_MODELS, assertLotGuardDetects, assertLotMatchesMigration, assertNoCascadeInLot } from "../fixtures/schema-lot-models"
 
 const sql = readFileSync("prisma/migrations/20261110130000_v2_lot_b_equipment_rental/migration.sql", "utf8")
 const schema = readFileSync("prisma/schema.prisma", "utf8")
@@ -53,9 +54,13 @@ describe("migration du lot B", () => {
   it("schéma : modèles déclarés, coût de contrat en BigInt, relations des nouveaux modèles sans cascade", () => {
     for (const m of ["Equipment", "EquipmentBooking", "EquipmentRentalContract", "EquipmentMaintenance"]) assert.match(schema, new RegExp(`^model ${m} \\{`, "m"), m)
     assert.match(schema, /costCents\s+BigInt\?/)
-    const lotB = schema.split("// Lot B Planificator V2 (04/11/2026)")[1]
-    assert.ok(lotB)
-    assert.doesNotMatch(lotB, /onDelete: Cascade/)
+    // Liste fermée des modèles du lot B (alignée sur les tables créées par sa migration) : aucune cascade dans aucun d'eux.
+    assert.ok(schema.includes("// Lot B Planificator V2 (04/11/2026)"), "marqueur du lot B présent")
+    assertLotMatchesMigration(LOT_B_MODELS, sql, NEW_TABLES)
+    assertNoCascadeInLot(schema, LOT_B_MODELS)
+  })
+  it("contre-exemples : cascade détectée dans chaque modèle du lot B, modèle absent ou dupliqué refusé, cascade hors lot ignorée", () => {
+    assertLotGuardDetects(schema, LOT_B_MODELS, "ClientOrder")
   })
 })
 

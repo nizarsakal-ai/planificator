@@ -66,7 +66,7 @@ export default function ReinitialiserPage() {
           <CardTitle className="text-xl">Nouveau mot de passe</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <form method="post" onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1.5">
               <Label>Nouveau mot de passe *</Label>
               <Input type="password" {...register("password")} className={errors.password ? "border-red-400" : ""} />

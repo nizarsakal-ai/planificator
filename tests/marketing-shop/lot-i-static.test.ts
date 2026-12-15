@@ -9,6 +9,7 @@
 import assert from "node:assert/strict"
 import { readFileSync, readdirSync } from "node:fs"
 import { describe, it } from "node:test"
+import { LOT_I_MODELS, assertLotGuardDetects, assertLotMatchesMigration, assertNoCascadeInLot } from "../fixtures/schema-lot-models"
 import { adresseApresSucces, retour, RETOUR_INITIAL } from "@/lib/actions/retour-action"
 
 const read = (f: string) => readFileSync(f, "utf8")
@@ -58,9 +59,13 @@ describe("migration du lot I", () => {
       /CREATE UNIQUE INDEX "marketing_consents_companyId_clientId_key" ON "marketing_consents"\("companyId", "clientId"\);/,
     ]) assert.match(sql, re)
     assert.doesNotMatch(sql, /ON DELETE CASCADE/)
-    const lotI = schema.split("// Lot I Planificator V2 (19/11/2026)")[1]
-    assert.ok(lotI, "marqueur du lot I")
-    assert.doesNotMatch(lotI, /onDelete: Cascade/)
+    // Liste fermée des modèles du lot I (alignée sur les tables créées par sa migration) : aucune cascade dans aucun d'eux.
+    assert.ok(schema.includes("// Lot I Planificator V2 (19/11/2026)"), "marqueur du lot I")
+    assertLotMatchesMigration(LOT_I_MODELS, sql, NEW_TABLES)
+    assertNoCascadeInLot(schema, LOT_I_MODELS)
+  })
+  it("contre-exemples : cascade détectée dans chaque modèle du lot I, modèle absent ou dupliqué refusé, cascade hors lot ignorée", () => {
+    assertLotGuardDetects(schema, LOT_I_MODELS, "ClientOrder")
   })
   it("CHECK et déclencheurs : consentement jamais implicite, immuabilité, totaux différés, consentement relu sous verrou", () => {
     assert.match(sql, /"status" "MarketingConsentStatus" NOT NULL,/, "aucun défaut au consentement")

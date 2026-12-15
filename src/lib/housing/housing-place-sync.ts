@@ -6,14 +6,30 @@
 // ═══════════════════════════════════════════════════════════════════════════
 
 import { Prisma, type PrismaClient } from "@prisma/client"
-import { buildHousingMatchKey, cleanPropertyName, splitFrenchAddress } from "./housing-place-key"
+import { buildHousingMatchKey, classifyPlaceMatch, cleanPropertyName, resolveArea, splitFrenchAddress, stayFitsPlace } from "./housing-place-key"
 
 /** Nombre maximal de séjours rangés par appel (borne le travail fait à l'ouverture d'une page). */
 export const HOUSING_SYNC_BATCH = 200
 
-type Db = Pick<PrismaClient, "accommodation" | "housingPlace" | "pendingAccommodation">
+type Db = Pick<PrismaClient, "accommodation" | "housingPlace" | "pendingAccommodation" | "$transaction">
+
+type LockedPlace = Prisma.HousingPlaceGetPayload<{ select: {
+  id: true; address: true; city: true; zipCode: true; name: true; hostName: true; hostPhone: true
+} }>
+
+/** Relire la fiche dans la transaction de rattachement, sous verrou, avec cloisonnement par société. */
+export async function lockHousingPlace(tx: Prisma.TransactionClient, companyId: string, placeId: string) {
+  const [place] = await tx.$queryRaw<LockedPlace[]>`
+    SELECT id, address, city, "zipCode", name, "hostName", "hostPhone" FROM "housing_places"
+    WHERE id = ${placeId} AND "companyId" = ${companyId} FOR UPDATE
+  `
+  return place
+}
+
+export type HousingCursor = { createdAt: Date; id: string }
 
 export interface HousingSyncResult {
+  next?: HousingCursor
   linked: number
   createdPlaces: number
   skipped: number
@@ -35,19 +51,24 @@ async function clearBadPlaceNames(db: Db, companyId: string) {
 export async function syncHousingPlaces(
   db: Db,
   companyId: string,
-  { limit = HOUSING_SYNC_BATCH }: { limit?: number } = {},
+  { limit = HOUSING_SYNC_BATCH, after }: { limit?: number; after?: HousingCursor } = {},
 ): Promise<HousingSyncResult> {
   const stays = await db.accommodation.findMany({
-    where: { companyId, housingPlaceId: null },
-    select: { id: true, address: true, city: true, zipCode: true, contactName: true, contactPhone: true },
-    orderBy: { createdAt: "asc" },
+    where: { companyId, housingPlaceId: null, ...(after && { OR: [
+      { createdAt: { gt: after.createdAt } },
+      { createdAt: after.createdAt, id: { gt: after.id } },
+    ] }) },
+    select: { id: true, createdAt: true, address: true, city: true, zipCode: true, contactName: true, contactPhone: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     take: limit + 1,
   })
   const remaining = stays.length > limit
   const batch = stays.slice(0, limit)
   const result: HousingSyncResult = { linked: 0, createdPlaces: 0, skipped: 0, remaining }
-  await clearBadPlaceNames(db, companyId)
+  if (!after) await clearBadPlaceNames(db, companyId)
   if (batch.length === 0) return result
+  const last = batch[batch.length - 1]
+  if (remaining) result.next = { createdAt: last.createdAt, id: last.id }
 
   // Nom de l'établissement connu par la réservation Booking confirmée (une seule requête pour le lot).
   const pendings = await db.pendingAccommodation.findMany({
@@ -59,48 +80,48 @@ export async function syncHousingPlaces(
   for (const stay of batch) {
     const matchKey = buildHousingMatchKey(stay)
     if (!matchKey) { result.skipped++; continue }
+    // Séjour aux données contradictoires (code postal illisible ou ambigu, adresse complète qui contredit la ville
+    // ou le code postal) : ni rangement ni création de fiche, pour ne pas fabriquer un lieu incohérent (#442).
+    if (!resolveArea(stay).consistent) { result.skipped++; continue }
 
     const name = cleanPropertyName(propertyNameByStay.get(stay.id), stay.address)
     const parts = splitFrenchAddress(stay)
     const { place, created } = await findOrCreatePlace(db, companyId, matchKey, {
-      name,
-      address: parts.street,
-      city: parts.city,
-      zipCode: parts.zipCode,
-      hostName: clean(stay.contactName),
-      hostPhone: clean(stay.contactPhone),
+      address: parts.street, city: parts.city, zipCode: parts.zipCode,
     })
     if (created) result.createdPlaces++
 
-    // Compléter un lieu existant sans jamais écraser ce qui a été saisi à la main.
-    const fill: Prisma.HousingPlaceUpdateInput = {}
-    if (!place.name && name) fill.name = name
-    if (!place.hostName && clean(stay.contactName)) fill.hostName = clean(stay.contactName)
-    if (!place.hostPhone && clean(stay.contactPhone)) fill.hostPhone = clean(stay.contactPhone)
-    if (!created && Object.keys(fill).length > 0) {
-      await db.housingPlace.update({ where: { id: place.id }, data: fill })
-    }
-
-    const linked = await db.accommodation.updateMany({
-      where: { id: stay.id, companyId, housingPlaceId: null },
-      data: { housingPlaceId: place.id },
+    // La clé peut être identique pour deux communes. L'adresse de la fiche peut aussi
+    // avoir changé depuis sa lecture. Aucune coordonnée copiée avant la prise du lien.
+    const linked = await db.$transaction(async (tx) => {
+      const current = await lockHousingPlace(tx, companyId, place.id)
+      if (!current || !stayFitsPlace(current, stay)) return false
+      if (!created && classifyPlaceMatch(current, stay) !== "match") return false
+      const { count } = await tx.accommodation.updateMany({
+        where: { id: stay.id, companyId, housingPlaceId: null, address: stay.address, city: stay.city,
+          zipCode: stay.zipCode, contactName: stay.contactName, contactPhone: stay.contactPhone },
+        data: { housingPlaceId: current.id },
+      })
+      if (count !== 1) return false
+      const fill: Prisma.HousingPlaceUpdateInput = {}
+      if (!current.name && name) fill.name = name
+      if (!current.hostName && clean(stay.contactName)) fill.hostName = clean(stay.contactName)
+      if (!current.hostPhone && clean(stay.contactPhone)) fill.hostPhone = clean(stay.contactPhone)
+      if (Object.keys(fill).length > 0) {
+        await tx.housingPlace.update({ where: { id: current.id, companyId }, data: fill })
+      }
+      return true
     })
-    result.linked += linked.count
+    if (linked) result.linked++
+    else result.skipped++
   }
   return result
 }
 
-type PlaceSeed = {
-  name: string | null
-  address: string
-  city: string | null
-  zipCode: string | null
-  hostName: string | null
-  hostPhone: string | null
-}
+type PlaceSeed = { address: string; city: string | null; zipCode: string | null }
 
 async function findOrCreatePlace(db: Db, companyId: string, matchKey: string, seed: PlaceSeed) {
-  const select = { id: true, name: true, hostName: true, hostPhone: true } as const
+  const select = { id: true } as const
   const existing = await db.housingPlace.findUnique({ where: { companyId_matchKey: { companyId, matchKey } }, select })
   if (existing) return { place: existing, created: false }
   try {

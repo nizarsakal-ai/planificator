@@ -1,6 +1,7 @@
 import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
+import { businessDay } from "@/lib/time/business-day"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Card, CardContent } from "@/components/ui/card"
@@ -26,7 +27,7 @@ import { HousingCostByWorksite } from "@/components/logements/HousingCostByWorks
 import { loadHousingCostByWorksite, type HousingCostByWorksite as CostByWorksiteData } from "@/lib/housing/housing-cost-by-worksite"
 import { LogementCostDialog } from "@/components/logements/LogementCostDialog"
 import { dayKey, formatCents, stayNights, summarizeHousingCosts } from "@/lib/housing/housing-costs"
-import { groupStaysForList, worksitesForStays, type StayWorksite } from "@/lib/housing/housing-list"
+import { groupStaysForList, stayDisplayStatus, worksitesForStays, type StayWorksite } from "@/lib/housing/housing-list"
 
 export const metadata: Metadata = { title: "Logements" }
 
@@ -38,7 +39,7 @@ const statusConfig = {
 }
 
 function formatDate(date: Date) {
-  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric" }).format(date)
+  return new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "UTC" }).format(date)
 }
 
 export default async function LogementsPage() {
@@ -46,8 +47,7 @@ export default async function LogementsPage() {
   if (!session?.user) redirect("/login")
   if (!["ADMIN", "SUPER_ADMIN"].includes(session.user.role)) redirect("/dashboard")
 
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const today = businessDay(new Date())
 
   // Range dans le carnet les séjours créés depuis la dernière visite (Booking, agent, n8n compris).
   await syncHousingPlacesSafely(prisma, session.user.companyId!)
@@ -124,17 +124,7 @@ export default async function LogementsPage() {
   }))
 
   // Auto-update statuses for display (without DB write)
-  const enriched = accommodations.map((acc) => {
-    const start = new Date(acc.startDate)
-    const end   = new Date(acc.endDate)
-    let status = acc.status
-    if (status !== "CANCELLED") {
-      if (today > end)          status = "COMPLETED"
-      else if (today >= start)  status = "ACTIVE"
-      else                      status = "UPCOMING"
-    }
-    return { ...acc, statusDisplay: status }
-  })
+  const enriched = accommodations.map((acc) => ({ ...acc, statusDisplay: stayDisplayStatus(acc, today) }))
 
   const upcoming  = enriched.filter((a) => a.statusDisplay === "UPCOMING").length
   const active    = enriched.filter((a) => a.statusDisplay === "ACTIVE").length

@@ -1,5 +1,7 @@
 // Pré-remplissage du formulaire de séjour : sans dépendance serveur, utilisable dans le navigateur.
 
+import { sameStayAddress, stayFitsPlace } from "./housing-place-key"
+
 export interface StayPrefill {
   teamId: string
   /** Logement du carnet proposé (vide s'il n'y en a pas). */
@@ -12,11 +14,6 @@ export interface StayPrefill {
   contactName: string
   contactPhone: string
   notes: string
-}
-
-/** Valeur de champ comparable : espaces en trop et majuscules ignorés. */
-function normalizeField(value: string | null | undefined): string {
-  return (value ?? "").trim().replace(/\s+/g, " ").toLocaleLowerCase("fr")
 }
 
 export interface SubmittedPlace {
@@ -34,11 +31,7 @@ export function housingPlaceIdToSubmit(
   submitted: SubmittedPlace,
 ): string {
   if (!prefill?.housingPlaceId || !prefill.address) return ""
-  const same =
-    normalizeField(submitted.address) === normalizeField(prefill.address) &&
-    normalizeField(submitted.city) === normalizeField(prefill.city) &&
-    normalizeField(submitted.zipCode) === normalizeField(prefill.zipCode)
-  return same ? prefill.housingPlaceId : ""
+  return sameStayAddress(prefill, submitted) && stayFitsPlace(prefill, submitted) ? prefill.housingPlaceId : ""
 }
 
 export interface PrefillPlace {

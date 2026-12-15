@@ -15,7 +15,7 @@
  * principale : elle est journalisée et rattrapée à la prochaine synchronisation (bouton dédié).
  */
 import type { PrismaClient } from "@prisma/client"
-import { EVENT_STOCK_ARTICLES, eventShortCode } from "@/components/equipment/event-catalog"
+import { EVENT_STOCK_ARTICLES, eventShortCode } from "@/lib/equipment/event-catalog"
 import * as stock from "@/lib/stock/stock.service"
 import * as equipment from "@/lib/equipment/equipment.service"
 import { isEquipmentRentalEnabled } from "@/lib/equipment/equipment-feature-flag"

@@ -1,7 +1,7 @@
 // Achats, import d'une facture : lecture des lignes (analyse pure), destination proposée, contrôle des lignes de l'achat.
 import assert from "node:assert/strict"
 import { describe, it } from "node:test"
-import { EVENT_STOCK_ARTICLES } from "@/components/equipment/event-catalog"
+import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 import { OcrError } from "@/lib/accounting/c5/ocr-provider"
 import { INVOICE_LINES_COMBINED_PROMPT, MAX_INVOICE_LINES, parseInvoiceLines, suggestLineTarget } from "@/lib/stock/invoice-lines"
 import { MAX_EQUIPMENT_UNITS, PURCHASE_IMPORT_ERRORS, validatePurchaseImportLines, type PurchaseImportLine } from "@/lib/stock/purchase-import.service"

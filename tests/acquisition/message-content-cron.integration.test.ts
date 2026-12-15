@@ -149,7 +149,8 @@ describe("OPS-003 content fetch state — intégration PostgreSQL", RUN, () => {
 
   it("retryable pose nextRetryAt puis exclut jusqu'au délai", async () => {
     const repo = new AcquisitionContentFetchStateRepository(db)
-    const now = new Date()
+    // Les deux minutes de délai traversent le passage à l'heure d'été à Paris.
+    const now = new Date("2026-03-29T00:59:30.123Z")
     await repo.markRetryableFailure({
       companyId: companyB,
       acquisitionMessageId: messageB,
@@ -164,12 +165,46 @@ describe("OPS-003 content fetch state — intégration PostgreSQL", RUN, () => {
     })
     assert.equal(immediate.length, 0)
 
+    const state = await db.acquisitionContentFetchState.findUniqueOrThrow({
+      where: { acquisitionMessageId: messageB },
+    })
+    for (const date of [state.createdAt, state.updatedAt, state.lastErrorAt]) {
+      assert.equal(date?.getTime(), now.getTime())
+    }
+    const due = new Date("2026-03-29T01:01:30.123Z")
+    assert.equal(state.nextRetryAt?.getTime(), due.getTime())
+    for (const offset of [-1, 0]) {
+      const rows = await repo.listEligibleCandidatesForCompany({
+        companyId: companyB,
+        limit: 10,
+        now: new Date(due.getTime() + offset),
+      })
+      assert.deepEqual(rows.map((row) => row.acquisitionMessageId), offset < 0 ? [] : [messageB])
+    }
+
     const later = await repo.listEligibleCandidatesForCompany({
       companyId: companyB,
       limit: 10,
       now: new Date(now.getTime() + 60 * 60_000),
     })
     assert.equal(later.length, 1)
+
+    const last = new Date("2026-10-25T01:00:00.789Z")
+    const result = await repo.markRetryableFailure({
+      companyId: companyB,
+      acquisitionMessageId: messageB,
+      errorCode: "GMAIL_RATE_LIMITED",
+      now: last,
+      maxAttempts: 2,
+    })
+    assert.equal(result.terminal, true)
+    const exhausted = await db.acquisitionContentFetchState.findUniqueOrThrow({
+      where: { acquisitionMessageId: messageB },
+    })
+    assert.equal(exhausted.nextRetryAt, null)
+    assert.equal(exhausted.terminalAt?.getTime(), last.getTime())
+    assert.equal(exhausted.lastErrorAt?.getTime(), last.getTime())
+    assert.equal(exhausted.updatedAt.getTime(), last.getTime())
   })
 
   it("concurrence core → une seule row content ; pas de terminalisation", async () => {
@@ -300,6 +335,7 @@ describe("OPS-003 content fetch state — intégration PostgreSQL", RUN, () => {
       where: { companyId: companyA, acquisitionMessageId: messageA },
     })
     assert.ok(before?.terminalAt)
+    assert.equal(before.terminalAt.getTime(), t0.getTime())
 
     const results = await Promise.all(
       Array.from({ length: 8 }, () =>

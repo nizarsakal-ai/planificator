@@ -2,7 +2,7 @@ process.env.DATABASE_URL ??= "postgresql://test:test@localhost:5432/test"
 
 import { describe, it, before, after } from "node:test"
 import assert from "node:assert/strict"
-import { PrismaClient } from "@prisma/client"
+import { Prisma, PrismaClient } from "@prisma/client"
 import type { Role } from "@prisma/client"
 import { registerIncomingMessage } from "@/lib/acquisition/acquisition.service"
 import { seedLauraluPartnerForCompany } from "./helpers/seed-lauralu-partner"
@@ -225,11 +225,19 @@ describe("acquisition attachment access — intégration PostgreSQL", RUN, () =>
     await assert.rejects(
       () => db.acquisitionAttachment.delete({ where: { id: storedAttachmentA } }),
       (error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error)
-        return message.includes("Foreign key constraint") || message.includes("violates foreign key")
+        // P2003 sur la pile native. Certains moteurs exposent directement le SQLSTATE
+        // RESTRICT ou foreign_key_violation. Exiger alors la clé du journal, pas un texte générique.
+        if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") return true
+        return error instanceof Prisma.PrismaClientUnknownRequestError
+          && /code: "(23001|23503)"/.test(error.message)
+          && error.message.includes("acquisition_attachment_access_logs_attachmentId_companyId_fkey")
       }
     )
 
+    const retained = await db.acquisitionAttachment.findFirst({
+      where: { id: storedAttachmentA, companyId: companyA }, select: { id: true },
+    })
+    assert.deepEqual(retained, { id: storedAttachmentA })
     const logAfter = await db.acquisitionAttachmentAccessLog.findUnique({ where: { id: logBefore!.id } })
     assert.ok(logAfter)
     assert.deepEqual(logAfter, logBefore)

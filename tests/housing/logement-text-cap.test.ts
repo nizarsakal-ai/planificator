@@ -1,3 +1,4 @@
+import { logementSuggestionSchema } from "@/lib/validations/logement"
 import { describe, it } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
@@ -30,4 +31,12 @@ describe("texte libre du logement envoyé à l'IA", () => {
     assert.doesNotMatch(src, /\$\{rawText\}/)
     assert.doesNotMatch(src, /console\.error\("\[parseLogementText\]", err\)/)
   })
+})
+
+it("suggestion logement : refuse les champs non textuels, inconnus, excessifs ou les dates impossibles", () => {
+  assert.ok(logementSuggestionSchema.safeParse({ startDate: "2026-03-15", address: "Rue B", city: null, zipCode: "01234" }).success)
+  for (const data of [{ zipCode: 12345 }, { city: ["Paris"] }, { address: {} }, { teamName: false }, { housingPlaceId: "p1" },
+    { startDate: "2026-02-29" }, { notes: "a".repeat(8001) }, [], null]) {
+    assert.equal(logementSuggestionSchema.safeParse(data).success, false)
+  }
 })

@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { auth } from "@/auth"
+import { businessDay } from "@/lib/time/business-day"
 import { prisma } from "@/lib/prisma"
 import { redirect } from "next/navigation"
 import Link from "next/link"
@@ -121,7 +122,7 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
   const endOfMonth   = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59)
 
   // Logements : équipes sans logement à venir et séjours à vérifier (jamais bloquant pour le tableau de bord).
-  const housingPromise = loadHousingNeeds(prisma, companyId, new Date(now.getFullYear(), now.getMonth(), now.getDate()), housingGeocoder)
+  const housingPromise = loadHousingNeeds(prisma, companyId, businessDay(now), housingGeocoder)
     .then(housingDashboardSummary)
     .catch((err) => {
       console.error("[tableau de bord] logements", err instanceof Error ? err.name : "Error")

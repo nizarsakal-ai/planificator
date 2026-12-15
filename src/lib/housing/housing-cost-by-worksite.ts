@@ -134,8 +134,8 @@ const isoUtc = (d: Date) => d.toISOString().slice(0, 10)
 
 /** Mois précédent et mois en cours. */
 export async function loadHousingCostByWorksite(db: Db, companyId: string, today: Date): Promise<HousingCostByWorksite> {
-  const y = today.getFullYear()
-  const m = today.getMonth()
+  const y = today.getUTCFullYear()
+  const m = today.getUTCMonth()
   const from = new Date(Date.UTC(y, m - 1, 1))
   const to = new Date(Date.UTC(y, m + 1, 0))
   const months = [isoUtc(from).slice(0, 7), isoUtc(new Date(Date.UTC(y, m, 1))).slice(0, 7)]

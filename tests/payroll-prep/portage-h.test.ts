@@ -70,7 +70,7 @@ describe("actions H", () => {
     assert.doesNotMatch(c, /revalidatePath|from "next\/cache"|safePath|back\(/)
     assert.equal((c.match(/redirect\(/g) ?? []).length, 1)
     assert.ok(c.includes(`if (e instanceof PrepayAccessError && e.reason === "UNAUTHENTICATED") redirect("/login")`))
-    for (const n of ["openPeriodAction", "addVariableAction", "removeVariableAction", "closePeriodAction"]) {
+    for (const n of ["openPeriodAction", "addVariableAction", "removeVariableAction", "importExpenseReportsAction", "closePeriodAction"]) {
       assert.match(c, new RegExp(`export async function ${n}\\(a: RetourAction \\| FormData, b\\?: FormData\\) \\{\\n  const form = formulaireDe\\(a, b\\)\\n  return run\\(`), n)
     }
     assert.ok(c.includes("cible: fichePeriode(r.value.id)"))
@@ -89,7 +89,7 @@ describe("actions H", () => {
 
 describe("écrans et export H", () => {
   it("garde avant lecture ; ZoneRetour, MessageRetour, FormulaireRetour ; aucun <form> brut ; liens natifs", () => {
-    const attendus: Record<string, string[]> = { [PAGES[0]]: ["openPeriodAction"], [PAGES[1]]: ["removeVariableAction", "addVariableAction", "closePeriodAction"] }
+    const attendus: Record<string, string[]> = { [PAGES[0]]: ["openPeriodAction"], [PAGES[1]]: ["removeVariableAction", "importExpenseReportsAction", "addVariableAction", "closePeriodAction"] }
     for (const f of PAGES) {
       const s = code(read(f))
       assert.ok(s.includes(`import { FormulaireRetour, MessageRetour, ZoneRetour } from "@/components/crm/RetourFormulaire"`), f)
@@ -98,7 +98,8 @@ describe("écrans et export H", () => {
       assert.doesNotMatch(s, /<form[\s>]|from "next\/link"|<Link[\s>]/, f)
       for (const n of attendus[f]) assert.ok(s.includes(`<FormulaireRetour action={${n}}`), `${f} ${n}`)
       assert.equal((s.match(/<FormulaireRetour /g) ?? []).length, attendus[f].length, f)
-      assert.ok(s.indexOf("if (!ctx) return <AdminOnlyNotice />") < s.indexOf("<ZoneRetour"), f)
+      const guard = s.indexOf("if (!ctx) return <AdminOnlyNotice />")
+      assert.ok(guard >= 0 && guard < s.indexOf("<ZoneRetour"), f)
     }
     assert.ok(code(read(PAGES[0])).includes("<a href={`/pre-paie/${p.id}`}"))
     const fiche = code(read(PAGES[1]))
@@ -120,8 +121,20 @@ describe("clôture cohérente", () => {
   const s = code(read("src/lib/payroll-prep/prepay.service.ts"))
   it("lecture répétable : verrou puis calcul dans le même instantané ; saisie et suppression touchent la période", () => {
     assert.ok(s.includes("{ isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead }"))
-    assert.ok(s.indexOf("const p = await lockOpen(tx, ctx, periodId)") < s.indexOf("const r = await computePeriod(tx, ctx.companyId, p)"))
-    assert.equal((s.match(/await touchPeriod\(tx, ctx, p\.id\)/g) ?? []).length, 2, "addVariable et removeVariable")
+    const close = s.split("async function closeInTx(")[1]?.split("\n}")[0]
+    assert.ok(close)
+    const locked = close.indexOf("const p = await lockOpen(tx, ctx, periodId)")
+    const computed = close.indexOf("const r = await computePeriod(tx, ctx.companyId, p)")
+    assert.ok(locked >= 0 && computed > locked, "verrou de clôture avant calcul")
+    for (const [name, method] of [["addVariable", "create"], ["removeVariable", "deleteMany"], ["importExpenseReports", "createMany"]]) {
+      const body = s.split("export async function " + name + "(")[1]?.split("\n}")[0]
+      assert.ok(body, name)
+      const lock = body.indexOf("await lockOpen(tx, ctx, ")
+      const write = body.indexOf("await tx.payrollManualVariable." + method + "(")
+      const touch = body.indexOf("await touchPeriod(tx, ctx, p.id)")
+      assert.ok(lock >= 0 && lock < write && write < touch, name + " : verrou avant écriture puis mise à jour de la période")
+      assert.equal(body.match(/await touchPeriod\(tx, ctx, p\.id\)/g)?.length, 1, name)
+    }
     assert.ok(s.includes(`UPDATE "payroll_periods" SET "updatedAt" = CURRENT_TIMESTAMP WHERE "id" = \${periodId} AND "companyId" = \${ctx.companyId} AND "status" = 'OPEN'`))
   })
   it("conflit : une relance au plus, puis issue métier explicite", () => {
