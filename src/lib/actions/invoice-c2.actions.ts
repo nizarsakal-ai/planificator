@@ -1,4 +1,5 @@
 "use server"
+import { declareCollectedAfterPayment } from "@/lib/billing/einvoice/transmission.service"
 // Server Actions des factures (Lot C2) — distinctes de invoice.actions.ts (Lot B, inchangé) : drapeau + garde de session,
 // zod strict, companyId de session, service transactionnel, erreurs traduites.
 import { revalidatePath } from "next/cache"
@@ -75,7 +76,13 @@ export async function recordPaymentAction(invoiceId: unknown, raw: unknown): Pro
   if (!id.success) return { ok: false, error: "Facture introuvable." }
   const p = parsePaymentForm(raw)
   if (!p.ok) return { ok: false, error: p.error }
-  const r = await run(async (ctx) => { const x = await recordPayment(prisma, ctx, id.data, p.value, new Date()); if (x.ok) await autoPostIfEnabled(prisma, ctx, "PAYMENT", x.value.paymentId); return x })
+  const r = await run(async (ctx) => {
+    const x = await recordPayment(prisma, ctx, id.data, p.value, new Date())
+    if (x.ok) await autoPostIfEnabled(prisma, ctx, "PAYMENT", x.value.paymentId)
+    // Lot PA4 : facture soldée et transmise par Super PDP ⇒ statut « encaissée » envoyé (au mieux, sans bloquer le paiement).
+    if (x.ok && x.value.status === "PAID") await declareCollectedAfterPayment(prisma, ctx.companyId, id.data)
+    return x
+  })
   return r.ok ? { ok: true, status: r.value.status, remaining: r.value.remainingCents.toString() } : r
 }
 
