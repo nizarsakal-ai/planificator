@@ -97,6 +97,8 @@ export type AssignTeamDeps = {
   transaction: <T>(fn: (tx: AssignTeamTx) => Promise<T>) => Promise<T>
   /** `sendAssignmentCreatedEmail` réel, injecté par l'adaptateur ; appelé en fire-and-forget avec `.catch(() => {})`. */
   sendAssignmentCreatedEmail: (args: AssignmentCreatedEmailArgs) => Promise<unknown>
+  /** Horloge (tests) ; par défaut l'heure réelle. */
+  now?: () => Date
 }
 
 // ---- Cœur ----------------------------------------------------------------------------------------
@@ -191,6 +193,9 @@ export async function assignTeamCore(
     }
   }
 
+  const today = deps.now ? deps.now() : new Date(); today.setHours(0, 0, 0, 0)
+  const startsNow = worksite.status === "PLANNED" && dateFrom <= today
+
   // Créer une affectation par jour
   const assignmentIds: string[] = []
   try { await deps.transaction(async (tx) => {
@@ -210,8 +215,9 @@ export async function assignTeamCore(
       }
     }
 
-    // Passer le chantier en IN_PROGRESS si encore PLANNED
-    if (worksite.status === "PLANNED") {
+    // Passer le chantier en IN_PROGRESS si encore PLANNED et que l'affectation commence aujourd'hui ou avant.
+    // Un chantier futur reste « planifié » : le cron des chantiers le passe en cours le jour du début.
+    if (startsNow) {
       await tx.worksite.update({
         where: { id: worksiteId },
         data: { status: "IN_PROGRESS" },
@@ -273,7 +279,7 @@ export async function assignTeamCore(
     ok: true,
     data: {
       assignmentIds,
-      worksiteStatus: worksite.status === "PLANNED" ? "IN_PROGRESS" : worksite.status,
+      worksiteStatus: startsNow ? "IN_PROGRESS" : worksite.status,
       leaderUserId: team.leader?.userId ?? null,
     },
   }
