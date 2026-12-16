@@ -44,19 +44,19 @@ export function HousingCostsPanel({ summary }: { summary: HousingCostSummary }) 
             <AlertTriangle className="h-4 w-4" />
             Annulation gratuite bientôt terminée
           </h2>
-          <p className="mt-0.5 text-xs text-orange-800/80">
+          <p className="mt-0.5 text-xs text-orange-800">
             Vérifiez que ces équipes iront bien sur place : passé ce jour, la réservation est due.
           </p>
           <ul className="mt-3 space-y-1.5">
             {summary.deadlines.map((d) => (
               <li key={d.id} className="flex flex-wrap items-baseline gap-x-2 text-sm text-orange-950">
                 <span className="font-semibold">{d.teamName}</span>
-                <span className="text-orange-900/80">· {d.label} · arrivée {fmtDay(d.startDate)}</span>
+                <span className="text-orange-900">· {d.label} · arrivée {fmtDay(d.startDate)}</span>
                 <span className="font-medium">
                   — gratuit jusqu&apos;au {fmtDay(d.until)} ({deadlineLabel(d.daysLeft)})
                 </span>
                 {d.totalPriceCents != null && (
-                  <span className="tabular-nums text-orange-900/80">· {formatCents(d.totalPriceCents)}</span>
+                  <span className="tabular-nums text-orange-900">· {formatCents(d.totalPriceCents)}</span>
                 )}
               </li>
             ))}

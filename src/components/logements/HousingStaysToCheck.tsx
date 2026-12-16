@@ -16,14 +16,14 @@ export function HousingStaysToCheck({ stays }: { stays: HousingNeedsResult["stay
         <AlertTriangle className="h-4 w-4" />
         {stays.length} séjour{stays.length > 1 ? "s" : ""} à vérifier
       </h2>
-      <p className="mt-0.5 text-xs text-sky-800/80">
+      <p className="mt-0.5 text-xs text-sky-800">
         Logement réservé, mais le planning ne prévoit pas de chantier à proximité pour ces nuits-là.
       </p>
       <ul className="mt-3 space-y-1.5">
         {stays.map((s) => (
           <li key={s.id} className="flex flex-wrap items-baseline gap-x-2 text-sm text-sky-950">
             <span className="font-semibold">{s.teamName}</span>
-            <span className="text-sky-900/80">
+            <span className="text-sky-900">
               · {s.label} · {fmtDay(s.start)} → {fmtDay(s.end)}
             </span>
             <span className="font-medium">
@@ -33,7 +33,7 @@ export function HousingStaysToCheck({ stays }: { stays: HousingNeedsResult["stay
                 : `chantier le plus proche à ${Math.round(s.nearestWorksite!.distanceKm)} km (${s.nearestWorksite!.name})`}
             </span>
             {s.freeCancellationUntil && (
-              <span className="text-sky-900/80">· annulation gratuite jusqu&apos;au {fmtDay(s.freeCancellationUntil)}</span>
+              <span className="text-sky-900">· annulation gratuite jusqu&apos;au {fmtDay(s.freeCancellationUntil)}</span>
             )}
           </li>
         ))}

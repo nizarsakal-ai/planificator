@@ -10,7 +10,7 @@ import { isBillingOcrEnabled } from "@/lib/billing/billing-feature-flag"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { supplierRowAction } from "@/lib/accounting/ui/supplier-row-action"
+import { isFutureInvoiceDate, supplierRowAction } from "@/lib/accounting/ui/supplier-row-action"
 import { supplierExportHref, supplierListHref } from "@/lib/accounting/ui/supplier-export"
 import { SupplierQuickValidateButton } from "@/components/comptabilite/SupplierQuickValidateButton"
 
@@ -34,6 +34,7 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
   const pendingOrRejected = list.rows.filter((s) => s.status !== "VALIDATED")
   const duplicateIds = await findValidatedDuplicates(prisma, ctx, pendingOrRejected.map((s) => ({ number: s.number, supplierName: s.supplierName, siret: s.siret, totalTTCCents: s.totalTTCCents })), pendingOrRejected.map((s) => s.id))
   const duplicateOf = new Map(pendingOrRejected.flatMap((s, i) => duplicateIds[i] ? [[s.id, duplicateIds[i]!] as const] : []))
+  const now = new Date()
   const pageCount = Math.max(1, Math.ceil(list.total / list.pageSize))
   const pageHref = (n: number) => supplierListHref({ q, status, sort, page: n })
   return (
@@ -74,6 +75,7 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
                 ? <SupplierQuickValidateButton id={s.id} expenseAccountId={s.expenseAccountId} ariaLabel={a.validateAriaLabel} verifyHref={a.href}>{row}</SupplierQuickValidateButton>
                 : <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:whitespace-nowrap">{row}</div>
               })()}{s.paidAt && <div className="mt-1 text-xs text-slate-400">payée {dateFr.format(s.paidAt)}</div>}
+                {(s.status === "PENDING" || s.status === "VALIDATED") && isFutureInvoiceDate(s.date, now) && <Link href={`/comptabilite/fournisseurs/${s.id}`} className="mt-1 inline-block rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 hover:underline">Date dans le futur : à vérifier</Link>}
                 {duplicateOf.has(s.id) && <Link href={`/comptabilite/fournisseurs/${duplicateOf.get(s.id)}`} className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs font-medium hover:underline ${s.status === "PENDING" ? "bg-amber-50 text-amber-800" : "bg-slate-100 text-slate-600"}`}>{s.status === "PENDING" ? "Doublon probable : déjà validée" : "Doublon de la facture validée"}</Link>}</td>
             </tr></Fragment>)}
           </tbody></table>

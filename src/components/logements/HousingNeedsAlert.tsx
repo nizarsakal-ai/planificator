@@ -24,7 +24,7 @@ export function HousingNeedsAlert({ result, teams }: { result: HousingNeedsResul
         <AlertTriangle className="h-4 w-4" />
         {teamCount} équipe{teamCount > 1 ? "s" : ""} sans logement dans les {HOUSING_NEED_HORIZON_DAYS} prochains jours
       </h2>
-      <p className="mt-1 text-xs text-amber-800/80 dark:text-amber-200/70">
+      <p className="mt-1 text-xs text-amber-800">
         Chantiers à plus de {HOUSING_NEED_MIN_KM} km du départ, sans séjour réservé pour ces nuits-là.
       </p>
 
@@ -84,7 +84,7 @@ export function HousingNeedsAlert({ result, teams }: { result: HousingNeedsResul
       </ul>
 
       {unlocatedWorksites > 0 && (
-        <p className="mt-2 text-xs text-amber-800/80 dark:text-amber-200/70">
+        <p className="mt-2 text-xs text-amber-800">
           {unlocatedWorksites} chantier{unlocatedWorksites > 1 ? "s" : ""} du planning sans adresse reconnue : non pris en compte.
         </p>
       )}
