@@ -18,7 +18,7 @@ import { DeleteChantierButton } from "@/components/chantiers/DeleteChantierButto
 import { DeleteAssignmentBlockButton } from "@/components/chantiers/DeleteAssignmentBlockButton"
 import { RemoveEmployeeFromBlockButton } from "@/components/chantiers/RemoveEmployeeFromBlockButton"
 import { AddEmployeeToBlockButton } from "@/components/chantiers/AddEmployeeToBlockButton"
-import { readCancellation } from "@/lib/chantiers/worksite-cancellation.core"
+import { lastCancellationWhere, readCancellation } from "@/lib/chantiers/worksite-cancellation.core"
 import { groupAssignmentBlocks } from "@/lib/chantiers/assignment-blocks"
 import { canShowAffecterEquipeForm } from "@/lib/chantiers/assignment-ui-policy"
 import { assignableTrucksFor, worksiteTeamVehicles, worksiteTourHref } from "@/lib/chantiers/worksite-vehicles"
@@ -125,11 +125,20 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
 
   const cancellation = chantier.status === "CANCELLED"
     ? readCancellation(await prisma.historyLog.findFirst({
-        where: { companyId: session.user.companyId!, worksiteId: chantier.id, entityType: "Worksite", action: "STATUS_CHANGED", newValue: { path: ["status"], equals: "CANCELLED" } },
+        where: lastCancellationWhere(session.user.companyId!, chantier.id),
         orderBy: { createdAt: "desc" },
         select: { createdAt: true, newValue: true },
       }))
     : null
+
+  // Demandes encore à faire (logement, location…) : réservées aux administrateurs, comme l'écran Tâches.
+  const cancellationTasks = isAdmin && cancellation && cancellation.followUpTaskIds.length > 0
+    ? await prisma.task.findMany({
+        where: { id: { in: cancellation.followUpTaskIds }, companyId: session.user.companyId!, status: { not: "DONE" } },
+        orderBy: { dueDate: "asc" },
+        select: { id: true, title: true, dueDate: true },
+      })
+    : []
 
   const imprimerieHref = chantier.company.active
     ? imprimerieWorksiteHref(session.user, chantier)
@@ -261,6 +270,17 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
           <div>
             <p className="font-medium">Chantier annulé{cancellation ? ` le ${formatDate(cancellation.date)}` : ""}</p>
             {cancellation && <p className="whitespace-pre-wrap break-words">Motif : {cancellation.reason}</p>}
+            {cancellationTasks.length > 0 && (
+              <div className="mt-2">
+                <p className="font-medium">Reste à faire :</p>
+                <ul className="list-disc space-y-0.5 pl-5">
+                  {cancellationTasks.map((t) => (
+                    <li key={t.id}>{t.title}{t.dueDate ? ` (avant le ${formatDate(t.dueDate)} inclus)` : ""}</li>
+                  ))}
+                </ul>
+                <Link href="/taches" className="mt-1 inline-block underline">Voir les tâches</Link>
+              </div>
+            )}
           </div>
         </div>
       )}

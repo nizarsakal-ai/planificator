@@ -2,7 +2,9 @@ import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
-import { canCancelWorksite, cancelWorksiteCore, readCancellation, restoreWorksiteCore } from "@/lib/chantiers/worksite-cancellation.core"
+import { cancelWorksiteCore, readCancellation, restoreWorksiteCore } from "@/lib/chantiers/worksite-cancellation.core"
+import { housingFollowUp, housingTaskTitle } from "@/lib/chantiers/worksite-cancellation-impact"
+import { canCancelWorksite } from "@/lib/chantiers/worksite-cancellation-policy"
 
 const actor = { companyId: "c1", actorUserId: "admin" }
 const d = (ymd: string) => new Date(`${ymd}T00:00:00.000Z`)
@@ -15,6 +17,7 @@ function fake(opts: { status?: string; clockedToday?: number; updateCount?: numb
     { id: "a-today", teamId: "t1", date: d("2026-12-16") },
     { id: "a-next", teamId: "t2", date: d("2026-12-17") },
   ]
+  const none = { findMany: async () => [] }
   const tx = {
     worksite: {
       findFirst: async (a: unknown) => { log("find", a); return opts.found === false ? null : { id: "w1", name: "Rouen", status: opts.status ?? "IN_PROGRESS" } },
@@ -27,7 +30,10 @@ function fake(opts: { status?: string; clockedToday?: number; updateCount?: numb
     },
     team: { findMany: async (a: unknown) => { log("teams", a); return [{ leader: { userId: "chef" } }, { leader: { userId: null } }, { leader: { userId: "chef" } }] } },
     notification: { createMany: async (a: { data: unknown[] }) => { log("notif", a.data); return { count: a.data.length } } },
-    historyLog: { create: async (a: { data: unknown }) => { log("history", a.data); return {} } },
+    historyLog: { create: async (a: { data: unknown }) => { log("history", a.data); return {} }, findFirst: async () => null },
+    $executeRaw: async () => 0,
+    user: { findUnique: async () => ({ name: "Admin" }) },
+    employee: none, accommodation: none, vehicleTour: none, equipmentBooking: none, equipmentRentalContract: none, purchaseOrder: none, clientOrder: none, deliveryNote: none,
   }
   return { tx: tx as unknown as Parameters<typeof cancelWorksiteCore>[0], calls }
 }
@@ -37,11 +43,11 @@ describe("annulation d'un chantier", () => {
   it("retire les jours à venir, garde le passé, prévient chaque chef une fois et journalise", async () => {
     const { tx, calls } = fake()
     const r = await cancelWorksiteCore(tx, input, actor)
-    assert.deepEqual(r, { ok: true, data: { removedDays: 2 } })
+    assert.deepEqual(r, { ok: true, data: { followUps: 0 } })
     assert.deepEqual(calls.deleted, [["a-today", "a-next"]])
     assert.equal((calls.notif[0] as unknown[]).length, 1)
     const h = calls.history[0] as { newValue: unknown; companyId: string }
-    assert.deepEqual(h.newValue, { status: "CANCELLED", reason: "Annulé par le client" })
+    assert.deepEqual(h.newValue, { status: "CANCELLED", reason: "Annulé par le client", followUpTaskIds: [] })
     assert.equal(h.companyId, "c1")
   })
 
@@ -86,7 +92,24 @@ describe("annulation d'un chantier", () => {
   })
 
   it("n'écrit ni devis ni facture", () => {
-    assert.doesNotMatch(readFileSync("src/lib/chantiers/worksite-cancellation.core.ts", "utf8"), /tx\.(quote|invoice)/)
+    for (const f of ["core", "impact"]) assert.doesNotMatch(readFileSync(`src/lib/chantiers/worksite-cancellation${f === "core" ? "." : "-"}${f}.ts`, "utf8"), /tx\.(quote|invoice)/)
+  })
+})
+
+describe("demande d'annulation d'un logement", () => {
+  const stay = { id: "s", teamId: "t", startDate: d("2026-12-17"), endDate: d("2026-12-20"), address: "1 rue A", city: "Rouen", team: { name: "HASSEN" }, bookingReference: "123", contactName: null, contactPhone: "+336", totalPriceCents: 63196, freeCancellationUntil: d("2026-12-16") }
+  const today = d("2026-12-16")
+  it("donne numéro, contact, prix et date limite, et dit que rien n'est annulé chez l'hébergeur", () => {
+    const f = housingFollowUp(stay, today, false)
+    assert.equal(f.title, housingTaskTitle(stay))
+    assert.equal(f.dueDate.getTime(), today.getTime())
+    for (const part of ["n° 123", "+336", "631,96 €", "jusqu'au 16/12/2026", "Rien n'a été annulé auprès de l'hébergeur"]) assert.ok(f.description.includes(part), part)
+  })
+  it("date dépassée, date inconnue, séjour commencé, autre chantier", () => {
+    const late = housingFollowUp({ ...stay, startDate: d("2026-12-14"), freeCancellationUntil: d("2026-12-10") }, today, true)
+    assert.match(late.description, /terminée depuis le 10\/12\/2026/); assert.match(late.description, /départ anticipé/); assert.match(late.description, /autre chantier/)
+    assert.equal(late.dueDate.getTime(), today.getTime())
+    assert.match(housingFollowUp({ ...stay, freeCancellationUntil: null }, today, false).description, /date inconnue/)
   })
 })
 

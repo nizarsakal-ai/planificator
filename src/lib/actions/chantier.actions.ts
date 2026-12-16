@@ -11,7 +11,9 @@ import { PHOTO_RECIPIENTS_FORBIDDEN, readPhotoRecipientsField } from "@/lib/chan
 import { readManualCoordinates, resolveWorksiteCoordinates } from "@/lib/chantiers/worksite-coordinates"
 import { ymdToUtc } from "@/lib/chantiers/assignment-range"
 import { WORKSITE_HAS_INVOICES_MESSAGE, worksiteDeletionRefusal } from "@/lib/chantiers/worksite-deletion"
-import { CANCELLED_WORKSITE_MESSAGE, cancelWorksiteCore, restoreWorksiteCore } from "@/lib/chantiers/worksite-cancellation.core"
+import { cancelWorksiteCore, restoreWorksiteCore } from "@/lib/chantiers/worksite-cancellation.core"
+import { loadCancellationImpact, toPreview, type CancellationPreview } from "@/lib/chantiers/worksite-cancellation-impact"
+import { CANCELLED_WORKSITE_MESSAGE } from "@/lib/chantiers/worksite-cancellation-policy"
 import type { CoreResult, WriteActor } from "@/lib/actions/write-actor"
 import {
   updateChantierSchema,
@@ -182,19 +184,33 @@ export async function updateChantierStatus(
 
 // ─── Annuler un chantier, ou le remettre en route (administrateurs seulement) ──
 
+const todayInParis = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date())
+
+function revalidateWorksiteJourney(worksiteId: string) {
+  revalidatePath("/chantiers")
+  revalidatePath(`/chantiers/${worksiteId}`)
+  for (const path of ["/planning", "/vehicules", "/materiel", "/logements", "/taches"]) revalidatePath(path, "layout")
+}
+
+/** Ce qui suivra l'annulation, affiché avant de confirmer. Lecture seule. */
+export async function previewChantierCancellation(worksiteId: string): Promise<{ error: string } | { preview: CancellationPreview }> {
+  const user = await requireAdmin()
+  if (user.role === "TEAM_LEADER" || typeof worksiteId !== "string") return { error: "Accès refusé." }
+  const worksite = await prisma.worksite.findFirst({ where: { id: worksiteId, companyId: user.companyId! }, select: { id: true } })
+  if (!worksite) return { error: "Chantier introuvable." }
+  return { preview: toPreview(await loadCancellationImpact(prisma, { worksiteId: worksite.id, companyId: user.companyId!, todayYmd: todayInParis() })) }
+}
+
 export async function cancelChantier(worksiteId: string, reason: string) {
   const user = await requireAdmin()
   if (user.role === "TEAM_LEADER") return { error: "Seul un administrateur peut annuler un chantier." }
   if (typeof worksiteId !== "string" || typeof reason !== "string") return { error: "Informations manquantes." }
 
-  const todayYmd = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date())
-  const result = await prisma.$transaction((tx) => cancelWorksiteCore(tx, { worksiteId, reason, todayYmd }, writeActorOf(user)))
+  const result = await prisma.$transaction((tx) => cancelWorksiteCore(tx, { worksiteId, reason, todayYmd: todayInParis() }, writeActorOf(user)), { timeout: 15_000 })
   if (!result.ok) return { error: coreErrorMessage(result) }
 
-  revalidatePath("/chantiers")
-  revalidatePath(`/chantiers/${worksiteId}`)
-  revalidatePath("/planning", "layout")
-  return { success: true, removedDays: result.data.removedDays }
+  revalidateWorksiteJourney(worksiteId)
+  return { success: true, followUps: result.data.followUps }
 }
 
 export async function restoreChantier(worksiteId: string) {
@@ -205,9 +221,7 @@ export async function restoreChantier(worksiteId: string) {
   const result = await prisma.$transaction((tx) => restoreWorksiteCore(tx, { worksiteId }, writeActorOf(user)))
   if (!result.ok) return { error: coreErrorMessage(result) }
 
-  revalidatePath("/chantiers")
-  revalidatePath(`/chantiers/${worksiteId}`)
-  revalidatePath("/planning", "layout")
+  revalidateWorksiteJourney(worksiteId)
   return { success: true }
 }
 

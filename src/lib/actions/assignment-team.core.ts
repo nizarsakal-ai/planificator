@@ -13,7 +13,7 @@
  */
 
 import type { WorksiteStatus } from "@prisma/client"
-import { CANCELLED_WORKSITE_MESSAGE } from "@/lib/chantiers/worksite-cancellation.core"
+import { CANCELLED_WORKSITE_MESSAGE } from "@/lib/chantiers/worksite-cancellation-policy"
 import type { CoreResult, WriteActor } from "@/lib/actions/write-actor"
 
 /** Valeurs brutes du formulaire (`FormData.get`, typées `string` par l'adaptateur — `null` à l'exécution si absentes). */

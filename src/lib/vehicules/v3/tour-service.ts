@@ -101,7 +101,7 @@ export async function createTour(truckId: string, body: unknown, key: string | n
             await resourceCheck(tx, session.companyId, truckId, parsed);
             for (const stop of stops) {
                 if (stop.worksiteId) {
-                    const site = await tx.worksite.findFirst({ where: { id: stop.worksiteId, companyId: session.companyId, archivedAt: null } });
+                    const site = await tx.worksite.findFirst({ where: { id: stop.worksiteId, companyId: session.companyId, archivedAt: null, status: { not: "CANCELLED" } } });
                     if (!site)
                         fail("WORKSITE_NOT_FOUND", 404);
                     if (stop.clientId && site.clientId !== stop.clientId)
@@ -159,7 +159,7 @@ export async function commandTour(truckId: string, tourId: string, body: unknown
                 if (endsAt <= startsAt || endsAt.getTime() - startsAt.getTime() > TOUR_MAX_DURATION_MS) fail("INVALID_PAYLOAD", 400);
                 for (const stop of command.stops) {
                     if (stop.worksiteId) {
-                        const site = await tx.worksite.findFirst({ where: { id: stop.worksiteId, companyId: session.companyId, archivedAt: null } });
+                        const site = await tx.worksite.findFirst({ where: { id: stop.worksiteId, companyId: session.companyId, archivedAt: null, status: { not: "CANCELLED" } } });
                         if (!site) fail("WORKSITE_NOT_FOUND",404);
                         if (stop.clientId && site.clientId !== stop.clientId) fail("CLIENT_WORKSITE_MISMATCH",400);
                     }
@@ -221,7 +221,7 @@ export async function readTours(truckId: string, deps: TourServiceDeps) {
         const tours = await tx.vehicleTour.findMany({ where: { companyId: session.companyId, truckId }, include: { stops: { orderBy: { position: "asc" } }, mileageTrip: true }, orderBy: { startsAt: "desc" }, take: 100 });
         const entries = await tx.mileageEntry.findMany({ where: { companyId: session.companyId, truckId }, orderBy: { revision: "asc" } }), history = resolveMileageHistory(entries);
         const canManage = ["ADMIN", "SUPER_ADMIN"].includes(session.role);
-        const worksites = canManage ? await tx.worksite.findMany({ where: { companyId: session.companyId, archivedAt: null, address: { not: null } }, select: { id: true, name: true, address: true, clientId: true, latitude: true, longitude: true }, orderBy: { name: "asc" }, take: 200 }) : [];
+        const worksites = canManage ? await tx.worksite.findMany({ where: { companyId: session.companyId, archivedAt: null, status: { not: "CANCELLED" }, address: { not: null } }, select: { id: true, name: true, address: true, clientId: true, latitude: true, longitude: true }, orderBy: { name: "asc" }, take: 200 }) : [];
         const clients = canManage ? await tx.client.findMany({ where: { companyId: session.companyId, active: true, address: { not: null } }, select: { id: true, name: true, address: true }, orderBy: { name: "asc" }, take: 200 }) : [];
         const settings = await tx.companySettings.findUnique({ where: { companyId: session.companyId } });
         const points = odometerPointsFromHistory(history);
