@@ -84,7 +84,8 @@ export function worksitesForStays(stays: readonly StayForWorksites[], days: read
     for (let d = s.start; d < s.end; d = nextDay(d)) nights.push(d)
     if (nights.length === 0) nights.push(s.start)
     for (const night of nights) {
-      for (const w of byTeamDay.get(`${s.teamId}|${night}`) ?? []) {
+      // Nuit d'arrivée la veille du chantier : comptée pour le chantier du lendemain (même règle que les coûts).
+      for (const w of byTeamDay.get(`${s.teamId}|${night}`) ?? byTeamDay.get(`${s.teamId}|${nextDay(night)}`) ?? []) {
         const c = counts.get(w.worksiteId) ?? { id: w.worksiteId, name: w.worksiteName, nights: 0 }
         c.nights++
         counts.set(w.worksiteId, c)

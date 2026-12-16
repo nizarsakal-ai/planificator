@@ -119,3 +119,19 @@ test("fiche chantier : part du chantier, nuits partagées, séjours sans prix si
   })
   assert.deepEqual(r, { cents: 25000, nights: 4, stays: 2, staysWithoutPrice: 1 })
 })
+
+test("nuit d'arrivée la veille du chantier : comptée sur le chantier du lendemain, partout", async () => {
+  const { nightWorksites } = await import("../../src/lib/housing/housing-cost-by-worksite")
+  const { worksitesForStays } = await import("../../src/lib/housing/housing-list")
+  // Arrivée le 7, chantier W les 8 et 9, départ le 10 ; puis une nuit isolée le 20 sans rien autour.
+  const stays = [{ teamId: "t", start: "2026-12-07", end: "2026-12-10", totalPriceCents: 30000 }, { teamId: "t", start: "2026-12-20", end: "2026-12-21", totalPriceCents: 5000 }]
+  const days = [day("t", "2026-12-08", "W"), day("t", "2026-12-09", "W")]
+  const input = { months: ["2026-12"], stays, days }
+  assert.equal(allocateStayCosts(input).get("2026-12")?.get("W"), 30000)
+  assert.equal(allocateStayCosts(input).get("2026-12")?.get(NO_WORKSITE), 5000)
+  assert.deepEqual(unassignedStayNights(input), [{ index: 1, nights: 1, cents: 5000, first: "2026-12-20", last: "2026-12-20" }])
+  assert.deepEqual(worksiteStayCost({ worksiteId: "W", stays, days }), { cents: 30000, nights: 3, stays: 1, staysWithoutPrice: 0 })
+  assert.deepEqual(nightWorksites(new Map([["t|2026-12-08", ["W"]], ["t|2026-12-07", ["X"]]]), "t", "2026-12-07"), ["X"], "le chantier du jour reste prioritaire")
+  const card = worksitesForStays([{ id: "s", teamId: "t", start: "2026-12-07", end: "2026-12-10" }], days.map((d) => ({ ...d, worksiteName: "W" })))
+  assert.deepEqual(card.get("s"), [{ id: "W", name: "W", nights: 3 }])
+})
