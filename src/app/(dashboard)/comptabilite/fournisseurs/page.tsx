@@ -14,7 +14,7 @@ import { isFutureInvoiceDate, supplierRowAction } from "@/lib/accounting/ui/supp
 import { supplierExportHref, supplierListHref } from "@/lib/accounting/ui/supplier-export"
 import { SupplierQuickValidateButton } from "@/components/comptabilite/SupplierQuickValidateButton"
 import { SuperPdpImportButton } from "@/components/comptabilite/SuperPdpImportButton"
-import { transmissionAvailability } from "@/lib/billing/einvoice/transmission.service"
+import { superPdpReceptionAvailable } from "@/lib/billing/einvoice/reception.service"
 
 export const metadata: Metadata = { title: "Comptabilité — Factures fournisseurs" }
 // Liste groupée par mois (date de facture, UTC comme les autres dates comptables).
@@ -32,7 +32,7 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
   // Tri « derniers dépôts » : un lot scanné porte souvent des dates de facture anciennes et se retrouvait loin sous le mois courant.
   const sort = searchParam(sp.tri) === "depot" ? "DEPOSIT" as const : undefined
   // Lot PA3 : bouton de récupération seulement quand la société a connecté son compte Super PDP.
-  const superPdpConnected = (await transmissionAvailability(prisma, ctx.companyId)) === "CONNECTED"
+  const superPdpConnected = await superPdpReceptionAvailable(prisma, ctx)
   const list = await listSupplierInvoices(prisma, ctx, { search: q || undefined, status, sort, page: Number(searchParam(sp.page) ?? 1) || 1 })
   // Doublons : une facture non validée qui porte le numéro d'une facture VALIDÉE du même fournisseur est signalée (lecture seule).
   const pendingOrRejected = list.rows.filter((s) => s.status !== "VALIDATED")

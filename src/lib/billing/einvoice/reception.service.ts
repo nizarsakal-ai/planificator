@@ -92,6 +92,11 @@ export async function importReceivedInvoices(db: PrismaClient, ctx: AccountingCo
   return { ok: true, value: { ...report, errors: report.errors.slice(0, 5) } }
 }
 
+/** Pour l'écran des factures fournisseurs : la société a-t-elle connecté son compte Super PDP ? (aucun appel réseau) */
+export async function superPdpReceptionAvailable(db: PrismaClient, ctx: { companyId: string }): Promise<boolean> {
+  return (await transmissionAvailability(db, ctx.companyId)) === "CONNECTED"
+}
+
 /** Message de fin pour l'écran. */
 export function importSummary(r: ImportReport): string {
   const parts: string[] = []
