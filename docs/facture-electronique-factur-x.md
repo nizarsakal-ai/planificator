@@ -86,3 +86,22 @@ Ni migration ni drapeau.
 - Le format UBL (autre syntaxe européenne) n'est pas lu.
 - Les lignes de la facture ne sont pas reprises : seuls l'en-tête et les totaux le sont.
 - La réception par une plateforme agréée n'est pas branchée : la pièce est déposée à la main.
+
+## Lot PA1 — transmission par la plateforme agréée Super PDP (16/12/2026)
+
+**Ce qui change**
+- Sur une facture émise, une carte « Facture électronique — plateforme agréée Super PDP » montre le suivi (déposée, reçue par la plateforme du client, mise à disposition, refusée, encaissée…) et un bouton « Transmettre par la plateforme » tant qu'elle n'est pas déposée. Une confirmation est demandée : la facture électronique a valeur d'original.
+- Le PDF Factur-X déposé est le même que celui du bouton « Factur-X ».
+- Une pièce déjà déposée n'est jamais renvoyée : la facture déposée porte l'identifiant Planificator (`external_id`), ce qui sert aussi à lire son statut. Aucune table nouvelle, aucune migration.
+- XML : règles françaises du flux 2 ajoutées — cadre de facturation BT-23 `S1`, adresses électroniques BT-34/BT-49 au schéma `0225` (SIREN, l'e-mail seulement à défaut), notes codées `PMD` (pénalités), `PMT` (indemnité de recouvrement), `AAB` (escompte) reprises de la mention légale de la société ou, à défaut, du texte légal.
+- Vérifié avec le validateur public de Super PDP (XSD CII, EN 16931, BR-FR flux 2) : facture, acompte, avoir, franchise de TVA, autoliquidation, client sans SIREN et PDF Factur-X complet sont valides.
+
+**Réglages (Vercel, projet planificator)**
+- `SUPERPDP_CLIENT_ID`, `SUPERPDP_CLIENT_SECRET` : application créée dans l'espace Super PDP (menu Applications), pour l'entreprise réelle. Le secret n'apparaît qu'une fois : le coller directement dans Vercel.
+- `SUPERPDP_COMPANY_ID` : identifiant Planificator de la société autorisée.
+- `SUPERPDP_API_URL` facultatif (https uniquement).
+Sans ces trois réglages, ou pour une autre société, la carte n'apparaît pas.
+
+**Limites**
+- Réception des factures fournisseurs par la plateforme : lot suivant (PA2), en s'appuyant sur la lecture Factur-X du lot FX2.
+- Statut « encaissée » (fr:212) non encore envoyé par Planificator au paiement de la facture.

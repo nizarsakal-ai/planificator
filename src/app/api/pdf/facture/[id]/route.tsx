@@ -6,7 +6,7 @@ import { buildInvoicePdfData } from "@/lib/billing/pdf/invoice-pdf"
 import { DocumentIntegrityError } from "@/lib/billing/document-integrity"
 import { DocumentPdf } from "@/lib/billing/pdf/DocumentPdf"
 import { buildFacturX } from "@/lib/billing/einvoice/facturx.service"
-import { attachFacturX } from "@/lib/billing/einvoice/facturx-pdf"
+import { buildFacturXPdf } from "@/lib/billing/einvoice/facturx-document"
 
 export const dynamic = "force-dynamic"
 
@@ -37,6 +37,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       return new NextResponse(einvoice.xml, { status: 200, headers: { "Content-Type": "application/xml; charset=utf-8", "Content-Disposition": `attachment; filename="${fileName(einvoice.number)}-factur-x.xml"`, "Cache-Control": "no-store" } })
     }
   }
+  if (einvoice?.status === "OK") {
+    let built
+    try {
+      built = await buildFacturXPdf(prisma, access.ctx.companyId, id)
+    } catch (e) {
+      if (e instanceof DocumentIntegrityError) return integrityRefusal(e)
+      throw e
+    }
+    if (built.status !== "OK") return new NextResponse(null, { status: 404 })
+    return new NextResponse(new Uint8Array(built.pdf), {
+      status: 200,
+      headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${fileName(built.number)}-factur-x.pdf"`, "Cache-Control": "no-store" },
+    })
+  }
   let data
   try {
     data = await buildInvoicePdfData(prisma, access.ctx.companyId, id)
@@ -47,13 +61,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
   if (!data) return new NextResponse(null, { status: 404 })
   const buffer = await renderToBuffer(<DocumentPdf data={data} />)
-  if (einvoice?.status === "OK") {
-    const pdf = await attachFacturX(new Uint8Array(buffer), einvoice.xml, { title: `${einvoice.title} ${einvoice.number}`, issueDate: einvoice.issueDate })
-    return new NextResponse(new Uint8Array(pdf), {
-      status: 200,
-      headers: { "Content-Type": "application/pdf", "Content-Disposition": `attachment; filename="${fileName(einvoice.number)}-factur-x.pdf"`, "Cache-Control": "no-store" },
-    })
-  }
   return new NextResponse(new Uint8Array(buffer), {
     status: 200,
     headers: { "Content-Type": "application/pdf", "Content-Disposition": `inline; filename="${fileName(data.number)}.pdf"`, "Cache-Control": "no-store" },

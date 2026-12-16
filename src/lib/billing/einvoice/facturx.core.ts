@@ -136,11 +136,32 @@ function party(tag: string, p: EInvoiceParty, franchise = false): string {
   return `<ram:${tag}>${/^\d{14}$/.test(siret) ? `<ram:GlobalID schemeID="0009">${siret}</ram:GlobalID>` : ""}<ram:Name>${text(p.name.trim())}</ram:Name>`
     + (/^\d{9}$/.test(siren) ? `<ram:SpecifiedLegalOrganization><ram:ID schemeID="0002">${siren}</ram:ID></ram:SpecifiedLegalOrganization>` : "")
     + `<ram:PostalTradeAddress>${a.postcode ? `<ram:PostcodeCode>${a.postcode}</ram:PostcodeCode>` : ""}${a.line ? `<ram:LineOne>${text(a.line)}</ram:LineOne>` : ""}${a.city ? `<ram:CityName>${text(a.city)}</ram:CityName>` : ""}<ram:CountryID>${vat && /^[A-Z]{2}/.test(vat) && !vat.startsWith("FR") ? vat.slice(0, 2) : "FR"}</ram:CountryID></ram:PostalTradeAddress>`
-    + (p.email?.trim() ? `<ram:URIUniversalCommunication><ram:URIID schemeID="EM">${text(p.email.trim())}</ram:URIID></ram:URIUniversalCommunication>` : "")
+    // Lot PA1 : adresse électronique (BT-34 / BT-49) = SIREN au schéma 0225, celle de l'annuaire national qui sert au routage
+    // entre plateformes agréées ; l'e-mail ne sert qu'à défaut de SIREN (une seule adresse admise par EN 16931).
+    + (/^\d{9}$/.test(siren) ? `<ram:URIUniversalCommunication><ram:URIID schemeID="0225">${siren}</ram:URIID></ram:URIUniversalCommunication>`
+      : p.email?.trim() ? `<ram:URIUniversalCommunication><ram:URIID schemeID="EM">${text(p.email.trim())}</ram:URIID></ram:URIUniversalCommunication>` : "")
     + (vat ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="VA">${text(vat)}</ram:ID></ram:SpecifiedTaxRegistration>` : "")
     // Franchise en base sans numéro de TVA : SIREN comme identifiant fiscal (BT-32), exigé pour la catégorie E (BR-E-02).
     + (!vat && franchise && /^\d{9}$/.test(siren) ? `<ram:SpecifiedTaxRegistration><ram:ID schemeID="FC">${siren}</ram:ID></ram:SpecifiedTaxRegistration>` : "")
     + `</ram:${tag}>`
+}
+
+/** Cadre de facturation (BT-23, règle BR-FR-08) : S1 = dépôt d'une facture de prestation de services. */
+export const BILLING_FRAMEWORK = "S1"
+
+/**
+ * Lot PA1 — mentions de paiement exigées en notes codées par la règle BR-FR-05 (BT-22) :
+ * PMD pénalités de retard, PMT indemnité forfaitaire de recouvrement, AAB escompte.
+ * Reprend la phrase de la mention légale de la société quand elle traite du sujet, sinon le texte légal par défaut.
+ */
+export function legalPaymentNotes(notes: string[]): { code: "PMD" | "PMT" | "AAB"; content: string }[] {
+  const sentences = notes.flatMap((n) => n.split(/(?<=\.)\s+/)).map((x) => x.trim()).filter(Boolean)
+  const find = (re: RegExp) => sentences.find((x) => re.test(x))
+  return [
+    { code: "PMD", content: find(/p[ée]nalit[ée]s?/i) ?? "En cas de retard de paiement, pénalités de retard au taux de 3 fois le taux d'intérêt légal, exigibles sans rappel." },
+    { code: "PMT", content: find(/recouvrement/i) ?? "Indemnité forfaitaire pour frais de recouvrement de 40 € (art. L441-10 et D441-5 du Code de commerce)." },
+    { code: "AAB", content: find(/escompte/i) ?? "Pas d'escompte pour paiement anticipé." },
+  ]
 }
 
 export interface FacturXResult { xml: string; totals: DocumentTotals }
@@ -192,9 +213,10 @@ export function buildFacturXml(input: EInvoiceInput): FacturXResult {
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>\n`
     + `<rsm:CrossIndustryInvoice xmlns:rsm="urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100" xmlns:qdt="urn:un:unece:uncefact:data:standard:QualifiedDataType:100" xmlns:ram="urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100" xmlns:udt="urn:un:unece:uncefact:data:standard:UnqualifiedDataType:100">`
-    + `<rsm:ExchangedDocumentContext><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>${FACTURX_GUIDELINE}</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>`
+    + `<rsm:ExchangedDocumentContext><ram:BusinessProcessSpecifiedDocumentContextParameter><ram:ID>${BILLING_FRAMEWORK}</ram:ID></ram:BusinessProcessSpecifiedDocumentContextParameter><ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>${FACTURX_GUIDELINE}</ram:ID></ram:GuidelineSpecifiedDocumentContextParameter></rsm:ExchangedDocumentContext>`
     + `<rsm:ExchangedDocument><ram:ID>${text(input.number)}</ram:ID><ram:TypeCode>${TYPE_CODE[input.kind]}</ram:TypeCode><ram:IssueDateTime>${date102(input.issueDate)}</ram:IssueDateTime>`
     + input.notes.filter((n) => n.trim()).map((n) => `<ram:IncludedNote><ram:Content>${text(n.trim())}</ram:Content></ram:IncludedNote>`).join("")
+    + legalPaymentNotes(input.notes).map((n) => `<ram:IncludedNote><ram:Content>${text(n.content)}</ram:Content><ram:SubjectCode>${n.code}</ram:SubjectCode></ram:IncludedNote>`).join("")
     + `</rsm:ExchangedDocument>`
     + `<rsm:SupplyChainTradeTransaction>${lineXml}`
     + `<ram:ApplicableHeaderTradeAgreement>${party("SellerTradeParty", input.seller, input.vatExempt)}${party("BuyerTradeParty", input.buyer)}${input.purchaseOrderRef?.trim() ? `<ram:BuyerOrderReferencedDocument><ram:IssuerAssignedID>${text(input.purchaseOrderRef.trim())}</ram:IssuerAssignedID></ram:BuyerOrderReferencedDocument>` : ""}</ram:ApplicableHeaderTradeAgreement>`
