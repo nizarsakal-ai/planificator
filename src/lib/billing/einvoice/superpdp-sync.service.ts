@@ -3,7 +3,9 @@
  * 1. récupère les factures fournisseurs reçues (même traitement que le bouton du lot PA3, au nom de la personne
  *    qui a connecté le compte, seulement si elle a toujours accès aux factures fournisseurs) ;
  * 2. déclare « encaissée » (fr:212) les factures soldées ces derniers jours par un autre chemin que l'enregistrement
- *    d'un paiement sur la facture (rapprochement bancaire…), avec les mêmes garde-fous que le lot PA4 (jamais deux fois).
+ *    d'un paiement sur la facture (rapprochement bancaire…), avec les mêmes garde-fous que le lot PA4 (jamais deux fois) ;
+ * 3. (lot PA7) envoie « approuvée » / « paiement transmis » pour les factures reçues validées ou payées ces derniers jours,
+ *    au nom de la même personne de référence.
  * Une société en échec n'empêche jamais les suivantes.
  */
 import type { PrismaClient } from "@prisma/client"
@@ -11,6 +13,7 @@ import { assertStillAccountingAdmin, type AccountingContext } from "@/lib/accoun
 import { importReceivedInvoices, type ImportResult } from "./reception.service"
 import { declareInvoiceCollected, type CollectResult } from "./transmission.service"
 import { readSuperPdpAppConfig, SUPERPDP_CONNECTOR } from "./superpdp-oauth"
+import { recentBuyerStatusCandidates, syncBuyerStatuses, type BuyerStatusResult } from "./buyer-status.service"
 
 /** Factures soldées depuis au plus autant de jours, examinées pour la déclaration d'encaissement. */
 export const COLLECT_WINDOW_DAYS = 14
@@ -26,9 +29,11 @@ export interface CompanySyncReport {
   receptionSkipped: boolean
   declared: number
   collectFailed: number
+  buyerStatuses: number
+  buyerFailed: number
 }
 
-export interface SyncReport { companies: number; imported: number; declared: number; failures: number; details: CompanySyncReport[] }
+export interface SyncReport { companies: number; imported: number; declared: number; buyerStatuses: number; failures: number; details: CompanySyncReport[] }
 
 export interface SyncDeps {
   env?: Record<string, string | undefined>
@@ -36,7 +41,10 @@ export interface SyncDeps {
   actor?: (db: PrismaClient, companyId: string, connectionId: string) => Promise<string | null>
   importInvoices?: (db: PrismaClient, ctx: AccountingContext) => Promise<ImportResult>
   declare?: (db: PrismaClient, companyId: string, invoiceId: string) => Promise<CollectResult>
+  buyerStatus?: (db: PrismaClient, ctx: AccountingContext, supplierInvoiceId: string) => Promise<BuyerStatusResult>
 }
+
+const PLATFORM_FAILURE = /Super PDP (ne répond|a refusé|a renvoyé)|non connecté/
 
 /** Sociétés actives dont la connexion Super PDP est utilisable. */
 export async function connectedCompanies(db: PrismaClient): Promise<{ companyId: string; connectionId: string }[]> {
@@ -80,13 +88,15 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
   const actor = deps.actor ?? receptionActor
   const importInvoices = deps.importInvoices ?? ((d: PrismaClient, ctx: AccountingContext) => importReceivedInvoices(d, ctx, { env: deps.env }))
   const declare = deps.declare ?? ((d: PrismaClient, companyId: string, invoiceId: string) => declareInvoiceCollected(d, companyId, invoiceId, { env: deps.env }))
+  const buyerStatus = deps.buyerStatus ?? ((d: PrismaClient, ctx: AccountingContext, id: string) => syncBuyerStatuses(d, ctx, id, { env: deps.env }))
 
-  const report: SyncReport = { companies: 0, imported: 0, declared: 0, failures: 0, details: [] }
+  const report: SyncReport = { companies: 0, imported: 0, declared: 0, buyerStatuses: 0, failures: 0, details: [] }
   for (const { companyId, connectionId } of await connectedCompanies(db)) {
     report.companies++
-    const r: CompanySyncReport = { companyId, imported: 0, unreadable: 0, failed: 0, remaining: 0, receptionSkipped: false, declared: 0, collectFailed: 0 }
+    const r: CompanySyncReport = { companyId, imported: 0, unreadable: 0, failed: 0, remaining: 0, receptionSkipped: false, declared: 0, collectFailed: 0, buyerStatuses: 0, buyerFailed: 0 }
+    let userId: string | null = null
     try {
-      const userId = await actor(db, companyId, connectionId)
+      userId = await actor(db, companyId, connectionId)
       if (!userId) r.receptionSkipped = true
       else {
         const res = await importInvoices(db, { companyId, userId })
@@ -102,17 +112,30 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
         const c = await declare(db, companyId, invoiceId)
         if (c.ok && !c.already) r.declared++
         // « pas transmise » ou « soldée par avoir » ne sont pas des échecs : rien à déclarer automatiquement.
-        else if (!c.ok && /Super PDP (ne répond|a refusé|a renvoyé)|non connecté/.test(c.error)) { r.collectFailed++; break }
+        else if (!c.ok && PLATFORM_FAILURE.test(c.error)) { r.collectFailed++; break }
       }
     } catch (e) {
       console.error("[superpdp-sync] encaissement en echec", e instanceof Error ? e.name : "erreur")
       r.collectFailed++
     }
+    if (userId) {
+      try {
+        for (const id of await recentBuyerStatusCandidates(db, companyId, now)) {
+          const b = await buyerStatus(db, { companyId, userId }, id)
+          if (b.ok) r.buyerStatuses += b.sent.length
+          else if (PLATFORM_FAILURE.test(b.error)) { r.buyerFailed++; break }
+        }
+      } catch (e) {
+        console.error("[superpdp-sync] statuts acheteur en echec", e instanceof Error ? e.name : "erreur")
+        r.buyerFailed++
+      }
+    }
     report.imported += r.imported
     report.declared += r.declared
-    report.failures += r.failed + r.collectFailed
+    report.buyerStatuses += r.buyerStatuses
+    report.failures += r.failed + r.collectFailed + r.buyerFailed
     report.details.push(r)
   }
-  console.info(`[superpdp-sync] societes=${report.companies} importees=${report.imported} declarees=${report.declared} echecs=${report.failures}`)
+  console.info(`[superpdp-sync] societes=${report.companies} importees=${report.imported} declarees=${report.declared} statuts-acheteur=${report.buyerStatuses} echecs=${report.failures}`)
   return report
 }

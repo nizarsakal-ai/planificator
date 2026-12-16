@@ -189,3 +189,20 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Les autres statuts de l'acheteur (approuvée, en litige, suspendue) ne sont pas envoyés ; le motif « Autre » n'existe que pour « en litige ».
 - Pas de note libre jointe au refus : seul le motif normalisé est transmis.
+
+## Lot PA7 — approbation et paiement transmis au fournisseur (17/12/2026)
+
+**Ce qui change**
+- Pour une facture fournisseur reçue par Super PDP (lot PA3 ou PA5), Planificator informe le fournisseur par la plateforme :
+  - **« approuvée »** (fr:205) dès que la facture est validée dans Comptabilité → Factures fournisseurs ;
+  - **« paiement transmis »** (fr:211) dès qu'elle est payée (rapprochement bancaire).
+- Envoi au mieux : une panne de la plateforme ne bloque jamais la validation ni le rapprochement. Le passage automatique de chaque matin (lot PA5) rattrape ce qui n'a pas pu partir : factures validées ou payées depuis 14 jours au plus, 20 au plus par société, au nom de la personne qui a connecté le compte Super PDP.
+- Jamais deux fois : le suivi de la facture sur la plateforme est relu avant l'envoi. Jamais après un refus (lot PA6). Rien pour une pièce déposée à la main, une facture à valider, rejetée ou annulée.
+- Sur la facture, une ligne indique ce qui a été transmis au fournisseur. Chaque envoi est tracé dans le journal.
+- Ni migration, ni réglage nouveau, ni bouton : tout est automatique.
+
+**Vérifications** : `test:billing:einvoice` 58 (6 nouveaux : appel simulé, statuts attendus, envoi unique et ordonné, cas sans envoi, passage du matin, câblage) ; `test:accounting` 139, `test:accounting:c5` 63, `test:billing` 20, `test:navigation`.
+
+**Limites**
+- Statuts « en litige », « suspendue » et « approuvée partiellement » non envoyés.
+- Le montant payé n'est pas précisé : Super PDP retient le total de la facture.

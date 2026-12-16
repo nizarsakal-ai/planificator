@@ -24,11 +24,17 @@ import { getBankAiReader } from "@/lib/accounting/c5/bank-pdf"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { importReceivedInvoices, importSummary } from "@/lib/billing/einvoice/reception.service"
 import { refuseReceivedInvoice } from "@/lib/billing/einvoice/refusal.service"
+import { syncBuyerStatuses } from "@/lib/billing/einvoice/buyer-status.service"
 import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, cancelSupplierInvoice, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
 type Result<T = Record<never, never>> = ({ ok: true } & T) | { ok: false; error: string }
 const idSchema = z.string().trim().min(1).max(64)
 const toDate = (s: string) => new Date(`${s}T00:00:00.000Z`)
+
+/** Lot PA7 : statuts « approuvée » / « paiement transmis » envoyés au mieux à Super PDP ; ne bloque jamais l'action. */
+async function notifyBuyerStatuses(ctx: AccountingContext, supplierInvoiceId: string): Promise<void> {
+  try { await syncBuyerStatuses(prisma, ctx, supplierInvoiceId) } catch { console.error("[facture-electronique] statut acheteur non envoye") }
+}
 
 async function run<T>(fn: (ctx: AccountingContext) => Promise<{ ok: true; value: T } | { ok: false; error: string }>): Promise<Result<{ value: T }>> {
   try {
@@ -140,7 +146,11 @@ export async function autoReconcileAction(): Promise<Result<{ matched: number; u
 export async function matchTransactionAction(raw: unknown): Promise<Result<{ status: string }>> {
   const p = z.object({ transactionId: idSchema, invoiceId: idSchema.optional(), supplierInvoiceId: idSchema.optional(), ignore: z.boolean().optional(), notes: z.string().trim().max(300).optional() }).strict().safeParse(raw)
   if (!p.success) return { ok: false, error: "Demande invalide." }
-  const r = await run((ctx) => matchTransaction(prisma, ctx, p.data.transactionId, { invoiceId: p.data.invoiceId, supplierInvoiceId: p.data.supplierInvoiceId, ignore: p.data.ignore, notes: p.data.notes ?? null }))
+  const r = await run(async (ctx) => {
+    const done = await matchTransaction(prisma, ctx, p.data.transactionId, { invoiceId: p.data.invoiceId, supplierInvoiceId: p.data.supplierInvoiceId, ignore: p.data.ignore, notes: p.data.notes ?? null })
+    if (done.ok && p.data.supplierInvoiceId && !p.data.ignore) await notifyBuyerStatuses(ctx, p.data.supplierInvoiceId)
+    return done
+  })
   return r.ok ? { ok: true, status: r.value.status } : r
 }
 
@@ -209,7 +219,11 @@ export async function updateSupplierInvoiceAction(id: unknown, raw: unknown): Pr
 export async function validateSupplierInvoiceAction(id: unknown, confirmedExpenseAccountId?: string): Promise<Result<{ entryId: string }>> {
   const i = idSchema.safeParse(id)
   if (!i.success) return { ok: false, error: "Facture introuvable." }
-  const r = await run((ctx) => validateSupplierInvoice(prisma, ctx, i.data, typeof confirmedExpenseAccountId === "string" && confirmedExpenseAccountId.length <= 64 ? confirmedExpenseAccountId : undefined))
+  const r = await run(async (ctx) => {
+    const done = await validateSupplierInvoice(prisma, ctx, i.data, typeof confirmedExpenseAccountId === "string" && confirmedExpenseAccountId.length <= 64 ? confirmedExpenseAccountId : undefined)
+    if (done.ok) await notifyBuyerStatuses(ctx, i.data)
+    return done
+  })
   return r.ok ? { ok: true, entryId: r.value.entryId } : r
 }
 

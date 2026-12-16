@@ -13,6 +13,7 @@ import { SupplierInvoiceForm } from "@/components/comptabilite/SupplierInvoiceFo
 import { SupplierCancelButton, SupplierValidateButtons } from "@/components/comptabilite/C5Actions"
 import { SuperPdpRefuseCard } from "@/components/comptabilite/SuperPdpRefuseCard"
 import { refusalView } from "@/lib/billing/einvoice/refusal.service"
+import { buyerStatusView } from "@/lib/billing/einvoice/buyer-status.service"
 
 export const metadata: Metadata = { title: "Facture fournisseur" }
 
@@ -26,6 +27,7 @@ export default async function FournisseurDetailPage({ params }: { params: Promis
   const reversal = posting ? await findReversalFor(prisma, ctx, posting.entryId) : null
   const cancelled = isCancelledSupplierInvoice(s)
   const refusal = await refusalView(prisma, ctx, { id: s.id, status: s.status, cancelled, fileName: s.file?.originalName ?? null })
+  const buyer = await buyerStatusView(prisma, ctx, { id: s.id, status: s.status, fileName: s.file?.originalName ?? null })
   const confidence = (s.ocrConfidence ?? {}) as Record<string, number>
   return (
     <div className="space-y-4">
@@ -49,6 +51,10 @@ export default async function FournisseurDetailPage({ params }: { params: Promis
           initial={{ supplierName: s.supplierName, siret: s.siret ?? "", number: s.number, date: s.date.toISOString().slice(0, 10), dueDate: s.dueDate ? s.dueDate.toISOString().slice(0, 10) : "", totalHT: (Number(s.totalHTCents) / 100).toFixed(2), vat: (Number(s.vatCents) / 100).toFixed(2), totalTTC: (Number(s.totalTTCCents) / 100).toFixed(2), vatRate: s.vatRateBp !== null ? bpToPercentString(s.vatRateBp) : "", category: s.category ?? "", expenseAccountId: s.expenseAccountId ?? "", notes: s.notes ?? "" }}
           confidence={confidence} fileId={s.fileId} fileMime={s.file?.mime ?? null} />
       )}
+      {buyer.show && <Card><CardContent className="space-y-1 p-4 text-sm">
+        <p className="font-medium text-slate-700">Facture reçue par la plateforme agréée Super PDP</p>
+        {buyer.sent.length ? buyer.sent.map((d) => <p key={d} className="text-slate-600">{d}.</p>) : <p className="text-slate-600">L&apos;approbation sera transmise au fournisseur lors du prochain passage automatique (chaque matin).</p>}
+      </CardContent></Card>}
       {refusal.state !== "NONE" && <SuperPdpRefuseCard id={s.id} sent={refusal.state === "SENT"} />}
       {s.file && <Card><CardContent className="p-4 text-sm"><p className="mb-2 font-medium text-slate-700">Pièce jointe</p><a className="underline" href={`/comptabilite/fournisseurs/${s.id}/fichier`} target="_blank" rel="noopener">{s.file.originalName} ({s.file.mime}, {Math.round(s.file.size / 1024)} Ko)</a>{s.ocrProvider && <p className="text-xs text-slate-500">Extraction : {s.ocrProvider}{describeOcrAdjustments(s.ocrRaw)}</p>}</CardContent></Card>}
     </div>
