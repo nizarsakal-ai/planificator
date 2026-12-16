@@ -20,7 +20,7 @@ import { AddEmployeeToBlockButton } from "@/components/chantiers/AddEmployeeToBl
 import { lastCancellationWhere, readCancellation } from "@/lib/chantiers/worksite-cancellation.core"
 import { groupAssignmentBlocks } from "@/lib/chantiers/assignment-blocks"
 import { canShowAffecterEquipeForm } from "@/lib/chantiers/assignment-ui-policy"
-import { assignableTrucksFor, worksiteTeamVehicles, worksiteTourHref } from "@/lib/chantiers/worksite-vehicles"
+import { assignableTrucksFor, worksiteTeamVehicles } from "@/lib/chantiers/worksite-vehicles"
 import { AssignTruckToTeam } from "@/components/chantiers/AssignTruckToTeam"
 import { imprimerieWorksiteHref } from "@/lib/imprimerie/production"
 import { isVehiclesV3Enabled } from "@/lib/vehicules/v3/v3-feature-flag"
@@ -192,7 +192,7 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
         today: todayParis,
       })
     : []
-  const canPlanTours = isAdmin && isVehiclesV3Enabled()
+  const canSeeTrips = isAdmin && isVehiclesV3Enabled()
   // Véhicules affectables depuis la fiche (administrateurs), seulement si une équipe planifiée n'en a pas.
   const fleet = isAdmin && teamVehicles.some((v) => !v.truck)
     ? (await prisma.truck.findMany({
@@ -584,12 +584,9 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
                           <p className="text-slate-600">
                             Chauffeur : {v.truck.chauffeurName ?? <span className="text-amber-700">aucun chauffeur sur ce véhicule</span>}
                           </p>
-                          {canPlanTours && v.upcoming && (
-                            <Link
-                              href={worksiteTourHref({ truckId: v.truck.id, worksiteId: chantier.id, start: v.tourStart, end: v.tourEnd })}
-                              className="inline-block text-sm font-medium text-blue-700 underline"
-                            >
-                              Créer la tournée de ce véhicule
+                          {canSeeTrips && (
+                            <Link href="/vehicules?periode=mois" className="inline-block text-sm text-slate-500 underline">
+                              Trajet suivi automatiquement : voir les kilomètres et le prix
                             </Link>
                           )}
                         </>

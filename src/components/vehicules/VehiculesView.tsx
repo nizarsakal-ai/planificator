@@ -7,6 +7,7 @@ import { toast } from "sonner"
 import { Truck, Plus, SearchX } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { VehiclesTabs } from "@/components/vehicules/VehiclesTabs"
 import { VehicleForm } from "@/components/vehicules/VehicleForm"
 import { VehiculeCard, type VehicleEmployeeOption, type VehicleTeamOption } from "@/components/vehicules/VehiculeCard"
 import { VehiculesStats } from "@/components/vehicules/VehiculesStats"
@@ -135,7 +136,8 @@ export function VehiculesView({ trucks, teams, employees, canManageV2 = false, v
   return (
     <div className="space-y-6">
       {/* En-tête */}
-      <PageBanner theme="vehicules" title="Véhicules" subtitle="Gérez votre parc : affectations, kilométrage, trajets, vidanges et entretien." />
+      <PageBanner theme="vehicules" title="Véhicules" subtitle="Gérez votre parc : équipes, chauffeurs, documents et entretien." />
+      {v3Enabled && trucks.length > 0 && <VehiclesTabs active="camions" />}
       <div className="flex items-center justify-end gap-3">
         <Button onClick={() => setDialog({ mode: "create" })} className="bg-pf-primary hover:bg-pf-primary/90 gap-2 shrink-0">
           <Plus className="h-4 w-4" />
