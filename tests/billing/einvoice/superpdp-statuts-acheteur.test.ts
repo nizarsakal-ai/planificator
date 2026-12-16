@@ -87,7 +87,7 @@ test("rien à envoyer : pièce déposée à la main, facture à valider ou rejet
 test("passage du matin : factures reçues récentes, au nom de la personne de référence ; arrêt sur panne ; sauté sans personne", async () => {
   const queries: { where: Record<string, unknown>; take: number }[] = []
   const db = {
-    integrationConnection: { findMany: async () => [{ id: "c1", companyId: "co1" }, { id: "c2", companyId: "co2" }, { id: "c3", companyId: "co3" }] },
+    integrationConnection: { findMany: async (q: { where: { status: string } }) => (q.where.status === "ERROR" ? [] : [{ id: "c1", companyId: "co1" }, { id: "c2", companyId: "co2" }, { id: "c3", companyId: "co3" }]) },
     invoice: { findMany: async () => [] },
     supplierInvoice: { findMany: async (q: { where: { companyId: string; [k: string]: unknown }; take: number }) => { queries.push(q); return ({ co1: ["a", "b"], co2: ["x", "y"], co3: ["z"] } as Record<string, string[]>)[q.where.companyId].map((id) => ({ id })) } },
   } as never

@@ -220,3 +220,17 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Le motif « Autre » (qui exige une note libre) n'est pas proposé ; pas de note jointe.
 - Un seul litige par facture ; « suspendue » et « approuvée partiellement » ne sont pas envoyés.
+
+## Lot PA9 — alertes du passage du matin (17/12/2026)
+
+**Ce qui change**
+- Après le passage automatique de chaque matin (lot PA5), la personne qui a connecté le compte Super PDP reçoit dans la cloche de Planificator :
+  - « Factures reçues par Super PDP » : « N factures fournisseurs reçues par la plateforme sont à valider », avec un lien vers Comptabilité → Factures fournisseurs ;
+  - « Super PDP à reconnecter » quand l'autorisation de la société a expiré ou a été retirée (plus rien ne passe : ni factures reçues, ni statuts), avec un lien vers Paramètres de facturation. Cette alerte n'est répétée qu'une fois par semaine.
+- Notifications internes seulement : aucun e-mail. Si la personne n'a plus accès aux factures fournisseurs, rien n'est envoyé.
+- La réponse de la tâche ajoute le total des alertes. Ni migration, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` 67 (4 nouveaux : messages, alerte hebdomadaire de reconnexion, passage du matin, câblage) ; `test:accounting`, `test:accounting:c5`, `test:billing`, `test:navigation`.
+
+**Limites**
+- Une seule personne prévenue (celle qui a connecté le compte), pas tous les administrateurs.

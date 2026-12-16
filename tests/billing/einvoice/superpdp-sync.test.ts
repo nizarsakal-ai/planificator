@@ -13,7 +13,8 @@ function fakeDb(o: { companies?: { id: string; companyId: string }[]; paid?: Rec
   const invoiceQueries: unknown[] = []
   const connectionQueries: unknown[] = []
   const db = {
-    integrationConnection: { findMany: async (q: unknown) => { connectionQueries.push(q); return o.companies ?? [{ id: "c1", companyId: "co1" }, { id: "c2", companyId: "co2" }] } },
+    integrationConnection: { findMany: async (q: { where: { status: string } }) => { if (q.where.status === "ERROR") return []; connectionQueries.push(q); return o.companies ?? [{ id: "c1", companyId: "co1" }, { id: "c2", companyId: "co2" }] } },
+    notification: { create: async () => ({}), findFirst: async () => null },
     invoice: {
       findMany: async (q: { where: { companyId: string } }) => { invoiceQueries.push(q); return (o.paid?.[q.where.companyId] ?? []).map((id) => ({ id })) },
     },
