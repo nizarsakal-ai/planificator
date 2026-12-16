@@ -1,7 +1,7 @@
 // Coût des logements réparti par chantier, nuit par nuit.
 // Le prix d'un séjour est divisé par son nombre de nuits ; chaque nuit va au chantier où l'équipe
-// travaille ce jour-là (partagée à parts égales s'il y en a plusieurs). Une nuit sans chantier
-// prévu reste « sans chantier ». Calcul en centimes, sans perte d'arrondi.
+// travaille ce jour-là, sinon le lendemain (arrivée la veille du chantier), partagée à parts égales s'il y en a
+// plusieurs. Une nuit sans chantier ni ce jour-là ni le lendemain reste « sans chantier ». Calcul en centimes, sans perte d'arrondi.
 
 import type { PrismaClient } from "@prisma/client"
 
@@ -35,6 +35,15 @@ function split(total: number, parts: number): number[] {
 }
 
 /**
+ * Chantiers servis par la nuit `night` (arrivée ce jour-là, départ le lendemain) : ceux du jour même, sinon ceux du
+ * lendemain — l'équipe arrive souvent la veille du premier jour de chantier.
+ */
+export function nightWorksites(byTeamDay: ReadonlyMap<string, readonly string[]>, teamId: string, night: string): string[] {
+  const today = byTeamDay.get(`${teamId}|${night}`) ?? []
+  return [...(today.length > 0 ? today : byTeamDay.get(`${teamId}|${nextDay(night)}`) ?? [])].sort()
+}
+
+/**
  * Renvoie, pour chaque mois « AAAA-MM » et chaque chantier (ou NO_WORKSITE), le coût en centimes.
  * Seules les nuits dont la date est dans `months` sont comptées.
  */
@@ -61,7 +70,7 @@ export function allocateStayCosts(input: {
     nights.forEach((night, i) => {
       const month = night.slice(0, 7)
       if (!months.has(month)) return
-      const sites = [...(worksitesByTeamDay.get(`${s.teamId}|${night}`) ?? [])].sort()
+      const sites = nightWorksites(worksitesByTeamDay, s.teamId, night)
       const targets = sites.length > 0 ? sites : [NO_WORKSITE]
       const shares = split(perNight[i], targets.length)
       const bucket = result.get(month)!
@@ -82,7 +91,7 @@ export interface UnassignedStayNights {
 }
 
 /**
- * Pour chaque séjour, les nuits (dans `months`) où l'équipe n'a aucun chantier prévu,
+ * Pour chaque séjour, les nuits (dans `months`) où l'équipe n'a aucun chantier prévu ni ce jour-là ni le lendemain,
  * avec leur coût — exactement la part comptée dans « Nuits sans chantier prévu ».
  */
 export function unassignedStayNights(input: {
@@ -100,7 +109,7 @@ export function unassignedStayNights(input: {
     const perNight = split(s.totalPriceCents, nights.length)
     let entry: UnassignedStayNights | null = null
     nights.forEach((night, i) => {
-      if (!months.has(night.slice(0, 7)) || worked.has(`${s.teamId}|${night}`)) return
+      if (!months.has(night.slice(0, 7)) || worked.has(`${s.teamId}|${night}`) || worked.has(`${s.teamId}|${nextDay(night)}`)) return
       if (!entry) entry = { index, nights: 0, cents: 0, first: night, last: night }
       entry.nights++
       entry.cents += perNight[i]
@@ -150,7 +159,7 @@ export async function loadHousingCostByWorksite(db: Db, companyId: string, today
 
   const teamIds = [...new Set(priced.map((s) => s.teamId))]
   const assignments = await db.assignment.findMany({
-    where: { teamId: { in: teamIds }, team: { companyId }, date: { gte: from, lte: to }, status: { not: "REFUSED" } },
+    where: { teamId: { in: teamIds }, team: { companyId }, date: { gte: from, lte: new Date(to.getTime() + 86_400_000) }, status: { not: "REFUSED" } },
     select: { teamId: true, date: true, worksiteId: true },
   })
 
@@ -209,7 +218,7 @@ export interface WorksiteHousingCost {
   staysWithoutPrice: number
 }
 
-/** Même règle que le tableau par chantier : chaque nuit va au chantier du jour, partagée s'il y en a plusieurs. */
+/** Même règle que le tableau par chantier : chaque nuit va au chantier du jour (sinon du lendemain), partagée s'il y en a plusieurs. */
 export function worksiteStayCost(input: { worksiteId: string; stays: WorksiteStayInput[]; days: CostWorkDay[] }): WorksiteHousingCost {
   const worksitesByTeamDay = new Map<string, string[]>()
   for (const d of input.days) {
@@ -226,7 +235,7 @@ export function worksiteStayCost(input: { worksiteId: string; stays: WorksiteSta
     const perNight = s.totalPriceCents != null ? split(s.totalPriceCents, nights.length) : null
     let used = false
     nights.forEach((night, i) => {
-      const sites = [...(worksitesByTeamDay.get(`${s.teamId}|${night}`) ?? [])].sort()
+      const sites = nightWorksites(worksitesByTeamDay, s.teamId, night)
       const idx = sites.indexOf(input.worksiteId)
       if (idx < 0) return
       used = true
@@ -254,8 +263,9 @@ export async function loadWorksiteHousingCost(db: Db, companyId: string, worksit
   const from = new Date(Math.min(...times))
   const to = new Date(Math.max(...times))
 
+  // endDate = from : la dernière nuit est la veille du premier jour de chantier, elle compte aussi.
   const stays = await db.accommodation.findMany({
-    where: { companyId, teamId: { in: teamIds }, status: { not: "CANCELLED" }, startDate: { lte: to }, endDate: { gt: from } },
+    where: { companyId, teamId: { in: teamIds }, status: { not: "CANCELLED" }, startDate: { lte: to }, endDate: { gte: from } },
     select: { teamId: true, startDate: true, endDate: true, totalPriceCents: true },
   })
   if (stays.length === 0) return empty
