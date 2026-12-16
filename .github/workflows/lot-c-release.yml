@@ -21,7 +21,8 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
-        image: postgres:17
+        # Image officielle postgres:17, prise sur le miroir public d'Amazon : Docker Hub refusait le téléchargement (16/12/2026).
+        image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
         ports:
