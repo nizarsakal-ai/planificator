@@ -165,3 +165,20 @@ export async function declareBuyerStatus(s: SuperPdpSession, remoteId: number, s
   if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
   return parseEvent(await res.json().catch(() => null))
 }
+
+// ─── Lot PA8 — statut « en litige » d'une facture reçue ───
+
+/** Envoie le statut « en litige » (fr:207) d'une facture reçue, avec le motif normalisé (MDT-113). */
+export async function declareDisputed(s: SuperPdpSession, remoteId: number, reasonCode: string, f: Fetch = fetch): Promise<TransmissionEvent | null> {
+  const res = await authed(s, f, "/v1.beta/invoice_events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ invoice_id: remoteId, status_code: "fr:207", details: [{ reason: reasonCode }] }),
+  })
+  if (res.status === 400 || res.status === 422) {
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
+    throw new SuperPdpError("REJECTED", res.status, typeof body?.message === "string" ? body.message.slice(0, 500) : null)
+  }
+  if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
+  return parseEvent(await res.json().catch(() => null))
+}

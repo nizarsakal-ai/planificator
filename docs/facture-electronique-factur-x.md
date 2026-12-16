@@ -206,3 +206,17 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Statuts « en litige », « suspendue » et « approuvée partiellement » non envoyés.
 - Le montant payé n'est pas précisé : Super PDP retient le total de la facture.
+
+## Lot PA8 — litige signalé au fournisseur (17/12/2026)
+
+**Ce qui change**
+- Comptabilité → Factures fournisseurs → une facture reçue par Super PDP et encore **à valider** : une carte propose « Signaler un litige au fournisseur ». Le motif est obligatoire : l'un des 24 motifs normalisés (norme AFNOR XP Z12-012) — prix unitaire, quantité, remise, article, livraison incomplète, échéance, coordonnées bancaires, et les 13 motifs du refus. Une confirmation est demandée.
+- Planificator envoie le statut « en litige » (fr:207) avec ce motif. La facture reste à valider : une fois l'écart réglé, on la valide (« approuvée » part au fournisseur, lot PA7) ou on la rejette puis la refuse (lot PA6).
+- Une seule fois : le suivi de la facture sur la plateforme est relu avant l'envoi ; jamais après un refus. L'envoi est tracé dans le journal et la carte rappelle le motif transmis.
+- Rien pour une pièce déposée à la main, ni si la société n'a pas connecté son compte Super PDP. Réservé à l'administrateur comptable. Ni migration, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` 63 (5 nouveaux : appel simulé, motifs, envoi unique et refus, compte non connecté, câblage) ; `test:accounting`, `test:accounting:c5`, `test:billing`, `test:navigation`.
+
+**Limites**
+- Le motif « Autre » (qui exige une note libre) n'est pas proposé ; pas de note jointe.
+- Un seul litige par facture ; « suspendue » et « approuvée partiellement » ne sont pas envoyés.
