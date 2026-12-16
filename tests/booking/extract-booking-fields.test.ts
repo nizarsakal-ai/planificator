@@ -511,3 +511,62 @@ describe("minimisation IA (AITD §5) — extraction Booking", () => {
     assert.match(sent[0], /\[e-mail masqué\][\s\S]*\[IBAN masqué\][\s\S]*\[carte masquée\]/)
   })
 })
+
+describe("Confirmations Booking de décembre 2026 (réservations perdues)", () => {
+  const CONFIRMATION = [
+    "Merci ! Votre maison de vacances à Villeneuve est confirmée.",
+    "Votre appartement à Villeneuve est confirmé.",
+    "Détails de la réservation",
+    "Arrivée\tmardi 15 décembre 2026 (16h00 - 0h00)",
+    "Départ\tjeudi 17 décembre 2026 (8h00 - 12h00)",
+    "Situation géographique\t",
+    "6B Rue des Essais, 76000 Villeneuve, France",
+    "Booking.com, Oosterdokskade 163, 1011 DL Amsterdam",
+  ].join("\n")
+  const AI = { propertyName: "Maison Test", address: "6B Rue des Essais", city: "Villeneuve", zipCode: "76000", startDate: "2026-12-15", endDate: "2026-12-17", notes: null }
+
+  it("réponse IA dans un bloc de code ou entourée d'une phrase : lue au lieu d'être rejetée", async () => {
+    for (const text of [
+      "```json\n" + JSON.stringify(AI, null, 2) + "\n```",
+      "```\n" + JSON.stringify(AI) + "\n```",
+      "Voici les informations :\n" + JSON.stringify(AI) + "\nBonne journée.",
+    ]) {
+      const parsed = await extractBookingFields(CONFIRMATION, "m-1", aiClientReturning([{ type: "text", text }]))
+      assert.equal(parsed.propertyName, "Maison Test")
+      assert.equal(parsed.address, "6B Rue des Essais")
+      assert.equal(parsed.startDate, "2026-12-15")
+    }
+  })
+
+  it("bloc de code au contenu cassé : toujours rejeté, l'analyse de secours trouve l'adresse « 6B »", async () => {
+    assert.equal(tryParseAiBookingContent({ type: "text", text: "```json\n{ \"address\": }\n```" }), null)
+    const parsed = await extractBookingFields(CONFIRMATION, "m-2", aiClientReturning([{ type: "text", text: "```json\n{ cassé }\n```" }]))
+    assert.equal(parsed.address, "6B Rue des Essais")
+    assert.equal(parsed.zipCode, "76000")
+    assert.equal(parsed.city, "Villeneuve")
+    assert.equal(parsed.startDate, "2026-12-15")
+    assert.equal(parsed.endDate, "2026-12-17")
+  })
+
+  it("adresse sans type de voie, ville avant le code postal (modification de réservation)", () => {
+    const parsed = regexFallbackParser("Votre réservation a bien été modifiée\nLes Gîtes Test\n22 Le Moulin de la Haie, Villeneuve, 44360, France - Voir l'itinéraire\n")
+    assert.equal(parsed.address, "22 Le Moulin de la Haie")
+    assert.equal(parsed.city, "Villeneuve")
+    assert.equal(parsed.zipCode, "44360")
+  })
+
+  it("libellé et adresse sur la même ligne", () => {
+    const parsed = regexFallbackParser("Situation géographique 12 bis Rue du Port, 35400 Saint-Malo, France")
+    assert.equal(parsed.address, "12 bis Rue du Port")
+    assert.equal(parsed.city, "Saint-Malo")
+  })
+
+  it("le « Code confidentiel » de Booking n'est pas un code de porte", () => {
+    assert.equal(regexFallbackParser("Confirmation : 1234567890\nCode confidentiel : 4321 (confidentiel)\n").doorCode, null)
+    assert.equal(regexFallbackParser("Code confidentiel : 4321\nCode d'accès : 55B7\n").doorCode, "55B7")
+  })
+
+  it("« appartement à … » ne devient plus le nom « ement à … »", () => {
+    assert.equal(regexFallbackParser("Votre appartement à Villeneuve est confirmé.").propertyName?.startsWith("ement") ?? false, false)
+  })
+})

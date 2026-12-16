@@ -143,11 +143,28 @@ export function parseFrenchDate(raw: string): string | null {
   return null
 }
 
+/** Libellé Booking éventuel sur la même ligne que l'adresse, selon la mise en page de l'e-mail. */
+const LOCATION_LABEL = "(?:situation\\s+g[ée]ographique|adresse|emplacement)?\\s*[:\\-]?\\s*"
+/** « 6B Rue de Bapeaume, 76000 Rouen, France » (confirmation Booking). */
+const ZIP_THEN_CITY = new RegExp(`(?:^|\\n)[ \\t]*${LOCATION_LABEL}([^\\n,:]{4,80}),[ \\t]*(\\d{5})[ \\t]+([^\\n,\\d]{2,40}),[ \\t]*France\\b`, "i")
+/** « 22 Le Moulin de la Haie, Cordemais, 44360, France » (modification de réservation). */
+const CITY_THEN_ZIP = new RegExp(`(?:^|\\n)[ \\t]*${LOCATION_LABEL}([^\\n,:]{4,80}),[ \\t]*([^\\n,\\d]{2,40}),[ \\t]*(\\d{5}),[ \\t]*France\\b`, "i")
+
+/** Ligne d'adresse complète d'un e-mail Booking : rue, code postal et ville proviennent alors de la même ligne. */
+function parseBookingAddressLine(text: string): { address: string; zipCode: string; city: string } | null {
+  const zipFirst = text.match(ZIP_THEN_CITY)
+  if (zipFirst) return { address: zipFirst[1].trim(), zipCode: zipFirst[2], city: zipFirst[3].trim() }
+  const cityFirst = text.match(CITY_THEN_ZIP)
+  if (cityFirst) return { address: cityFirst[1].trim(), city: cityFirst[2].trim(), zipCode: cityFirst[3] }
+  return null
+}
+
 export function regexFallbackParser(text: string): BookingParsedFields {
   const result = emptyBookingFields()
 
+  // `\b` final : « appartement à Rouen » ne doit pas donner le nom « ement à Rouen ».
   const propMatch = text.match(
-    /(?:appartement|appart|logement|villa|studio|maison|résidence)\s*[:\-]?\s*([A-Z][^\n]{3,60})/i
+    /\b(?:appartement|appart|logement|villa|studio|maison|résidence)\b\s*[:\-]?\s*([A-Z][^\n]{3,60})/i
   )
   if (propMatch) result.propertyName = propMatch[1].trim()
 
@@ -156,19 +173,25 @@ export function regexFallbackParser(text: string): BookingParsedFields {
   // Priorité : adresse étiquetée (logement) avant un match libre (évite footer/expéditeur).
   // Première occurrence déterministe ; segment jusqu’à virgule ou fin de ligne.
   const labeled = text.match(/(?:adresse|address)\s*[:\-]\s*([^\n,]{5,80})/i)
+  const line = labeled ? null : parseBookingAddressLine(text)
   if (labeled) {
     result.address = labeled[1].trim()
+  } else if (line) {
+    result.address = line.address
   } else {
     const addrMatch = text.match(
-      new RegExp(`(\\d{1,4}[\\s,]+(?:${STREET})[^\\n,]{2,80})`, "i")
+      new RegExp(`(\\d{1,4}(?:\\s?(?:bis|ter|quater|[a-d]))?[\\s,]+(?:${STREET})[^\\n,]{2,80})`, "i")
     )
     if (addrMatch) result.address = addrMatch[1].trim()
   }
 
   const zipMatch = text.match(/\b((?:0[1-9]|[1-8]\d|9[0-5])\d{3})\b/)
-  if (zipMatch) result.zipCode = zipMatch[1]
+  if (line) {
+    result.zipCode = line.zipCode
+    result.city = line.city
+  } else if (zipMatch) result.zipCode = zipMatch[1]
 
-  if (result.zipCode) {
+  if (result.zipCode && !result.city) {
     const cityMatch = text.match(
       new RegExp(result.zipCode + "\\s+([A-ZÀ-Ÿ][a-zà-ÿA-ZÀ-Ÿ\\s\\-]{2,40})")
     )
@@ -198,8 +221,9 @@ export function regexFallbackParser(text: string): BookingParsedFields {
     }
   }
 
+  // « Code confidentiel » est celui de la réservation Booking (gestion en ligne), jamais le code de la porte.
   const doorMatch = text.match(
-    /(?:code[^:]*|digicode[^:]*)\s*[:\-]\s*([A-Z0-9#\*]{3,10})/i
+    /(?:\bcode(?!\s+confidentiel)[^:\n]*|digicode[^:\n]*)\s*[:\-]\s*([A-Z0-9#\*]{3,10})/i
   )
   if (doorMatch) result.doorCode = doorMatch[1].trim()
 
@@ -257,6 +281,18 @@ function toPublicAiRejectionReason(
   }
 }
 
+/**
+ * Le modèle entoure souvent son JSON d'un bloc « ```json … ``` » ou d'une phrase, malgré la consigne. L'objet est
+ * alors isolé ; sans cela chaque réponse était rejetée (`parse_error`) et seule l'analyse de secours servait, avec
+ * des réservations perdues (constaté en production du 13 au 15/12/2026).
+ */
+export function isolateAiJson(text: string): string {
+  if (text.startsWith("{") || text.startsWith("[")) return text
+  const start = text.indexOf("{")
+  const end = text.lastIndexOf("}")
+  return start >= 0 && end > start ? text.slice(start, end + 1) : text
+}
+
 function analyzeAiBookingContent(content: {
   type: string
   text?: string
@@ -280,7 +316,7 @@ function analyzeAiBookingContent(content: {
   }
   let raw: unknown
   try {
-    raw = JSON.parse(text)
+    raw = JSON.parse(isolateAiJson(text))
   } catch {
     // Texte non-JSON (markdown, etc.) → parse_error ; JSON cassé → json_invalid
     const looksLikeJson = text.startsWith("{") || text.startsWith("[")
@@ -472,7 +508,7 @@ Format (toutes les valeurs peuvent être null si non trouvées) :
   "zipCode": "code postal",
   "startDate": "YYYY-MM-DD (date d'arrivée/check-in)",
   "endDate": "YYYY-MM-DD (date de départ/check-out)",
-  "doorCode": "code d'accès ou digicode si mentionné",
+  "doorCode": "code d'accès ou digicode si mentionné (jamais le « Code confidentiel » de la réservation Booking)",
   "contactName": "nom du propriétaire ou hôte",
   "contactPhone": "numéro de téléphone de contact",
   "notes": "numéro de confirmation et autres infos utiles",
