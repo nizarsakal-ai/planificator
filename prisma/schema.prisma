@@ -4433,6 +4433,12 @@ model EquipmentBooking {
   endAt                 DateTime
   status                EquipmentBookingStatus @default(RESERVED)
   depositCents          Int?
+  /// Caution : reçue (mode CHECK, CARD, TRANSFER ou CASH), puis soldée ; retenue en centimes (0 = rendue en entier) et motif.
+  depositReceivedOn     DateTime?              @db.Date
+  depositMethod         String?
+  depositSettledOn      DateTime?              @db.Date
+  depositRetainedCents  Int?
+  depositRetainedReason String?
   checkedOutAt          DateTime?
   checkoutCondition     EquipmentCondition?
   returnedAt            DateTime?

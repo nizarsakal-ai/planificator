@@ -2,10 +2,11 @@
 // Drapeau EQUIPMENT_RENTAL_ENABLED + ADMIN/SUPER_ADMIN de la société de session (equipmentPageAccess) ; sinon 404, /login ou refus rendu sur place.
 import { PageBanner } from "@/components/layout/PageBanner"
 import Link from "next/link"
-import { FileText } from "@/components/icons/icones"
+import { FileText, PiggyBank } from "@/components/icons/icones"
 import { prisma } from "@/lib/prisma"
 import { equipmentPageAccess } from "@/lib/equipment/access"
 import { AdminOnlyNotice } from "@/components/stock/AdminOnlyNotice"
+import { countDepositsToReturn } from "@/lib/equipment/deposit.service"
 import { equipmentFormOptions, isStatusFilter, listEquipment } from "@/lib/equipment/queries"
 import { parisToday } from "@/lib/equipment/equipment.core"
 import { serverNow } from "@/lib/billing/clock"
@@ -24,7 +25,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
   const params = await searchParams
   const status = isStatusFilter(params.etat) ? params.etat : null
   const today = parisToday(serverNow())
-  const [all, options] = await Promise.all([listEquipment(prisma, ctx.companyId, today), equipmentFormOptions(prisma, ctx.companyId)])
+  const [all, options, depositsToReturn] = await Promise.all([listEquipment(prisma, ctx.companyId, today), equipmentFormOptions(prisma, ctx.companyId), countDepositsToReturn(prisma, ctx.companyId)])
   // Indicateurs sur tout le parc ; le filtre ne restreint que la liste.
   const items = status ? all.filter((i) => i.status === status) : all
   const count = (s: string) => all.filter((i) => i.status === s).length
@@ -34,6 +35,7 @@ export default async function EquipmentPage({ searchParams }: { searchParams: Pr
     <div className="space-y-4">
       <PageBanner theme="materiel" title="Matériel" subtitle={<>{items.length} équipement{items.length > 1 ? "s" : ""}{status ? ` · filtre : ${EQUIPMENT_STATUS_LABEL[status]}` : ""} · réservations, sorties, retours et entretien</>} />
       <div className="flex flex-wrap items-center justify-end gap-2">
+        <Button variant="outline" asChild><Link href="/materiel/cautions"><PiggyBank className="h-4 w-4" /> Cautions{depositsToReturn > 0 && <span className="rounded-full bg-red-50 px-2 text-xs font-medium text-red-600">{depositsToReturn} à rendre</span>}</Link></Button>
         <Button variant="outline" asChild><Link href="/materiel/locations"><FileText className="h-4 w-4" /> Locations</Link></Button>
       </div>
       <StockFlash params={params} />
