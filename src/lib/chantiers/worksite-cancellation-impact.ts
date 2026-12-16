@@ -103,11 +103,12 @@ export async function loadCancellationImpact(tx: ImpactTx, input: { worksiteId: 
 
   const bookings = await tx.equipmentBooking.findMany({
     where: { companyId, worksiteId, status: { in: ["RESERVED", "CHECKED_OUT"] } },
-    select: { id: true, status: true, equipment: { select: { number: true, name: true } } },
+    select: { id: true, status: true, depositReceivedOn: true, depositSettledOn: true, equipment: { select: { number: true, name: true } } },
   })
   const equipment: CancellationImpact["equipment"] = []
   for (const b of bookings) {
     const label = `${b.equipment.name} (${b.equipment.number})`
+    if (b.depositReceivedOn && !b.depositSettledOn) todo(`Rendre la caution — ${label}`, "La caution a été reçue pour ce chantier annulé : la rendre, puis le noter dans Matériel, Cautions.")
     if (b.status === "RESERVED") equipment.push({ id: b.id, label })
     else todo(`Faire rentrer le matériel — ${label}`, "Le matériel est déjà sorti pour ce chantier : le récupérer, puis enregistrer son retour dans Matériel.")
   }
