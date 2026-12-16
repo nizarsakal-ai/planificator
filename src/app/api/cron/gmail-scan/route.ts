@@ -12,6 +12,7 @@ import {
   permanentBookingError,
   retryableBookingError,
 } from "@/lib/booking/booking-gmail-errors"
+import { applyBookingCancellation, notesWithReference, parseBookingCancellation } from "@/lib/booking/booking-cancellation"
 import { createOrGetBookingScanResult } from "@/lib/booking/booking-scan-result"
 import {
   extractBookingFields,
@@ -73,6 +74,7 @@ export async function GET(req: Request) {
     hostMessageIgnoredCount: 0,
     receiptIgnoredCount: 0,
     cancellationIgnoredCount: 0,
+    cancellationAppliedCount: 0,
     otherIgnoredCount: 0,
     ambiguousCount: 0,
   }
@@ -174,6 +176,20 @@ export async function GET(req: Request) {
           }
 
           const fullText = bodyText || snippet
+          // Annulation confirmée par Booking : appliquée au séjour, avant le tri qui ignore tout ce qui n'est pas une confirmation.
+          const cancellation = parseBookingCancellation({ from: extractGmailFromHeader(msgData.payload), subject, bodyText: fullText })
+          if (cancellation) {
+            let matched = "NONE"
+            await lifecycle.markSucceededInTransaction({ companyId: conn.companyId, messageId }, async (tx) => {
+              const outcome = await applyBookingCancellation(tx, conn.companyId, cancellation)
+              matched = outcome.matched
+              return { resultType: outcome.resultType, resultEntityId: outcome.resultEntityId }
+            })
+            stats.cancellationAppliedCount++
+            console.log(`[gmail-scan] CANCELLATION matched=${matched} messageId=${messageId} company=${conn.companyId}`)
+            return
+          }
+
           const intentGate = await applyBookingEmailIntentGate({
             companyId: conn.companyId,
             messageId,
@@ -249,6 +265,7 @@ export async function GET(req: Request) {
             aiClient as import("@/lib/booking/extract-booking-fields").BookingAiClient | null,
             extractDiagnosticContext
           )
+          parsed.notes = notesWithReference(parsed.notes, fullText)
 
           const gate = evaluatePendingCreationGate(parsed, scanCutoff)
           if (gate.decision === "RETRYABLE_REJECT" && gate.code === "MISSING_START_DATE") {
@@ -456,7 +473,7 @@ export async function GET(req: Request) {
   }
 
   console.log(
-    `[CRON gmail-scan] scanned=${stats.scanned} detected=${stats.detected} skipped=${stats.skipped} retryable=${stats.retryable} permanent=${stats.permanent} missingAddress=${stats.missingAddress} errors=${stats.errors} pagesFetched=${stats.pagesFetched} idsExamined=${stats.idsExamined} fullFetches=${stats.fullFetches} confirmation=${stats.confirmationCount} hostMsg=${stats.hostMessageIgnoredCount} receipt=${stats.receiptIgnoredCount} cancel=${stats.cancellationIgnoredCount} other=${stats.otherIgnoredCount} ambiguous=${stats.ambiguousCount}`
+    `[CRON gmail-scan] scanned=${stats.scanned} detected=${stats.detected} skipped=${stats.skipped} retryable=${stats.retryable} permanent=${stats.permanent} missingAddress=${stats.missingAddress} errors=${stats.errors} pagesFetched=${stats.pagesFetched} idsExamined=${stats.idsExamined} fullFetches=${stats.fullFetches} confirmation=${stats.confirmationCount} hostMsg=${stats.hostMessageIgnoredCount} receipt=${stats.receiptIgnoredCount} cancel=${stats.cancellationIgnoredCount} cancelApplied=${stats.cancellationAppliedCount} other=${stats.otherIgnoredCount} ambiguous=${stats.ambiguousCount}`
   )
   return NextResponse.json({ ok: true, ...stats })
 }

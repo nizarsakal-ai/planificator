@@ -58,9 +58,9 @@ export function isBookingIntentDiagnosticsEnabled(
 }
 
 /**
- * Header From brut (pour extraction domaine uniquement).
+ * Header From brut (domaine pour le diagnostic ; contrôle de l'expéditeur d'une annulation, sans journalisation).
  * Ne jamais logger la valeur retournée telle quelle.
- * À n'appeler que derrière la garde BOOKING_INTENT_DIAGNOSTICS=true.
+ * Pour le diagnostic : seulement derrière la garde BOOKING_INTENT_DIAGNOSTICS=true.
  */
 export function extractGmailFromHeader(
   payload: { headers?: GmailHeader[] | null } | null | undefined
