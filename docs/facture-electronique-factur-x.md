@@ -141,7 +141,7 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Vérifications** : `npm run test:billing:einvoice` (36, dont 6 pour la réception : appels simulés, plan d'import, champs, import complet, refus, câblage) ; `test:accounting:c5` 63/63.
 
 **Limites**
-- Récupération au clic, pas encore automatique.
+- Récupération au clic (automatique chaque matin depuis le lot PA5).
 - Statut « encaissée » (fr:212) toujours pas envoyé au paiement d'une facture émise.
 
 ## Lot PA4 — statut « encaissée » envoyé à Super PDP (16/12/2026)
@@ -158,3 +158,20 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Envoi automatique seulement depuis l'enregistrement d'un paiement sur la facture. Pour les autres chemins, comme le rapprochement bancaire, c'est le bouton de la carte.
 - Acomptes, remboursements d'acompte et montants partiels non déclarés.
+
+## Lot PA5 — passage automatique chaque matin (17/12/2026)
+
+**Ce qui change**
+- Chaque jour à 7 h (heure UTC), pour chaque société qui a connecté son compte Super PDP, Planificator fait tout seul ce que font les boutons des lots PA3 et PA4 :
+  - **factures fournisseurs reçues** : récupérées et enregistrées « À valider » (20 au plus par passage, le reste le lendemain ou au clic). Elles sont enregistrées au nom de la personne qui a connecté le compte Super PDP, seulement si elle a toujours accès aux factures fournisseurs ; sinon ce passage est sauté et le bouton reste disponible.
+  - **encaissements** : les factures soldées depuis 14 jours au plus (y compris par rapprochement bancaire) sont déclarées « encaissées » si elles ont été transmises par Super PDP et payées entièrement par des paiements. Jamais deux fois ; 20 factures examinées au plus par société et par passage ; arrêt pour la société à la première panne de la plateforme.
+- Une société en échec n'empêche jamais les suivantes. La réponse de la tâche ne donne que des totaux (sociétés, factures importées, encaissements déclarés, échecs).
+- Tâche `/api/cron/superpdp-sync` (Vercel Cron), protégée par `CRON_SECRET` comme les autres. Elle ne fait rien (404) tant que l'application Super PDP de Planificator n'est pas déclarée dans Vercel.
+
+Ni migration, ni drapeau, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` 47 (6 nouveaux : sans application, réception par société et personne de référence, encaissements plafonnés et arrêt sur panne, isolement des sociétés, accès de la personne de référence, câblage).
+
+**Limites**
+- Acomptes, remboursements d'acompte et montants partiels toujours non déclarés.
+- Une facture soldée il y a plus de 14 jours et jamais déclarée reste à déclarer avec le bouton de la carte.
