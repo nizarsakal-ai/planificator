@@ -33,7 +33,7 @@ describe("marge d'archivage d'un chantier terminé", () => {
     assert.doesNotMatch(cron, /\?\? 48/)
   })
   it("désarchivage : bouton sur un chantier archivé, date d'archivage effacée, fin remise à maintenant", () => {
-    const ui = readFileSync("src/components/chantiers/ChantierStatusActions.tsx", "utf8")
+    const ui = readFileSync("src/components/chantiers/ChantierActionsMenu.tsx", "utf8")
     assert.match(ui, /currentStatus === "ARCHIVED" && \([\s\S]*handleStatus\("COMPLETED"\)[\s\S]*Désarchiver le chantier/)
     const action = readFileSync("src/lib/actions/chantier.actions.ts", "utf8")
     assert.match(action, /if \(status === "COMPLETED"\) data\.completedAt = new Date\(\)/)

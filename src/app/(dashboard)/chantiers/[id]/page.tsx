@@ -10,11 +10,10 @@ import { MapPin, Calendar, Clock, Users, HardHat, FileText, Download, Mail, Truc
 import { initialRecipientState } from "@/lib/chantiers/photo-recipients"
 import { canReadPhotoRecipients } from "@/lib/chantiers/photo-recipients-access"
 import { consultationPhotoRecipients } from "@/lib/acquisition/conversion/consultation-photo-recipients"
-import { ChantierStatusActions } from "@/components/chantiers/ChantierStatusActions"
+import { ChantierActionsMenu } from "@/components/chantiers/ChantierActionsMenu"
 import { ChantierEditForm } from "@/components/chantiers/ChantierEditForm"
 import { AffecterEquipeForm } from "@/components/chantiers/AffecterEquipeForm"
 import { DocumentsSection } from "@/components/chantiers/DocumentsSection"
-import { DeleteChantierButton } from "@/components/chantiers/DeleteChantierButton"
 import { DeleteAssignmentBlockButton } from "@/components/chantiers/DeleteAssignmentBlockButton"
 import { RemoveEmployeeFromBlockButton } from "@/components/chantiers/RemoveEmployeeFromBlockButton"
 import { AddEmployeeToBlockButton } from "@/components/chantiers/AddEmployeeToBlockButton"
@@ -248,19 +247,14 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
           </div>
         </div>
         <div className="flex items-center gap-2">
-          {isAdmin && (
-            <DeleteChantierButton worksiteId={chantier.id} worksiteName={chantier.name} />
+          <Badge variant={status.variant}>{status.label}</Badge>
+          {isAdmin ? (
+            <ChantierActionsMenu worksiteId={chantier.id} worksiteName={chantier.name} currentStatus={chantier.status} endDate={chantier.endDate} />
+          ) : (
+            <Button asChild variant="outline" size="sm" className="h-8 gap-1.5 text-xs text-slate-600">
+              <a href={`/api/pdf/chantier/${chantier.id}`} target="_blank" rel="noopener noreferrer"><Download className="h-3.5 w-3.5" />Export PDF</a>
+            </Button>
           )}
-          <a
-            href={`/api/pdf/chantier/${chantier.id}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition-colors"
-          >
-            <Download className="h-4 w-4" />
-            Export PDF
-          </a>
-          <Badge variant={status.variant} className="text-sm px-3 py-1">{status.label}</Badge>
         </div>
       </div>
 
@@ -369,14 +363,6 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
           </Card>
 
           {housingCost && <ChantierHousingCostCard cost={housingCost} />}
-
-          {isAdmin && (
-            <ChantierStatusActions
-              worksiteId={chantier.id}
-              currentStatus={chantier.status}
-              endDate={chantier.endDate}
-            />
-          )}
         </div>
 
         {/* Colonne droite — affectations */}
