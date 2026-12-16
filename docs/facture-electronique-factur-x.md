@@ -126,3 +126,20 @@ Planificator est vendu à plusieurs sociétés : chacune transmet avec **son pro
 Sans l'application, la carte des paramètres indique « pas encore disponible » et rien n'apparaît sur les factures.
 
 **Vérifications** : tests `test:billing:einvoice` (30) ; démonstration sur base PostgreSQL locale jetable avec Super PDP simulé : connexion, refus sans cookie, aucun jeton en clair en base, rotation (versions 1 et 2 retirées, 3 active), autre société non connectée, déconnexion avec révocation, reconnexion.
+
+## Lot PA3 — factures fournisseurs reçues par Super PDP (16/12/2026)
+
+**Ce qui change**
+- Comptabilité → Factures fournisseurs : bouton « Récupérer les factures reçues (Super PDP) », visible seulement quand la société a connecté son compte Super PDP (lot PA2). Réservé à l'administrateur comptable.
+- Chaque facture reçue est téléchargée au format Factur-X (Super PDP convertit celles reçues en UBL ou CII), lue par le lecteur du lot FX2 (XML joint, aucun envoi à la lecture automatique) et enregistrée « À valider » avec sa pièce : fournisseur, SIRET, numéro, date, HT, TVA, TTC, taux unique. La note indique « Reçue par la plateforme agréée Super PDP (n° …) ».
+- La nature de l'achat, le compte de charge et la validation restent humains, comme pour une pièce déposée à la main. Les contrôles existants s'appliquent (doublons, montants cohérents).
+- Jamais deux fois la même pièce : le fichier stocké s'appelle `superpdp-<id>.pdf`, et l'empreinte du fichier reste unique par société. Une pièce déjà déposée à la main est ignorée.
+- 20 factures au plus par clic (les plus anciennes d'abord) ; le message dit combien restent, combien sont illisibles (à récupérer dans l'espace Super PDP) ou en échec.
+
+Ni migration, ni drapeau, ni réglage nouveau.
+
+**Vérifications** : `npm run test:billing:einvoice` (36, dont 6 pour la réception : appels simulés, plan d'import, champs, import complet, refus, câblage) ; `test:accounting:c5` 63/63.
+
+**Limites**
+- Récupération au clic, pas encore automatique.
+- Statut « encaissée » (fr:212) toujours pas envoyé au paiement d'une facture émise.

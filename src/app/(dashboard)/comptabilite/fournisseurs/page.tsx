@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input"
 import { isFutureInvoiceDate, supplierRowAction } from "@/lib/accounting/ui/supplier-row-action"
 import { supplierExportHref, supplierListHref } from "@/lib/accounting/ui/supplier-export"
 import { SupplierQuickValidateButton } from "@/components/comptabilite/SupplierQuickValidateButton"
+import { SuperPdpImportButton } from "@/components/comptabilite/SuperPdpImportButton"
+import { transmissionAvailability } from "@/lib/billing/einvoice/transmission.service"
 
 export const metadata: Metadata = { title: "Comptabilité — Factures fournisseurs" }
 // Liste groupée par mois (date de facture, UTC comme les autres dates comptables).
@@ -29,6 +31,8 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
   const q = searchParam(sp.q) ?? ""
   // Tri « derniers dépôts » : un lot scanné porte souvent des dates de facture anciennes et se retrouvait loin sous le mois courant.
   const sort = searchParam(sp.tri) === "depot" ? "DEPOSIT" as const : undefined
+  // Lot PA3 : bouton de récupération seulement quand la société a connecté son compte Super PDP.
+  const superPdpConnected = (await transmissionAvailability(prisma, ctx.companyId)) === "CONNECTED"
   const list = await listSupplierInvoices(prisma, ctx, { search: q || undefined, status, sort, page: Number(searchParam(sp.page) ?? 1) || 1 })
   // Doublons : une facture non validée qui porte le numéro d'une facture VALIDÉE du même fournisseur est signalée (lecture seule).
   const pendingOrRejected = list.rows.filter((s) => s.status !== "VALIDATED")
@@ -46,6 +50,7 @@ export default async function FournisseursPage({ searchParams }: { searchParams:
           <Button type="submit" variant="secondary">Filtrer</Button></form>
         {/* Export comptable : CSV des factures correspondant aux filtres actifs (toutes pages), téléchargé via <a> (pas de navigation client). */}
         <div className="flex flex-wrap gap-2">
+          {superPdpConnected && <SuperPdpImportButton />}
           <Button asChild variant="outline"><a href={supplierExportHref({ q, status })}>Export comptable</a></Button>
           <Button asChild><Link href="/comptabilite/fournisseurs/nouvelle">Scanner / importer une facture</Link></Button>
         </div>
