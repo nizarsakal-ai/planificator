@@ -1,6 +1,6 @@
 # Accord de sous-traitance des données personnelles (annexe aux CGU)
 
-*Brouillon du 25/11/2026, à relire par un juriste. Base : article 28 du RGPD.*
+*Brouillon du 25/11/2026, complété le 16/12/2026 (transferts, IA, sauvegardes, incidents, Super PDP), à relire par un juriste. Base : article 28 du RGPD.*
 
 **Entre :**
 - le Client, société qui utilise Planificator, **responsable du traitement** ;
@@ -47,11 +47,11 @@ L'Éditeur impose à chaque sous-traitant les mêmes obligations de protection d
 
 Les données sont hébergées en Union européenne (Francfort).
 
-Certains sous-traitants sont des sociétés établies hors UE, ou traitent des données hors UE (annexe 2). Ces transferts reposent sur une décision d'adéquation de la Commission européenne, dont le « Data Privacy Framework » UE–États-Unis pour les sociétés certifiées, ou à défaut sur des clauses contractuelles types de la Commission. [À VÉRIFIER : mécanisme exact pour chaque prestataire]
+Certains sous-traitants sont des sociétés établies hors UE, ou traitent des données hors UE (annexe 2). Ces transferts reposent sur une décision d'adéquation de la Commission européenne, dont le « Data Privacy Framework » UE–États-Unis pour les sociétés certifiées, ou à défaut sur des clauses contractuelles types de la Commission. Le mécanisme retenu pour chaque prestataire figure en annexe 2.
 
 ## 6. Intelligence artificielle
 
-Les fonctions d'IA envoient au prestataire Anthropic les données nécessaires à la tâche demandée, et seulement après l'accord de l'Utilisateur dans l'application. Le Client peut désactiver ces fonctions pour sa société. [À VÉRIFIER : réglage à ajouter au lot 2 s'il n'existe pas]
+Les fonctions d'IA envoient au prestataire Anthropic les données nécessaires à la tâche demandée, et seulement après l'accord de l'Utilisateur dans l'application. Le Client peut désactiver ces fonctions pour toute sa société (Paramètres, carte « Intelligence artificielle ») ; chaque Utilisateur peut aussi les refuser pour lui-même depuis son profil.
 
 Selon ses conditions commerciales, Anthropic n'entraîne pas ses modèles avec ces données et les conserve au plus 30 jours, sauf exceptions prévues par ces conditions.
 
@@ -72,7 +72,7 @@ Chaque partie répond de ses propres manquements au RGPD, dans les limites prév
 
 À la fin du contrat :
 - le Client peut exporter ses données pendant 30 jours ;
-- l'Éditeur efface ensuite les données et leurs copies, y compris dans les sauvegardes au terme de leur cycle ([À VÉRIFIER : durée]), sauf obligation légale de conservation qui pèse sur l'Éditeur lui-même ;
+- l'Éditeur efface ensuite les données et leurs copies, y compris dans les sauvegardes au terme de leur cycle (14 jours au plus : historique de restauration de 7 jours et instantanés quotidiens gardés 14 jours par l'hébergeur de la base), sauf obligation légale de conservation qui pèse sur l'Éditeur lui-même ;
 - sur demande, l'Éditeur confirme l'effacement par écrit.
 
 ---
@@ -88,7 +88,8 @@ Chaque partie répond de ses propres manquements au RGPD, dans les limites prév
 - **Traçabilité :** historique des modifications et journal des consultations des documents RH, des pièces jointes et des accès automatisés.
 - **Hébergement :** Union européenne (Francfort). Sauvegardes gérées par l'hébergeur.
 - **Accès techniques :** les secrets de production ne sont pas manipulés en clair par les intervenants. Les modifications de production passent par une validation du dirigeant.
-- [À COMPLÉTER : double authentification, si elle est ajoutée ; procédure de gestion des incidents]
+- **Authentification :** mot de passe ou connexion Google ; la double authentification n'est pas encore proposée. Les tentatives répétées de connexion et de branchement de services sont limitées.
+- **Gestion des incidents :** tout incident de sécurité est analysé dès sa détection (journaux de l'hébergeur et de l'application). En cas de violation de données personnelles, l'Éditeur prévient le Client sans délai injustifié, et au plus tard 48 heures après en avoir eu connaissance, par e-mail à l'adresse de l'administrateur de la société, avec la nature de la violation, les catégories et le nombre approximatif de personnes et de données concernées, les conséquences probables et les mesures prises ou proposées. L'Éditeur aide le Client à notifier la CNIL dans les 72 heures et, si nécessaire, à informer les personnes concernées (articles 33 et 34 du RGPD). Chaque incident est consigné dans un registre interne.
 
 ## Annexe 2 : sous-traitants ultérieurs autorisés
 
@@ -100,4 +101,5 @@ Chaque partie répond de ses propres manquements au RGPD, dans les limites prév
 | Anthropic PBC (États-Unis) | Intelligence artificielle | États-Unis | Clauses contractuelles types (module 3) et analyse d'impact des transferts du 13/12/2026, disponible sur demande |
 | Plus Five Five, Inc. (Resend, États-Unis) | Envoi d'e-mails | États-Unis | Data Privacy Framework pour les données non RH (renouvellement en cours d'examen) ; clauses contractuelles types du contrat Resend pour les e-mails aux salariés (inscription DPF vérifiée le 13/12/2026) |
 | Google (Google Cloud France pour une facturation en France ; Google LLC) | Gmail, Agenda, Drive, seulement si le Client les connecte à son propre compte Google | Selon le contrat Google du Client | Contrat Google du Client ; Google LLC certifiée Data Privacy Framework |
+| SUPER PDP SAS (France, 6 rue de la Dhuis, 75020 Paris, RCS Paris 853 322 915), plateforme agréée de facturation électronique | Transmission des factures électroniques et suivi de leur statut, **seulement si le Client connecte son propre compte Super PDP** | Union européenne | Pas de transfert hors UE ; contrat Super PDP du Client, accord de traitement intégré à ses conditions générales |
 | Fondation OpenStreetMap (Royaume-Uni) | Fonds de carte et recherche d'adresses (adresse IP et adresse recherchée) | Royaume-Uni | Décision d'adéquation |

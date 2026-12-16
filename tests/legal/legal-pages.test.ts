@@ -96,3 +96,18 @@ describe("inscription : acceptation des CGU", () => {
     assert.match(tx, /tx\.historyLog\.create[\s\S]*TERMS_ACCEPTANCE_ENTITY[\s\S]*LEGAL_TERMS_VERSION/)
   })
 })
+
+describe("pages légales : textes complets (16/12/2026)", () => {
+  for (const doc of LEGAL_DOCUMENTS) {
+    it(`${doc.route} ne montre plus aucune mention « À VÉRIFIER » ni « À COMPLÉTER »`, () => {
+      const md = readFileSync(join(ROOT, "docs/legal", doc.file), "utf8")
+      assert.equal(hasPlaceholders(md), false)
+      assert.doesNotMatch(md, /à confirmer\)/i)
+    })
+  }
+  it("l'accord de sous-traitance nomme Super PDP et la procédure d'incident", () => {
+    const md = readFileSync(join(ROOT, "docs/legal/accord-sous-traitance-dpa.md"), "utf8")
+    assert.match(md, /SUPER PDP SAS/)
+    assert.match(md, /48 heures/)
+  })
+})

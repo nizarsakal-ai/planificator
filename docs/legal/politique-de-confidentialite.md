@@ -1,6 +1,6 @@
 # Politique de confidentialité de Planificator
 
-*Brouillon du 25/11/2026, mis à jour le 09/12/2026 pour les fonctions de la V2, à relire par un juriste. Base : règlement (UE) 2016/679 (RGPD), articles 12 à 14, et loi Informatique et Libertés.*
+*Brouillon du 25/11/2026, mis à jour le 09/12/2026 pour les fonctions de la V2 et le 16/12/2026 (cookies, Super PDP), à relire par un juriste. Base : règlement (UE) 2016/679 (RGPD), articles 12 à 14, et loi Informatique et Libertés.*
 
 Dernière mise à jour : 10 décembre 2026
 
@@ -78,6 +78,7 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Anthropic PBC | Intelligence artificielle | États-Unis | Clauses contractuelles types de la Commission européenne |
 | Plus Five Five, Inc. (Resend) | Envoi des e-mails (invitations, devis, factures, relances) | États-Unis | Data Privacy Framework (certification active, renouvellement en cours d'examen) et clauses contractuelles types pour les e-mails aux salariés |
 | Google | Gmail, Google Agenda et Google Drive, **seulement si la société les connecte** ; les documents RH sont stockés sur le Google Drive de la société | Selon le contrat Google de la société | Contrat Google de la société |
+| SUPER PDP SAS (plateforme agréée de facturation électronique) | Transmission des factures électroniques et suivi de leur statut, **seulement si la société connecte son propre compte Super PDP** | Union européenne | Aucun transfert hors de l'Union européenne |
 | Fondation OpenStreetMap | Fonds de carte et recherche d'adresses | Royaume-Uni (pays reconnu « adéquat » par l'UE) | Décision d'adéquation |
 | Shopify, Mailchimp, Slack | **Seulement si la société les connecte** : lecture de ses propres données chez ces services | Selon le contrat de la société avec chaque service | Contrat de la société |
 | Annuaire des entreprises (service public français) | Retrouver le SIRET d'un fournisseur à partir de son nom et de son code postal | France | Sans objet |
@@ -94,7 +95,7 @@ Certaines fonctions envoient des données au service d'IA **Anthropic** (sociét
 | Bulletins de paie et documents de paie | 5 ans (Code du travail L3243-4) ; plus longtemps si l'employeur choisit de les garder pour le salarié |
 | Copies de titres de travail et pièces d'identité | 5 ans après le départ du salarié, avec le registre unique du personnel (Code du travail D1221-24 et R1221-26), en accès très restreint |
 | Factures, devis acceptés, notes de frais, pièces comptables | 10 ans (Code de commerce L123-22) |
-| E-mails importés et non transformés en chantier | 12 mois (durée proposée, à confirmer) |
+| E-mails importés et non transformés en chantier | 12 mois après la réception (effacement automatique du contenu en cours de mise en place) |
 | Prospects sans réponse | 3 ans après le dernier contact |
 | Messages de la messagerie interne et leurs pièces jointes | 1 an après l'envoi, puis suppression automatique |
 | Propositions de remplacement terminées | 1 an après la fin du créneau, puis suppression automatique |
@@ -140,12 +141,13 @@ Planificator n'utilise que des traceurs indispensables, exemptés de consentemen
 |---|---|---|
 | Cookie de session (`__Secure-authjs.session-token`) | Vous garder connecté | 30 jours au plus, ou jusqu'à la déconnexion |
 | Cookies de sécurité de connexion (`__Host-authjs.csrf-token`, `__Secure-authjs.callback-url`) | Protéger la connexion | Session |
+| Cookies temporaires de branchement d'un service (`gcal_oauth`, `wp_drive_oauth`, `superpdp_oauth`, `pf_google_signup`) | Sécuriser la connexion à Google Agenda, Google Drive, Super PDP ou l'inscription avec Google | 10 minutes, effacés au retour |
+| Cookie de la tablette de pointage (`pf_kiosk`) | Reconnaître la tablette de pointage de la société | 400 jours au plus, ou jusqu'au retrait de la tablette |
 | Préférence d'affichage (stockage local de l'appareil) | Mémoriser le thème choisi | Jusqu'à l'effacement par l'utilisateur |
 | Cache hors-ligne de l'application | Afficher l'appli plus vite et sans réseau | Jusqu'à la mise à jour de l'appli |
 
 L'affichage des cartes transmet votre adresse IP aux serveurs d'OpenStreetMap.
 
-[À VÉRIFIER lors du lot 2 : noms exacts des cookies en production.]
 
 ## 10. Modifications
 
