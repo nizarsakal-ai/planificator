@@ -105,3 +105,24 @@ Sans ces trois réglages, ou pour une autre société, la carte n'apparaît pas.
 **Limites**
 - Réception des factures fournisseurs par la plateforme : lot suivant (PA2), en s'appuyant sur la lecture Factur-X du lot FX2.
 - Statut « encaissée » (fr:212) non encore envoyé par Planificator au paiement de la facture.
+
+## Lot PA2 — une connexion Super PDP par société (16/12/2026)
+
+Planificator est vendu à plusieurs sociétés : chacune transmet avec **son propre** compte Super PDP (et le paie elle-même). Le réglage `SUPERPDP_COMPANY_ID` du lot PA1 disparaît.
+
+**Ce qui change**
+- Paramètres de facturation : carte « Facture électronique — plateforme agréée Super PDP » avec « Connecter Super PDP » (ou « Reconnecter » si l'autorisation a expiré) et « Déconnecter ». Réservée à l'administrateur facturation.
+- Connexion OAuth 2.1 (code d'autorisation + PKCE S256) : la société est envoyée sur Super PDP avec son SIREN et l'e-mail de l'administrateur pré-remplis, y crée ou choisit son compte, autorise Planificator, puis revient sur les paramètres avec un message.
+- L'état de la connexion (10 min) et le vérificateur PKCE sont dans un cookie chiffré (AES-256-GCM, clé dérivée du secret de session), lié à la société, à l'utilisateur et au chemin `/api/integrations/superpdp`. La table `integration_oauth_states` est réservée à Google Agenda par une contrainte : pas de migration.
+- L'autorisation durable (refresh token) est chiffrée dans le coffre déjà utilisé pour Gmail et Google Agenda (`integration_connections` de type `superpdp`, une par société ; version PENDING, vérifiée par `companies/me`, puis ACTIVE ; journal d'audit). Le jeton d'accès (≈ 30 min) n'est jamais stocké.
+- Chaque appel demande un jeton d'accès frais sous verrou de la connexion ; Super PDP fait tourner l'autorisation à chaque usage et la nouvelle remplace l'ancienne dans la même transaction. Un refus d'accès passe la connexion en erreur : la carte demande de reconnecter.
+- Déconnexion : révocation chez Super PDP (au mieux), révocation dans le coffre, connexion désactivée.
+- Sur une facture émise : suivi et transmission comme au lot PA1, avec le compte de la société ; si elle n'est pas connectée, la carte renvoie vers les paramètres.
+
+**Réglages (Vercel, projet planificator, une seule fois pour tout Planificator)**
+- Dans l'espace Super PDP de l'éditeur : créer une application OAuth avec l'adresse de retour `https://www.planificatorpro.fr/api/integrations/superpdp/callback`.
+- `SUPERPDP_CLIENT_ID`, `SUPERPDP_CLIENT_SECRET` : les deux codes de cette application, collés directement dans Vercel.
+- `SUPERPDP_API_URL` facultatif (https uniquement). L'adresse de retour suit `NEXTAUTH_URL`.
+Sans l'application, la carte des paramètres indique « pas encore disponible » et rien n'apparaît sur les factures.
+
+**Vérifications** : tests `test:billing:einvoice` (30) ; démonstration sur base PostgreSQL locale jetable avec Super PDP simulé : connexion, refus sans cookie, aucun jeton en clair en base, rotation (versions 1 et 2 retirées, 3 active), autre société non connectée, déconnexion avec révocation, reconnexion.

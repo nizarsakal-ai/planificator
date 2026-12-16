@@ -17,7 +17,7 @@ import { DocumentDesignCard } from "@/components/factures/DocumentDesignCard"
 import { designFromStored } from "@/lib/billing/pdf/design"
 import { CommercialLinksCard } from "@/components/commercial/CommercialLinksCard"
 import { EInvoiceTransmissionCard } from "@/components/factures/EInvoiceTransmissionCard"
-import { isTransmissionEnabled } from "@/lib/billing/einvoice/transmission.service"
+import { transmissionAvailability } from "@/lib/billing/einvoice/transmission.service"
 import { getBillingSettings } from "@/lib/billing/settings"
 
 export const metadata: Metadata = { title: "Facture" }
@@ -29,6 +29,7 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
   const ctx = await requireBillingPage()
   const { id } = await params
   const inv = await getInvoiceDetail(prisma, ctx.companyId, id)
+  const einvoiceAvailability = await transmissionAvailability(prisma, ctx.companyId)
   if (!inv) notFound()
   const { pdfLines, totals } = linesAndTotals(inv.lines, inv.globalDiscountBp, inv.vatReverseCharge)
   const blockers = inv.status === "DRAFT" && inv.kind !== "CREDIT_NOTE" ? issueBlockers({ company: inv.company, client: inv.client, lineCount: inv.lines.length }) : []
@@ -52,8 +53,8 @@ export default async function FactureDetailPage({ params }: { params: Promise<{ 
         </div>
       </div>
       {invDesign && settings && <DocumentDesignCard key={JSON.stringify([invDesign, settings.pdfDesign])} kind="invoice" id={inv.id} documentDesign={designFromStored(invDesign)} companyDesign={settings.pdfDesign} bankAvailable={!!settings.iban} pdfHref={`/api/pdf/facture/${inv.id}`} />}
-      {/* Lot PA1 — transmission par la plateforme agréée : pièce émise, société rattachée au compte Super PDP. */}
-      {inv.status !== "DRAFT" && isTransmissionEnabled(ctx.companyId) && <EInvoiceTransmissionCard invoiceId={inv.id} number={inv.number} />}
+      {/* Lots PA1-PA2 — transmission par la plateforme agréée : pièce émise, application Super PDP déclarée (la carte invite à connecter le compte de la société si besoin). */}
+      {inv.status !== "DRAFT" && einvoiceAvailability !== "UNAVAILABLE" && <EInvoiceTransmissionCard invoiceId={inv.id} number={inv.number} />}
       {/* 21/11/2026 — bons de livraison : sur une facture émise (hors avoir et acompte). */}
       <CommercialLinksCard companyId={ctx.companyId} source="INVOICE" id={inv.id} canDeliver={inv.kind === "INVOICE" && inv.status !== "DRAFT" && inv.status !== "CANCELLED"} canOrder={false} defaultAddress="" />
       {blockers.length > 0 && <Card className="border-amber-300"><CardContent className="p-4 text-sm text-amber-800"><p className="font-medium">Avant émission, corrigez :</p><ul className="list-disc pl-5">{blockers.map((b) => <li key={b.code}>{b.message}</li>)}</ul></CardContent></Card>}

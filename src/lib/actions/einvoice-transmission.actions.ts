@@ -1,11 +1,12 @@
 "use server"
-// Lot PA1 — actions de la transmission par plateforme agréée : administrateur facturation, société de la session.
+// Lots PA1-PA2 — actions de la transmission par plateforme agréée : administrateur facturation, société de la session.
 import { revalidatePath } from "next/cache"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { BillingAccessError, billingAccessMessage, requireBillingAdmin } from "@/lib/billing/access"
 import { DocumentIntegrityError } from "@/lib/billing/document-integrity"
 import { getTransmission, transmitInvoice, type TransmissionView } from "@/lib/billing/einvoice/transmission.service"
+import { disconnectSuperPdp } from "@/lib/billing/einvoice/superpdp-oauth"
 
 const idSchema = z.string().trim().min(1).max(64)
 type Result<T> = ({ ok: true } & T) | { ok: false; error: string }
@@ -35,5 +36,15 @@ export async function transmitEInvoiceAction(invoiceId: unknown): Promise<Result
     if (!r.ok) return r
     revalidatePath(`/factures/${id.data}`)
     return { ok: true, label: r.status?.label ?? "Déposée sur la plateforme" }
+  } catch (e) { return failure(e) }
+}
+
+/** Lot PA2 — déconnexion du compte Super PDP de la société de session. */
+export async function disconnectSuperPdpAction(): Promise<Result<{ message: string }>> {
+  try {
+    const c = await requireBillingAdmin()
+    const r = await disconnectSuperPdp(prisma, { companyId: c.companyId, userId: c.userId })
+    revalidatePath("/factures", "layout")
+    return { ok: true, message: r.message }
   } catch (e) { return failure(e) }
 }
