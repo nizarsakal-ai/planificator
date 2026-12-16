@@ -143,3 +143,18 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Récupération au clic, pas encore automatique.
 - Statut « encaissée » (fr:212) toujours pas envoyé au paiement d'une facture émise.
+
+## Lot PA4 — statut « encaissée » envoyé à Super PDP (16/12/2026)
+
+**Ce qui change**
+- Quand un paiement enregistré solde une facture déjà transmise par Super PDP, Planificator envoie aussitôt le statut « encaissée » (fr:212), au mieux : une panne de la plateforme ne bloque jamais le paiement.
+- Sur la facture, la carte Super PDP l'indique. Si l'encaissement n'est pas encore déclaré (paiement venu d'un rapprochement bancaire, plateforme indisponible…), elle montre « Payée : encaissement pas encore déclaré » et un bouton « Déclarer l'encaissement », avec confirmation.
+- Jamais deux fois : le statut n'est pas renvoyé s'il figure déjà dans le suivi de la facture.
+- Le montant n'est pas envoyé : Super PDP retient le total de la facture. C'est pourquoi l'envoi est réservé aux factures soldées entièrement par des paiements. Une facture soldée en partie par avoir affiche : « déclarez le montant encaissé dans votre espace Super PDP ».
+- Réservé à l'administrateur facturation. Ni migration, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` 41 (5 nouveaux : appel simulé, état du suivi, envoi unique et refus, envoi automatique après paiement, câblage) ; `test:billing` 20, `test:billing:c2` 13, `test:accounting` 139, `test:accounting:c5` 63.
+
+**Limites**
+- Envoi automatique seulement depuis l'enregistrement d'un paiement sur la facture. Pour les autres chemins, comme le rapprochement bancaire, c'est le bouton de la carte.
+- Acomptes, remboursements d'acompte et montants partiels non déclarés.

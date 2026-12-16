@@ -4,10 +4,11 @@
  * Sans table nouvelle : la facture déposée porte l'identifiant Planificator (`external_id`), ce qui sert
  * à la retrouver, à afficher son statut et à refuser un second dépôt de la même pièce.
  */
-import type { PrismaClient } from "@prisma/client"
+import type { Prisma, PrismaClient } from "@prisma/client"
+import { decimalToCents } from "@/lib/billing/money"
 import { buildFacturXPdf } from "./facturx-document"
-import { currentState, type TransmissionState } from "./superpdp.core"
-import { findOutgoing, getInvoiceEvents, sendFacturX, SuperPdpError, type Fetch, type SuperPdpSession } from "./superpdp.client"
+import { currentState, type TransmissionEvent, type TransmissionState } from "./superpdp.core"
+import { declareCollected, findOutgoing, getInvoiceEvents, sendFacturX, SuperPdpError, type Fetch, type SuperPdpSession } from "./superpdp.client"
 import { findSuperPdpConnection, isConnected, readSuperPdpAppConfig, superPdpAccessToken, SuperPdpNotConnectedError, SuperPdpOAuthError } from "./superpdp-oauth"
 
 export type TransmissionAvailability = "UNAVAILABLE" | "NOT_CONNECTED" | "CONNECTED"
@@ -16,8 +17,14 @@ export type TransmissionView =
   | { state: "DISABLED" }
   | { state: "NOT_CONNECTED" }
   | { state: "NOT_SENT" }
-  | { state: "SENT"; remoteId: number; status: TransmissionState | null }
+  | { state: "SENT"; remoteId: number; status: TransmissionState | null; collection: CollectionState }
   | { state: "UNAVAILABLE"; message: string }
+
+/**
+ * Lot PA4 — statut « encaissée » (fr:212) : DONE déjà envoyé ; TO_DECLARE facture payée en totalité par des paiements ;
+ * MANUAL payée en partie par avoir (montant à déclarer à la main dans l'espace Super PDP) ; NONE pas encore payée.
+ */
+export type CollectionState = "NONE" | "TO_DECLARE" | "DONE" | "MANUAL"
 
 export type TransmitResult =
   | { ok: true; remoteId: number; status: TransmissionState | null }
@@ -50,7 +57,7 @@ const sessionFor = (db: PrismaClient, companyId: string, deps: Deps) => (deps.se
 
 /** Suivi de la facture sur la plateforme (lecture seule). */
 export async function getTransmission(db: PrismaClient, companyId: string, invoiceId: string, deps: Deps = {}): Promise<TransmissionView> {
-  const inv = await db.invoice.findFirst({ where: { id: invoiceId, companyId }, select: { id: true, status: true } })
+  const inv = await db.invoice.findFirst({ where: { id: invoiceId, companyId }, select: { id: true, status: true, kind: true, totalTTC: true } })
   if (!inv || inv.status === "DRAFT") return { state: "DISABLED" }
   if (!deps.session) {
     const availability = await transmissionAvailability(db, companyId, deps.env)
@@ -62,7 +69,7 @@ export async function getTransmission(db: PrismaClient, companyId: string, invoi
     const found = await findOutgoing(s, inv.id, deps.fetch)
     if (!found) return { state: "NOT_SENT" }
     const full = found.events.length ? found : await getInvoiceEvents(s, found.id, deps.fetch)
-    return { state: "SENT", remoteId: found.id, status: currentState(full.events) }
+    return { state: "SENT", remoteId: found.id, status: currentState(full.events), collection: await collectionState(db, companyId, inv, full.events) }
   } catch (e) {
     if (e instanceof SuperPdpNotConnectedError) return { state: "NOT_CONNECTED" }
     console.error("[facture-electronique] suivi indisponible", e instanceof Error ? e.message : "erreur")
@@ -87,5 +94,54 @@ export async function transmitInvoice(db: PrismaClient, companyId: string, invoi
   } catch (e) {
     console.error("[facture-electronique] transmission en échec", e instanceof Error ? e.message : "erreur")
     return { ok: false, error: platformMessage(e) }
+  }
+}
+
+// ─── Lot PA4 — statut « encaissée » ───
+
+type CollectionInvoice = { id: string; status: string; kind: string; totalTTC: Prisma.Decimal }
+
+/** État de la déclaration d'encaissement (lecture seule). */
+export async function collectionState(db: PrismaClient, companyId: string, inv: CollectionInvoice, events: TransmissionEvent[]): Promise<CollectionState> {
+  if (events.some((e) => e.statusCode === "fr:212")) return "DONE"
+  if (inv.status !== "PAID" || inv.kind !== "INVOICE") return "NONE"
+  const agg = await db.invoicePayment.aggregate({ where: { companyId, invoiceId: inv.id }, _sum: { amountCents: true } })
+  return (agg._sum.amountCents ?? BigInt(0)) === decimalToCents(inv.totalTTC) ? "TO_DECLARE" : "MANUAL"
+}
+
+export type CollectResult = { ok: true; already: boolean } | { ok: false; error: string }
+
+/** Envoie « encaissée » pour une facture déposée et payée en totalité ; jamais deux fois. */
+export async function declareInvoiceCollected(db: PrismaClient, companyId: string, invoiceId: string, deps: Deps = {}): Promise<CollectResult> {
+  if (!deps.session && (await transmissionAvailability(db, companyId, deps.env)) !== "CONNECTED") return { ok: false, error: NOT_CONNECTED_MESSAGE }
+  const inv = await db.invoice.findFirst({ where: { id: invoiceId, companyId }, select: { id: true, status: true, kind: true, totalTTC: true } })
+  if (!inv) return { ok: false, error: "Facture introuvable." }
+  if (inv.status !== "PAID") return { ok: false, error: "La facture n'est pas encore payée en totalité." }
+  try {
+    const s = await sessionFor(db, companyId, deps)
+    const found = await findOutgoing(s, inv.id, deps.fetch)
+    if (!found) return { ok: false, error: "Cette facture n'a pas été transmise par la plateforme." }
+    const full = found.events.length ? found : await getInvoiceEvents(s, found.id, deps.fetch)
+    const state = await collectionState(db, companyId, inv, full.events)
+    if (state === "DONE") return { ok: true, already: true }
+    if (state === "MANUAL") return { ok: false, error: "Facture soldée en partie par avoir : déclarez le montant encaissé dans votre espace Super PDP." }
+    if (state !== "TO_DECLARE") return { ok: false, error: "La facture n'est pas encore payée en totalité." }
+    await declareCollected(s, found.id, deps.fetch)
+    console.info("[facture-electronique] encaissement=declare")
+    return { ok: true, already: false }
+  } catch (e) {
+    console.error("[facture-electronique] encaissement en échec", e instanceof Error ? e.message : "erreur")
+    return { ok: false, error: platformMessage(e) }
+  }
+}
+
+/** Après un paiement qui solde la facture : déclaration automatique si la société est connectée (au mieux, jamais bloquant). */
+export async function declareCollectedAfterPayment(db: PrismaClient, companyId: string, invoiceId: string, deps: Deps = {}): Promise<void> {
+  try {
+    if (!deps.session && (await transmissionAvailability(db, companyId, deps.env)) !== "CONNECTED") return
+    const r = await declareInvoiceCollected(db, companyId, invoiceId, deps)
+    if (!r.ok) console.info("[facture-electronique] encaissement=non-declare")
+  } catch (e) {
+    console.error("[facture-electronique] encaissement automatique en échec", e instanceof Error ? e.name : "erreur")
   }
 }

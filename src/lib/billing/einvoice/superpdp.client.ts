@@ -111,3 +111,20 @@ export async function downloadFacturX(s: SuperPdpSession, remoteId: number, f: F
   if (bytes.length === 0 || bytes.length > MAX_INCOMING_BYTES) throw new SuperPdpError("HTTP", res.status, "TOO_LARGE")
   return bytes
 }
+
+// ─── Lot PA4 — statut « encaissée » ───
+
+/** Envoie le statut « encaissée » (fr:212) d'une facture déposée ; sans détail, Super PDP retient le montant total de la facture. */
+export async function declareCollected(s: SuperPdpSession, remoteId: number, f: Fetch = fetch): Promise<TransmissionEvent | null> {
+  const res = await authed(s, f, "/v1.beta/invoice_events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ invoice_id: remoteId, status_code: "fr:212" }),
+  })
+  if (res.status === 400 || res.status === 422) {
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
+    throw new SuperPdpError("REJECTED", res.status, typeof body?.message === "string" ? body.message.slice(0, 500) : null)
+  }
+  if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
+  return parseEvent(await res.json().catch(() => null))
+}

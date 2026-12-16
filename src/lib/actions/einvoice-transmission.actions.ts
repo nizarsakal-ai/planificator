@@ -5,7 +5,7 @@ import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { BillingAccessError, billingAccessMessage, requireBillingAdmin } from "@/lib/billing/access"
 import { DocumentIntegrityError } from "@/lib/billing/document-integrity"
-import { getTransmission, transmitInvoice, type TransmissionView } from "@/lib/billing/einvoice/transmission.service"
+import { declareInvoiceCollected, getTransmission, transmitInvoice, type TransmissionView } from "@/lib/billing/einvoice/transmission.service"
 import { disconnectSuperPdp } from "@/lib/billing/einvoice/superpdp-oauth"
 
 const idSchema = z.string().trim().min(1).max(64)
@@ -36,6 +36,19 @@ export async function transmitEInvoiceAction(invoiceId: unknown): Promise<Result
     if (!r.ok) return r
     revalidatePath(`/factures/${id.data}`)
     return { ok: true, label: r.status?.label ?? "Déposée sur la plateforme" }
+  } catch (e) { return failure(e) }
+}
+
+/** Lot PA4 — déclare « encaissée » une facture déposée et payée en totalité. */
+export async function declareEInvoiceCollectedAction(invoiceId: unknown): Promise<Result<{ already: boolean }>> {
+  const id = idSchema.safeParse(invoiceId)
+  if (!id.success) return { ok: false, error: "Facture introuvable." }
+  try {
+    const c = await requireBillingAdmin()
+    const r = await declareInvoiceCollected(prisma, c.companyId, id.data)
+    if (!r.ok) return r
+    revalidatePath(`/factures/${id.data}`)
+    return { ok: true, already: r.already }
   } catch (e) { return failure(e) }
 }
 
