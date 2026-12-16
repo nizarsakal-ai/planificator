@@ -21,6 +21,7 @@ jobs:
     timeout-minutes: 30
     services:
       postgres:
+        # Image officielle postgres:17, prise sur le miroir public d'Amazon : Docker Hub refusait le téléchargement (16/12/2026).
         image: public.ecr.aws/docker/library/postgres:17
         env:
           POSTGRES_HOST_AUTH_METHOD: trust
@@ -111,7 +112,7 @@ jobs:
           NODE_ENV: test
         run: |
           set -o pipefail
-          for suite in test:accounting:pg test:accounting:c5:pg test:billing:pg test:billing:c1:pg test:billing:c2:pg test:billing:c3:pg test:billing:c4:pg test:invoiceimport:pg test:chantiers:pg test:vehicules:suivi:pg; do
+          for suite in test:accounting:pg test:accounting:c5:pg test:billing:pg test:billing:c1:pg test:billing:c2:pg test:billing:c3:pg test:billing:c4:pg test:invoiceimport:pg test:chantiers:pg test:vehicules:suivi:pg test:cautions:pg; do
             name="ci_${suite//:/_}"
             sh tests/billing/pg/with-disposable-db.sh "$name" npm run -s "$suite" | tee "ci-evidence/${name}.log"
           done
