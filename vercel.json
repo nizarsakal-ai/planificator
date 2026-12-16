@@ -81,6 +81,10 @@
     {
       "path": "/api/cron/hr-deadline-reminders",
       "schedule": "20 6 * * *"
+    },
+    {
+      "path": "/api/cron/superpdp-sync",
+      "schedule": "0 7 * * *"
     }
   ]
 }
