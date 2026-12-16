@@ -128,3 +128,20 @@ export async function declareCollected(s: SuperPdpSession, remoteId: number, f: 
   if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
   return parseEvent(await res.json().catch(() => null))
 }
+
+// ─── Lot PA6 — statut « refusée » d'une facture reçue ───
+
+/** Envoie le statut « refusée » (fr:210) d'une facture reçue, avec le motif normalisé (MDT-113, norme AFNOR XP Z12-012). */
+export async function declareRefused(s: SuperPdpSession, remoteId: number, reasonCode: string, f: Fetch = fetch): Promise<TransmissionEvent | null> {
+  const res = await authed(s, f, "/v1.beta/invoice_events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ invoice_id: remoteId, status_code: "fr:210", details: [{ reason: reasonCode }] }),
+  })
+  if (res.status === 400 || res.status === 422) {
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
+    throw new SuperPdpError("REJECTED", res.status, typeof body?.message === "string" ? body.message.slice(0, 500) : null)
+  }
+  if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
+  return parseEvent(await res.json().catch(() => null))
+}

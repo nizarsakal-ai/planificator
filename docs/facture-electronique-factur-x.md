@@ -175,3 +175,17 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Acomptes, remboursements d'acompte et montants partiels toujours non déclarés.
 - Une facture soldée il y a plus de 14 jours et jamais déclarée reste à déclarer avec le bouton de la carte.
+
+## Lot PA6 — refus d'une facture reçue, transmis au fournisseur (17/12/2026)
+
+**Ce qui change**
+- Comptabilité → Factures fournisseurs → une facture reçue par Super PDP (lot PA3 ou PA5) puis **rejetée** : une carte « Facture reçue par la plateforme agréée Super PDP » propose « Refuser auprès du fournisseur ». Le motif est obligatoire. C'est l'un des 13 motifs normalisés du statut « refusée » (norme AFNOR XP Z12-012) : taux de TVA erroné, doublon, transaction inconnue, destinataire erroné… Une confirmation est demandée, car le refus est définitif.
+- Planificator envoie le statut « refusée » (fr:210) avec ce motif. Jamais deux fois : le suivi de la facture sur la plateforme est relu avant l'envoi, et l'envoi est tracé dans le journal. Ensuite, la carte affiche « Refus transmis au fournisseur ».
+- Pas de refus pour une facture validée puis annulée, ni pour une pièce déposée à la main. Rien n'apparaît si la société n'a pas connecté son compte Super PDP.
+- Réservé à l'administrateur comptable. Ni migration, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` 52 (5 nouveaux : appel simulé, motifs, envoi unique et refus, compte non connecté, câblage) ; `test:accounting` 139, `test:accounting:c5` 63, `test:navigation`.
+
+**Limites**
+- Les autres statuts de l'acheteur (approuvée, en litige, suspendue) ne sont pas envoyés ; le motif « Autre » n'existe que pour « en litige ».
+- Pas de note libre jointe au refus : seul le motif normalisé est transmis.
