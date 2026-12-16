@@ -29,6 +29,8 @@ export interface OcrExtraction {
    * importé, lues dans le même envoi) ; jamais enregistrée ni renvoyée au navigateur.
    */
   responseText?: string
+  /** Lot FX2 : « EINVOICE » quand les champs viennent du XML d'une facture électronique reçue (aucune lecture automatique). */
+  source?: "EINVOICE"
 }
 
 /**

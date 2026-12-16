@@ -33,6 +33,7 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
   const [ocr, setOcr] = useState<Record<string, unknown> | null>(null)
   // Valeurs déduites après lecture (SIRET de l'annuaire, HT/TVA calculés) : signalées, jamais validées d'office.
   const [estimated, setEstimated] = useState<string[]>([])
+  const [eInvoice, setEInvoice] = useState(false)
   const [candidates, setCandidates] = useState<SiretCandidate[]>([])
   const [classificationEmpty, setClassificationEmpty] = useState(false)
   const [classificationNeedsReview, setClassificationNeedsReview] = useState(false)
@@ -80,7 +81,8 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
         setV((current) => ({ ...current, supplierName: (e.supplier as string) ?? current.supplierName, siret: (e.siret as string) ?? "", number: (e.invoiceNumber as string) ?? current.number, date: (e.date as string) ?? current.date, totalHT: cents(e.totalHTCents) || current.totalHT, vat: cents(e.vatCents) || current.vat, totalTTC: cents(e.totalTTCCents) || current.totalTTC, vatRate: typeof e.vatRateBp === "number" ? String(e.vatRateBp / 100) : current.vatRate, category: suggestion.category, expenseAccountId: suggestion.expenseAccountId }))
         setConf(suggestion.needsReview ? { ...((e.confidence as Record<string, number>) ?? {}), category: 0 } : (e.confidence as Record<string, number>) ?? {}); setOcr(e)
         setEstimated(Array.isArray(e.estimated) ? (e.estimated as string[]) : []); setCandidates(Array.isArray(e.siretCandidates) ? (e.siretCandidates as SiretCandidate[]) : [])
-        toast.success("Champs extraits : vérifiez chaque valeur avant validation.")
+        setEInvoice(e.source === "EINVOICE")
+        toast.success(e.source === "EINVOICE" ? "Facture électronique lue : champs repris des données jointes au PDF. Vérifiez avant validation." : "Champs extraits : vérifiez chaque valeur avant validation.")
       } else toast.info(r.extractionError ?? "Fichier enregistré : saisissez les champs manuellement.")
     } catch { toast.error("Erreur serveur : fichier non traité.") } finally { setLoading(false) }
   }
@@ -116,7 +118,8 @@ export function SupplierInvoiceForm({ mode, invoiceId, initial, accounts, confid
       {mode === "create" && <Card key={round}><CardContent className="space-y-2 p-4 text-sm">
         <p className="font-medium text-slate-700">1. Fichier de la facture (JPEG, PNG, WebP ou PDF, 10 Mo max)</p>
         <div className="flex flex-wrap gap-3"><label className="flex flex-col gap-1 text-xs">Importer<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" disabled={loading} onChange={(e) => void onFile(e.target.files?.[0])} /></label><label className="flex flex-col gap-1 text-xs">Scanner (caméra)<input ref={cameraRef} type="file" accept="image/*" capture="environment" disabled={loading} onChange={(e) => void onFile(e.target.files?.[0])} /></label></div>
-        {fileId && <p className="text-xs text-green-700">Fichier enregistré.</p>}{loading && <p className="flex items-center gap-2 text-xs"><Loader2 className="h-3 w-3 animate-spin" /> Traitement…</p>}
+        {fileId && <p className="text-xs text-green-700">Fichier enregistré.</p>}
+        {eInvoice && <p role="status" className="text-xs text-green-700">Facture électronique (Factur-X) : fournisseur, numéro, dates et montants lus dans les données jointes, sans lecture automatique. La nature de l’achat reste à choisir.</p>}{loading && <p className="flex items-center gap-2 text-xs"><Loader2 className="h-3 w-3 animate-spin" /> Traitement…</p>}
       </CardContent></Card>}
       <Card><CardContent className="grid gap-3 p-4 sm:grid-cols-2">
         <div><Label htmlFor="sn">Fournisseur *<Conf c={conf.supplier} /></Label><Input id="sn" required value={v.supplierName} onChange={set("supplierName")} /></div>

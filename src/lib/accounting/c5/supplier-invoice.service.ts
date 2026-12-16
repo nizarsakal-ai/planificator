@@ -3,6 +3,7 @@
 // interface injectable, saisie/correction, validation transactionnelle idempotente (fournisseur par SIRET, écriture d'achat).
 // Contexte = requireAccountingAdmin (société de session).
 // ═══════════════════════════════════════════════════════════════════════════
+import { readReceivedEInvoice } from "@/lib/billing/einvoice/facturx-read"
 import { checkAiAccess } from "@/lib/ai/ai-access"
 import { createHash } from "node:crypto"
 import { Prisma, type PrismaClient } from "@prisma/client"
@@ -163,6 +164,12 @@ export async function updateSupplierInvoice(db: Db, ctx: AccountingContext, id: 
 export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fileId: string, opts?: OcrExtractOptions): Promise<LifecycleResult<OcrExtraction>> {
   const f = await db.supplierInvoiceFile.findFirst({ where: { id: fileId, companyId: ctx.companyId }, select: { data: true, mime: true } })
   if (!f) return { ok: false, error: "Fichier introuvable." }
+  // Lot FX2 : facture électronique reçue (PDF Factur-X / ZUGFeRD) ⇒ données exactes du XML joint, sans envoi à la lecture
+  // automatique. La lecture des lignes d'un achat importé (consigne complémentaire) garde le parcours habituel.
+  if (!opts?.extraPrompt && f.mime === "application/pdf") {
+    const received = await readReceivedEInvoice({ data: new Uint8Array(f.data), mime: f.mime })
+    if (received) { console.info("[facture-electronique] lecture=xml-joint"); return { ok: true, value: { ...received.extraction, source: "EINVOICE" } } }
+  }
   // Accord de l'utilisateur et interrupteur IA de la société, avant d'envoyer le document à la lecture automatique.
   // Si la lecture automatique est coupée de toute façon, rien n'est envoyé : c'est son propre message qui s'affiche.
   const provider = getOcrProvider()

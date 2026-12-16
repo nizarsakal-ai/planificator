@@ -64,6 +64,7 @@ test("cohérence EN 16931 : somme des lignes − remises = base, base par taux =
 test("identités : SIREN (0002), TVA (VA), adresse découpée, IBAN, échéance, bon de commande", () => {
   const { xml } = buildFacturXml(base())
   assert.match(xml, /<ram:ID schemeID="0002">123456789<\/ram:ID>/)
+  assert.match(xml, /<ram:SellerTradeParty><ram:GlobalID schemeID="0009">12345678900012<\/ram:GlobalID><ram:Name>/)
   assert.match(xml, /<ram:ID schemeID="VA">FR40123456789<\/ram:ID>/)
   assert.match(xml, /<ram:PostcodeCode>13002<\/ram:PostcodeCode>/)
   assert.match(xml, /<ram:CityName>Marseille<\/ram:CityName>/)
