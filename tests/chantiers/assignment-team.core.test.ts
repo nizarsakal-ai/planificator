@@ -18,7 +18,7 @@ import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { existsSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { before, describe, it } from "node:test"
+import { before, describe, it, mock } from "node:test"
 import {
   CASES,
   REFERENCE_DIR,
@@ -37,6 +37,9 @@ import {
   type AssignTeamInput,
   type AssignTeamTx,
 } from "@/lib/actions/assignment-team.core"
+
+/** Horloge des cas affecterEquipe : après toutes leurs dates (octobre à décembre 2026). */
+const ASSIGN_CASES_CLOCK_ISO = "2026-12-31T08:00:00Z"
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim()
 const TZ = process.env.TZ ?? ""
@@ -60,6 +63,9 @@ describe(`T-CORE-2/T-CORE-3 — parité affecterEquipe (adaptateur + cœur) vs r
     assert.ok(SUPPORTED_TZ[TZ], `TZ doit valoir ${Object.keys(SUPPORTED_TZ).join(" ou ")} (reçu ${JSON.stringify(TZ)})`)
     assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, TZ, "fuseau effectif ≠ TZ")
     actions = await loadActions()
+    // Les références BASE_SHA datent d'avant la règle « chantier futur reste planifié » : on rejoue les cas
+    // après leurs dates (aucun autre usage de l'horloge dans affecterEquipe). La règle a son propre test plus bas.
+    mock.timers.setTime(Date.parse(ASSIGN_CASES_CLOCK_ISO))
   })
 
   const assignCases = CASES.filter((c) => c.action === "affecterEquipe")
@@ -193,6 +199,7 @@ function fakeDeps(over: FakeOptions = {}) {
     findTeam: async (args) => { calls.push({ port: "findTeam", args, inTx: false }); return over.team === undefined ? { members: [{ employeeId: "employee-1" }, { employeeId: "employee-2" }], leader: { userId: "user-leader-1" } } : over.team },
     findTeamConflict: async (args) => { calls.push({ port: "findTeamConflict", args, inTx: false }); return over.teamConflict ?? null },
     findEmployeeConflicts: async (args) => { calls.push({ port: "findEmployeeConflicts", args, inTx: false }); return over.employeeConflicts ?? [] },
+    now: () => new Date(ASSIGN_CASES_CLOCK_ISO),
     transaction: async (fn) => {
       calls.push({ port: "$transaction:begin", args: null, inTx: false })
       try {
@@ -286,6 +293,17 @@ describe("T-CORE-2 — assignTeamCore (cœur seul, dépendances en mémoire)", (
     assert.ok(ports.includes("worksite.update") && ports.includes("notification.create") && ports.includes("user.findUnique") && ports.includes("company.findUnique"))
     assert.deepEqual(emails, [{ to: "chef@example.test", teamLeaderName: "Chef", worksiteName: "Chantier Alpha", dateLabel: emails.length ? (emails[0] as { dateLabel: string }).dateLabel : "", companyName: "Entreprise A" }])
     assert.match((emails[0] as { dateLabel: string }).dateLabel, /^du \d{2} novembre au \d{2} novembre$/)
+  })
+
+  it("chantier futur ⇒ reste PLANNED (pas de worksite.update) ; le jour même ⇒ IN_PROGRESS", async () => {
+    const future = fakeDeps()
+    const rf = await assignTeamCore(INPUT, ACTOR, { ...future.deps, now: () => new Date("2026-11-02T15:00:00") })
+    assert.ok(rf.ok && rf.data.worksiteStatus === "PLANNED")
+    assert.ok(!future.calls.some((c) => c.port === "worksite.update"))
+    const sameDay = fakeDeps()
+    const rs = await assignTeamCore(INPUT, ACTOR, { ...sameDay.deps, now: () => new Date("2026-11-03T08:00:00") })
+    assert.ok(rs.ok && rs.data.worksiteStatus === "IN_PROGRESS")
+    assert.ok(sameDay.calls.some((c) => c.port === "worksite.update"))
   })
 
   it("chantier déjà IN_PROGRESS ⇒ pas de worksite.update, worksiteStatus inchangé ; chef sans userId ⇒ ni notification ni e-mail, leaderUserId null", async () => {
