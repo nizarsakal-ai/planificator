@@ -7,7 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { updateChantierStatus, prolongerChantier, decalerChantier } from "@/lib/actions/chantier.actions"
+import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { CANCEL_REASON_MAX, canCancelWorksite } from "@/lib/chantiers/worksite-cancellation-policy"
+import type { CancellationPreview } from "@/lib/chantiers/worksite-cancellation-impact"
+import { updateChantierStatus, prolongerChantier, decalerChantier, cancelChantier, previewChantierCancellation, restoreChantier } from "@/lib/actions/chantier.actions"
 
 interface Props {
   worksiteId: string
@@ -23,6 +27,9 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
   const [newEndDate, setNewEndDate] = useState("")
   const [reason, setReason] = useState("")
   const [delayedUntil, setDelayedUntil] = useState("")
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [cancelReason, setCancelReason] = useState("")
+  const [preview, setPreview] = useState<CancellationPreview | "loading" | "error">("loading")
 
   const handleStatus = async (status: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED") => {
     setLoading(true)
@@ -69,6 +76,44 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
       setShowDecaler(false)
       setDelayedUntil("")
       router.refresh()
+    }
+  }
+
+  const openCancel = (open: boolean) => {
+    setCancelOpen(open)
+    if (!open) return
+    setPreview("loading")
+    previewChantierCancellation(worksiteId).then((r) => setPreview("preview" in r ? r.preview : "error"), () => setPreview("error"))
+  }
+
+  const handleCancel = async () => {
+    if (!cancelReason.trim()) { toast.error("Indiquez le motif de l'annulation."); return }
+    setLoading(true)
+    try {
+      const result = await cancelChantier(worksiteId, cancelReason)
+      if (result.error) { toast.error(result.error); return }
+      toast.success(result.followUps ? `Chantier annulé. Reste à faire : ${result.followUps} demande${result.followUps > 1 ? "s" : ""} (voir Tâches).` : "Chantier annulé.")
+      setCancelOpen(false)
+      setCancelReason("")
+      router.refresh()
+    } catch {
+      toast.error("Erreur serveur : chantier non annulé.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleRestore = async () => {
+    setLoading(true)
+    try {
+      const result = await restoreChantier(worksiteId)
+      if (result.error) { toast.error(result.error); return }
+      toast.success("Chantier remis en route.")
+      router.refresh()
+    } catch {
+      toast.error("Erreur serveur : chantier non remis en route.")
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -221,7 +266,82 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
             </Button>
           </div>
         )}
+
+        {currentStatus === "CANCELLED" && (
+          <>
+            <Button variant="outline" className="w-full" onClick={() => void handleRestore()} disabled={loading}>
+              Remettre en route
+            </Button>
+            <p className="text-xs text-slate-500">
+              Le chantier repasse en « planifié ». Équipes, tournées et matériel sont à prévoir de nouveau.
+            </p>
+          </>
+        )}
+
+        {canCancelWorksite(currentStatus) && (
+          <Dialog open={cancelOpen} onOpenChange={openCancel}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="w-full border-red-200 text-red-600 hover:bg-red-50" disabled={loading}>
+                Annuler le chantier
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[90vh] overflow-y-auto">
+              <DialogHeader>
+                <DialogTitle>Annuler ce chantier ?</DialogTitle>
+                <DialogDescription>
+                  Les équipes sont retirées du planning à partir d&apos;aujourd&apos;hui (la journée en cours est gardée si quelqu&apos;un a déjà
+                  pointé) et leurs chefs sont prévenus dans l&apos;application. Le chantier, ses documents, ses devis et ses factures sont conservés.
+                </DialogDescription>
+              </DialogHeader>
+              <CancellationSummary preview={preview} />
+              <div className="space-y-1.5">
+                <Label htmlFor="cancel-reason">Motif *</Label>
+                <Textarea
+                  id="cancel-reason"
+                  rows={3}
+                  maxLength={CANCEL_REASON_MAX}
+                  placeholder="Exemple : annulé par le client"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                />
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setCancelOpen(false)} disabled={loading}>Retour</Button>
+                <Button variant="destructive" onClick={() => void handleCancel()} disabled={loading || !cancelReason.trim() || preview === "loading"}>
+                  {loading ? "Annulation…" : "Confirmer l'annulation"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        )}
       </CardContent>
     </Card>
+  )
+}
+
+function CancellationSummary({ preview }: { preview: CancellationPreview | "loading" | "error" }) {
+  if (preview === "loading") return <p className="text-sm text-slate-500">Recherche de ce qui suit ce chantier…</p>
+  if (preview === "error") return <p className="text-sm text-amber-700">Impossible d&apos;afficher ce qui suit ce chantier. Les demandes à faire seront listées après l&apos;annulation.</p>
+  const automatic = [
+    ...(preview.days > 0 ? [`${preview.days} jour${preview.days > 1 ? "s" : ""} d'équipe retiré${preview.days > 1 ? "s" : ""} du planning`] : []),
+    ...preview.tours.map((t) => `Tournée : ${t}`),
+    ...preview.equipment.map((e) => `Matériel réservé : ${e}`),
+  ]
+  if (automatic.length === 0 && preview.followUps.length === 0) return <p className="text-sm text-slate-500">Rien d&apos;autre n&apos;est prévu pour ce chantier.</p>
+  return (
+    <div className="space-y-3 text-sm">
+      {automatic.length > 0 && (
+        <div className="rounded-md bg-slate-50 p-3">
+          <p className="font-medium text-slate-700">Annulé automatiquement</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-slate-600">{automatic.map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+      )}
+      {preview.followUps.length > 0 && (
+        <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-800">
+          <p className="font-medium">À faire par vous (une tâche urgente est créée)</p>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5">{preview.followUps.map((x) => <li key={x}>{x}</li>)}</ul>
+        </div>
+      )}
+    </div>
   )
 }

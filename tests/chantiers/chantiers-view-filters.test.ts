@@ -162,7 +162,7 @@ describe("Chantiers — états (statut persisté uniquement)", () => {
   })
 
   it("compteurs réels par état", () => {
-    assert.deepEqual(run({}).counts, { active: 2, unassigned: 1, planned: 3, done: 2, all: 7 })
+    assert.deepEqual(run({}).counts, { active: 2, unassigned: 1, planned: 3, done: 2, cancelled: 0, all: 7 })
   })
 })
 
@@ -202,7 +202,7 @@ describe("Chantiers — recherche", () => {
   })
 
   it("les compteurs reflètent la recherche", () => {
-    assert.deepEqual(run({ search: "Lauralu" }).counts, { active: 1, unassigned: 0, planned: 1, done: 1, all: 3 })
+    assert.deepEqual(run({ search: "Lauralu" }).counts, { active: 1, unassigned: 0, planned: 1, done: 1, cancelled: 0, all: 3 })
   })
 })
 

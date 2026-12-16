@@ -15,7 +15,7 @@ export default async function GanttPage() {
   const chantiers = await prisma.worksite.findMany({
     where: {
       companyId: session.user.companyId!,
-      status: { notIn: ["ARCHIVED"] },
+      status: { notIn: ["ARCHIVED", "CANCELLED"] },
     },
     include: {
       client: { select: { name: true } },

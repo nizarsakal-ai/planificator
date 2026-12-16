@@ -25,6 +25,7 @@ import { housingGeocoder } from "@/lib/housing/housing-geocode"
 import { HousingCostsPanel } from "@/components/logements/HousingCostsPanel"
 import { HousingCostByWorksite } from "@/components/logements/HousingCostByWorksite"
 import { loadHousingCostByWorksite, type HousingCostByWorksite as CostByWorksiteData } from "@/lib/housing/housing-cost-by-worksite"
+import { LogementCancelledButton } from "@/components/logements/LogementCancelledButton"
 import { LogementCostDialog } from "@/components/logements/LogementCostDialog"
 import { dayKey, formatCents, stayNights, summarizeHousingCosts } from "@/lib/housing/housing-costs"
 import { groupStaysForList, stayDisplayStatus, worksitesForStays, type StayWorksite } from "@/lib/housing/housing-list"
@@ -295,6 +296,7 @@ export default async function LogementsPage() {
                 freeCancellationUntil={acc.freeCancellationUntil ? dayKey(acc.freeCancellationUntil) : null}
                 startDate={dayKey(acc.startDate)}
               />
+              {(acc.statusDisplay === "UPCOMING" || acc.statusDisplay === "ACTIVE") && <LogementCancelledButton id={acc.id} />}
               <LogementDeleteButton id={acc.id} />
             </div>
           </div>

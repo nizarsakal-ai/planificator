@@ -78,9 +78,9 @@ async function requireWarehouse(tx: Tx, ctx: EquipmentServiceContext, warehouseI
   if (!w.active) fail("Ce dépôt est désactivé.")
   return w
 }
-/** Chantier de l'entreprise, non archivé (nouvelle imputation). */
+/** Chantier de l'entreprise, ni archivé ni annulé (nouvelle imputation). */
 async function requireWorksite(tx: Tx, ctx: EquipmentServiceContext, worksiteId: string) {
-  return (await tx.worksite.findFirst({ where: { id: worksiteId, companyId: ctx.companyId, archivedAt: null }, select: { id: true, name: true } })) ?? fail(EQUIPMENT_ERRORS.notFound)
+  return (await tx.worksite.findFirst({ where: { id: worksiteId, companyId: ctx.companyId, archivedAt: null, status: { not: "CANCELLED" } }, select: { id: true, name: true } })) ?? fail(EQUIPMENT_ERRORS.notFound)
 }
 async function requireEmployee(tx: Tx, ctx: EquipmentServiceContext, employeeId: string) {
   return (await tx.employee.findFirst({ where: { id: employeeId, companyId: ctx.companyId, active: true }, select: { id: true, firstName: true, lastName: true } })) ?? fail(EQUIPMENT_ERRORS.notFound)

@@ -17,6 +17,8 @@ const STATUS_STYLE: Record<string, { label: string; variant: "default" | "second
   EXTENDED:    { label: "Prolongé",  variant: "outline",   color: "#f59e0b" },
   COMPLETED:   { label: "Terminé",   variant: "secondary", color: "#6b7280" },
   ARCHIVED:    { label: "Archivé",   variant: "secondary", color: "#374151" },
+  DELAYED:     { label: "Décalé",    variant: "outline",   color: "#ef4444" },
+  CANCELLED:   { label: "Annulé",    variant: "destructive", color: "#9f1239" },
 }
 
 function formatDate(d: Date | null) {

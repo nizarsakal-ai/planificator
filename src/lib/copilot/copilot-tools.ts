@@ -42,7 +42,7 @@ const day = (d: Date | null | undefined) => (d ? d.toISOString().slice(0, 10) : 
 const euros = (v: Prisma.Decimal | number | null | undefined) => (v == null ? 0 : Math.round(Number(v) * 100) / 100)
 const name = (e: { firstName: string; lastName: string } | null | undefined) => (e ? `${e.firstName} ${e.lastName}`.trim() : null)
 
-const WORKSITE_STATUS = ["PLANNED", "IN_PROGRESS", "COMPLETED", "ARCHIVED", "EXTENDED", "DELAYED"] as const
+const WORKSITE_STATUS = ["PLANNED", "IN_PROGRESS", "COMPLETED", "ARCHIVED", "EXTENDED", "DELAYED", "CANCELLED"] as const
 const ABSENCE_STATUS = ["PENDING", "APPROVED", "REJECTED"] as const
 
 export const COPILOT_TOOLS: Anthropic.Tool[] = [

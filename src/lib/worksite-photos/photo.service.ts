@@ -140,7 +140,7 @@ export async function authorizeUploadTarget(session: PhotoSession | null, route:
   const actor = await resolveActor(session, deps)
   const [worksite] = await deps.db.findWorksites({ companyId: actor.companyId, visibility: actor.visibility, worksiteId: route.worksiteId, excludeArchived: false, take: 1 })
   if (!worksite) throw new WorksitePhotoDomainError("WORKSITE_NOT_FOUND", 404)
-  if (worksite.status === "ARCHIVED") throw new WorksitePhotoDomainError("WORKSITE_ARCHIVED", 409)
+  if (worksite.status === "ARCHIVED" || worksite.status === "CANCELLED") throw new WorksitePhotoDomainError("WORKSITE_ARCHIVED", 409)
   const [truck] = await deps.db.findTrucks(actor.companyId, route.truckId)
   if (!truck) throw new WorksitePhotoDomainError("TRUCK_NOT_FOUND", 404)
   if (!truck.active) throw new WorksitePhotoDomainError("TRUCK_ARCHIVED", 409)
@@ -260,7 +260,7 @@ export async function uploadPhoto(target: UploadTarget, file: UploadFileInput, r
     const photo = await deps.db.transaction(async (tx) => {
       const locked = await tx.lockWorksiteAndTruck(actor.companyId, worksite.id, truck.id)
       if (!locked.worksite) throw new WorksitePhotoDomainError("WORKSITE_NOT_FOUND", 404)
-      if (locked.worksite.status === "ARCHIVED") throw new WorksitePhotoDomainError("WORKSITE_ARCHIVED", 409)
+      if (locked.worksite.status === "ARCHIVED" || locked.worksite.status === "CANCELLED") throw new WorksitePhotoDomainError("WORKSITE_ARCHIVED", 409)
       if (!locked.truck) throw new WorksitePhotoDomainError("TRUCK_NOT_FOUND", 404)
       if (!locked.truck.active) throw new WorksitePhotoDomainError("TRUCK_ARCHIVED", 409)
       // Un compte désactivé, une fiche retirée, un rôle changé ou une affectation révoquée depuis l'admission ⇒ refus, aucune photo.

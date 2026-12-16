@@ -104,6 +104,7 @@ const statusLabels: Record<string, { label: string; variant: "default" | "second
   COMPLETED:   { label: "Terminé",       variant: "secondary" },
   ARCHIVED:    { label: "Archivé",       variant: "secondary" },
   DELAYED:     { label: "Décalé",        variant: "destructive" },
+  CANCELLED:   { label: "Annulé",        variant: "destructive" },
 }
 
 function formatDate(date: Date | null) {

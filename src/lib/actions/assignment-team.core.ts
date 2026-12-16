@@ -13,6 +13,7 @@
  */
 
 import type { WorksiteStatus } from "@prisma/client"
+import { CANCELLED_WORKSITE_MESSAGE } from "@/lib/chantiers/worksite-cancellation-policy"
 import type { CoreResult, WriteActor } from "@/lib/actions/write-actor"
 
 /** Valeurs brutes du formulaire (`FormData.get`, typées `string` par l'adaptateur — `null` à l'exécution si absentes). */
@@ -133,6 +134,7 @@ export async function assignTeamCore(
     where: { id: worksiteId, companyId: actor.companyId },
   })
   if (!worksite) return { ok: false, code: "WORKSITE_NOT_FOUND", details: { message: "Chantier introuvable." } }
+  if (worksite.status === "CANCELLED") return { ok: false, code: "VALIDATION", details: { message: CANCELLED_WORKSITE_MESSAGE } }
 
   // Vérifier que l'équipe appartient à l'entreprise
   const team = await deps.findTeam({

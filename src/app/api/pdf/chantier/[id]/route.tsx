@@ -9,6 +9,8 @@ const statusLabels: Record<string, string> = {
   EXTENDED:    "Prolongé",
   COMPLETED:   "Terminé",
   ARCHIVED:    "Archivé",
+  DELAYED:     "Décalé",
+  CANCELLED:   "Annulé",
 }
 
 const absenceLabels: Record<string, string> = {
@@ -180,6 +182,8 @@ const statusBgColor: Record<string, string> = {
   EXTENDED:    "#f59e0b",
   COMPLETED:   "#6b7280",
   ARCHIVED:    "#374151",
+  DELAYED:     "#ef4444",
+  CANCELLED:   "#9f1239",
 }
 
 const assignmentColor: Record<string, string> = {

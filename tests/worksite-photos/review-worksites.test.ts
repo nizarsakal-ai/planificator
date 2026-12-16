@@ -19,11 +19,12 @@ describe("chantiers proposés dans la galerie de contrôle", () => {
   })
   it("requête : société de session, chantiers archivés ayant au moins une photo validée en attente d'envoi", async () => {
     const calls: unknown[] = []
-    const db = { worksite: { findMany: async (args: unknown) => { calls.push(args); return [{ id: "g", name: "GOLF", client: { name: "LAURALU" } }] } } }
+    const db = { worksite: { findMany: async (args: unknown) => { calls.push(args); return [{ id: "g", name: "GOLF", status: "ARCHIVED", client: { name: "LAURALU" } }, { id: "h", name: "HALL", status: "CANCELLED", client: { name: "LAURALU" } }] } } }
     const rows = await listArchivedWorksitesAwaitingDelivery(db as never, "company-1")
-    assert.deepEqual(rows, [{ id: "g", name: "GOLF", clientName: "LAURALU" }])
+    assert.deepEqual(rows, [{ id: "g", name: "GOLF", clientName: "LAURALU" }, { id: "h", name: "HALL", clientName: "LAURALU", cancelled: true }])
+    assert.equal(mergeReviewWorksites([], rows)[1].name, "HALL (annulé, photos à envoyer)")
     const where = (calls[0] as { where: Record<string, unknown> }).where
-    assert.deepEqual(where, { companyId: "company-1", status: "ARCHIVED", truckPhotos: { some: AWAITING_DELIVERY_PHOTO } })
+    assert.deepEqual(where, { companyId: "company-1", status: { in: ["ARCHIVED", "CANCELLED"] }, truckPhotos: { some: AWAITING_DELIVERY_PHOTO } })
     assert.deepEqual(AWAITING_DELIVERY_PHOTO, { status: "PENDING", approvedAt: { not: null }, rejectRequestedAt: null, trashRequestedAt: null })
   })
   it("mêmes critères que le lot de la route d'envoi ; page et bouton branchés", () => {

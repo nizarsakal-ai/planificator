@@ -18,6 +18,7 @@ import { DeleteChantierButton } from "@/components/chantiers/DeleteChantierButto
 import { DeleteAssignmentBlockButton } from "@/components/chantiers/DeleteAssignmentBlockButton"
 import { RemoveEmployeeFromBlockButton } from "@/components/chantiers/RemoveEmployeeFromBlockButton"
 import { AddEmployeeToBlockButton } from "@/components/chantiers/AddEmployeeToBlockButton"
+import { lastCancellationWhere, readCancellation } from "@/lib/chantiers/worksite-cancellation.core"
 import { groupAssignmentBlocks } from "@/lib/chantiers/assignment-blocks"
 import { canShowAffecterEquipeForm } from "@/lib/chantiers/assignment-ui-policy"
 import { assignableTrucksFor, worksiteTeamVehicles, worksiteTourHref } from "@/lib/chantiers/worksite-vehicles"
@@ -37,6 +38,7 @@ const statusLabels: Record<string, { label: string; variant: "default" | "second
   COMPLETED:   { label: "Terminé",  variant: "secondary" },
   ARCHIVED:    { label: "Archivé",  variant: "secondary" },
   DELAYED:     { label: "Décalé",   variant: "destructive" },
+  CANCELLED:   { label: "Annulé",   variant: "destructive" },
 }
 
 function formatDate(date: Date | null) {
@@ -120,6 +122,23 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
         return null
       })
     : null
+
+  const cancellation = chantier.status === "CANCELLED"
+    ? readCancellation(await prisma.historyLog.findFirst({
+        where: lastCancellationWhere(session.user.companyId!, chantier.id),
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true, newValue: true },
+      }))
+    : null
+
+  // Demandes encore à faire (logement, location…) : réservées aux administrateurs, comme l'écran Tâches.
+  const cancellationTasks = isAdmin && cancellation && cancellation.followUpTaskIds.length > 0
+    ? await prisma.task.findMany({
+        where: { id: { in: cancellation.followUpTaskIds }, companyId: session.user.companyId!, status: { not: "DONE" } },
+        orderBy: { dueDate: "asc" },
+        select: { id: true, title: true, dueDate: true },
+      })
+    : []
 
   const imprimerieHref = chantier.company.active
     ? imprimerieWorksiteHref(session.user, chantier)
@@ -244,6 +263,27 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
           <Badge variant={status.variant} className="text-sm px-3 py-1">{status.label}</Badge>
         </div>
       </div>
+
+      {chantier.status === "CANCELLED" && (
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-medium">Chantier annulé{cancellation ? ` le ${formatDate(cancellation.date)}` : ""}</p>
+            {cancellation && <p className="whitespace-pre-wrap break-words">Motif : {cancellation.reason}</p>}
+            {cancellationTasks.length > 0 && (
+              <div className="mt-2">
+                <p className="font-medium">Reste à faire :</p>
+                <ul className="list-disc space-y-0.5 pl-5">
+                  {cancellationTasks.map((t) => (
+                    <li key={t.id}>{t.title}{t.dueDate ? ` (avant le ${formatDate(t.dueDate)} inclus)` : ""}</li>
+                  ))}
+                </ul>
+                <Link href="/taches" className="mt-1 inline-block underline">Voir les tâches</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Colonne gauche — infos + actions */}

@@ -1,5 +1,6 @@
 "use server"
 
+import { housingTaskTitle } from "@/lib/chantiers/worksite-cancellation-impact"
 import { ANTHROPIC_API_BASE_URL } from "@/lib/ai/anthropic-endpoint"
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
@@ -298,6 +299,35 @@ export async function updateLogementCost(id: string, formData: FormData) {
   })
 
   revalidatePath("/logements")
+  return { success: true }
+}
+
+// ─── Réservation annulée chez l'hébergeur ────────────────────────────────────
+
+/** À utiliser quand l'hébergeur (ou Booking) a confirmé : Planificator n'annule rien lui-même chez lui. */
+export async function markLogementCancelled(id: string) {
+  const user = await requireAdmin()
+  if (user.role === "TEAM_LEADER") return { error: "Seul un administrateur peut noter une réservation annulée." }
+  if (typeof id !== "string") return { error: "Logement introuvable." }
+
+  const done = await prisma.$transaction(async (tx) => {
+    const stay = await tx.accommodation.findFirst({
+      where: { id, companyId: user.companyId!, status: { not: "CANCELLED" } },
+      select: { id: true, startDate: true, endDate: true, address: true, city: true, team: { select: { name: true } } },
+    })
+    if (!stay) return false
+    await tx.accommodation.update({ where: { id: stay.id }, data: { status: "CANCELLED" } })
+    // Demande d'annulation née d'un chantier annulé : terminée en même temps.
+    await tx.task.updateMany({ where: { companyId: user.companyId!, title: housingTaskTitle(stay), status: { not: "DONE" } }, data: { status: "DONE" } })
+    await tx.historyLog.create({
+      data: { companyId: user.companyId!, actorId: user.id, action: "STATUS_CHANGED", entityType: "Accommodation", entityId: stay.id, detail: `Réservation de logement notée annulée (${stay.team.name}, ${stay.city ?? stay.address})` },
+    })
+    return true
+  })
+  if (!done) return { error: "Logement introuvable ou déjà annulé." }
+
+  for (const path of ["/logements", "/taches", "/chantiers"]) revalidatePath(path, "layout")
+  revalidatePath("/planning/moi")
   return { success: true }
 }
 
