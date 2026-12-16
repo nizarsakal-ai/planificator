@@ -1,6 +1,7 @@
 "use client"
-// Lot PA1 — transmission de la facture émise à la plateforme agréée (Super PDP) et suivi de son statut.
+// Lots PA1-PA2 — transmission de la facture émise à la plateforme agréée (Super PDP) et suivi de son statut.
 import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { toast } from "sonner"
 import { Loader2 } from "@/components/icons/icones"
 import { Button } from "@/components/ui/button"
@@ -47,6 +48,7 @@ export function EInvoiceTransmissionCard({ invoiceId, number }: { invoiceId: str
           {error && <p className="text-red-700">{error}</p>}
           {view?.state === "UNAVAILABLE" && <p className="text-amber-700">{view.message}</p>}
           {view?.state === "NOT_SENT" && <p className="text-slate-700">Pas encore transmise.</p>}
+          {view?.state === "NOT_CONNECTED" && <p className="text-slate-700">Compte Super PDP de la société non connecté. <Link className="underline" href="/factures/parametres#super-pdp">Le connecter dans Paramètres de facturation</Link></p>}
           {view?.state === "SENT" && (
             <p className={TONE[view.status?.tone ?? "pending"]}>
               {view.status ? <>{view.status.label}{when(view.status.at) && <span className="text-slate-500"> — {when(view.status.at)}</span>}</> : "Déposée, en attente de traitement."}
