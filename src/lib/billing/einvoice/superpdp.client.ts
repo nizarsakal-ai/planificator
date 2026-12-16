@@ -80,3 +80,34 @@ export async function getInvoiceEvents(s: SuperPdpSession, remoteId: number, f: 
   if (!remote) throw new SuperPdpError("HTTP", res.status)
   return remote
 }
+
+// ─── Lot PA3 — factures reçues ───
+
+export interface IncomingInvoice { id: number; createdAt: string }
+/** Taille maximale d'une facture reçue téléchargée (comme le dépôt manuel). */
+export const MAX_INCOMING_BYTES = 10 * 1024 * 1024
+
+/** Factures reçues les plus récentes (une page, ordre décroissant). */
+export async function listIncoming(s: SuperPdpSession, limit = 100, f: Fetch = fetch): Promise<IncomingInvoice[]> {
+  const q = new URLSearchParams({ direction: "in", order: "desc", limit: String(limit) })
+  const res = await authed(s, f, `/v1.beta/invoices?${q.toString()}`)
+  if (res.status !== 200) throw new SuperPdpError("HTTP", res.status)
+  const body = (await res.json().catch(() => null)) as { data?: unknown } | null
+  if (!Array.isArray(body?.data)) throw new SuperPdpError("HTTP", res.status)
+  return body.data.flatMap((raw) => {
+    const r = raw as Record<string, unknown> | null
+    if (!r || typeof r.id !== "number" || (r.direction !== undefined && r.direction !== "in")) return []
+    return [{ id: r.id, createdAt: typeof r.created_at === "string" ? r.created_at : "" }]
+  })
+}
+
+/** Facture reçue au format Factur-X (PDF lisible + XML CII joint), convertie par Super PDP si elle a été reçue en UBL ou CII. */
+export async function downloadFacturX(s: SuperPdpSession, remoteId: number, f: Fetch = fetch): Promise<Uint8Array> {
+  const res = await authed(s, f, `/v1.beta/invoices/${remoteId}?format=factur-x`, { headers: { Accept: "application/pdf" } })
+  if (res.status !== 200) throw new SuperPdpError("HTTP", res.status)
+  const declared = Number(res.headers.get("content-length") ?? "0")
+  if (declared > MAX_INCOMING_BYTES) throw new SuperPdpError("HTTP", res.status, "TOO_LARGE")
+  const bytes = new Uint8Array(await res.arrayBuffer())
+  if (bytes.length === 0 || bytes.length > MAX_INCOMING_BYTES) throw new SuperPdpError("HTTP", res.status, "TOO_LARGE")
+  return bytes
+}

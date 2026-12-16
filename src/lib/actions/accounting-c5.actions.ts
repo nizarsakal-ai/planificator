@@ -22,6 +22,7 @@ import { OCR_ESTIMATED_FIELDS } from "@/lib/accounting/c5/ocr-provider"
 import { BankFileError, MAX_BANK_FILE_BYTES, convertBankFile, type BankFileKind } from "@/lib/accounting/c5/bank-file-convert"
 import { getBankAiReader } from "@/lib/accounting/c5/bank-pdf"
 import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
+import { importReceivedInvoices, importSummary } from "@/lib/billing/einvoice/reception.service"
 import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, cancelSupplierInvoice, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
 type Result<T = Record<never, never>> = ({ ok: true } & T) | { ok: false; error: string }
@@ -243,4 +244,13 @@ export async function checkSupplierDuplicateAction(raw: unknown): Promise<{ dupl
     const [hit] = await findValidatedDuplicates(prisma, { companyId: c.companyId }, [{ number: p.data.number, supplierName: p.data.supplierName, siret: p.data.siret || null, totalTTCCents: euroInputToCentsOrNull(p.data.totalTTC) }], p.data.excludeId ? [p.data.excludeId] : [])
     return { duplicateOf: hit }
   } catch { return { duplicateOf: null } }
+}
+
+// ─── Lot PA3 : factures reçues par la plateforme agréée Super PDP ───
+export async function importSuperPdpInvoicesAction(): Promise<Result<{ message: string; imported: number }>> {
+  const r = await run(async (ctx) => {
+    const done = await importReceivedInvoices(prisma, ctx)
+    return done.ok ? { ok: true as const, value: { message: importSummary(done.value), imported: done.value.imported } } : done
+  })
+  return r.ok ? { ok: true, ...r.value } : r
 }
