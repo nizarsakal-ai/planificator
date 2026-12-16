@@ -221,8 +221,9 @@ export function regexFallbackParser(text: string): BookingParsedFields {
     }
   }
 
+  // « Code confidentiel » est celui de la réservation Booking (gestion en ligne), jamais le code de la porte.
   const doorMatch = text.match(
-    /(?:code[^:]*|digicode[^:]*)\s*[:\-]\s*([A-Z0-9#\*]{3,10})/i
+    /(?:\bcode(?!\s+confidentiel)[^:\n]*|digicode[^:\n]*)\s*[:\-]\s*([A-Z0-9#\*]{3,10})/i
   )
   if (doorMatch) result.doorCode = doorMatch[1].trim()
 
@@ -507,7 +508,7 @@ Format (toutes les valeurs peuvent être null si non trouvées) :
   "zipCode": "code postal",
   "startDate": "YYYY-MM-DD (date d'arrivée/check-in)",
   "endDate": "YYYY-MM-DD (date de départ/check-out)",
-  "doorCode": "code d'accès ou digicode si mentionné",
+  "doorCode": "code d'accès ou digicode si mentionné (jamais le « Code confidentiel » de la réservation Booking)",
   "contactName": "nom du propriétaire ou hôte",
   "contactPhone": "numéro de téléphone de contact",
   "notes": "numéro de confirmation et autres infos utiles",

@@ -561,6 +561,11 @@ describe("Confirmations Booking de décembre 2026 (réservations perdues)", () =
     assert.equal(parsed.city, "Saint-Malo")
   })
 
+  it("le « Code confidentiel » de Booking n'est pas un code de porte", () => {
+    assert.equal(regexFallbackParser("Confirmation : 1234567890\nCode confidentiel : 4321 (confidentiel)\n").doorCode, null)
+    assert.equal(regexFallbackParser("Code confidentiel : 4321\nCode d'accès : 55B7\n").doorCode, "55B7")
+  })
+
   it("« appartement à … » ne devient plus le nom « ement à … »", () => {
     assert.equal(regexFallbackParser("Votre appartement à Villeneuve est confirmé.").propertyName?.startsWith("ement") ?? false, false)
   })
