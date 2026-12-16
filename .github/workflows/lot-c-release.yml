@@ -112,7 +112,7 @@ jobs:
           NODE_ENV: test
         run: |
           set -o pipefail
-          for suite in test:accounting:pg test:accounting:c5:pg test:billing:pg test:billing:c1:pg test:billing:c2:pg test:billing:c3:pg test:billing:c4:pg test:invoiceimport:pg test:chantiers:pg test:vehicules:suivi:pg test:cautions:pg; do
+          for suite in test:accounting:pg test:accounting:c5:pg test:billing:pg test:billing:c1:pg test:billing:c2:pg test:billing:c3:pg test:billing:c4:pg test:invoiceimport:pg test:chantiers:pg test:vehicules:suivi:pg test:cautions:pg test:booking:annulation:pg; do
             name="ci_${suite//:/_}"
             sh tests/billing/pg/with-disposable-db.sh "$name" npm run -s "$suite" | tee "ci-evidence/${name}.log"
           done
