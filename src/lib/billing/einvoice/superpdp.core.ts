@@ -1,34 +1,9 @@
 /**
- * Lot PA1 — plateforme agréée Super PDP : réglages et lecture des statuts (sans appel réseau, testable).
- *
- * Réglages (variables d'environnement, posées par le titulaire du compte dans Vercel) :
- *  - SUPERPDP_CLIENT_ID / SUPERPDP_CLIENT_SECRET : identifiants de l'application créée dans l'espace Super PDP ;
- *  - SUPERPDP_COMPANY_ID : identifiant Planificator de la seule société autorisée à transmettre avec ce compte ;
- *  - SUPERPDP_API_URL (facultatif) : adresse de l'API, https://api.superpdp.tech par défaut.
- * Sans ces trois réglages, ou pour une autre société, la transmission n'apparaît pas.
+ * Lots PA1-PA2 — plateforme agréée Super PDP : lecture des statuts (sans appel réseau, testable).
+ * La connexion de chaque société à son compte Super PDP est dans superpdp-oauth.ts.
  */
 
-export interface SuperPdpConfig { apiUrl: string; clientId: string; clientSecret: string; companyId: string }
-
 export const SUPERPDP_DEFAULT_URL = "https://api.superpdp.tech"
-
-export function superPdpConfig(env: Record<string, string | undefined>): SuperPdpConfig | null {
-  const clientId = env.SUPERPDP_CLIENT_ID?.trim(), clientSecret = env.SUPERPDP_CLIENT_SECRET?.trim(), companyId = env.SUPERPDP_COMPANY_ID?.trim()
-  if (!clientId || !clientSecret || !companyId) return null
-  const raw = env.SUPERPDP_API_URL?.trim() || SUPERPDP_DEFAULT_URL
-  let apiUrl: string
-  try {
-    const u = new URL(raw)
-    if (u.protocol !== "https:") return null
-    apiUrl = u.origin
-  } catch { return null }
-  return { apiUrl, clientId, clientSecret, companyId }
-}
-
-/** La société de la session peut-elle transmettre ? (compte Super PDP rattaché à une seule société) */
-export function transmissionEnabledFor(config: SuperPdpConfig | null, companyId: string): config is SuperPdpConfig {
-  return !!config && config.companyId === companyId
-}
 
 export type TransmissionTone = "pending" | "ok" | "error"
 export interface TransmissionEvent { statusCode: string; at: string; reason: string | null }
