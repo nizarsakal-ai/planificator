@@ -8,9 +8,9 @@ export function VehicleWorkspaceNav({ truckId, active, canManage = true }: {
   const root = `/vehicules/${encodeURIComponent(truckId)}`
   const items = [
     { id: "documents", href: root, label: "Documents" },
-    { id: "tournees", href: `${root}/tournees`, label: "Tournées" },
-    // « Importer des adresses » n'est plus proposé : les tournées se construisent depuis les chantiers,
-    // les logements Booking et le dépôt. La page reste joignable pour les imports déjà engagés.
+    // Les tournées ne se créent plus à la main : trajets et prix se déduisent du planning (/vehicules). La page n'est proposée
+    // que lorsqu'on y est déjà, pour terminer une ancienne tournée. Même règle pour « Importer des adresses ».
+    ...(active === "tournees" ? [{ id: "tournees", href: `${root}/tournees`, label: "Anciennes tournées" }] : []),
     ...(canManage ? [{ id: "couts", href: `${root}/couts`, label: "Carburant et coûts" }] : []),
   ]
   return <nav aria-label="Rubriques du camion" className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">

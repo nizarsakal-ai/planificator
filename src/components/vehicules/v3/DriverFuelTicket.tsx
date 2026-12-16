@@ -1,11 +1,12 @@
 "use client"
 
 /**
- * Ticket carburant du chauffeur (mobile) : photo → lecture automatique → vérification → envoi.
+ * Ticket carburant du chauffeur (mobile) : un bouton par type de ticket, photo → lecture automatique → « Envoyer ».
+ * Les champs ne s'ouvrent que si la lecture est incomplète ou incertaine, ou si le chauffeur veut corriger.
  * Le ticket devient le justificatif comptable du plein et complète le plein du relevé bancaire s'il existe.
  */
 import { useEffect, useState } from "react"
-import { Camera, Loader2, CheckCircle2 } from "@/components/icons/icones"
+import { Camera, Loader2, CheckCircle2, Receipt } from "@/components/icons/icones"
 import { compressImage, PhotoCompressionError } from "@/lib/worksite-photos/client/compress-image"
 import { earliestTicketDay, frenchDay, ticketDayFromReading } from "@/lib/vehicules/v3/driver-ticket-date"
 
@@ -56,6 +57,7 @@ export function DriverFuelTicket() {
   const [station, setStation] = useState("")
   const [mileage, setMileage] = useState("")
   const [kind, setKind] = useState<"FUEL" | "TOLL">("FUEL")
+  const [editing, setEditing] = useState(true)
 
   useEffect(() => {
     fetch("/api/me/trucks", { cache: "no-store" })
@@ -72,20 +74,21 @@ export function DriverFuelTicket() {
 
   function reset() {
     if (pending) URL.revokeObjectURL(pending.previewUrl)
-    setPending(null); setAmount(""); setLitres(""); setDay(today()); setStation(""); setMileage(""); setReadNote(""); setError(""); setDone(null)
+    setPending(null); setAmount(""); setLitres(""); setDay(today()); setStation(""); setMileage(""); setReadNote(""); setError(""); setDone(null); setEditing(true)
   }
 
-  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+  async function onPhoto(e: React.ChangeEvent<HTMLInputElement>, type: "FUEL" | "TOLL") {
     const file = e.target.files?.[0]
     e.target.value = ""
     if (!file || !truckId) return
     reset()
+    setKind(type)
     setBusy("photo")
     try {
       const compressed = await compressImage(file)
       const next = { key: crypto.randomUUID(), blob: compressed.blob, previewUrl: URL.createObjectURL(compressed.blob) }
       setPending(next)
-      if (recognition) await read(next)
+      if (recognition) await read(next, type)
     } catch (err) {
       setError(err instanceof PhotoCompressionError && err.code === "TOO_LARGE_AFTER_COMPRESSION" ? "Photo trop lourde même compressée : reprenez-la." : "Impossible de lire cette photo.")
     } finally {
@@ -93,7 +96,7 @@ export function DriverFuelTicket() {
     }
   }
 
-  async function read(p: Pending) {
+  async function read(p: Pending, kind: "FUEL" | "TOLL") {
     setBusy("read")
     try {
       const form = new FormData()
@@ -111,6 +114,9 @@ export function DriverFuelTicket() {
       if (body.station) setStation(body.station.value)
       if (body.mileage && kind === "FUEL") setMileage(String(body.mileage.value))
       const found = [body.amount && "montant", kind === "FUEL" && body.litres && "litres", body.day && !dated.ignored && "date", body.station && (kind === "TOLL" ? "société d’autoroute" : "station"), kind === "FUEL" && body.mileage && "compteur"].filter(Boolean)
+      // Tout est lu sans doute : un seul bouton à toucher. Sinon, les champs restent ouverts.
+      const complete = body.amount?.sure && body.day?.sure && !dated.ignored && (kind === "TOLL" || body.litres?.sure)
+      if (complete) { setEditing(false); setReadNote(""); return }
       const ignoredNote = dated.ignored ? ` Date lue sur le ticket (${frenchDay(dated.ignored)}) ignorée : hors des 2 derniers mois, la date du jour est proposée. Vérifiez-la.` : ""
       setReadNote((found.length ? `Lu automatiquement : ${found.join(", ")}. Vérifiez avant d’envoyer.` : "Rien n’a pu être lu : saisissez les montants.") + ignoredNote)
     } catch {
@@ -132,10 +138,10 @@ export function DriverFuelTicket() {
       if (!r.ok && body.code === "TICKET_DATE_INVALID") { setError(`Date du ticket ${frenchDay(day)} refusée : choisissez une date entre le ${frenchDay(earliestTicketDay(today()))} et aujourd’hui.`); return }
       if (!r.ok) { setError(ERRORS[body.code ?? ""] ?? `Envoi impossible, réessayez (le même ticket ne sera pas enregistré deux fois).${body.code ? ` Code : ${body.code}` : ""}`); return }
       setDone(kind === "TOLL"
-        ? "Ticket de péage enregistré : il est transmis au bureau pour validation."
+        ? "Péage enregistré. Rien d’autre à faire."
         : body.outcome === "COMPLETED_BANK_EXPENSE"
-        ? "Ticket enregistré : il complète le plein déjà relevé sur le compte bancaire."
-        : "Ticket enregistré : le plein est transmis au bureau pour validation.")
+        ? "Plein enregistré et retrouvé sur le compte bancaire. Rien d’autre à faire."
+        : "Plein enregistré. Rien d’autre à faire.")
     } catch {
       setError("Connexion perdue : réessayez (le même ticket ne sera pas enregistré deux fois).")
     } finally {
@@ -180,37 +186,42 @@ export function DriverFuelTicket() {
       )}
       {trucks.length === 1 && <p className="text-sm text-slate-600">Camion : <span className="font-semibold">{trucks[0].matricule}</span></p>}
 
-      <div role="radiogroup" aria-label="Type de ticket" className="grid grid-cols-2 gap-2">
-        {([["FUEL", "Carburant"], ["TOLL", "Péage"]] as const).map(([value, label]) => (
-          <button key={value} type="button" role="radio" aria-checked={kind === value} disabled={!!busy}
-            className={`rounded-xl border px-4 py-3 text-base font-semibold ${kind === value ? "border-pf-primary bg-pf-primary text-white" : "border-slate-300 bg-white text-slate-800"}`}
-            onClick={() => { if (kind !== value) { setKind(value); setLitres(""); setMileage("") } }}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      <label className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 py-5 text-lg font-semibold text-white ${truckId && !busy ? "bg-pf-primary" : "bg-slate-400"}`}>
-        {busy === "photo" || busy === "read" ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : <Camera className="h-6 w-6" aria-hidden />}
-        {busy === "read" ? "Lecture du ticket…" : pending ? "Reprendre la photo" : "Photo du ticket"}
-        <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={!truckId || !!busy} onChange={(e) => void onPhoto(e)} />
-      </label>
+      {(pending ? [[kind, "Reprendre la photo"]] as const : [["FUEL", "Photo du plein"], ["TOLL", "Photo du péage"]] as const).map(([type, label]) => {
+        const loading = kind === type && (busy === "photo" || busy === "read")
+        const main = type === "FUEL" && !pending
+        return (
+          <label key={type} className={`flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl px-4 text-lg font-semibold ${main ? "py-7" : "border py-4"} ${!truckId || busy ? "bg-slate-300 text-white" : main ? "bg-pf-primary text-white" : "border-slate-300 bg-white text-slate-800"}`}>
+            {loading ? <Loader2 className="h-6 w-6 animate-spin" aria-hidden /> : type === "FUEL" ? <Camera className="h-6 w-6" aria-hidden /> : <Receipt className="h-6 w-6" aria-hidden />}
+            {loading && busy === "read" ? "Lecture du ticket…" : label}
+            <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={!truckId || !!busy} onChange={(e) => void onPhoto(e, type)} />
+          </label>
+        )
+      })}
 
       {pending && (
         <div className="space-y-4 rounded-2xl bg-white p-4 shadow-sm">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={pending.previewUrl} alt="Photo du ticket" className="mx-auto max-h-64 rounded-lg object-contain" />
+          <img src={pending.previewUrl} alt="Photo du ticket" className="mx-auto max-h-32 rounded-lg object-contain" />
           {readNote && <p className="text-sm text-slate-600">{readNote}</p>}
+          {!editing && (
+            <div className="space-y-1 rounded-xl bg-slate-50 p-4 text-center">
+              <p className="text-2xl font-bold">{amount} €</p>
+              <p className="text-sm text-slate-600">{[kind === "FUEL" && litres && `${litres} L`, frenchDay(day), station].filter(Boolean).join(" · ")}</p>
+              <button type="button" className="text-sm text-slate-600 underline" onClick={() => setEditing(true)}>Corriger</button>
+            </div>
+          )}
+          {editing && <>
           <div className={kind === "FUEL" ? "grid grid-cols-2 gap-3" : "grid gap-3"}>
             <label className="text-sm font-medium">Montant (€)<input className={input} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="95,50" aria-invalid={!!amount && !amountOk} /></label>
             {kind === "FUEL" && <label className="text-sm font-medium">Litres<input className={input} inputMode="decimal" value={litres} onChange={(e) => setLitres(e.target.value)} placeholder="52,3" aria-invalid={!litresOk} /></label>}
           </div>
           <label className="block text-sm font-medium">Date<input type="date" className={input} value={day} min={earliestTicketDay(today())} max={today()} onChange={(e) => setDay(e.target.value)} /></label>
+          <label className="block text-sm font-medium">{kind === "TOLL" ? "Société d’autoroute" : "Station"}<input className={input} value={station} onChange={(e) => setStation(e.target.value)} placeholder={kind === "TOLL" ? "Vinci Autoroutes" : "TotalEnergies Carcassonne"} maxLength={200} /></label>
+          </>}
           {kind === "FUEL" && <label className="block text-sm font-medium">Compteur du camion (km), facultatif
             <input className={input} inputMode="numeric" value={mileage} onChange={(e) => setMileage(e.target.value.replace(/[^\d\s]/g, ""))} placeholder="Si vous l’avez noté" maxLength={9} />
-            <span className="mt-1 block text-xs font-normal text-slate-500">Pas obligatoire : le ticket s’enregistre aussi sans.</span>
+            <span className="mt-1 block text-xs font-normal text-slate-500">Pas obligatoire. Si vous le notez, les kilomètres sont plus justes.</span>
           </label>}
-          <label className="block text-sm font-medium">{kind === "TOLL" ? "Société d’autoroute" : "Station"}<input className={input} value={station} onChange={(e) => setStation(e.target.value)} placeholder={kind === "TOLL" ? "Vinci Autoroutes" : "TotalEnergies Carcassonne"} maxLength={200} /></label>
           <button className="w-full rounded-xl bg-emerald-600 px-4 py-3 text-base font-semibold text-white disabled:opacity-50" disabled={!amountOk || !litresOk || !day || !!busy} onClick={() => void send()}>
             {busy === "send" ? "Envoi…" : "Envoyer le ticket"}
           </button>

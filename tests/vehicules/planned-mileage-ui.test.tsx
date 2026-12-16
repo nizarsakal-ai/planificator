@@ -47,7 +47,7 @@ describe("kilométrage prévu — présentation", () => {
   it("ne rend rien de nouveau dans la carte tant que le drapeau est éteint", () => {
     const html = renderToStaticMarkup(createElement(VehicleMileagePanel, { truckId: "truck-1", matricule: "FL-129-AM", active: true, canManage: true, initialMileage: 278454 }))
     assert.doesNotMatch(html, /Trajets prévus/)
-    assert.match(html, /Kilométrage et trajets/)
+    assert.match(html, /Compteur/)
   })
 })
 

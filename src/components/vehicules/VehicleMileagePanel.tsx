@@ -35,7 +35,7 @@ export interface MileageSnapshot {
   trips: MileageTrip[]
   history: MileageHistoryEntry[]
 }
-type Action = "reading" | "start" | "end" | "correction"
+type Action = "reading" | "end" | "correction"
 
 /** Corrections restent auditées ; une seule valeur effective par observation. */
 export function effectiveMileageEntries(history: MileageHistoryEntry[]) {
@@ -129,9 +129,8 @@ export function VehicleMileagePanel({ truckId, matricule, active, canManage, pla
 
   const entries = data ? effectiveMileageEntries(data.history) : []
   const target = entries.find((entry) => entry.original.id === targetId)
-  const availableAction: Action = !canManage ? (data?.openTrip ? "end" : "start")
-    : action === "end" && !data?.openTrip ? "start"
-    : action === "start" && data?.openTrip ? "end" : action
+  // Les trajets se déduisent du planning : on ne propose plus d'en démarrer un. « Terminer » ne sert qu'aux trajets déjà ouverts.
+  const availableAction: Action = !canManage ? "end" : action === "end" && !data?.openTrip ? "reading" : action
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!isExplicitSubmit(event)) return
@@ -142,7 +141,6 @@ export function VehicleMileagePanel({ truckId, matricule, active, canManage, pla
     }
     let path = "/readings"
     const body: Record<string, unknown> = { mileage, expectedRevision: data.mileageRevision }
-    if (availableAction === "start") path = "/trips"
     if (availableAction === "end") {
       if (!data.openTrip) return
       path = `/trips/${encodeURIComponent(data.openTrip.id)}/end`
@@ -182,7 +180,7 @@ export function VehicleMileagePanel({ truckId, matricule, active, canManage, pla
 
   return <section className="mt-4 border-t border-slate-100 pt-3" aria-label={`Kilométrage de ${matricule}`}>
     <button type="button" aria-expanded={open} aria-controls={`${id}-panel`} onClick={() => setOpen(!open)} className="flex w-full items-center gap-2 text-left text-sm font-medium text-pf-primary-ink">
-      <Gauge className="h-4 w-4" aria-hidden="true" /> Kilométrage et trajets
+      <Gauge className="h-4 w-4" aria-hidden="true" /> Compteur
       <span className="ml-auto text-xs text-slate-500">{(data ? data.currentMileage : initialMileage) != null ? `${km((data ? data.currentMileage : initialMileage)!)} · ` : ""}{open ? "Réduire" : "Consulter"}</span>
     </button>
     {open && <div id={`${id}-panel`} className="mt-3 space-y-4" aria-busy={saving || loading}>
@@ -197,11 +195,10 @@ export function VehicleMileagePanel({ truckId, matricule, active, canManage, pla
       {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {notice && <p role="status" className="text-sm text-emerald-700">{notice}</p>}
       {!active && <p className="text-sm text-slate-500">Véhicule archivé : journal consultable, saisie désactivée.</p>}
-      {data && active && <form onKeyDown={preventImplicitEnter} onSubmit={submit} className="space-y-3">
+      {data && active && (canManage || data.openTrip) && <form onKeyDown={preventImplicitEnter} onSubmit={submit} className="space-y-3">
         <div><label htmlFor={`${id}-action`} className="mb-1 block text-xs font-medium text-slate-600">Opération</label>
-          <select id={`${id}-action`} className={FIELD} value={canManage ? availableAction : data.openTrip ? "end" : "start"} disabled={saving || loading} onChange={(e) => { setAction(e.target.value as Action); setValue(""); setError("") }}>
+          <select id={`${id}-action`} className={FIELD} value={availableAction} disabled={saving || loading} onChange={(e) => { setAction(e.target.value as Action); setValue(""); setError("") }}>
             {canManage && <option value="reading">Ajouter un relevé compteur</option>}
-            {!data.openTrip && <option value="start">Démarrer un trajet</option>}
             {data.openTrip && <option value="end">Terminer le trajet en cours</option>}
             {canManage && entries.length > 0 && <option value="correction">Corriger un relevé (avec motif)</option>}
           </select>

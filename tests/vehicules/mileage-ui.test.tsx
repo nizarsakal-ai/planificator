@@ -31,7 +31,7 @@ describe("Kilométrage — sélection des valeurs corrigées et présentation", 
     const html = renderToStaticMarkup(createElement(VehicleMileagePanel, { truckId: "truck-1", matricule: "AB-123-CD", active: true, canManage: true, initialMileage: 125000 }))
     assert.match(html, /aria-label="Kilométrage de AB-123-CD"/)
     assert.match(html, /aria-expanded="false"/)
-    assert.match(html, /Kilométrage et trajets/)
+    assert.match(html, /Compteur/)
     assert.match(html, /125[^0-9]*000 km/)
     assert.doesNotMatch(html, /<form/)
   })

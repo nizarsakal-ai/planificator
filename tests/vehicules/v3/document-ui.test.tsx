@@ -97,7 +97,7 @@ describe("V3 UI — rendu statique", () => {
     assert.ok(navigation, "la fiche expose une navigation accessible entre toutes les rubriques")
     assert.match(navigation, /<a[^>]*aria-current="page"[^>]*href="\/vehicules\/truck-a"[^>]*>Documents<\/a>/)
     assert.equal((navigation.match(/aria-current="page"/g) ?? []).length, 1)
-    assert.match(navigation, /href="\/vehicules\/truck-a\/tournees"[^>]*>Tournées<\/a>/)
+    assert.doesNotMatch(navigation, /tournees/, "les trajets se déduisent du planning : plus de tournée à créer")
     assert.match(navigation, /href="\/vehicules\/truck-a\/couts"[^>]*>Carburant et coûts<\/a>/)
     assert.doesNotMatch(navigation, /Importer des adresses/)
     assert.match(sheet, /Documents du véhicule/)
