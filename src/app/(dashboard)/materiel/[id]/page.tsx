@@ -88,7 +88,7 @@ export default async function EquipmentDetailPage({ params, searchParams }: { pa
               {e.bookings.length === 0 && <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Aucune réservation.</td></tr>}
               {e.bookings.map((b) => (
                 <tr key={b.id} className="border-t align-top">
-                  <td className="px-3 py-2 tabular-nums">{fmtDay(b.startAt)} → {lastDayOf(b.endAt)}{b.depositCents !== null && <div className="text-xs text-slate-400">Caution {formatEuro(BigInt(b.depositCents))}</div>}</td>
+                  <td className="px-3 py-2 tabular-nums">{fmtDay(b.startAt)} → {lastDayOf(b.endAt)}{b.depositCents !== null && <div className="text-xs"><Link href="/materiel/cautions" className="text-slate-500 hover:underline">Caution {formatEuro(BigInt(b.depositCents))}</Link></div>}</td>
                   <td className="px-3 py-2">{b.worksite ? <Link href={`/chantiers/${b.worksite.id}`} className="text-pf-primary-ink hover:underline">{b.worksite.name}</Link> : "—"}</td>
                   <td className="hidden px-3 py-2 md:table-cell">{b.responsible ? `${b.responsible.firstName} ${b.responsible.lastName}` : "—"}</td>
                   <td className="hidden px-3 py-2 text-xs text-slate-500 lg:table-cell">

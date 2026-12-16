@@ -66,7 +66,7 @@ describe("migration du lot B", () => {
 
 describe("intégration désactivée par défaut et garde", () => {
   it("pages et actions passent par la garde du module ; aucun identifiant d'entreprise lu du client", () => {
-    for (const f of ["src/app/(dashboard)/materiel/page.tsx", "src/app/(dashboard)/materiel/[id]/page.tsx", "src/app/(dashboard)/materiel/locations/page.tsx"]) {
+    for (const f of ["src/app/(dashboard)/materiel/page.tsx", "src/app/(dashboard)/materiel/[id]/page.tsx", "src/app/(dashboard)/materiel/locations/page.tsx", "src/app/(dashboard)/materiel/cautions/page.tsx"]) {
       // v5 (preuves VM B r4, React #310) : refus rendu sur place, PREMIÈRE instruction de la page, avant toute lecture métier.
       const src = readFileSync(f, "utf8")
       const body = src.slice(src.indexOf("export default async function"))

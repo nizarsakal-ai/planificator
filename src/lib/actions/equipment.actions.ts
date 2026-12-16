@@ -5,10 +5,11 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
-import { parseEuroInputToCents } from "@/lib/billing/money"
+import { formatEuro, parseEuroInputToCents } from "@/lib/billing/money"
 import { EquipmentAccessError, equipmentAccessMessage, requireEquipmentAdmin, type EquipmentContext } from "@/lib/equipment/access"
 import { parseDay } from "@/lib/equipment/equipment.core"
 import * as svc from "@/lib/equipment/equipment.service"
+import * as deposits from "@/lib/equipment/deposit.service"
 import { afterEquipmentChange, autoEquipmentNumber, createFromCatalog, equipmentDesignation } from "@/lib/integration/ops/event-sync"
 import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 import { resolveWorksite } from "@/lib/integration/ops/quick-event"
@@ -55,6 +56,7 @@ async function run(path: string, fn: (ctx: EquipmentContext) => Promise<Outcome>
   revalidatePath("/materiel", "layout")
   back(result.redirectTo ?? path, { ok: result.okMessage })
 }
+const DEPOSITS = "/materiel/cautions"
 const detail = (f: FormData) => { const id = reqId(f, "equipmentId"); return { id, path: id ? `/materiel/${id}` : "/materiel" } }
 
 export async function createEquipmentAction(form: FormData) {
@@ -141,8 +143,12 @@ export async function returnBookingAction(form: FormData) {
   const { id, path } = detail(form)
   return run(path, async (ctx) => {
     const r = await svc.returnBooking(prisma, ctx, reqId(form, "bookingId"), { condition: str(form, "condition", 20), notes: str(form, "notes", 5000) || null, warehouseId: optId(form, "warehouseId") })
-    if (r.ok) await afterEquipmentChange(prisma, ctx, id, "rentré")
-    return r.ok ? { ok: true, okMessage: r.value.nextStatus === "MAINTENANCE" ? "Retour enregistré : équipement endommagé, passé en entretien." : "Retour enregistré." } : r
+    if (!r.ok) return r
+    await afterEquipmentChange(prisma, ctx, id, "rentré")
+    const held = await deposits.heldDepositCents(prisma, ctx, reqId(form, "bookingId"))
+    const message = r.value.nextStatus === "MAINTENANCE" ? "Retour enregistré : équipement endommagé, passé en entretien." : "Retour enregistré."
+    // Caution détenue : l'écran des cautions s'ouvre tout de suite, pour ne pas l'oublier.
+    return held === null ? { ok: true, okMessage: message } : { ok: true, okMessage: `${message} Caution de ${formatEuro(BigInt(held))} à rendre.`, redirectTo: DEPOSITS }
   })
 }
 
@@ -217,5 +223,42 @@ export async function completeMaintenanceAction(form: FormData) {
     if (cost === "invalide") return { ok: false, error: "Coût invalide." }
     const r = await svc.completeMaintenance(prisma, ctx, reqId(form, "maintenanceId"), { performedOn: performed, costCents: cost })
     return r.ok ? { ok: true, okMessage: "Entretien réalisé." } : r
+  })
+}
+
+// ─────────────────────────────── Cautions ───────────────────────────────
+export async function setDepositAmountAction(form: FormData) {
+  return run(DEPOSITS, async (ctx) => {
+    const cents = euros(str(form, "deposit", 20))
+    if (cents === null || cents === "invalide") return { ok: false, error: "Montant de caution invalide." }
+    const r = await deposits.setDepositAmount(prisma, ctx, reqId(form, "bookingId"), cents)
+    return r.ok ? { ok: true, okMessage: "Caution ajoutée." } : r
+  })
+}
+
+export async function receiveDepositAction(form: FormData) {
+  return run(DEPOSITS, async (ctx) => {
+    const on = day(str(form, "on", 10))
+    if (!on || on === "invalide") return { ok: false, error: "Date invalide." }
+    const r = await deposits.receiveDeposit(prisma, ctx, reqId(form, "bookingId"), { method: str(form, "method", 20), on })
+    return r.ok ? { ok: true, okMessage: "Caution reçue." } : r
+  })
+}
+
+export async function cancelDepositReceiptAction(form: FormData) {
+  return run(DEPOSITS, async (ctx) => {
+    const r = await deposits.cancelDepositReceipt(prisma, ctx, reqId(form, "bookingId"))
+    return r.ok ? { ok: true, okMessage: "Réception annulée : la caution est de nouveau à recevoir." } : r
+  })
+}
+
+export async function settleDepositAction(form: FormData) {
+  return run(DEPOSITS, async (ctx) => {
+    const on = day(str(form, "on", 10))
+    const retained = euros(str(form, "retained", 20))
+    if (!on || on === "invalide") return { ok: false, error: "Date invalide." }
+    if (retained === null || retained === "invalide") return { ok: false, error: "Montant retenu invalide." }
+    const r = await deposits.settleDeposit(prisma, ctx, reqId(form, "bookingId"), { retainedCents: retained, reason: str(form, "reason", 1000), on })
+    return r.ok ? { ok: true, okMessage: retained === 0 ? "Caution rendue." : "Caution soldée, montant retenu enregistré." } : r
   })
 }
