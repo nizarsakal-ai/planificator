@@ -6,7 +6,7 @@ import { mkdtempSync, writeFileSync, readFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream } from "pdf-lib"
-import { buildFacturXml, eInvoiceIssues, splitFrenchAddress, unitCode, type EInvoiceInput } from "@/lib/billing/einvoice/facturx.core"
+import { buildFacturXml, eInvoiceIssues, legalPaymentNotes, splitFrenchAddress, unitCode, type EInvoiceInput } from "@/lib/billing/einvoice/facturx.core"
 import { attachFacturX } from "@/lib/billing/einvoice/facturx-pdf"
 import { bankFromMentions, partyFromLines, termsFromMentions } from "@/lib/billing/einvoice/facturx.service"
 import { sellerParty, buyerParty } from "@/lib/billing/pdf/document-data"
@@ -35,7 +35,7 @@ function wellFormed(xml: string) {
 test("facture : profil EN 16931, type 380, totaux identiques au calcul du PDF", () => {
   const { xml, totals } = buildFacturXml(base())
   wellFormed(xml)
-  assert.equal(tag(xml, "ram:ID"), "urn:cen.eu:en16931:2017")
+  assert.match(xml, /<ram:GuidelineSpecifiedDocumentContextParameter><ram:ID>urn:cen\.eu:en16931:2017<\/ram:ID>/)
   assert.equal(tag(xml, "ram:TypeCode"), "380")
   assert.match(xml, /<udt:DateTimeString format="102">20261210<\/udt:DateTimeString>/)
   const cents = (c: bigint) => (Number(c) / 100).toFixed(2)
@@ -172,4 +172,26 @@ test("câblage : route ?format=facturx|xml, brouillon refusé, boutons hors brou
   const svc = readFileSync("src/lib/billing/einvoice/facturx.service.ts", "utf8")
   assert.match(svc, /where: \{ id: invoiceId, companyId \}/)
   assert.match(svc, /assertStoredTotalsMatch/)
+})
+
+test("règles françaises (lot PA1) : cadre S1, adresses 0225 par SIREN, mentions PMD/PMT/AAB", () => {
+  const { xml } = buildFacturXml(base())
+  wellFormed(xml)
+  assert.match(xml, /<ram:BusinessProcessSpecifiedDocumentContextParameter><ram:ID>S1<\/ram:ID>/)
+  assert.match(xml, /<ram:SellerTradeParty>.*<ram:URIID schemeID="0225">123456789<\/ram:URIID>.*<\/ram:SellerTradeParty>/)
+  assert.match(xml, /<ram:BuyerTradeParty>.*<ram:URIID schemeID="0225">987654321<\/ram:URIID>.*<\/ram:BuyerTradeParty>/)
+  for (const code of ["PMD", "PMT", "AAB"]) assert.match(xml, new RegExp(`<ram:SubjectCode>${code}</ram:SubjectCode>`))
+  // Client sans SIREN (particulier) : l'e-mail reste l'adresse électronique.
+  const p = buildFacturXml(base({ buyer: { name: "Mme P", address: "1 rue A, 69001 Lyon", siret: null, siren: null, vatNumber: null, email: "p@exemple.test" } })).xml
+  assert.match(p, /<ram:BuyerTradeParty>.*<ram:URIID schemeID="EM">p@exemple\.test<\/ram:URIID>/)
+})
+
+test("mentions de paiement : phrase de la société reprise, défaut légal sinon", () => {
+  const custom = legalPaymentNotes(["Objet : X", "Pénalités au taux de 10 %. Indemnité de recouvrement : 40 €. Escompte de 2 % à 8 jours."])
+  assert.deepEqual(custom.map((n) => n.code), ["PMD", "PMT", "AAB"])
+  assert.equal(custom[0].content, "Pénalités au taux de 10 %.")
+  assert.equal(custom[2].content, "Escompte de 2 % à 8 jours.")
+  const fallback = legalPaymentNotes([])
+  assert.match(fallback[1].content, /40 €/)
+  assert.match(fallback[2].content, /Pas d'escompte/)
 })
