@@ -1414,3 +1414,20 @@ nuit est jugée sur la seule semaine affichée, pas sur 270 h par an »).
   depuis janvier, une nuit de 9 h cette semaine et une journée de 9 h 30 : « Travailleur de nuit » et « Plus de 8 h
   (travail de nuit) » sur la nuit seulement ; Marie, une seule nuit de 9 h : rien).
 - Limite dite : pas d'horaire habituel (seul le planning saisi compte) ; heures de nuit pause comprise.
+
+## Lot 63 : heures de nuit pause déduite et changement d'heure compris (16/12/2026)
+
+Score : 91,7/100 (inchangé) ; indispensables 20 sur 22. Lève la limite dite au lot 39 (« heures de nuit pause
+comprise, changement d'heure ignoré »).
+
+- Rapport d'heures et classeur Excel : les heures de nuit d'un créneau sont ses heures dans la plage de nuit, pause
+  répartie au prorata (comme le dimanche et les jours fériés au lot 60). Une nuit de 21 h à 6 h avec 1 h de pause
+  compte 8 h de nuit (avant : 9 h, plus que le travail du créneau).
+- Partout (rapport, pré-paie, repères de la semaine, travailleur de nuit sur 12 mois) : heures réelles, changement
+  d'heure compris : la nuit du passage à l'heure d'été compte 8 h de 21 h à 6 h (avant : 9 h), celle du passage à
+  l'heure d'hiver 10 h (avant : 9 h).
+- Textes d'aide de l'écran et du classeur. Pas de migration ni de nouvelle requête. Les périodes de pré-paie déjà
+  clôturées gardent leur détail.
+- Vérifié : 749 tests sur 749 (un test de câblage du lot 24 élargi) ; types ; compilation ; démo locale (rapport de mars
+  2026, Jean : nuit du 16 mars 21 h – 6 h avec 1 h de pause et nuit du 28 au 29 mars 21 h – 6 h, passage à l'heure
+  d'été : « Nuit 16h00 », avant ce lot 18h00).

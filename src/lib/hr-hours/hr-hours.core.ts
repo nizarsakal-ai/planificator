@@ -217,21 +217,36 @@ export function workMinutesOnDays(s: Pick<ShiftLike, "startAt" | "endAt" | "brea
 }
 
 /**
- * Minutes d'un créneau dans la plage de nuit locale, pause non déduite. Le changement d'heure est ignoré.
+ * Minutes d'un créneau dans la plage de nuit locale, pause non déduite.
  * Lot 24 : plage réglable par la convention (`window`, minutes depuis minuit) ; par défaut 21 h – 6 h. Une plage qui
  * commence à minuit (début < fin) ne déborde pas sur la veille.
+ * Lot 63 : minutes réelles, changement d'heure compris (la nuit du passage à l'heure d'été dure une heure de moins).
  */
 export function nightMinutes(s: Pick<ShiftLike, "startAt" | "endAt">, timeZone: string, window: { startMinute: number; endMinute: number } = nightWindow()): number {
-  const start = localParts(s.startAt, timeZone).minute
-  const end = start + Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS)
+  const startMs = s.startAt.getTime(), endMs = s.endAt.getTime()
+  if (endMs <= startMs) return 0
+  const first = parseDay(localParts(s.startAt, timeZone).day) as Date
   const crosses = window.startMinute > window.endMinute
   let total = 0
-  // Axe continu en minutes depuis minuit du jour de début : une nuit par jour, la veille, ce jour et le lendemain.
-  for (const offset of [-1440, 0, 1440]) {
-    const from = window.startMinute + offset, to = window.endMinute + (crosses ? 1440 : 0) + offset
-    total += Math.max(0, Math.min(end, to) - Math.max(start, from))
+  // Une nuit par jour local, à partir de la veille du jour de début, jusqu'à la première qui commence après la fin.
+  for (let d = addDays(first, -1), n = 0; n < 400; d = addDays(d, 1), n++) {
+    const from = localToUtc(d, window.startMinute, timeZone).getTime()
+    if (from >= endMs) break
+    const to = localToUtc(crosses ? addDays(d, 1) : d, window.endMinute, timeZone).getTime()
+    total += Math.max(0, Math.min(endMs, to) - Math.max(startMs, from))
   }
-  return total
+  return Math.round(total / MINUTE_MS)
+}
+
+/**
+ * Lot 63 — heures de nuit de travail effectif : minutes de nuit du créneau, pause répartie au prorata (comme les heures
+ * du dimanche et des jours fériés, lot 60). Jamais plus que le travail du créneau.
+ */
+export function nightWorkMinutes(s: Pick<ShiftLike, "startAt" | "endAt" | "breakMinutes">, timeZone: string, window: { startMinute: number; endMinute: number } = nightWindow()): number {
+  const length = Math.round((s.endAt.getTime() - s.startAt.getTime()) / MINUTE_MS)
+  if (length <= 0) return 0
+  const raw = nightMinutes(s, timeZone, window), work = shiftWorkMinutes(s)
+  return raw >= length ? work : Math.round((raw * work) / length)
 }
 
 // ───────────────────────────── rapport d'heures ─────────────────────────────
@@ -385,7 +400,8 @@ export function buildHoursReport(input: {
       days.add(formatDay(day))
       plannedMinutes += minutes
       breakMinutes += s.breakMinutes
-      night += nightMinutes(s, timeZone, window)
+      // Lot 63 : pause déduite au prorata, changement d'heure compris.
+      night += nightWorkMinutes(s, timeZone, window)
       // Lot 60 : férié, 1er mai et dimanche comptés à l'heure près sur le jour où elles tombent (créneau qui passe minuit).
       if (input.isHoliday) holidayMinutes += workMinutesOnDays(s, timeZone, input.isHoliday)
       mayDayMinutes += workMinutesOnDays(s, timeZone, isMayDay)
