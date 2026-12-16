@@ -5,7 +5,8 @@
  * 2. déclare « encaissée » (fr:212) les factures soldées ces derniers jours par un autre chemin que l'enregistrement
  *    d'un paiement sur la facture (rapprochement bancaire…), avec les mêmes garde-fous que le lot PA4 (jamais deux fois) ;
  * 3. (lot PA7) envoie « approuvée » / « paiement transmis » pour les factures reçues validées ou payées ces derniers jours,
- *    au nom de la même personne de référence.
+ *    au nom de la même personne de référence ;
+ * 4. (lot PA9) prévient la personne de référence des factures reçues à valider, et de toute autorisation expirée.
  * Une société en échec n'empêche jamais les suivantes.
  */
 import type { PrismaClient } from "@prisma/client"
@@ -13,6 +14,7 @@ import { assertStillAccountingAdmin, type AccountingContext } from "@/lib/accoun
 import { importReceivedInvoices, type ImportResult } from "./reception.service"
 import { declareInvoiceCollected, type CollectResult } from "./transmission.service"
 import { readSuperPdpAppConfig, SUPERPDP_CONNECTOR } from "./superpdp-oauth"
+import { brokenConnections, notifyImported, notifyReconnect } from "./superpdp-notify.service"
 import { recentBuyerStatusCandidates, syncBuyerStatuses, type BuyerStatusResult } from "./buyer-status.service"
 
 /** Factures soldées depuis au plus autant de jours, examinées pour la déclaration d'encaissement. */
@@ -33,7 +35,7 @@ export interface CompanySyncReport {
   buyerFailed: number
 }
 
-export interface SyncReport { companies: number; imported: number; declared: number; buyerStatuses: number; failures: number; details: CompanySyncReport[] }
+export interface SyncReport { companies: number; imported: number; declared: number; buyerStatuses: number; alerts: number; failures: number; details: CompanySyncReport[] }
 
 export interface SyncDeps {
   env?: Record<string, string | undefined>
@@ -90,7 +92,7 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
   const declare = deps.declare ?? ((d: PrismaClient, companyId: string, invoiceId: string) => declareInvoiceCollected(d, companyId, invoiceId, { env: deps.env }))
   const buyerStatus = deps.buyerStatus ?? ((d: PrismaClient, ctx: AccountingContext, id: string) => syncBuyerStatuses(d, ctx, id, { env: deps.env }))
 
-  const report: SyncReport = { companies: 0, imported: 0, declared: 0, buyerStatuses: 0, failures: 0, details: [] }
+  const report: SyncReport = { companies: 0, imported: 0, declared: 0, buyerStatuses: 0, alerts: 0, failures: 0, details: [] }
   for (const { companyId, connectionId } of await connectedCompanies(db)) {
     report.companies++
     const r: CompanySyncReport = { companyId, imported: 0, unreadable: 0, failed: 0, remaining: 0, receptionSkipped: false, declared: 0, collectFailed: 0, buyerStatuses: 0, buyerFailed: 0 }
@@ -102,6 +104,9 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
         const res = await importInvoices(db, { companyId, userId })
         if (res.ok) Object.assign(r, { imported: res.value.imported, unreadable: res.value.unreadable, failed: res.value.failed, remaining: res.value.remaining })
         else r.failed++
+        if (r.imported > 0) {
+          try { await notifyImported(db, companyId, userId, r.imported); report.alerts++ } catch { console.error("[superpdp-sync] notification non creee") }
+        }
       }
     } catch (e) {
       console.error("[superpdp-sync] reception en echec", e instanceof Error ? e.name : "erreur")
@@ -136,6 +141,15 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
     report.failures += r.failed + r.collectFailed + r.buyerFailed
     report.details.push(r)
   }
-  console.info(`[superpdp-sync] societes=${report.companies} importees=${report.imported} declarees=${report.declared} statuts-acheteur=${report.buyerStatuses} echecs=${report.failures}`)
+  // Autorisations expirées (y compris pendant ce passage) : prévenir la personne de référence, une fois par semaine.
+  try {
+    for (const { companyId, connectionId } of await brokenConnections(db)) {
+      const userId = await actor(db, companyId, connectionId)
+      if (userId && (await notifyReconnect(db, companyId, userId, now))) report.alerts++
+    }
+  } catch (e) {
+    console.error("[superpdp-sync] alerte de reconnexion en echec", e instanceof Error ? e.name : "erreur")
+  }
+  console.info(`[superpdp-sync] alertes=${report.alerts} societes=${report.companies} importees=${report.imported} declarees=${report.declared} statuts-acheteur=${report.buyerStatuses} echecs=${report.failures}`)
   return report
 }
