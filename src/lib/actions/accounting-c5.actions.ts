@@ -25,6 +25,7 @@ import { withLifecycleAbort } from "@/lib/billing/lifecycle-abort"
 import { importReceivedInvoices, importSummary } from "@/lib/billing/einvoice/reception.service"
 import { refuseReceivedInvoice } from "@/lib/billing/einvoice/refusal.service"
 import { syncBuyerStatuses } from "@/lib/billing/einvoice/buyer-status.service"
+import { disputeReceivedInvoice } from "@/lib/billing/einvoice/dispute.service"
 import { createSupplierInvoice, extractSupplierInvoice, euroInputToCentsOrNull, findValidatedDuplicates, cancelSupplierInvoice, rejectSupplierInvoice, storeSupplierFile, updateSupplierInvoice, validateSupplierInvoice, SUPPLIER_CATEGORIES } from "@/lib/accounting/c5/supplier-invoice.service"
 
 type Result<T = Record<never, never>> = ({ ok: true } & T) | { ok: false; error: string }
@@ -276,6 +277,17 @@ export async function refuseSuperPdpInvoiceAction(id: unknown, reason: unknown):
   if (!i.success) return { ok: false, error: "Facture introuvable." }
   const r = await run(async (ctx) => {
     const done = await refuseReceivedInvoice(prisma, ctx, i.data, reason)
+    return done.ok ? { ok: true as const, value: { already: done.already } } : done
+  })
+  return r.ok ? { ok: true, already: r.value.already } : r
+}
+
+// ─── Lot PA8 : litige signalé au fournisseur par Super PDP ───
+export async function disputeSuperPdpInvoiceAction(id: unknown, reason: unknown): Promise<Result<{ already: boolean }>> {
+  const i = idSchema.safeParse(id)
+  if (!i.success) return { ok: false, error: "Facture introuvable." }
+  const r = await run(async (ctx) => {
+    const done = await disputeReceivedInvoice(prisma, ctx, i.data, reason)
     return done.ok ? { ok: true as const, value: { already: done.already } } : done
   })
   return r.ok ? { ok: true, already: r.value.already } : r

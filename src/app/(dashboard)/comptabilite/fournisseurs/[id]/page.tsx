@@ -14,6 +14,8 @@ import { SupplierCancelButton, SupplierValidateButtons } from "@/components/comp
 import { SuperPdpRefuseCard } from "@/components/comptabilite/SuperPdpRefuseCard"
 import { refusalView } from "@/lib/billing/einvoice/refusal.service"
 import { buyerStatusView } from "@/lib/billing/einvoice/buyer-status.service"
+import { disputeView } from "@/lib/billing/einvoice/dispute.service"
+import { SuperPdpDisputeCard } from "@/components/comptabilite/SuperPdpDisputeCard"
 
 export const metadata: Metadata = { title: "Facture fournisseur" }
 
@@ -28,6 +30,7 @@ export default async function FournisseurDetailPage({ params }: { params: Promis
   const cancelled = isCancelledSupplierInvoice(s)
   const refusal = await refusalView(prisma, ctx, { id: s.id, status: s.status, cancelled, fileName: s.file?.originalName ?? null })
   const buyer = await buyerStatusView(prisma, ctx, { id: s.id, status: s.status, fileName: s.file?.originalName ?? null })
+  const dispute = await disputeView(prisma, ctx, { id: s.id, status: s.status, fileName: s.file?.originalName ?? null })
   const confidence = (s.ocrConfidence ?? {}) as Record<string, number>
   return (
     <div className="space-y-4">
@@ -51,6 +54,7 @@ export default async function FournisseurDetailPage({ params }: { params: Promis
           initial={{ supplierName: s.supplierName, siret: s.siret ?? "", number: s.number, date: s.date.toISOString().slice(0, 10), dueDate: s.dueDate ? s.dueDate.toISOString().slice(0, 10) : "", totalHT: (Number(s.totalHTCents) / 100).toFixed(2), vat: (Number(s.vatCents) / 100).toFixed(2), totalTTC: (Number(s.totalTTCCents) / 100).toFixed(2), vatRate: s.vatRateBp !== null ? bpToPercentString(s.vatRateBp) : "", category: s.category ?? "", expenseAccountId: s.expenseAccountId ?? "", notes: s.notes ?? "" }}
           confidence={confidence} fileId={s.fileId} fileMime={s.file?.mime ?? null} />
       )}
+      {dispute.state !== "NONE" && <SuperPdpDisputeCard id={s.id} sentReason={dispute.state === "SENT" ? dispute.reason ?? "" : null} />}
       {buyer.show && <Card><CardContent className="space-y-1 p-4 text-sm">
         <p className="font-medium text-slate-700">Facture reçue par la plateforme agréée Super PDP</p>
         {buyer.sent.length ? buyer.sent.map((d) => <p key={d} className="text-slate-600">{d}.</p>) : <p className="text-slate-600">L&apos;approbation sera transmise au fournisseur lors du prochain passage automatique (chaque matin).</p>}
