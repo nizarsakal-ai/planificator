@@ -2,7 +2,7 @@
 
 *Brouillon du 25/11/2026, complété le 10/12/2026, à relire par un juriste. Service réservé aux professionnels.*
 
-Version : 2026-12-10
+Version : 2026-12-16
 
 ## 1. Objet
 

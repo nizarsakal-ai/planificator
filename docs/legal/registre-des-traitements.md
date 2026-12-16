@@ -6,7 +6,7 @@ Il y a deux registres :
 - **Partie A**, pour chaque société qui utilise Planificator avec ses propres salariés (par exemple les sociétés de Nizar). Elle est **responsable** des traitements. Une copie doit être tenue par société.
 - **Partie B**, pour l'Éditeur, en tant que **sous-traitant** des sociétés extérieures (art. 30.2).
 
-**Responsable :** [À COMPLÉTER : raison sociale, adresse, SIREN, représentant légal]
+**Responsable (copie de GALYA EVENTS ; chaque autre société reporte ici ses propres informations) :** GALYA EVENTS, SASU au capital de 1 000 €, 17 place du Général de Gaulle, 93100 Montreuil, SIREN 992 885 251 (RCS Bobigny), représentée par Maher Sakal, président
 **Contact données personnelles :** rgpd@planificatorpro.fr
 **DPO :** non désigné (contact : rgpd@planificatorpro.fr)
 
