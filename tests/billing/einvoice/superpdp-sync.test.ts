@@ -9,7 +9,7 @@ const ENV = { SUPERPDP_CLIENT_ID: "client-test", SUPERPDP_CLIENT_SECRET: "secret
 const NOW = new Date("2026-12-17T07:00:00Z")
 const REPORT = { imported: 2, unreadable: 1, failed: 0, remaining: 0, errors: [] }
 
-function fakeDb(o: { companies?: { id: string; companyId: string }[]; paid?: Record<string, string[]> } = {}) {
+function fakeDb(o: { companies?: { id: string; companyId: string }[]; paid?: Record<string, string[]>; received?: Record<string, string[]> } = {}) {
   const invoiceQueries: unknown[] = []
   const connectionQueries: unknown[] = []
   const db = {
@@ -17,6 +17,7 @@ function fakeDb(o: { companies?: { id: string; companyId: string }[]; paid?: Rec
     invoice: {
       findMany: async (q: { where: { companyId: string } }) => { invoiceQueries.push(q); return (o.paid?.[q.where.companyId] ?? []).map((id) => ({ id })) },
     },
+    supplierInvoice: { findMany: async (q: { where: { companyId: string } }) => (o.received?.[q.where.companyId] ?? []).map((id) => ({ id })) },
   } as never
   return { db, invoiceQueries, connectionQueries }
 }

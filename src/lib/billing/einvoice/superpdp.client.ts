@@ -145,3 +145,23 @@ export async function declareRefused(s: SuperPdpSession, remoteId: number, reaso
   if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
   return parseEvent(await res.json().catch(() => null))
 }
+
+// ─── Lot PA7 — statuts de l'acheteur sur une facture reçue ───
+
+/** Statuts envoyés automatiquement par l'acheteur : « approuvée » (fr:205) et « paiement transmis » (fr:211). */
+export type BuyerStatusCode = "fr:205" | "fr:211"
+
+/** Envoie un statut de l'acheteur sur une facture reçue, sans détail (montant total de la facture). */
+export async function declareBuyerStatus(s: SuperPdpSession, remoteId: number, statusCode: BuyerStatusCode, f: Fetch = fetch): Promise<TransmissionEvent | null> {
+  const res = await authed(s, f, "/v1.beta/invoice_events", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ invoice_id: remoteId, status_code: statusCode }),
+  })
+  if (res.status === 400 || res.status === 422) {
+    const body = (await res.json().catch(() => null)) as { message?: unknown } | null
+    throw new SuperPdpError("REJECTED", res.status, typeof body?.message === "string" ? body.message.slice(0, 500) : null)
+  }
+  if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
+  return parseEvent(await res.json().catch(() => null))
+}
