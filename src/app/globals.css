@@ -67,6 +67,18 @@
   :root[data-palette="terre"] {
     --primary: 16 62% 47%; /* terracotta #c4572e */
     --ring: 16 62% 47%;
+    /* Composants partagés (boutons secondaires, champs, menus, bordures) : mêmes tons chauds, sans reste bleuté. */
+    --foreground: 25 29% 13%;
+    --card-foreground: 25 29% 13%;
+    --popover-foreground: 25 29% 13%;
+    --secondary: 35 41% 92%;
+    --secondary-foreground: 25 29% 13%;
+    --muted: 35 41% 92%;
+    --muted-foreground: 28 15% 38%;
+    --accent: 19 69% 91%;
+    --accent-foreground: 25 29% 13%;
+    --border: 36 37% 85%;
+    --input: 35 28% 77%;
     --pf-bg: 247 241 232;
     --pf-bg2: 239 230 216;
     --pf-card: 255 253 248;
@@ -244,6 +256,15 @@
 :root[data-appearance="dark"]:has([data-app-shell]) [data-company-logo-avatar][data-company-logo-avatar][data-company-logo-avatar] img {
   background-color: #ffffff;
 }
+
+/* Fonds clairs translucides (bg-*-50/40, /50, /60) : même teinte sombre que bg-*-50, sinon ils éclaircissent le panneau. */
+:root[data-appearance="dark"]:has([data-app-shell]) :is([class^="bg-red-50/"], [class*=" bg-red-50/"]) { background-color: rgb(239 68 68 / 0.1); }
+:root[data-appearance="dark"]:has([data-app-shell]) :is([class^="bg-orange-50/"], [class*=" bg-orange-50/"]) { background-color: rgb(249 115 22 / 0.1); }
+:root[data-appearance="dark"]:has([data-app-shell]) :is([class^="bg-amber-50/"], [class*=" bg-amber-50/"]) { background-color: rgb(245 158 11 / 0.1); }
+:root[data-appearance="dark"]:has([data-app-shell]) :is([class^="bg-emerald-50/"], [class*=" bg-emerald-50/"]) { background-color: rgb(16 185 129 / 0.1); }
+:root[data-appearance="dark"]:has([data-app-shell]) :is([class^="bg-sky-50/"], [class*=" bg-sky-50/"]) { background-color: rgb(14 165 233 / 0.1); }
+:root[data-appearance="dark"]:has([data-app-shell]) :is([class^="bg-blue-50/"], [class*=" bg-blue-50/"]) { background-color: rgb(59 130 246 / 0.1); }
+:root[data-appearance="dark"]:has([data-app-shell]) :is([class^="bg-violet-50/"], [class*=" bg-violet-50/"]) { background-color: rgb(139 92 246 / 0.1); }
 
 /* Application en sombre : fond bleu nuit et en-tête sombres. */
 :root[data-appearance="dark"]:has([data-app-shell]) [data-app-backdrop] {

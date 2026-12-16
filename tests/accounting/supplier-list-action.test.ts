@@ -3,7 +3,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { describe, it } from "node:test"
-import { supplierRowAction } from "@/lib/accounting/ui/supplier-row-action"
+import { isFutureInvoiceDate, supplierRowAction } from "@/lib/accounting/ui/supplier-row-action"
 
 const PAGE = "src/app/(dashboard)/comptabilite/fournisseurs/page.tsx"
 const page = readFileSync(PAGE, "utf8")
@@ -62,5 +62,18 @@ describe("page liste /comptabilite/fournisseurs — source", () => {
   it("la garde serveur et la requête de liste existantes sont inchangées", () => {
     assert.match(code, /await requireAccountingPage\(\)/)
     assert.match(code, /listSupplierInvoices\(prisma, ctx,/)
+  })
+})
+
+describe("date de facture dans le futur", () => {
+  const jour = (d: string) => new Date(`${d}T00:00:00.000Z`)
+  it("signalée seulement après le jour civil de Paris", () => {
+    const now = new Date("2026-12-16T09:00:00Z")
+    assert.equal(isFutureInvoiceDate(jour("2026-12-22"), now), true)
+    assert.equal(isFutureInvoiceDate(jour("2026-12-16"), now), false)
+    assert.equal(isFutureInvoiceDate(jour("2026-12-15"), now), false)
+  })
+  it("juste après minuit à Paris, le jour même n'est pas « futur » alors qu'il est encore la veille en UTC", () => {
+    assert.equal(isFutureInvoiceDate(jour("2026-12-16"), new Date("2026-12-15T23:30:00Z")), false)
   })
 })

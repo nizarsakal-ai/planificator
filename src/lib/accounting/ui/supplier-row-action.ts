@@ -26,3 +26,11 @@ export function supplierRowAction(row: { id: string; status: SupplierInvoiceList
   if (row.status === "PENDING") return { label: "Vérifier", href, ariaLabel: `Vérifier la facture ${who}`, variant: "outline", quickValidate: true, validateAriaLabel: `Valider la facture ${who}` }
   return { label: "Consulter", href, ariaLabel: `Consulter la facture ${who}`, variant: "outline", quickValidate: false, validateAriaLabel: null }
 }
+
+/**
+ * Facture datée après aujourd'hui (jour civil de Paris) : date mal lue au scan, ou caisse du magasin mal réglée. Simple signalement,
+ * la validation reste possible. `date` : jour stocké à minuit UTC, comme les autres dates comptables.
+ */
+export function isFutureInvoiceDate(date: Date, now: Date): boolean {
+  return date.toISOString().slice(0, 10) > new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(now)
+}

@@ -49,7 +49,7 @@ export function HousingPlacesToRate({ places }: { places: PlaceToRate[] }) {
       <h2 className="text-sm font-semibold text-amber-900">
         {left.length} logement{left.length > 1 ? "s" : ""} à noter
       </h2>
-      <p className="mt-0.5 text-xs text-amber-800/80">
+      <p className="mt-0.5 text-xs text-amber-800">
         Les équipes y ont dormi récemment. La note aide à choisir le prochain logement dans le carnet.
       </p>
       <ul className="mt-3 divide-y divide-amber-200/70">
@@ -57,7 +57,7 @@ export function HousingPlacesToRate({ places }: { places: PlaceToRate[] }) {
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <div className="min-w-0 text-sm text-amber-950">
               <Link href={`/logements/carnet/${p.id}`} className="font-semibold hover:underline">{p.label}</Link>
-              <span className="text-amber-900/80">
+              <span className="text-amber-900">
                 {p.city ? ` · ${p.city}` : ""} · parti le {dayFormat.format(new Date(`${p.lastEnd}T00:00:00Z`))}
                 {p.lastTeam ? ` · ${p.lastTeam}` : ""}
               </span>
