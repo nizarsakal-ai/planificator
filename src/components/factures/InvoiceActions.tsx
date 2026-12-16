@@ -57,6 +57,11 @@ export function InvoiceActions({ id, status, kind, hasEmail, payable, hasQuote =
     if (canCredit) buttons.push(totalCreditButton())
   }
   buttons.push(<Button key="pdf" size="sm" variant="outline" asChild><a href={`/api/pdf/facture/${id}`} target="_blank" rel="noopener">PDF</a></Button>)
+  // Lot FX1 : facture électronique (PDF avec le XML joint, et XML seul) pour une pièce émise.
+  if (status !== "DRAFT") {
+    buttons.push(<Button key="facturx" size="sm" variant="outline" asChild><a href={`/api/pdf/facture/${id}?format=facturx`} title="PDF avec les données de la facture au format Factur-X (EN 16931), à déposer sur une plateforme de facturation électronique">Factur-X</a></Button>)
+    buttons.push(<Button key="xml" size="sm" variant="outline" asChild><a href={`/api/pdf/facture/${id}?format=xml`} title="Données de la facture seules (XML Factur-X)">XML</a></Button>)
+  }
   return <div className="flex flex-wrap gap-2">{buttons}</div>
 }
 
