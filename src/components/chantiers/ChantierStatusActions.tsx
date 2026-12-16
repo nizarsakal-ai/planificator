@@ -7,7 +7,10 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { updateChantierStatus, prolongerChantier, decalerChantier } from "@/lib/actions/chantier.actions"
+import { Textarea } from "@/components/ui/textarea"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { CANCEL_REASON_MAX, canCancelWorksite } from "@/lib/chantiers/worksite-cancellation.core"
+import { updateChantierStatus, prolongerChantier, decalerChantier, cancelChantier, restoreChantier } from "@/lib/actions/chantier.actions"
 
 interface Props {
   worksiteId: string
@@ -23,6 +26,8 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
   const [newEndDate, setNewEndDate] = useState("")
   const [reason, setReason] = useState("")
   const [delayedUntil, setDelayedUntil] = useState("")
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [cancelReason, setCancelReason] = useState("")
 
   const handleStatus = async (status: "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "ARCHIVED") => {
     setLoading(true)
@@ -69,6 +74,37 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
       setShowDecaler(false)
       setDelayedUntil("")
       router.refresh()
+    }
+  }
+
+  const handleCancel = async () => {
+    if (!cancelReason.trim()) { toast.error("Indiquez le motif de l'annulation."); return }
+    setLoading(true)
+    try {
+      const result = await cancelChantier(worksiteId, cancelReason)
+      if (result.error) { toast.error(result.error); return }
+      toast.success("Chantier annulé.")
+      setCancelOpen(false)
+      setCancelReason("")
+      router.refresh()
+    } catch {
+      toast.error("Erreur serveur : chantier non annulé.")
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleRestore = async () => {
+    setLoading(true)
+    try {
+      const result = await restoreChantier(worksiteId)
+      if (result.error) { toast.error(result.error); return }
+      toast.success("Chantier remis en route.")
+      router.refresh()
+    } catch {
+      toast.error("Erreur serveur : chantier non remis en route.")
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -220,6 +256,53 @@ export function ChantierStatusActions({ worksiteId, currentStatus, endDate }: Pr
               Confirmer le décalage
             </Button>
           </div>
+        )}
+
+        {currentStatus === "CANCELLED" && (
+          <>
+            <Button variant="outline" className="w-full" onClick={() => void handleRestore()} disabled={loading}>
+              Remettre en route
+            </Button>
+            <p className="text-xs text-slate-500">
+              Le chantier repasse en « planifié ». Les équipes sont à affecter de nouveau.
+            </p>
+          </>
+        )}
+
+        {canCancelWorksite(currentStatus) && (
+          <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" className="w-full border-red-200 text-red-600 hover:bg-red-50" disabled={loading}>
+                Annuler le chantier
+              </Button>
+            </DialogTrigger>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Annuler ce chantier ?</DialogTitle>
+                <DialogDescription>
+                  Les équipes sont retirées du planning à partir d&apos;aujourd&apos;hui (la journée en cours est gardée si quelqu&apos;un a déjà
+                  pointé) et leurs chefs sont prévenus dans l&apos;application. Le chantier, ses documents, ses devis et ses factures sont conservés.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-1.5">
+                <Label htmlFor="cancel-reason">Motif *</Label>
+                <Textarea
+                  id="cancel-reason"
+                  rows={3}
+                  maxLength={CANCEL_REASON_MAX}
+                  placeholder="Exemple : annulé par le client"
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                />
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setCancelOpen(false)} disabled={loading}>Retour</Button>
+                <Button variant="destructive" onClick={() => void handleCancel()} disabled={loading || !cancelReason.trim()}>
+                  {loading ? "Annulation…" : "Confirmer l'annulation"}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         )}
       </CardContent>
     </Card>

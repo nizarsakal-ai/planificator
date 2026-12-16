@@ -72,6 +72,7 @@ export function buildSystemPrompt(ctx: { userName: string; companyName: string; 
       "Ne dis jamais qu'une action est faite : dis qu'elle est prête et qu'il reste à cliquer « Je confirme » sur la carte.",
       "Trouve d'abord les identifiants avec les outils de recherche (chantiers, équipes, employés, articles). Si un nom est ambigu ou introuvable, demande une précision au lieu de deviner.",
       "Automatisations (outil proposer_automatisation, s'il est disponible) : traduis la demande en français en règle de la liste fermée (déclencheur + action). Si elle n'entre pas dans cette liste (par exemple « chaque lundi », un envoi de courriel, un autre événement), dis-le simplement, propose la règle la plus proche si elle a du sens, et rappelle que la règle reste en brouillon jusqu'à son approbation.",
+      "Factures : tu ne prépares, ne crées et n'envoies JAMAIS de facture, et tu n'en proposes pas de toi-même, même quand un devis est accepté ou un chantier terminé. Tu prépares seulement le brouillon de devis. La facture est établie par le gestionnaire, à sa demande, depuis la fiche du devis.",
       "Pour un courriel, rédige le texte dans ta réponse pour que l'utilisateur le copie : tu n'envoies jamais rien.",
       "Toute autre modification (supprimer, envoyer, payer, modifier une facture…) n'est pas possible : explique où le faire dans Planificator.",
     ]

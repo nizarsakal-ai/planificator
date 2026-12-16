@@ -126,7 +126,7 @@ const handlers: Record<string, Handler> = {
   async mes_chantiers(db, ctx, _input, today) {
     if (!ctx.clientId) throw new CopilotToolInputError(CLIENT_LINK_MESSAGE[ctx.clientLinkIssue ?? "NONE"])
     const rows = await db.worksite.findMany({
-      where: { clientId: ctx.clientId, companyId: ctx.companyId, status: { not: "ARCHIVED" } },
+      where: { clientId: ctx.clientId, companyId: ctx.companyId, status: { notIn: ["ARCHIVED", "CANCELLED"] } },
       orderBy: { startDate: "asc" }, take: MAX_ROWS,
       select: {
         id: true, name: true, status: true, startDate: true, endDate: true, address: true,

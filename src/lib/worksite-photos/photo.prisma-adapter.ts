@@ -19,7 +19,7 @@ const TX_OPTIONS = { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommit
 function worksiteWhere(query: WorksiteQuery): Prisma.WorksiteWhereInput {
   const where: Prisma.WorksiteWhereInput = { companyId: query.companyId }
   if (query.worksiteId) where.id = query.worksiteId
-  if (query.excludeArchived) where.status = { not: "ARCHIVED" }
+  if (query.excludeArchived) where.status = { notIn: ["ARCHIVED", "CANCELLED"] }
   if (query.visibility.kind === "employee") where.assignments = { some: { employeeAssignments: { some: { employeeId: query.visibility.employeeId } } } }
   if (query.visibility.kind === "teams") where.assignments = { some: { teamId: { in: query.visibility.teamIds } } }
   return where

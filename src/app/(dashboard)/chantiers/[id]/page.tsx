@@ -18,6 +18,7 @@ import { DeleteChantierButton } from "@/components/chantiers/DeleteChantierButto
 import { DeleteAssignmentBlockButton } from "@/components/chantiers/DeleteAssignmentBlockButton"
 import { RemoveEmployeeFromBlockButton } from "@/components/chantiers/RemoveEmployeeFromBlockButton"
 import { AddEmployeeToBlockButton } from "@/components/chantiers/AddEmployeeToBlockButton"
+import { readCancellation } from "@/lib/chantiers/worksite-cancellation.core"
 import { groupAssignmentBlocks } from "@/lib/chantiers/assignment-blocks"
 import { canShowAffecterEquipeForm } from "@/lib/chantiers/assignment-ui-policy"
 import { assignableTrucksFor, worksiteTeamVehicles, worksiteTourHref } from "@/lib/chantiers/worksite-vehicles"
@@ -37,6 +38,7 @@ const statusLabels: Record<string, { label: string; variant: "default" | "second
   COMPLETED:   { label: "Terminé",  variant: "secondary" },
   ARCHIVED:    { label: "Archivé",  variant: "secondary" },
   DELAYED:     { label: "Décalé",   variant: "destructive" },
+  CANCELLED:   { label: "Annulé",   variant: "destructive" },
 }
 
 function formatDate(date: Date | null) {
@@ -119,6 +121,14 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
         console.error("[chantier] coût logements", err instanceof Error ? err.name : "Error")
         return null
       })
+    : null
+
+  const cancellation = chantier.status === "CANCELLED"
+    ? readCancellation(await prisma.historyLog.findFirst({
+        where: { companyId: session.user.companyId!, worksiteId: chantier.id, entityType: "Worksite", action: "STATUS_CHANGED", newValue: { path: ["status"], equals: "CANCELLED" } },
+        orderBy: { createdAt: "desc" },
+        select: { createdAt: true, newValue: true },
+      }))
     : null
 
   const imprimerieHref = chantier.company.active
@@ -244,6 +254,16 @@ export default async function ChantierDetailPage({ params }: { params: Promise<{
           <Badge variant={status.variant} className="text-sm px-3 py-1">{status.label}</Badge>
         </div>
       </div>
+
+      {chantier.status === "CANCELLED" && (
+        <div role="status" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-medium">Chantier annulé{cancellation ? ` le ${formatDate(cancellation.date)}` : ""}</p>
+            {cancellation && <p className="whitespace-pre-wrap break-words">Motif : {cancellation.reason}</p>}
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Colonne gauche — infos + actions */}

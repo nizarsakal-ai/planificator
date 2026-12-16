@@ -24,6 +24,7 @@ const statusColors: Record<string, string> = {
   COMPLETED:   "#6b7280", // gris
   ARCHIVED:    "#374151", // gris foncé
   DELAYED:     "#ef4444", // rouge
+  CANCELLED:   "#9f1239", // bordeaux
 }
 
 const statusLabels: Record<string, string> = {
@@ -33,6 +34,7 @@ const statusLabels: Record<string, string> = {
   COMPLETED:   "Terminé",
   ARCHIVED:    "Archivé",
   DELAYED:     "Décalé",
+  CANCELLED:   "Annulé",
 }
 
 export function ChantiersMap({ chantiers }: ChantiersMapProps) {

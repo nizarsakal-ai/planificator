@@ -27,7 +27,7 @@ export function photoJson(body: unknown, init: { status?: number; headers?: Reco
 const PUBLIC_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "Non autorisé", FORBIDDEN: "Accès refusé", INVALID_ORIGIN: "Accès refusé", FEATURE_DISABLED: "Introuvable",
   WORKSITE_NOT_FOUND: "Chantier introuvable", TRUCK_NOT_FOUND: "Engin introuvable", PHOTO_NOT_FOUND: "Photo introuvable", PHOTO_FILE_MISSING: "Fichier introuvable",
-  WORKSITE_ARCHIVED: "Chantier archivé", TRUCK_ARCHIVED: "Engin archivé",
+  WORKSITE_ARCHIVED: "Chantier archivé ou annulé", TRUCK_ARCHIVED: "Engin archivé",
   UPLOAD_IN_PROGRESS: "Envoi déjà en cours, réessayez dans un instant", UPLOAD_SUPERSEDED: "Envoi repris par une autre tentative, réessayez", UPLOAD_ABORTED: "Envoi abandonné, recommencez la prise de photo",
   IDEMPOTENCY_CONFLICT: "Clé d'envoi déjà utilisée pour un autre fichier", IDEMPOTENCY_KEY_REQUIRED: "Clé d'envoi manquante",
   PHOTO_FILE_TOO_LARGE: "Photo trop volumineuse", PHOTO_TYPE_NOT_ALLOWED: "Format non accepté (JPEG ou PNG)", PHOTO_TYPE_MISMATCH: "Format incohérent", PHOTO_FILE_EMPTY: "Fichier vide",

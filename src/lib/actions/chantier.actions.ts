@@ -11,6 +11,7 @@ import { PHOTO_RECIPIENTS_FORBIDDEN, readPhotoRecipientsField } from "@/lib/chan
 import { readManualCoordinates, resolveWorksiteCoordinates } from "@/lib/chantiers/worksite-coordinates"
 import { ymdToUtc } from "@/lib/chantiers/assignment-range"
 import { WORKSITE_HAS_INVOICES_MESSAGE, worksiteDeletionRefusal } from "@/lib/chantiers/worksite-deletion"
+import { CANCELLED_WORKSITE_MESSAGE, cancelWorksiteCore, restoreWorksiteCore } from "@/lib/chantiers/worksite-cancellation.core"
 import type { CoreResult, WriteActor } from "@/lib/actions/write-actor"
 import {
   updateChantierSchema,
@@ -164,6 +165,7 @@ export async function updateChantierStatus(
     where: { id: worksiteId, companyId: user.companyId! },
   })
   if (!worksite) return { error: "Chantier introuvable." }
+  if (worksite.status === "CANCELLED") return { error: CANCELLED_WORKSITE_MESSAGE }
 
   const data: Record<string, unknown> = { status }
   if (status === "COMPLETED") data.completedAt = new Date()
@@ -175,6 +177,37 @@ export async function updateChantierStatus(
 
   revalidatePath("/chantiers")
   revalidatePath(`/chantiers/${worksiteId}`)
+  return { success: true }
+}
+
+// ─── Annuler un chantier, ou le remettre en route (administrateurs seulement) ──
+
+export async function cancelChantier(worksiteId: string, reason: string) {
+  const user = await requireAdmin()
+  if (user.role === "TEAM_LEADER") return { error: "Seul un administrateur peut annuler un chantier." }
+  if (typeof worksiteId !== "string" || typeof reason !== "string") return { error: "Informations manquantes." }
+
+  const todayYmd = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date())
+  const result = await prisma.$transaction((tx) => cancelWorksiteCore(tx, { worksiteId, reason, todayYmd }, writeActorOf(user)))
+  if (!result.ok) return { error: coreErrorMessage(result) }
+
+  revalidatePath("/chantiers")
+  revalidatePath(`/chantiers/${worksiteId}`)
+  revalidatePath("/planning", "layout")
+  return { success: true, removedDays: result.data.removedDays }
+}
+
+export async function restoreChantier(worksiteId: string) {
+  const user = await requireAdmin()
+  if (user.role === "TEAM_LEADER") return { error: "Seul un administrateur peut remettre un chantier en route." }
+  if (typeof worksiteId !== "string") return { error: "Informations manquantes." }
+
+  const result = await prisma.$transaction((tx) => restoreWorksiteCore(tx, { worksiteId }, writeActorOf(user)))
+  if (!result.ok) return { error: coreErrorMessage(result) }
+
+  revalidatePath("/chantiers")
+  revalidatePath(`/chantiers/${worksiteId}`)
+  revalidatePath("/planning", "layout")
   return { success: true }
 }
 
@@ -195,6 +228,7 @@ export async function prolongerChantier(worksiteId: string, formData: FormData) 
     where: { id: worksiteId, companyId: user.companyId! },
   })
   if (!worksite) return { error: "Chantier introuvable." }
+  if (worksite.status === "CANCELLED") return { error: CANCELLED_WORKSITE_MESSAGE }
 
   if (!worksite.endDate) {
     return { error: "Impossible de prolonger : dates du chantier non définies." }
@@ -276,6 +310,7 @@ export async function decalerChantier(worksiteId: string, formData: FormData) {
     where: { id: worksiteId, companyId: user.companyId! },
   })
   if (!worksite) return { error: "Chantier introuvable." }
+  if (worksite.status === "CANCELLED") return { error: CANCELLED_WORKSITE_MESSAGE }
 
   const delayedUntil = new Date(delayedUntilStr)
   if (delayedUntil <= new Date()) return { error: "La date de décalage doit être dans le futur." }

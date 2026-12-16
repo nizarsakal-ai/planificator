@@ -16,14 +16,16 @@ export type WorksiteStatusValue =
   | "DELAYED"
   | "COMPLETED"
   | "ARCHIVED"
+  | "CANCELLED"
 
-export type ChantierStateFilter = "active" | "unassigned" | "planned" | "done" | "all"
+export type ChantierStateFilter = "active" | "unassigned" | "planned" | "done" | "cancelled" | "all"
 
 export const CHANTIER_STATE_FILTERS: readonly ChantierStateFilter[] = [
   "active",
   "unassigned",
   "planned",
   "done",
+  "cancelled",
   "all",
 ] as const
 
@@ -40,6 +42,7 @@ export const STATE_FILTER_LABELS: Record<ChantierStateFilter, string> = {
   unassigned: "À affecter",
   planned: "Planifiés",
   done: "Terminés",
+  cancelled: "Annulés",
   all: "Tous",
 }
 
@@ -116,6 +119,8 @@ export function matchesState(
       return PLANNED_STATUSES.has(c.status)
     case "done":
       return DONE_STATUSES.has(c.status)
+    case "cancelled":
+      return c.status === "CANCELLED"
     case "unassigned":
       return isUnassigned(c)
     case "all":
@@ -216,6 +221,7 @@ export function applyChantierView<T extends FilterableChantier>(
     unassigned: 0,
     planned: 0,
     done: 0,
+    cancelled: 0,
     all: 0,
   }
   const items: T[] = []
@@ -254,6 +260,7 @@ const STATE_NOUNS: Record<ChantierStateFilter, { one: string; many: string }> = 
   unassigned: { one: "chantier à affecter", many: "chantiers à affecter" },
   planned: { one: "chantier planifié", many: "chantiers planifiés" },
   done: { one: "chantier terminé", many: "chantiers terminés" },
+  cancelled: { one: "chantier annulé", many: "chantiers annulés" },
   all: { one: "chantier", many: "chantiers" },
 }
 
@@ -287,6 +294,7 @@ export function shouldShowStatusBadge(status: string, state: ChantierStateFilter
     case "unassigned":
       return status !== "PLANNED"
     case "done":
+    case "cancelled":
       return false
     case "all":
       return true

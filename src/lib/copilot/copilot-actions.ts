@@ -163,6 +163,7 @@ const preparers: Record<string, Preparer> = {
     if (!w) throw new CopilotToolInputError("Chantier introuvable dans cette société.")
     if (!t) throw new CopilotToolInputError("Équipe introuvable ou inactive dans cette société.")
     if (w.status === "COMPLETED" || w.status === "ARCHIVED") throw new CopilotToolInputError("Ce chantier est terminé ou archivé.")
+    if (w.status === "CANCELLED") throw new CopilotToolInputError("Ce chantier est annulé.")
     const conflict = await db.assignment.findFirst({
       where: { teamId: t.id, date: { gte: from, lte: to }, worksite: { companyId: ctx.companyId } },
       orderBy: { date: "asc" }, select: { date: true, worksite: { select: { name: true } } },

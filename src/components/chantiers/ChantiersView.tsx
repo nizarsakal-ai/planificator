@@ -54,7 +54,7 @@ export function ChantiersView({ chantiers, clientOptions, personnelOptions, init
   const mapKey = useMemo(() => buildChantierSetKey(items), [items])
 
   // Suggestion d'un autre état lorsque l'état courant est vide.
-  const fallbackState = (["active", "planned", "unassigned", "done", "all"] as const).find(
+  const fallbackState = (["active", "planned", "unassigned", "done", "cancelled", "all"] as const).find(
     (s) => s !== state && counts[s] > 0
   )
 

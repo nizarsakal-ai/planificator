@@ -30,6 +30,7 @@ enum WorksiteStatus {
   ARCHIVED // Archivé définitivement
   EXTENDED // Prolongé au-delà de la date de fin initiale
   DELAYED // Décalé — démarrage repoussé à une date ultérieure
+  CANCELLED // Annulé — conservé, équipes libérées ; peut être remis en route
 }
 
 enum AssignmentStatus {
