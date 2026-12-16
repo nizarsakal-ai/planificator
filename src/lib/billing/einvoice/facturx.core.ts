@@ -131,8 +131,9 @@ function tradeTax(cat: VatCategory, opts: { tag?: string; calculated?: bigint; b
 
 function party(tag: string, p: EInvoiceParty, franchise = false): string {
   const a = splitFrenchAddress(p.address)
-  const siren = digits(p.siren), vat = cleanVat(p.vatNumber)
-  return `<ram:${tag}><ram:Name>${text(p.name.trim())}</ram:Name>`
+  const siren = digits(p.siren), siret = digits(p.siret), vat = cleanVat(p.vatNumber)
+  // Lot FX2 : SIRET de l'établissement en identifiant global (schéma 0009), avant le nom comme le veut l'ordre CII.
+  return `<ram:${tag}>${/^\d{14}$/.test(siret) ? `<ram:GlobalID schemeID="0009">${siret}</ram:GlobalID>` : ""}<ram:Name>${text(p.name.trim())}</ram:Name>`
     + (/^\d{9}$/.test(siren) ? `<ram:SpecifiedLegalOrganization><ram:ID schemeID="0002">${siren}</ram:ID></ram:SpecifiedLegalOrganization>` : "")
     + `<ram:PostalTradeAddress>${a.postcode ? `<ram:PostcodeCode>${a.postcode}</ram:PostcodeCode>` : ""}${a.line ? `<ram:LineOne>${text(a.line)}</ram:LineOne>` : ""}${a.city ? `<ram:CityName>${text(a.city)}</ram:CityName>` : ""}<ram:CountryID>${vat && /^[A-Z]{2}/.test(vat) && !vat.startsWith("FR") ? vat.slice(0, 2) : "FR"}</ram:CountryID></ram:PostalTradeAddress>`
     + (p.email?.trim() ? `<ram:URIUniversalCommunication><ram:URIID schemeID="EM">${text(p.email.trim())}</ram:URIID></ram:URIUniversalCommunication>` : "")

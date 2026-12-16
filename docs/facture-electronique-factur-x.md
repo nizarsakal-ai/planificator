@@ -56,3 +56,33 @@ Lecture seule ; l'accès est limité à la société de la session (`requireBill
 - La conformité **PDF/A-3** stricte (polices incorporées, profil de couleurs) n'est pas certifiée. Le XML porte toutes les données. La validation par le schéma officiel et les règles Schematron n'a pas été faite hors ligne.
 - Il n'y a **pas de transmission** par une plateforme agréée. Réforme : réception obligatoire depuis septembre 2026, émission pour les PME à partir de septembre 2027. Le fichier se dépose sur la plateforme choisie par l'entreprise ; la brancher sera un autre lot.
 - Les mentions propres à la norme française complémentaire (cadre de facturation, etc.) ne sont pas ajoutées.
+
+# Réception des factures fournisseurs électroniques (lot FX2, 16/12/2026)
+
+## Ce que fait le lot
+
+Quand une facture fournisseur déposée est un PDF Factur-X ou ZUGFeRD (XML CII joint), Planificator lit le fichier joint au lieu d'envoyer le PDF à la lecture automatique (OCR). Les champs se remplissent avec les données exactes de la pièce :
+
+- fournisseur, SIRET, numéro et date ;
+- totaux HT, TVA et TTC ;
+- taux de TVA, s'il n'y en a qu'un.
+
+Le formulaire l'indique (« Facture électronique (Factur-X) »). La nature de l'achat et la validation restent humaines, comme avant.
+
+- **Parcours concernés** : la saisie comptable des factures fournisseurs et le dépôt par les équipes. L'import d'achats avec lecture des lignes garde la lecture automatique.
+- **Ce qui ne change pas** : aucun envoi à un service extérieur pour ces pièces, donc pas d'accord IA demandé. Cela fonctionne aussi quand l'OCR est coupé.
+- **Parcours habituel** quand il n'y a pas de XML de facture, que le fichier est abîmé, que la devise n'est pas l'euro, ou que le XML n'est pas une facture CII.
+- **Côté émission (lot FX1)** : le SIRET de l'entreprise et celui du client sont désormais écrits en identifiant global (schéma 0009).
+
+Ni migration ni drapeau.
+
+## Vérifications
+
+- `npm run test:billing:einvoice` : 18 tests. Pour la réception : relecture d'un PDF produit par FX1, plusieurs taux, avoir, préfixes et nom de fichier ZUGFeRD, refus des cas inexploitables, caractères échappés, câblage avant l'accord IA.
+- Non-régression : `test:accounting:c5` 63/63, `test:accounting` 137/137, `test:ai` 75/75, dépôt par les équipes 5/5.
+
+## Limites
+
+- Le format UBL (autre syntaxe européenne) n'est pas lu.
+- Les lignes de la facture ne sont pas reprises : seuls l'en-tête et les totaux le sont.
+- La réception par une plateforme agréée n'est pas branchée : la pièce est déposée à la main.
