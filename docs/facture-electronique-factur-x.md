@@ -251,3 +251,22 @@ Ni migration, ni drapeau, ni réglage nouveau.
 
 **Limites**
 - Une seule lecture à l'ouverture de la carte (recharger la page pour relire) ; les factures déjà transmises ne sont pas concernées.
+
+## Lot PA11 — alertes du matin envoyées à tous les administrateurs (17/12/2026)
+
+**Ce qui change**
+- Les deux alertes du passage du matin (lot PA9) partent désormais vers la personne qui a connecté le compte Super PDP, plus tous les administrateurs actifs de la société. Cela couvre :
+  - les comptes rattachés à la société avec le rôle administrateur ;
+  - les fiches administrateur de la société, quand une même personne gère plusieurs sociétés.
+- Ces deux alertes sont « factures reçues à valider » et « Super PDP à reconnecter ».
+- Chaque personne ne reçoit qu'une notification, même si elle répond à plusieurs de ces critères.
+- L'alerte de reconnexion reste limitée à une fois par semaine pour chaque personne.
+- L'alerte de reconnexion part même si la personne qui a connecté le compte n'a plus accès : les administrateurs sont prévenus.
+- Le total `alerts` de la tâche compte maintenant les notifications créées.
+- Ni migration ni réglage.
+
+**Vérifications** : `test:billing:einvoice` 73 (2 nouveaux : choix des destinataires, une alerte par semaine et par personne ; passage du matin mis à jour).
+
+**Limites**
+- Notifications dans Planificator seulement, pas d'e-mail.
+- Les accès délégués (salarié avec la coche « Factures fournisseurs ») ne sont pas prévenus.

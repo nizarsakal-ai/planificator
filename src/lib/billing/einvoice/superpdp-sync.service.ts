@@ -14,7 +14,7 @@ import { assertStillAccountingAdmin, type AccountingContext } from "@/lib/accoun
 import { importReceivedInvoices, type ImportResult } from "./reception.service"
 import { declareInvoiceCollected, type CollectResult } from "./transmission.service"
 import { readSuperPdpAppConfig, SUPERPDP_CONNECTOR } from "./superpdp-oauth"
-import { brokenConnections, notifyImported, notifyReconnect } from "./superpdp-notify.service"
+import { alertRecipients, brokenConnections, notifyImported, notifyReconnect } from "./superpdp-notify.service"
 import { recentBuyerStatusCandidates, syncBuyerStatuses, type BuyerStatusResult } from "./buyer-status.service"
 
 /** Factures soldées depuis au plus autant de jours, examinées pour la déclaration d'encaissement. */
@@ -105,7 +105,7 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
         if (res.ok) Object.assign(r, { imported: res.value.imported, unreadable: res.value.unreadable, failed: res.value.failed, remaining: res.value.remaining })
         else r.failed++
         if (r.imported > 0) {
-          try { await notifyImported(db, companyId, userId, r.imported); report.alerts++ } catch { console.error("[superpdp-sync] notification non creee") }
+          try { report.alerts += await notifyImported(db, companyId, await alertRecipients(db, companyId, userId), r.imported) } catch { console.error("[superpdp-sync] notification non creee") }
         }
       }
     } catch (e) {
@@ -141,11 +141,12 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
     report.failures += r.failed + r.collectFailed + r.buyerFailed
     report.details.push(r)
   }
-  // Autorisations expirées (y compris pendant ce passage) : prévenir la personne de référence, une fois par semaine.
+  // Autorisations expirées (y compris pendant ce passage) : prévenir la personne de référence et les administrateurs,
+  // une fois par semaine chacun (lot PA11 : même si la personne de référence n'a plus accès).
   try {
     for (const { companyId, connectionId } of await brokenConnections(db)) {
       const userId = await actor(db, companyId, connectionId)
-      if (userId && (await notifyReconnect(db, companyId, userId, now))) report.alerts++
+      report.alerts += await notifyReconnect(db, companyId, await alertRecipients(db, companyId, userId), now)
     }
   } catch (e) {
     console.error("[superpdp-sync] alerte de reconnexion en echec", e instanceof Error ? e.name : "erreur")

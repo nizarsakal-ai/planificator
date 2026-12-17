@@ -2,7 +2,8 @@
  * Lot PA9 — prévenir dans Planificator (cloche des notifications) ce que le passage du matin a fait ou n'a pas pu faire :
  * - des factures fournisseurs reçues par Super PDP attendent d'être validées ;
  * - l'autorisation Super PDP d'une société a expiré : plus rien ne passe tant qu'elle n'est pas reconnectée.
- * Destinataire : la personne qui a connecté le compte Super PDP (personne de référence du lot PA5).
+ * Destinataires (lot PA11) : la personne qui a connecté le compte Super PDP (personne de référence du lot PA5) et tous
+ * les administrateurs actifs de la société (compte rattaché à la société, ou fiche administrateur dans la société).
  * Notifications internes seulement, jamais d'e-mail ; l'alerte de reconnexion n'est répétée qu'une fois par semaine.
  */
 import type { PrismaClient } from "@prisma/client"
@@ -17,10 +18,26 @@ export function importedMessage(n: number): string {
   return n === 1 ? "1 facture fournisseur reçue par la plateforme est à valider." : `${n} factures fournisseurs reçues par la plateforme sont à valider.`
 }
 
-/** Nouvelles factures reçues : une notification pour la personne de référence. */
-export async function notifyImported(db: PrismaClient, companyId: string, userId: string, imported: number): Promise<void> {
-  if (imported <= 0) return
-  await db.notification.create({ data: { userId, companyId, type: "AUTOMATION", title: IMPORTED_TITLE, message: importedMessage(imported), link: "/comptabilite/fournisseurs" } })
+/** Lot PA11 — personne de référence (si elle a encore accès) puis administrateurs actifs de la société, sans doublon. */
+export async function alertRecipients(db: PrismaClient, companyId: string, referenceUserId: string | null): Promise<string[]> {
+  const admins = await db.user.findMany({
+    where: { companyId, active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] }, company: { active: true } },
+    orderBy: { createdAt: "asc" }, select: { id: true },
+  })
+  const profiles = await db.employee.findMany({
+    where: { companyId, active: true, role: "ADMIN", user: { active: true }, company: { active: true } },
+    orderBy: { createdAt: "asc" }, select: { userId: true },
+  })
+  return [...new Set([...(referenceUserId ? [referenceUserId] : []), ...admins.map((a) => a.id), ...profiles.map((p) => p.userId)])]
+}
+
+/** Nouvelles factures reçues : une notification par destinataire ; renvoie le nombre créé. */
+export async function notifyImported(db: PrismaClient, companyId: string, userIds: string[], imported: number): Promise<number> {
+  if (imported <= 0) return 0
+  for (const userId of userIds) {
+    await db.notification.create({ data: { userId, companyId, type: "AUTOMATION", title: IMPORTED_TITLE, message: importedMessage(imported), link: "/comptabilite/fournisseurs" } })
+  }
+  return userIds.length
 }
 
 /** Connexions Super PDP en erreur (autorisation expirée ou retirée) des sociétés actives. */
@@ -32,15 +49,19 @@ export async function brokenConnections(db: PrismaClient): Promise<{ companyId: 
   return rows.map((r) => ({ companyId: r.companyId, connectionId: r.id }))
 }
 
-/** Alerte de reconnexion, au plus une fois par semaine ; true si elle a été créée. */
-export async function notifyReconnect(db: PrismaClient, companyId: string, userId: string, now: Date): Promise<boolean> {
+/** Alerte de reconnexion, au plus une fois par semaine pour chaque destinataire ; renvoie le nombre créé. */
+export async function notifyReconnect(db: PrismaClient, companyId: string, userIds: string[], now: Date): Promise<number> {
   const since = new Date(now.getTime() - RECONNECT_REMINDER_DAYS * 86_400_000)
-  const recent = await db.notification.findFirst({ where: { userId, companyId, title: RECONNECT_TITLE, createdAt: { gte: since } }, select: { id: true } })
-  if (recent) return false
-  await db.notification.create({ data: {
-    userId, companyId, type: "AUTOMATION", title: RECONNECT_TITLE,
-    message: "L'autorisation Super PDP a expiré : les factures reçues et les statuts ne passent plus. Reconnectez le compte dans Paramètres de facturation.",
-    link: "/factures/parametres",
-  } })
-  return true
+  let created = 0
+  for (const userId of userIds) {
+    const recent = await db.notification.findFirst({ where: { userId, companyId, title: RECONNECT_TITLE, createdAt: { gte: since } }, select: { id: true } })
+    if (recent) continue
+    await db.notification.create({ data: {
+      userId, companyId, type: "AUTOMATION", title: RECONNECT_TITLE,
+      message: "L'autorisation Super PDP a expiré : les factures reçues et les statuts ne passent plus. Reconnectez le compte dans Paramètres de facturation.",
+      link: "/factures/parametres",
+    } })
+    created++
+  }
+  return created
 }
