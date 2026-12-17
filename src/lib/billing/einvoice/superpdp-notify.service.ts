@@ -7,7 +7,8 @@
  * Lot PA12 : les factures reçues sont aussi signalées aux personnes qui ont l'accès délégué « Comptabilité » ou
  * « Factures fournisseurs » (fiche salarié ou chef d'équipe active). L'alerte de reconnexion reste aux administrateurs,
  * seuls à pouvoir reconnecter le compte.
- * Notifications internes seulement, jamais d'e-mail ; l'alerte de reconnexion n'est répétée qu'une fois par semaine.
+ * Lot PA13 : l'alerte de reconnexion part aussi par e-mail (expéditeur fourni par l'appelant), au même rythme qu'elle :
+ * une fois par semaine au plus et par personne. L'alerte « factures reçues » reste dans Planificator seulement.
  */
 import type { PrismaClient, Role } from "@prisma/client"
 import { GRANTABLE_ROLES, MODULE_COMPTABILITE, MODULE_FACTURES_FOURNISSEURS, grantableKeysForRole } from "@/lib/access/module-catalog"
@@ -74,10 +75,17 @@ export async function brokenConnections(db: PrismaClient): Promise<{ companyId: 
   return rows.map((r) => ({ companyId: r.companyId, connectionId: r.id }))
 }
 
-/** Alerte de reconnexion, au plus une fois par semaine pour chaque destinataire ; renvoie le nombre créé. */
-export async function notifyReconnect(db: PrismaClient, companyId: string, userIds: string[], now: Date): Promise<number> {
+/** Envoi de l'e-mail de reconnexion (lot PA13) ; lève en cas de refus du service d'envoi. */
+export type ReconnectMailer = (input: { to: string; companyName: string }) => Promise<void>
+
+/**
+ * Alerte de reconnexion, au plus une fois par semaine pour chaque destinataire : notification, puis e-mail si un expéditeur
+ * est fourni et que la personne a une adresse. Un e-mail refusé n'empêche ni la notification ni les suivants.
+ */
+export async function notifyReconnect(db: PrismaClient, companyId: string, userIds: string[], now: Date, mailer?: ReconnectMailer): Promise<{ alerts: number; emails: number }> {
   const since = new Date(now.getTime() - RECONNECT_REMINDER_DAYS * 86_400_000)
-  let created = 0
+  let alerts = 0, emails = 0
+  let companyName: string | null | undefined
   for (const userId of userIds) {
     const recent = await db.notification.findFirst({ where: { userId, companyId, title: RECONNECT_TITLE, createdAt: { gte: since } }, select: { id: true } })
     if (recent) continue
@@ -86,7 +94,17 @@ export async function notifyReconnect(db: PrismaClient, companyId: string, userI
       message: "L'autorisation Super PDP a expiré : les factures reçues et les statuts ne passent plus. Reconnectez le compte dans Paramètres de facturation.",
       link: "/factures/parametres",
     } })
-    created++
+    alerts++
+    if (!mailer) continue
+    try {
+      if (companyName === undefined) companyName = (await db.company.findUnique({ where: { id: companyId }, select: { name: true } }))?.name ?? null
+      const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
+      if (!user?.email || !companyName) continue
+      await mailer({ to: user.email, companyName })
+      emails++
+    } catch (e) {
+      console.error("[superpdp-sync] e-mail de reconnexion non envoye", e instanceof Error ? e.message.slice(0, 40) : "erreur")
+    }
   }
-  return created
+  return { alerts, emails }
 }

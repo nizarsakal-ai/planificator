@@ -14,7 +14,7 @@ import { assertStillAccountingAdmin, type AccountingContext } from "@/lib/accoun
 import { importReceivedInvoices, type ImportResult } from "./reception.service"
 import { declareInvoiceCollected, type CollectResult } from "./transmission.service"
 import { readSuperPdpAppConfig, SUPERPDP_CONNECTOR } from "./superpdp-oauth"
-import { alertRecipients, brokenConnections, importedRecipients, notifyImported, notifyReconnect } from "./superpdp-notify.service"
+import { alertRecipients, brokenConnections, importedRecipients, notifyImported, notifyReconnect, type ReconnectMailer } from "./superpdp-notify.service"
 import { recentBuyerStatusCandidates, syncBuyerStatuses, type BuyerStatusResult } from "./buyer-status.service"
 
 /** Factures soldées depuis au plus autant de jours, examinées pour la déclaration d'encaissement. */
@@ -35,7 +35,7 @@ export interface CompanySyncReport {
   buyerFailed: number
 }
 
-export interface SyncReport { companies: number; imported: number; declared: number; buyerStatuses: number; alerts: number; failures: number; details: CompanySyncReport[] }
+export interface SyncReport { companies: number; imported: number; declared: number; buyerStatuses: number; alerts: number; emails: number; failures: number; details: CompanySyncReport[] }
 
 export interface SyncDeps {
   env?: Record<string, string | undefined>
@@ -44,7 +44,11 @@ export interface SyncDeps {
   importInvoices?: (db: PrismaClient, ctx: AccountingContext) => Promise<ImportResult>
   declare?: (db: PrismaClient, companyId: string, invoiceId: string) => Promise<CollectResult>
   buyerStatus?: (db: PrismaClient, ctx: AccountingContext, supplierInvoiceId: string) => Promise<BuyerStatusResult>
+  /** Lot PA13 : e-mail de reconnexion (par défaut : Resend, chargé seulement au premier envoi). */
+  mailer?: ReconnectMailer
 }
+
+const defaultMailer: ReconnectMailer = async (input) => (await import("@/lib/email")).sendSuperPdpReconnectEmail(input)
 
 const PLATFORM_FAILURE = /Super PDP (ne répond|a refusé|a renvoyé)|non connecté/
 
@@ -92,7 +96,7 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
   const declare = deps.declare ?? ((d: PrismaClient, companyId: string, invoiceId: string) => declareInvoiceCollected(d, companyId, invoiceId, { env: deps.env }))
   const buyerStatus = deps.buyerStatus ?? ((d: PrismaClient, ctx: AccountingContext, id: string) => syncBuyerStatuses(d, ctx, id, { env: deps.env }))
 
-  const report: SyncReport = { companies: 0, imported: 0, declared: 0, buyerStatuses: 0, alerts: 0, failures: 0, details: [] }
+  const report: SyncReport = { companies: 0, imported: 0, declared: 0, buyerStatuses: 0, alerts: 0, emails: 0, failures: 0, details: [] }
   for (const { companyId, connectionId } of await connectedCompanies(db)) {
     report.companies++
     const r: CompanySyncReport = { companyId, imported: 0, unreadable: 0, failed: 0, remaining: 0, receptionSkipped: false, declared: 0, collectFailed: 0, buyerStatuses: 0, buyerFailed: 0 }
@@ -146,11 +150,13 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
   try {
     for (const { companyId, connectionId } of await brokenConnections(db)) {
       const userId = await actor(db, companyId, connectionId)
-      report.alerts += await notifyReconnect(db, companyId, await alertRecipients(db, companyId, userId), now)
+      const sent = await notifyReconnect(db, companyId, await alertRecipients(db, companyId, userId), now, deps.mailer ?? defaultMailer)
+      report.alerts += sent.alerts
+      report.emails += sent.emails
     }
   } catch (e) {
     console.error("[superpdp-sync] alerte de reconnexion en echec", e instanceof Error ? e.name : "erreur")
   }
-  console.info(`[superpdp-sync] alertes=${report.alerts} societes=${report.companies} importees=${report.imported} declarees=${report.declared} statuts-acheteur=${report.buyerStatuses} echecs=${report.failures}`)
+  console.info(`[superpdp-sync] alertes=${report.alerts} e-mails=${report.emails} societes=${report.companies} importees=${report.imported} declarees=${report.declared} statuts-acheteur=${report.buyerStatuses} echecs=${report.failures}`)
   return report
 }

@@ -15,8 +15,8 @@ export async function GET(req: Request) {
   try {
     const report = await runSuperPdpSync(prisma)
     if (!report) return new NextResponse(null, { status: 404 })
-    const { companies, imported, declared, buyerStatuses, alerts, failures } = report
-    return NextResponse.json({ ok: true, companies, imported, declared, buyerStatuses, alerts, failures }, { headers: { "Cache-Control": "no-store" } })
+    const { companies, imported, declared, buyerStatuses, alerts, emails, failures } = report
+    return NextResponse.json({ ok: true, companies, imported, declared, buyerStatuses, alerts, emails, failures }, { headers: { "Cache-Control": "no-store" } })
   } catch (error) {
     console.error("[cron] superpdp-sync en échec", error instanceof Error ? error.name : "erreur")
     return NextResponse.json({ ok: false }, { status: 500 })

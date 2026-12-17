@@ -398,6 +398,34 @@ export async function sendAcquisitionMailboxAlertEmail({
   if (error) throw new Error(`RESEND_${error.name ?? "ERROR"}`)
 }
 
+// ─── Super PDP à reconnecter → administrateurs (lot PA13) ────────────────────
+
+/**
+ * Alerte : l'autorisation Super PDP d'une société a expiré ou a été retirée ; plus aucune facture reçue ni statut ne passe.
+ * Aucun jeton, aucun code HTTP, aucune donnée de facture. Lève une erreur si Resend refuse l'envoi (l'appelant journalise).
+ */
+export async function sendSuperPdpReconnectEmail({ to, companyName }: { to: string; companyName: string }) {
+  const url = `${APP_URL}/factures/parametres`
+  const safeCompany = escapeHtml(companyName)
+  const { error } = await resend.emails.send({
+    from: FROM, to,
+    subject: "Action requise — reconnecter Super PDP (facture électronique)",
+    html: `<div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:32px;">
+      ${header()}
+      <h2 style="color:#1e293b;margin-bottom:8px;">La facture électronique est interrompue</h2>
+      <p style="color:#64748b;line-height:1.6;">
+        L'autorisation donnée à Planificator sur le compte Super PDP de <strong>${safeCompany}</strong> a expiré.
+        Tant qu'elle n'est pas renouvelée, les factures fournisseurs reçues n'arrivent plus dans Planificator
+        et les statuts (encaissement, refus…) ne sont plus transmis.<br><br>
+        Dans Paramètres de facturation, cliquez sur <strong>Reconnecter</strong> dans la carte Super PDP.
+      </p>
+      ${btn(url, "Reconnecter Super PDP")}
+      ${footer("Ce message est envoyé au plus une fois par semaine tant que le compte n'est pas reconnecté.")}
+    </div>`,
+  })
+  if (error) throw new Error(`RESEND_${error.name ?? "ERROR"}`)
+}
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, "&amp;")
