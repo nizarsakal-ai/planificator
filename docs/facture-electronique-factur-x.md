@@ -84,7 +84,7 @@ Ni migration ni drapeau.
 ## Limites
 
 - Le format UBL (autre syntaxe européenne) n'est pas lu.
-- Les lignes de la facture ne sont pas reprises : seuls l'en-tête et les totaux le sont.
+- Les lignes de la facture ne sont pas reprises dans la saisie comptable : seuls l'en-tête et les totaux le sont (l'import d'achats les reprend depuis le lot FX3).
 - La réception par une plateforme agréée n'est pas branchée : la pièce est déposée à la main.
 
 ## Lot PA1 — transmission par la plateforme agréée Super PDP (16/12/2026)
@@ -283,3 +283,19 @@ Ni migration, ni drapeau, ni réglage nouveau.
 
 **Limites**
 - Notifications dans Planificator seulement, pas d'e-mail.
+
+## Lot FX3 — import d'achats : lignes reprises de la facture électronique (17/12/2026)
+
+**Ce qui change**
+- Achats → Importer une facture : quand le PDF déposé est une facture Factur-X ou ZUGFeRD, l'en-tête **et les lignes** (désignation, quantité, prix unitaire HT) sont repris du XML joint. Avant, ce parcours envoyait toujours la pièce à la lecture automatique (OCR).
+- Aucun envoi à un service extérieur pour ces pièces, donc pas d'accord IA demandé, et cela fonctionne même quand l'OCR est coupé. Les données sont exactes.
+- Prix unitaire : total de la ligne (remises de ligne comprises) divisé par la quantité, s'il tombe juste au centime ; sinon le prix net de la pièce (rapporté à sa quantité de base). Sinon la case reste vide : jamais un prix arrondi inventé.
+- La destination de chaque ligne (article du stock, nouvel article, matériel…) est proposée comme avant, par la référence du vendeur ou la désignation. Tout reste à vérifier avant de créer l'achat ; le message l'indique (« Facture électronique lue »).
+- Sans XML exploitable (PDF simple, devise étrangère, fichier abîmé) : parcours habituel avec la lecture automatique.
+- Ni migration, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` (lecture : 9 tests, dont lignes d'une facture produite par Planificator, remise de ligne, autre logiciel avec quantité de base, prix inexact laissé vide, plafond de 60 lignes, câblage avant l'accord IA).
+
+**Limites**
+- Le format UBL n'est toujours pas lu (les factures reçues par Super PDP arrivent déjà converties en Factur-X).
+- La saisie comptable d'une facture fournisseur ne montre toujours que l'en-tête et les totaux.

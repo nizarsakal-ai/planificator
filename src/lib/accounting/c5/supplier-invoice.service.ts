@@ -165,7 +165,7 @@ export async function extractSupplierInvoice(db: Db, ctx: AccountingContext, fil
   const f = await db.supplierInvoiceFile.findFirst({ where: { id: fileId, companyId: ctx.companyId }, select: { data: true, mime: true } })
   if (!f) return { ok: false, error: "Fichier introuvable." }
   // Lot FX2 : facture électronique reçue (PDF Factur-X / ZUGFeRD) ⇒ données exactes du XML joint, sans envoi à la lecture
-  // automatique. La lecture des lignes d'un achat importé (consigne complémentaire) garde le parcours habituel.
+  // automatique. L'import d'achats lit lui-même le XML (lot FX3) avant d'en arriver ici.
   if (!opts?.extraPrompt && f.mime === "application/pdf") {
     const received = await readReceivedEInvoice({ data: new Uint8Array(f.data), mime: f.mime })
     if (received) { console.info("[facture-electronique] lecture=xml-joint"); return { ok: true, value: { ...received.extraction, source: "EINVOICE" } } }

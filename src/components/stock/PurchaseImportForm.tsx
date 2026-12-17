@@ -65,7 +65,7 @@ export function PurchaseImportForm({ warehouses, worksites, articles, equipmentE
       if (r.lines.length > 0) setLines(r.lines)
       else messages.push(r.linesError ?? "Aucune ligne lue : saisissez les lignes de l'achat.")
       setNotice(messages.length ? messages.join(" ") : null)
-      toast.success(r.extraction || r.lines.length ? "Facture lue : vérifiez chaque valeur avant de créer l'achat." : "Fichier enregistré : saisie manuelle.")
+      toast.success(r.extraction?.source === "EINVOICE" ? "Facture électronique lue : en-tête et lignes repris des données jointes au PDF. Vérifiez avant de créer l'achat." : r.extraction || r.lines.length ? "Facture lue : vérifiez chaque valeur avant de créer l'achat." : "Fichier enregistré : saisie manuelle.")
     } catch { toast.error("Erreur serveur : fichier non traité.") } finally { setLoading(false) }
   }
 
