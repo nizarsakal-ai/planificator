@@ -18,8 +18,9 @@ import {
 import { EmployesToolbar, type EmployeViewMode } from "./EmployesToolbar"
 import { EmployeGroupSection } from "./EmployeGroupSection"
 import { FuelTicketAccessProvider, FuelTicketBulkBar, type FuelTicketAccessData } from "./FuelTicketAccess"
+import { DossierSummaryProvider, type DossierSummary } from "./DossierSummary"
 
-export function EmployesView({ employees, fuelTicket = null }: { employees: EmployeeViewItem[]; fuelTicket?: FuelTicketAccessData | null }) {
+export function EmployesView({ employees, fuelTicket = null, dossiers = null }: { employees: EmployeeViewItem[]; fuelTicket?: FuelTicketAccessData | null; dossiers?: Record<string, DossierSummary> | null }) {
   const [view, setView] = useState<EmployeViewMode>("grid")
   const [state, setState] = useState<EmployeeStateFilter>(DEFAULT_EMPLOYEE_STATE)
   const [search, setSearch] = useState("")
@@ -49,6 +50,7 @@ export function EmployesView({ employees, fuelTicket = null }: { employees: Empl
 
   return (
     <FuelTicketAccessProvider value={fuelTicket}>
+    <DossierSummaryProvider value={dossiers}>
     <div className="space-y-5">
       {fuelTicket && <FuelTicketBulkBar activeCount={fuelStates.length} grantedCount={fuelStates.filter((v) => v === "on").length} />}
       <EmployesToolbar
@@ -98,6 +100,7 @@ export function EmployesView({ employees, fuelTicket = null }: { employees: Empl
         </div>
       )}
     </div>
+    </DossierSummaryProvider>
     </FuelTicketAccessProvider>
   )
 }

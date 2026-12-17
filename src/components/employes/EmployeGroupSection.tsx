@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { getInitials } from "@/lib/utils"
 import { EmployeActionsMenu } from "@/components/employes/EmployeActionsMenu"
 import { FuelTicketToggle } from "@/components/employes/FuelTicketAccess"
+import { DossierBadge } from "@/components/employes/DossierSummary"
 import type { EmployeeGroup, EmployeeViewItem } from "@/lib/employes/employes-view"
 import type { EmployeViewMode } from "./EmployesToolbar"
 
@@ -65,6 +66,7 @@ function EmployeCard({ e }: { e: EmployeeViewItem }) {
             <TeamLabel team={e.team} />
             <StatusPill active={e.active} />
           </div>
+          {e.active && <DossierBadge employeeId={e.id} />}
           {e.active && <FuelTicketToggle employeeId={e.id} fullName={fullName} compact />}
         </CardContent>
       </Card>
@@ -87,6 +89,7 @@ function EmployeRow({ e }: { e: EmployeeViewItem }) {
         </div>
       </div>
       <div className="relative z-10 flex shrink-0 items-center gap-2">
+        {e.active && <DossierBadge employeeId={e.id} />}
         {e.active && <FuelTicketToggle employeeId={e.id} fullName={fullName} />}
         <StatusPill active={e.active} />
         <EmployeActionsMenu employeeId={e.id} fullName={fullName} active={e.active} />
