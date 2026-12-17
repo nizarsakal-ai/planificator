@@ -11,6 +11,8 @@ import { PrismaHrRepository } from "./repository"
 import { externalRecognizer } from "./recognition/external"
 import { readDocument } from "./recognition/ocr"
 import { HrDocumentsService } from "./service"
+import { OVH_HR_STORE, OvhPrivateDrive } from "./ovh-drive"
+import { getObjectStorage } from "@/lib/storage/object-storage"
 
 export function hrDocumentsEnabled(env:NodeJS.ProcessEnv=process.env){return env.HR_DOCUMENTS_ENABLED==="true"}
 export function hrEmployeePortalEnabled(env:NodeJS.ProcessEnv=process.env){return env.HR_DOCUMENT_EMPLOYEE_PORTAL_ENABLED==="true"}
@@ -35,6 +37,9 @@ export async function hrOperator(identity:Identity,capability:Capability){
 export function hrService(){
   const db=hrDb()
   return new HrDocumentsService(new PrismaHrRepository(db),async(companyId)=>{
+    // Coffre passé chez OVH : plus aucune dépendance au Google Drive (18/12/2026).
+    const store=await db.hrDocumentStore.findUnique({where:{companyId},select:{accountEmail:true}})
+    if(store?.accountEmail===OVH_HR_STORE)return {drive:new OvhPrivateDrive(getObjectStorage()),generation:OVH_HR_STORE,accountEmail:OVH_HR_STORE}
     const access=await resolveHrDriveAccess(db,companyId)
     return {drive:new GooglePrivateDrive(access.token,access.accountEmail),generation:access.generation,accountEmail:access.accountEmail}
   },undefined,

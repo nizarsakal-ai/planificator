@@ -13,6 +13,8 @@ import type { PrismaClient } from "@prisma/client"
 import { DRIVE_FOLDER_MIME, fetchDriveApiClient, type DriveApiClient } from "@/lib/worksite-photos/drive/drive-api.client"
 import { resolveHrDriveAccess, type HrDriveAccess } from "./drive-access"
 import type { FileErasure, ResidencePermitFileEraser } from "./residence-permit-retention"
+import { OVH_HR_STORE, ovhHrKey } from "./ovh-drive"
+import { getObjectStorage, type ObjectStorage } from "@/lib/storage/object-storage"
 
 const notFound = (e: unknown) => typeof e === "object" && e !== null && (e as { code?: unknown }).code === "DRIVE_NOT_FOUND"
 
@@ -20,7 +22,17 @@ export function createDriveResidencePermitEraser(
   db: PrismaClient,
   api: DriveApiClient = fetchDriveApiClient,
   resolve: (db: PrismaClient, companyId: string) => Promise<HrDriveAccess> = resolveHrDriveAccess,
+  objects: () => ObjectStorage = getObjectStorage,
 ): ResidencePermitFileEraser {
+  const ovhStores = new Map<string, Promise<boolean>>()
+  const isOvh = (companyId: string) => {
+    let p = ovhStores.get(companyId)
+    if (!p) {
+      p = db.hrDocumentStore.findUnique({ where: { companyId }, select: { accountEmail: true } }).then((s) => s?.accountEmail === OVH_HR_STORE, () => false)
+      ovhStores.set(companyId, p)
+    }
+    return p
+  }
   const tokens = new Map<string, Promise<string | null>>()
   const roots = new Map<string, Promise<boolean>>()
   const tokenFor = (companyId: string) => {
@@ -48,6 +60,15 @@ export function createDriveResidencePermitEraser(
     return p
   }
   return async (companyId, rootId, fileId): Promise<FileErasure> => {
+    // Coffre OVH : effacement direct de l'objet (idempotent ; un objet absent est « ABSENT »).
+    if (await isOvh(companyId)) {
+      try {
+        const storage = objects(), key = ovhHrKey(fileId)
+        if (!(await storage.head(key))) return "ABSENT"
+        await storage.delete(key)
+        return "DELETED"
+      } catch { return "KEEP" }
+    }
     const token = await tokenFor(companyId)
     if (!token || !(await rootReadable(token, companyId, rootId))) return "KEEP"
     try {
