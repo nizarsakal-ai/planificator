@@ -1,11 +1,11 @@
-/** Facture électronique, lot FX2 — réception : lecture d'une facture fournisseur Factur-X (XML CII joint au PDF). */
+/** Facture électronique, lots FX2 et FX3 — réception : lecture d'une facture fournisseur Factur-X (XML CII joint au PDF), en-tête et lignes. */
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { AFRelationship, PDFDocument } from "pdf-lib"
 import { buildFacturXml, type EInvoiceInput } from "@/lib/billing/einvoice/facturx.core"
 import { attachFacturX } from "@/lib/billing/einvoice/facturx-pdf"
-import { embeddedInvoiceXml, parseCiiInvoice, readReceivedEInvoice } from "@/lib/billing/einvoice/facturx-read"
+import { MAX_EINVOICE_LINES, embeddedInvoiceXml, parseCiiInvoice, parseCiiLines, readReceivedEInvoice } from "@/lib/billing/einvoice/facturx-read"
 
 const input = (over: Partial<EInvoiceInput> = {}): EInvoiceInput => ({
   number: "FV-2026-118", kind: "INVOICE", issueDate: new Date("2026-12-02T00:00:00Z"), dueDate: new Date("2027-01-01T00:00:00Z"),
@@ -81,4 +81,45 @@ test("câblage : lecture avant la lecture automatique, sauf lignes d'un achat im
   assert.match(svc, /source: "EINVOICE"/)
   const form = readFileSync("src/components/comptabilite/SupplierInvoiceForm.tsx", "utf8")
   assert.match(form, /e\.source === "EINVOICE"/)
+})
+
+test("lot FX3 — lignes : désignation, quantité, prix unitaire payé (remise de ligne comprise), dans l'ordre de la pièce", async () => {
+  const lines = [
+    ...input().lines,
+    { designation: "Rails  48 mm", description: null, unit: "m", input: { quantityHundredths: BigInt(250), unitPriceCents: BigInt(400), discountBp: 1000, vatRateBp: 2000 } },
+    { designation: "Livraison", description: null, unit: "forfait", input: { quantityHundredths: BigInt(100), unitPriceCents: BigInt(5000), discountBp: 0, vatRateBp: 1000 } },
+  ]
+  const pdf = await attachFacturX(await blankPdf(), buildFacturXml(input({ lines })).xml, { title: "Facture", issueDate: new Date() })
+  const r = await readReceivedEInvoice({ data: pdf, mime: "application/pdf" })
+  assert.deepEqual(r?.lines, [
+    { reference: null, designation: "Plaques BA13", quantityMilli: 40000, unitPriceCents: 899 },
+    { reference: null, designation: "Rails 48 mm", quantityMilli: 2500, unitPriceCents: 360 },
+    { reference: null, designation: "Livraison", quantityMilli: 1000, unitPriceCents: 5000 },
+  ])
+})
+
+test("lot FX3 — autres logiciels : référence vendeur, prix pour une quantité de base, prix inexact laissé vide, plafond", () => {
+  const item = (name: string, qty: string, total: string, net: string, basis = "") => `<ram:IncludedSupplyChainTradeLineItem><ram:SpecifiedTradeProduct><ram:SellerAssignedID>REF-${name}</ram:SellerAssignedID><ram:Name>${name}</ram:Name></ram:SpecifiedTradeProduct>`
+    + `<ram:SpecifiedLineTradeAgreement><ram:NetPriceProductTradePrice><ram:ChargeAmount>${net}</ram:ChargeAmount>${basis ? `<ram:BasisQuantity unitCode="C62">${basis}</ram:BasisQuantity>` : ""}</ram:NetPriceProductTradePrice></ram:SpecifiedLineTradeAgreement>`
+    + `<ram:SpecifiedLineTradeDelivery><ram:BilledQuantity unitCode="C62">${qty}</ram:BilledQuantity></ram:SpecifiedLineTradeDelivery>`
+    + `<ram:SpecifiedLineTradeSettlement><ram:SpecifiedTradeSettlementLineMonetarySummation><ram:LineTotalAmount>${total}</ram:LineTotalAmount></ram:SpecifiedTradeSettlementLineMonetarySummation></ram:SpecifiedLineTradeSettlement></ram:IncludedSupplyChainTradeLineItem>`
+  const wrap = (body: string) => `<rsm:CrossIndustryInvoice xmlns:rsm="x" xmlns:ram="y"><rsm:SupplyChainTradeTransaction>${body}</rsm:SupplyChainTradeTransaction></rsm:CrossIndustryInvoice>`
+  const xml = wrap(item("Vis", "3", "10.00", "333.33", "100") + item("Colle", "2", "x", "12.5", "") + item("Gaine", "0", "0", "1.234") + `<ram:IncludedSupplyChainTradeLineItem><ram:SpecifiedTradeProduct><ram:Name> </ram:Name></ram:SpecifiedTradeProduct></ram:IncludedSupplyChainTradeLineItem>`)
+  assert.deepEqual(parseCiiLines(xml), [
+    { reference: "REF-Vis", designation: "Vis", quantityMilli: 3000, unitPriceCents: null },
+    { reference: "REF-Colle", designation: "Colle", quantityMilli: 2000, unitPriceCents: 1250 },
+    { reference: "REF-Gaine", designation: "Gaine", quantityMilli: null, unitPriceCents: null },
+  ], "10 € pour 3 et 333,33 € les 100 ne tombent pas juste au centime ; ligne sans désignation ignorée")
+  assert.deepEqual(parseCiiLines(wrap(item("Boulon", "100", "x", "12.00", "100"))), [{ reference: "REF-Boulon", designation: "Boulon", quantityMilli: 100000, unitPriceCents: 12 }])
+  assert.equal(parseCiiLines(wrap(item("A", "1", "1.00", "1.00").repeat(MAX_EINVOICE_LINES + 5))).length, MAX_EINVOICE_LINES)
+  assert.deepEqual(parseCiiLines("<Invoice/>"), [])
+})
+
+test("lot FX3 — câblage : l'import d'achats lit le XML avant la lecture automatique et l'accord IA", () => {
+  const action = readFileSync("src/lib/actions/purchase-import.actions.ts", "utf8")
+  const i = action.indexOf("readReceivedEInvoice({"), j = action.indexOf("extractSupplierInvoice(prisma, ctx")
+  assert.ok(i > 0 && j > i, "la facture électronique est lue avant tout envoi à la lecture automatique")
+  assert.match(action, /source: "EINVOICE"/)
+  const form = readFileSync("src/components/stock/PurchaseImportForm.tsx", "utf8")
+  assert.match(form, /r\.extraction\?\.source === "EINVOICE"/)
 })

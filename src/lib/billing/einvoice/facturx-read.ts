@@ -140,6 +140,55 @@ export function parseCiiInvoice(xml: string): ReceivedInvoice | null {
   }
 }
 
+/** Lot FX3 — ligne d'article lue dans le XML (même forme que la lecture des lignes d'un achat importé). */
+export interface EInvoiceLine {
+  reference: string | null
+  designation: string
+  /** Quantité en millièmes d'unité, null si absente, nulle ou négative. */
+  quantityMilli: number | null
+  /** Prix unitaire HT en centimes, null s'il ne tombe pas juste au centime. */
+  unitPriceCents: number | null
+}
+export const MAX_EINVOICE_LINES = 60
+
+const decimal = (v: string | null): number | null => (v !== null && /^-?\d+(\.\d+)?$/.test(v) ? Number(v) : null)
+/** Centimes exacts, ou null si la valeur ne tombe pas juste au centime : jamais un prix arrondi inventé. */
+function exactCents(n: number): number | null {
+  const c = Math.round(n * 100)
+  return Math.abs(n * 100 - c) < 1e-6 ? c : null
+}
+
+/**
+ * Lignes d'articles d'une facture CII (désignation, référence vendeur, quantité facturée, prix unitaire net HT).
+ * Prix unitaire = total de ligne ÷ quantité s'il tombe juste au centime ; à défaut, prix net ÷ quantité de base (BT-149).
+ * Une ligne sans désignation est ignorée ; 60 lignes au plus. Sert de proposition : chaque ligne reste vérifiée à la main.
+ */
+export function parseCiiLines(xml: string): EInvoiceLine[] {
+  if (xml.length > MAX_XML_BYTES || !/<(?:[\w.-]+:)?CrossIndustryInvoice[\s>]/.test(xml)) return []
+  const out: EInvoiceLine[] = []
+  for (const item of blocks(xml, "IncludedSupplyChainTradeLineItem")) {
+    if (out.length >= MAX_EINVOICE_LINES) break
+    const product = block(item, "SpecifiedTradeProduct")
+    const designation = (leaf(product, "Name") ?? "").replace(/\s+/g, " ").trim().slice(0, 500)
+    if (!designation) continue
+    const reference = (leaf(product, "SellerAssignedID") ?? "").trim().slice(0, 64) || null
+    const q = decimal(leaf(block(item, "SpecifiedLineTradeDelivery"), "BilledQuantity"))
+    const quantityMilli = q !== null && q > 0 && q <= 1_000_000 ? Math.round(q * 1000) : null
+    // Prix réellement payé d'abord (total de ligne, remises de ligne comprises, ÷ quantité), s'il tombe juste au centime ;
+    // à défaut, prix net ÷ quantité de base (BT-146 / BT-149).
+    const total = decimal(leaf(block(item, "SpecifiedTradeSettlementLineMonetarySummation"), "LineTotalAmount"))
+    let unitPriceCents = total !== null && total >= 0 && total <= 20_000_000 && q !== null && q > 0 ? exactCents(total / q) : null
+    if (unitPriceCents === null) {
+      const net = block(item, "NetPriceProductTradePrice")
+      const charge = decimal(leaf(net, "ChargeAmount"))
+      const basis = decimal(leaf(net, "BasisQuantity")) ?? 1
+      unitPriceCents = charge !== null && charge >= 0 && charge <= 20_000_000 && basis > 0 ? exactCents(charge / basis) : null
+    }
+    out.push({ reference, designation, quantityMilli, unitPriceCents })
+  }
+  return out
+}
+
 /** Même forme que la lecture automatique : le formulaire de saisie et l'enregistrement ne changent pas. */
 export function receivedToExtraction(r: ReceivedInvoice): OcrExtraction {
   const abs = (c: bigint | null) => (c === null ? null : c < BigInt(0) ? -c : c)
@@ -153,11 +202,11 @@ export function receivedToExtraction(r: ReceivedInvoice): OcrExtraction {
 }
 
 /** Facture électronique reçue (PDF Factur-X/ZUGFeRD ou XML CII seul) → extraction ; null sinon ou si la devise n'est pas l'euro. */
-export async function readReceivedEInvoice(file: { data: Uint8Array; mime: string }): Promise<{ extraction: OcrExtraction; invoice: ReceivedInvoice } | null> {
+export async function readReceivedEInvoice(file: { data: Uint8Array; mime: string }): Promise<{ extraction: OcrExtraction; invoice: ReceivedInvoice; lines: EInvoiceLine[] } | null> {
   const head = new TextDecoder("utf-8").decode(file.data.subarray(0, 512)).replace(/^﻿/, "").trimStart()
   const xml = file.mime === "application/pdf" ? await embeddedInvoiceXml(file.data) : head.startsWith("<") ? new TextDecoder("utf-8").decode(file.data) : null
   if (!xml) return null
   const invoice = parseCiiInvoice(xml)
   if (!invoice || invoice.currency !== "EUR") return null
-  return { extraction: receivedToExtraction(invoice), invoice }
+  return { extraction: receivedToExtraction(invoice), invoice, lines: parseCiiLines(xml) }
 }
