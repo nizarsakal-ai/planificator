@@ -2,6 +2,7 @@ import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import type { Dossier, Piece } from "@/lib/hr-documents/dossier.core"
 import { DocumentExpiryField } from "./DocumentExpiryField"
+import { RequestPieceButton } from "./RequestPieceButton"
 
 const fmt = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`))
 
@@ -24,7 +25,11 @@ function statusText(p: Piece): string {
 }
 
 /** Dossier du salarié : pièces attendues, ce qui manque, ce qui expire. Les dates se saisissent ici, la relance suit. */
-export function EmployeeDossierCard({ dossier, addHref, canEdit }: { dossier: Dossier; addHref?: string; canEdit: boolean }) {
+export function EmployeeDossierCard({ dossier, addHref, canEdit, request }: {
+  dossier: Dossier; addHref?: string; canEdit: boolean
+  /** Demande de pièce au salarié : possible si l'espace privé est ouvert ; demandes encore ouvertes par libellé. */
+  request?: { employeeId: string; open: Record<string, string> }
+}) {
   const required = dossier.pieces.filter((p) => p.required)
   const tracked = dossier.pieces.filter((p) => !p.required)
   const pct = dossier.required ? Math.round((dossier.received / dossier.required) * 100) : 100
@@ -33,6 +38,9 @@ export function EmployeeDossierCard({ dossier, addHref, canEdit }: { dossier: Do
       <span className="text-sm text-slate-800">{p.label}{p.doc && <span className="ml-1.5 text-xs text-slate-400">· {p.doc.title}</span>}</span>
       <span className="flex items-center gap-2">
         {canEdit && p.doc && p.expires && <DocumentExpiryField documentId={p.doc.id} value={p.doc.expiresAt} label={p.label} />}
+        {request && (p.status === "MISSING" || p.status === "EXPIRED" || p.status === "EXPIRING") && (request.open[p.label]
+          ? <span className="text-xs text-slate-500">Demandé le {fmt(request.open[p.label])}</span>
+          : <RequestPieceButton employeeId={request.employeeId} label={p.label} />)}
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLE[p.status]}`}>{statusText(p)}</span>
       </span>
     </li>

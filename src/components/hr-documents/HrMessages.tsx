@@ -34,9 +34,11 @@ export function MessageList({ mode, messages, attachable, onPreview, onAnswerReq
 
 type Thread = { messages: ThreadMessage[]; nextCursor: string | null }
 
-export function HrMessages({ mode, employeeId, canWrite, canRequest, version, attachable, onPreview, onAnswerRequest }: {
+export function HrMessages({ mode, employeeId, canWrite, canRequest, version, attachable, onPreview, onAnswerRequest, requestMail = false }: {
   mode: SpaceMode; employeeId?: string; canWrite: boolean; canRequest: boolean; version: number; attachable: FolderDoc[]
   onPreview: (id: string, title: string, trigger: HTMLButtonElement) => void; onAnswerRequest?: (requestId: string) => void
+  /** Une demande de pièce prévient aussi le salarié par e-mail (courrier RH actif). */
+  requestMail?: boolean
 }) {
   const [messages, setMessages] = useState<ThreadMessage[]>([]), [cursor, setCursor] = useState<string | null>(null)
   const [error, setError] = useState(""), [status, setStatus] = useState(""), [sending, setSending] = useState(false)
@@ -68,7 +70,7 @@ export function HrMessages({ mode, employeeId, canWrite, canRequest, version, at
   }
   return <div className="rounded-xl border bg-white p-4">
     <h2 className="mb-1 font-semibold text-slate-900">Échanges privés</h2>
-    <p className="mb-3 text-xs text-slate-500">{mode === "hr" ? "Visibles uniquement par ce salarié et les RH habilités." : "Visibles uniquement par vous et les RH habilités."} Aucun e-mail n’est envoyé.</p>
+    <p className="mb-3 text-xs text-slate-500">{mode === "hr" ? "Visibles uniquement par ce salarié et les RH habilités." : "Visibles uniquement par vous et les RH habilités."} {requestMail ? "Les messages restent ici ; une demande de pièce prévient aussi le salarié par e-mail." : "Aucun e-mail n’est envoyé."}</p>
     {cursor && <button type="button" className="mb-3 rounded-lg border px-3 py-1.5 text-sm" onClick={() => void load(cursor)}>Charger les messages précédents</button>}
     {error && <p role="alert" className="mb-3 rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <MessageList mode={mode} messages={messages} attachable={attachable} onPreview={onPreview} onAnswerRequest={onAnswerRequest}/>

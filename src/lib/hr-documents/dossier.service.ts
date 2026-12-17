@@ -1,7 +1,7 @@
 // Dossier salarié (17/12/2026) — lecture des pièces et suivi de leur fin de validité par une échéance.
 import type { Prisma, PrismaClient } from "@prisma/client"
 import { categoryDefinition, categoryLabel } from "./catalog"
-import { buildDossier, type Dossier, type DossierDoc } from "./dossier.core"
+import { buildDossier, pieceRequestBody, type Dossier, type DossierDoc } from "./dossier.core"
 
 type Db = Pick<PrismaClient, "hrDocument">
 const LISTED = ["RECEIVED", "READY", "REVIEWED", "PUBLISHED"]
@@ -22,6 +22,20 @@ export async function loadDossiers(db: Db, companyId: string, employees: readonl
     byEmployee.set(r.employeeId, list)
   }
   for (const e of employees) out.set(e.id, buildDossier({ jobTitle: e.jobTitle, docs: byEmployee.get(e.id) ?? [], today }))
+  return out
+}
+
+/** Demandes de pièce encore ouvertes, par libellé de pièce (date AAAA-MM-JJ de la plus récente). */
+export async function openPieceRequests(db: Pick<PrismaClient, "hrMessage">, companyId: string, employeeId: string, labels: readonly string[]): Promise<Record<string, string>> {
+  const rows = await db.hrMessage.findMany({
+    where: { companyId, employeeId, kind: "REQUEST", requestStatus: "OPEN" },
+    select: { body: true, createdAt: true }, orderBy: { createdAt: "desc" }, take: 200,
+  })
+  const out: Record<string, string> = {}
+  for (const label of labels) {
+    const hit = rows.find((r) => r.body === pieceRequestBody(label))
+    if (hit) out[label] = iso(hit.createdAt)
+  }
   return out
 }
 

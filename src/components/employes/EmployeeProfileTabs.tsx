@@ -43,7 +43,7 @@ interface Props {
   employeeId: string
   hrDocumentsHref?: string
   /** Espace privé RH ↔ salarié, calculé côté serveur (habilitation READ) ; absent = lien historique inchangé. */
-  hrSpace?: { canAccept: boolean; canWrite: boolean; images: boolean; categories: Category[] }
+  hrSpace?: { canAccept: boolean; canWrite: boolean; images: boolean; categories: Category[]; requestMail?: boolean }
   defaultValues: DefaultValues
   absences: Absence[]
   assignments: Assignment[]
@@ -94,7 +94,7 @@ export function EmployeeProfileTabs({ employeeId, hrDocumentsHref, hrSpace, defa
       {/* Contenu */}
       {active === "documents-rh" && hrSpace && (
         <HrPrivateSpace key={employeeId} mode="hr" employeeId={employeeId} categories={hrSpace.categories} canAccept={hrSpace.canAccept}
-          canWrite={hrSpace.canWrite} images={hrSpace.images} manageHref={hrDocumentsHref} />
+          canWrite={hrSpace.canWrite} images={hrSpace.images} manageHref={hrDocumentsHref} requestMail={hrSpace.requestMail} />
       )}
       {active === "modifier" && (
         <Card>

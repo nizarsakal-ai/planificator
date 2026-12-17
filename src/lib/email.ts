@@ -243,6 +243,27 @@ export async function sendDeadlineReminderEmail({ to, subject, html }: { to: str
   await resend.emails.send({ from: FROM, to, subject, html })
 }
 
+// ─── Pièce demandée par les RH → salarié (dossier salarié, lot 2) ─────────────
+
+export async function sendHrDocumentRequestEmail({ to, firstName, request }: { to: string; firstName: string; request: string }) {
+  const url = `${APP_URL}/mes-documents`
+  await resend.emails.send({
+    from: FROM, to,
+    subject: "Un document vous est demandé",
+    html: `<div style="font-family:sans-serif;max-width:500px;margin:0 auto;padding:32px;">
+      ${header()}
+      <h2 style="color:#1e293b;margin-bottom:8px;">Un document vous est demandé</h2>
+      <p style="color:#64748b;line-height:1.6;">
+        Bonjour <strong>${escapeHtml(firstName)}</strong>,<br><br>
+        ${escapeHtml(request)}<br><br>
+        Ouvrez « Mes documents » et appuyez sur « Envoyer ». Une photo prise avec votre téléphone suffit.
+      </p>
+      ${btn(url, "Envoyer le document")}
+      ${footer()}
+    </div>`,
+  })
+}
+
 // ─── Absence refusée → employé ────────────────────────────────────────────────
 
 export async function sendAbsenceRejectedEmail({

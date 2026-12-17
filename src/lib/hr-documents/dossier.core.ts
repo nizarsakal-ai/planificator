@@ -120,3 +120,16 @@ export function parseExpiryDate(raw: string): string | null {
   const d = new Date(`${raw}T00:00:00Z`)
   return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== raw ? null : raw
 }
+
+/** Texte d'une demande de pièce ; le dossier et l'espace salarié reconnaissent la pièce par ce début de message. */
+export const pieceRequestBody = (label: string) => `Merci d'envoyer : ${label}. Une photo prise avec votre téléphone suffit.`
+
+/** Pièce visée par une demande (libellé et catégorie à proposer au salarié), ou null pour une demande libre. */
+export function requestedPiece(body: string): { label: string; category: string | null } | null {
+  const m = /^Merci d'envoyer : (.+?)\. Une photo/.exec(body)
+  if (!m) return null
+  const all = [...BASE, DRIVING, ...TRACKED]
+  const def = all.find((d) => d.label === m[1])
+  if (!def) return null
+  return { label: def.label, category: def.categories.length === 1 ? def.categories[0] : null }
+}

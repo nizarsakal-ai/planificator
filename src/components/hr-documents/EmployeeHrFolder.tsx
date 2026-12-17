@@ -7,6 +7,7 @@ import { fetchHrDocument } from "@/lib/hr-documents/download-client"
 import { DocumentPreview, saveBlob, type PreviewTarget } from "./DocumentPreview"
 import { HrMessages } from "./HrMessages"
 import { EmployeeSubmission, ResumeSubmission } from "./EmployeeSubmission"
+import { PendingRequests, type PendingRequest } from "./PendingRequests"
 import { callJson, type Category, type FolderDoc, type SpaceMode } from "./space-client"
 export type { Category, FolderDoc, SpaceMode }
 
@@ -97,8 +98,8 @@ export function HrFolderView({ mode, docs, complete, family, query, view, canAcc
 type ListResponse = { documents: FolderDoc[]; nextCursor: string | null }
 
 /** Conteneur : chargement paginé (25 par page, comme la route existante), aperçu, téléchargement volontaire, échanges. */
-export function HrPrivateSpace({ mode, employeeId, categories, canAccept = false, canWrite = false, images = false, manageHref }: {
-  mode: SpaceMode; employeeId?: string; categories: Category[]; canAccept?: boolean; canWrite?: boolean; images?: boolean; manageHref?: string
+export function HrPrivateSpace({ mode, employeeId, categories, canAccept = false, canWrite = false, images = false, manageHref, requestMail = false }: {
+  mode: SpaceMode; employeeId?: string; categories: Category[]; canAccept?: boolean; canWrite?: boolean; images?: boolean; manageHref?: string; requestMail?: boolean
 }) {
   const [docs, setDocs] = useState<FolderDoc[]>([]), [cursor, setCursor] = useState<string | null>(null)
   const [loading, setLoading] = useState(true), [busy, setBusy] = useState(false)
@@ -106,6 +107,11 @@ export function HrPrivateSpace({ mode, employeeId, categories, canAccept = false
   const [family, setFamily] = useState<CategoryFamily | null>(null), [query, setQuery] = useState(""), [view, setView] = useState<"grid" | "list">("grid")
   const [preview, setPreview] = useState<PreviewTarget | null>(null), trigger = useRef<HTMLButtonElement | null>(null)
   const [requestId, setRequestId] = useState<string | undefined>(), [threadVersion, setThreadVersion] = useState(0)
+  const [prefill, setPrefill] = useState<PendingRequest | undefined>()
+  const answer = (r: PendingRequest) => {
+    setRequestId(r.id); setPrefill(r)
+    requestAnimationFrame(() => document.getElementById("transmettre-piece")?.scrollIntoView({ behavior: "smooth", block: "start" }))
+  }
   const [resuming, setResuming] = useState<FolderDoc | null>(null)
   const loadVersion = useRef(0)
   const base = mode === "hr" ? `/api/hr-documents?manage=true&employeeId=${encodeURIComponent(employeeId ?? "")}` : "/api/hr-documents?manage=false"
@@ -136,6 +142,7 @@ export function HrPrivateSpace({ mode, employeeId, categories, canAccept = false
     <p className="rounded-lg border border-pf-primary/15 bg-pf-primary-soft p-3 text-sm text-pf-ink">{mode === "hr"
       ? "Espace privé entre ce salarié et les RH habilités. Le suivi indique des faits (envoyé, reçu, ouvert) : ce n’est ni une signature, ni une acceptation."
       : "Espace privé entre vous et les RH. Vous voyez les documents qui vous sont adressés et les pièces que vous avez transmises."}</p>
+    {mode === "employee" && <PendingRequests version={threadVersion} onAnswer={answer}/>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error} <button type="button" className="underline" onClick={() => void load()}>Actualiser</button></p>}
     {notice && <p role="status" className="rounded-lg bg-green-50 p-3 text-sm text-green-900">{notice}</p>}
     <div className="rounded-xl border bg-white p-4">
@@ -149,11 +156,12 @@ export function HrPrivateSpace({ mode, employeeId, categories, canAccept = false
     </div>
     {mode === "employee" && resuming && <ResumeSubmission doc={resuming} onCancel={() => setResuming(null)}
       onResumed={() => { setResuming(null); setNotice("Envoi repris : pièce transmise aux RH."); refresh() }}/>}
-    {mode === "employee" && <EmployeeSubmission categories={categories} images={images} requestId={requestId} onCancelRequest={() => setRequestId(undefined)}
-      onSubmitted={() => { setRequestId(undefined); setNotice("Pièce transmise aux RH. Elle sera vérifiée avant toute utilisation."); refresh() }}/>}
+    {mode === "employee" && <EmployeeSubmission categories={categories} images={images} requestId={requestId} prefill={requestId ? prefill : undefined}
+      onCancelRequest={() => { setRequestId(undefined); setPrefill(undefined) }}
+      onSubmitted={() => { setRequestId(undefined); setPrefill(undefined); setNotice("Pièce transmise aux RH. Elle sera vérifiée avant toute utilisation."); refresh() }}/>}
     <HrMessages mode={mode} employeeId={employeeId} canWrite={mode === "employee" || canWrite} canRequest={mode === "hr" && canWrite} version={threadVersion}
       attachable={attachable} onPreview={(id, title, el) => { trigger.current = el; setPreview(old => old?.id === id ? old : { id, title }) }}
-      onAnswerRequest={mode === "employee" ? setRequestId : undefined}/>
+      onAnswerRequest={mode === "employee" ? (id => { setPrefill(undefined); setRequestId(id) }) : undefined} requestMail={requestMail}/>
     <DocumentPreview target={preview} onClose={() => setPreview(null)} returnFocus={trigger}/>
   </section>
 }
