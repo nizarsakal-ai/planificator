@@ -11,6 +11,7 @@ import type { OcrExtraction } from "@/lib/accounting/c5/ocr-provider"
 import { extractSupplierInvoice, storeSupplierFile } from "@/lib/accounting/c5/supplier-invoice.service"
 import { EVENT_STOCK_ARTICLES } from "@/lib/equipment/event-catalog"
 import { MoneyError, parseEuroInputToCents } from "@/lib/billing/money"
+import { readReceivedEInvoice } from "@/lib/billing/einvoice/facturx-read"
 import { StockAccessError, requireStockAdmin, type StockContext } from "@/lib/stock/access"
 import { INVOICE_LINES_COMBINED_PROMPT, INVOICE_LINES_MAX_TOKENS, MAX_INVOICE_LINES, linesFromExtraction, suggestLineTarget } from "@/lib/stock/invoice-lines"
 import { importPurchaseFromInvoice, type PurchaseImportLine } from "@/lib/stock/purchase-import.service"
@@ -49,6 +50,21 @@ export async function uploadPurchaseInvoiceAction(form: FormData): Promise<Resul
     const data = Buffer.from(await file.arrayBuffer())
     const stored = await storeSupplierFile(prisma, ctx, data, file.name || "facture")
     if (!stored.ok) return stored
+    // Lot FX3 : facture électronique (PDF Factur-X / ZUGFeRD) ⇒ en-tête ET lignes repris du XML joint, sans lecture
+    // automatique ni accord IA. Sans XML exploitable, parcours habituel ci-dessous.
+    const isPdf = data.subarray(0, 5).toString("latin1") === "%PDF-"
+    const received = isPdf ? await readReceivedEInvoice({ data: new Uint8Array(data), mime: "application/pdf" }) : null
+    if (received) {
+      console.info("[achats] lecture=xml-joint")
+      const articles = await prisma.article.findMany({ where: { companyId: ctx.companyId, active: true }, take: 2000, select: { id: true, reference: true, designation: true } })
+      const e = received.extraction
+      const extraction = { ...e, source: "EINVOICE", totalHTCents: e.totalHTCents?.toString() ?? null, vatCents: e.vatCents?.toString() ?? null, totalTTCCents: e.totalTTCCents?.toString() ?? null, rawText: undefined }
+      const lines = received.lines.map((l) => ({
+        designation: l.designation, quantity: l.quantityMilli === null ? "" : milliToInput(l.quantityMilli), unitPrice: l.unitPriceCents === null ? "" : centsToInput(l.unitPriceCents),
+        target: suggestLineTarget(l, articles),
+      }))
+      return { ok: true, fileId: stored.value.fileId, extraction, extractionError: null, lines, linesError: lines.length ? null : "La facture électronique ne détaille pas de lignes : saisissez-les." }
+    }
     // Minimisation (AITD §5) : UN seul envoi de la facture à l'IA, en-tête et lignes lus dans la même réponse
     // (auparavant deux lectures en parallèle du même fichier). L'accord IA est vérifié par extractSupplierInvoice.
     const [ocr, articles] = await Promise.all([
