@@ -1,6 +1,6 @@
 /**
  * Dossier salarié : date de fin d'une pièce et échéance liée, sur une base PostgreSQL JETABLE migrée.
- * Exécution : sh tests/billing/pg/with-disposable-db.sh hr_dossier npm run test:hr-dossier:pg
+ * Exécution : sh tests/billing/pg/with-disposable-db.sh hr_dossier npm run test:hrdossier:pg
  */
 import assert from "node:assert/strict"
 import { after, before, describe, it } from "node:test"
