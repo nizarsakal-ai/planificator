@@ -114,3 +114,12 @@ export async function buildFacturX(db: Db, companyId: string, invoiceId: string)
   const title = kind === "CREDIT_NOTE" ? "Avoir" : kind === "DEPOSIT" ? "Facture d'acompte" : "Facture"
   return { status: "OK", number: inv.number, title, issueDate: inv.issueDate, xml: buildFacturXml(input).xml }
 }
+
+/** Lot PA10 — SIREN du client tel qu'il figurera dans la facture électronique (identité figée, sinon fiche client). */
+export async function buyerSiren(db: Db, companyId: string, invoiceId: string): Promise<string | null> {
+  const inv = await db.invoice.findFirst({ where: { id: invoiceId, companyId }, select: { client: { select: { siret: true } } } })
+  if (!inv) return null
+  const snapshot = await readDocumentSnapshot(db, companyId, invoiceId)
+  if (snapshot) return partyFromLines(snapshot.buyer).siren
+  return sirenFromSiret(inv.client.siret)
+}

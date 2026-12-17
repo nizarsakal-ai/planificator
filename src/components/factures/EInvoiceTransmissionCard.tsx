@@ -59,6 +59,10 @@ export function EInvoiceTransmissionCard({ invoiceId, number }: { invoiceId: str
           {error && <p className="text-red-700">{error}</p>}
           {view?.state === "UNAVAILABLE" && <p className="text-amber-700">{view.message}</p>}
           {view?.state === "NOT_SENT" && <p className="text-slate-700">Pas encore transmise.</p>}
+          {view?.state === "NOT_SENT" && view.directory === "LISTED" && <p className="text-xs text-emerald-700">Client inscrit dans l&apos;annuaire de la facturation électronique : la plateforme pourra lui remettre la facture.</p>}
+          {view?.state === "NOT_SENT" && view.directory === "NOT_LISTED" && <p className="text-xs text-amber-700">Client absent de l&apos;annuaire de la facturation électronique : la plateforme ne pourra pas encore lui remettre la facture. Vérifiez son SIREN ou envoyez-lui le PDF habituel.</p>}
+          {view?.state === "NOT_SENT" && view.directory === "NO_SIREN" && <p className="text-xs text-amber-700">SIREN du client manquant : complétez sa fiche (SIRET) avant de transmettre.</p>}
+          {view?.state === "NOT_SENT" && view.directory === "UNKNOWN" && <p className="text-xs text-slate-500">Annuaire de la facturation électronique illisible pour le moment.</p>}
           {view?.state === "NOT_CONNECTED" && <p className="text-slate-700">Compte Super PDP de la société non connecté. <Link className="underline" href="/factures/parametres#super-pdp">Le connecter dans Paramètres de facturation</Link></p>}
           {view?.state === "SENT" && (
             <p className={TONE[view.status?.tone ?? "pending"]}>

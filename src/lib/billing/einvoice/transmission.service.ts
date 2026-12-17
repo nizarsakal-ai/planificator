@@ -7,8 +7,9 @@
 import type { Prisma, PrismaClient } from "@prisma/client"
 import { decimalToCents } from "@/lib/billing/money"
 import { buildFacturXPdf } from "./facturx-document"
+import { buyerSiren } from "./facturx.service"
 import { currentState, type TransmissionEvent, type TransmissionState } from "./superpdp.core"
-import { declareCollected, findOutgoing, getInvoiceEvents, sendFacturX, SuperPdpError, type Fetch, type SuperPdpSession } from "./superpdp.client"
+import { declareCollected, findOutgoing, getInvoiceEvents, lookupDirectory, sendFacturX, SuperPdpError, type Fetch, type SuperPdpSession } from "./superpdp.client"
 import { findSuperPdpConnection, isConnected, readSuperPdpAppConfig, superPdpAccessToken, SuperPdpNotConnectedError, SuperPdpOAuthError } from "./superpdp-oauth"
 
 export type TransmissionAvailability = "UNAVAILABLE" | "NOT_CONNECTED" | "CONNECTED"
@@ -16,9 +17,16 @@ export type TransmissionAvailability = "UNAVAILABLE" | "NOT_CONNECTED" | "CONNEC
 export type TransmissionView =
   | { state: "DISABLED" }
   | { state: "NOT_CONNECTED" }
-  | { state: "NOT_SENT" }
+  | { state: "NOT_SENT"; directory: DirectoryState }
   | { state: "SENT"; remoteId: number; status: TransmissionState | null; collection: CollectionState }
   | { state: "UNAVAILABLE"; message: string }
+
+/**
+ * Lot PA10 — client dans l'annuaire national de la facturation électronique (vérifié avant la transmission) :
+ * LISTED adresse active ; NOT_LISTED pas d'adresse active (la plateforme ne pourra pas lui remettre la facture) ;
+ * NO_SIREN SIREN du client absent ; UNKNOWN annuaire illisible pour le moment (la transmission reste possible).
+ */
+export type DirectoryState = "LISTED" | "NOT_LISTED" | "NO_SIREN" | "UNKNOWN"
 
 /**
  * Lot PA4 — statut « encaissée » (fr:212) : DONE déjà envoyé ; TO_DECLARE facture payée en totalité par des paiements ;
@@ -67,13 +75,24 @@ export async function getTransmission(db: PrismaClient, companyId: string, invoi
   try {
     const s = await sessionFor(db, companyId, deps)
     const found = await findOutgoing(s, inv.id, deps.fetch)
-    if (!found) return { state: "NOT_SENT" }
+    if (!found) return { state: "NOT_SENT", directory: await directoryState(db, companyId, inv.id, s, deps.fetch) }
     const full = found.events.length ? found : await getInvoiceEvents(s, found.id, deps.fetch)
     return { state: "SENT", remoteId: found.id, status: currentState(full.events), collection: await collectionState(db, companyId, inv, full.events) }
   } catch (e) {
     if (e instanceof SuperPdpNotConnectedError) return { state: "NOT_CONNECTED" }
     console.error("[facture-electronique] suivi indisponible", e instanceof Error ? e.message : "erreur")
     return { state: "UNAVAILABLE", message: platformMessage(e) }
+  }
+}
+
+async function directoryState(db: PrismaClient, companyId: string, invoiceId: string, s: SuperPdpSession, f?: Fetch): Promise<DirectoryState> {
+  try {
+    const siren = await buyerSiren(db, companyId, invoiceId)
+    if (!siren) return "NO_SIREN"
+    return (await lookupDirectory(s, siren, f)).active ? "LISTED" : "NOT_LISTED"
+  } catch (e) {
+    console.error("[facture-electronique] annuaire illisible", e instanceof Error ? e.message : "erreur")
+    return "UNKNOWN"
   }
 }
 

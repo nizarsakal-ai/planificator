@@ -234,3 +234,20 @@ Ni migration, ni drapeau, ni réglage nouveau.
 
 **Limites**
 - Une seule personne prévenue (celle qui a connecté le compte), pas tous les administrateurs.
+
+## Lot PA10 — client vérifié dans l'annuaire avant la transmission (17/12/2026)
+
+**Ce qui change**
+- Sur une facture émise pas encore transmise, la carte Super PDP vérifie le client dans l'annuaire national de la facturation électronique (lu par Super PDP, par le SIREN figurant sur la facture) :
+  - inscrit avec une adresse active : « la plateforme pourra lui remettre la facture » ;
+  - absent : la plateforme ne pourra pas encore lui remettre la facture ; vérifier son SIREN ou lui envoyer le PDF habituel ;
+  - SIREN manquant : compléter la fiche client (SIRET) ;
+  - annuaire illisible : message discret.
+- Information seulement : le bouton « Transmettre par la plateforme » reste disponible dans tous les cas.
+- Le SIREN est celui de l'identité figée de la facture, sinon celui de la fiche client.
+- Ni migration, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` 71 (4 nouveaux : lecture de l'annuaire, SIREN de la facture, carte dans les quatre cas, câblage) ; `test:accounting`, `test:accounting:c5`, `test:billing`, `test:billing:c2`, `test:navigation`.
+
+**Limites**
+- Une seule lecture à l'ouverture de la carte (recharger la page pour relire) ; les factures déjà transmises ne sont pas concernées.

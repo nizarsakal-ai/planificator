@@ -182,3 +182,21 @@ export async function declareDisputed(s: SuperPdpSession, remoteId: number, reas
   if (res.status !== 200 && res.status !== 201) throw new SuperPdpError("HTTP", res.status)
   return parseEvent(await res.json().catch(() => null))
 }
+
+// ─── Lot PA10 — annuaire national de la facturation électronique ───
+
+export interface DirectoryLookup { active: boolean; identifier: string | null }
+
+/** Le SIREN est-il inscrit, avec une adresse active, dans l'annuaire national (lu par Super PDP) ? */
+export async function lookupDirectory(s: SuperPdpSession, siren: string, f: Fetch = fetch): Promise<DirectoryLookup> {
+  const res = await authed(s, f, `/v1.beta/french_directory/entries?number=${encodeURIComponent(siren)}`, { headers: { Accept: "application/json" } })
+  if (res.status !== 200) throw new SuperPdpError("HTTP", res.status)
+  const body = (await res.json().catch(() => null)) as { data?: unknown } | null
+  if (!Array.isArray(body?.data)) throw new SuperPdpError("HTTP", res.status)
+  const entries = body.data.flatMap((raw) => {
+    const r = raw as Record<string, unknown> | null
+    return r && typeof r.identifier === "string" ? [{ identifier: r.identifier, active: r.is_active === true }] : []
+  })
+  const active = entries.find((e) => e.active)
+  return { active: Boolean(active), identifier: active?.identifier ?? null }
+}
