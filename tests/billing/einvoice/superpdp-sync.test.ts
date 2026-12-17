@@ -63,9 +63,9 @@ test("encaissement : factures soldées récemment examinées, plafonnées ; « p
   assert.deepEqual(declared, ["co1:a", "co1:b", "co1:c", "co2:x"], "co2 : arrêt après la panne, sans y revenir")
   assert.equal(r?.declared, 1)
   assert.equal(r?.failures, 1)
-  const q = invoiceQueries[0] as { where: { status: string; kind: string; paidAt: { gte: Date } }; take: number }
+  const q = invoiceQueries[0] as { where: { status: string; kind: { in: string[] }; paidAt: { gte: Date } }; take: number }
   assert.equal(q.where.status, "PAID")
-  assert.equal(q.where.kind, "INVOICE")
+  assert.deepEqual(q.where.kind.in, ["INVOICE", "DEPOSIT"], "lot PA14 : factures d'acompte comprises, jamais les avoirs")
   assert.equal(q.where.paidAt.gte.getTime(), NOW.getTime() - COLLECT_WINDOW_DAYS * 86_400_000)
   assert.equal(q.take, MAX_COLLECT_PER_RUN)
 })
