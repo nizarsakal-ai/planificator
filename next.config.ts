@@ -109,6 +109,14 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [],
   },
+  // 17/12/2026 : arrêts par manque de mémoire de la compilation sur Vercel (3 constructions sur 4, PR #486 et main).
+  // Sans cache disque, webpack ne garde plus en mémoire de quoi l'écrire : pic mesuré du plus gros processus de
+  // compilation de 4,6 Go à 2,0 Go (ensemble de 6,2 à 3,9 Go), durée de compilation inchangée, sortie identique.
+  // Le développement local garde son cache.
+  webpack: (config, { dev }) => {
+    if (!dev) config.cache = false
+    return config
+  },
 }
 
 export default withPWA(nextConfig)
