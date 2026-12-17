@@ -4,9 +4,13 @@
  * - l'autorisation Super PDP d'une société a expiré : plus rien ne passe tant qu'elle n'est pas reconnectée.
  * Destinataires (lot PA11) : la personne qui a connecté le compte Super PDP (personne de référence du lot PA5) et tous
  * les administrateurs actifs de la société (compte rattaché à la société, ou fiche administrateur dans la société).
+ * Lot PA12 : les factures reçues sont aussi signalées aux personnes qui ont l'accès délégué « Comptabilité » ou
+ * « Factures fournisseurs » (fiche salarié ou chef d'équipe active). L'alerte de reconnexion reste aux administrateurs,
+ * seuls à pouvoir reconnecter le compte.
  * Notifications internes seulement, jamais d'e-mail ; l'alerte de reconnexion n'est répétée qu'une fois par semaine.
  */
-import type { PrismaClient } from "@prisma/client"
+import type { PrismaClient, Role } from "@prisma/client"
+import { GRANTABLE_ROLES, MODULE_COMPTABILITE, MODULE_FACTURES_FOURNISSEURS, grantableKeysForRole } from "@/lib/access/module-catalog"
 import { SUPERPDP_CONNECTOR } from "./superpdp-oauth"
 
 export const IMPORTED_TITLE = "Factures reçues par Super PDP"
@@ -29,6 +33,27 @@ export async function alertRecipients(db: PrismaClient, companyId: string, refer
     orderBy: { createdAt: "asc" }, select: { userId: true },
   })
   return [...new Set([...(referenceUserId ? [referenceUserId] : []), ...admins.map((a) => a.id), ...profiles.map((p) => p.userId)])]
+}
+
+/** Lot PA12 — personnes ayant la coche « Comptabilité » ou « Factures fournisseurs » (fiche active, compte actif). Erreur ⇒ personne. */
+export async function delegatedInvoiceRecipients(db: PrismaClient, companyId: string): Promise<string[]> {
+  try {
+    const rows = await db.employeeModuleGrant.findMany({
+      where: {
+        companyId, moduleKey: { in: [MODULE_COMPTABILITE, MODULE_FACTURES_FOURNISSEURS] },
+        employee: { active: true, role: { in: GRANTABLE_ROLES as Role[] }, user: { active: true }, company: { active: true } },
+      },
+      orderBy: { createdAt: "asc" }, select: { moduleKey: true, employee: { select: { userId: true, role: true } } },
+    })
+    return [...new Set(rows.filter((r) => grantableKeysForRole(r.employee.role).includes(r.moduleKey)).map((r) => r.employee.userId))]
+  } catch {
+    return []
+  }
+}
+
+/** Destinataires de l'alerte « factures reçues » : personne de référence, administrateurs, puis accès délégués, sans doublon. */
+export async function importedRecipients(db: PrismaClient, companyId: string, referenceUserId: string | null): Promise<string[]> {
+  return [...new Set([...(await alertRecipients(db, companyId, referenceUserId)), ...(await delegatedInvoiceRecipients(db, companyId))])]
 }
 
 /** Nouvelles factures reçues : une notification par destinataire ; renvoie le nombre créé. */
