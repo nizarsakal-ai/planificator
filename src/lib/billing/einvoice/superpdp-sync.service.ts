@@ -14,7 +14,7 @@ import { assertStillAccountingAdmin, type AccountingContext } from "@/lib/accoun
 import { importReceivedInvoices, type ImportResult } from "./reception.service"
 import { declareInvoiceCollected, type CollectResult } from "./transmission.service"
 import { readSuperPdpAppConfig, SUPERPDP_CONNECTOR } from "./superpdp-oauth"
-import { alertRecipients, brokenConnections, notifyImported, notifyReconnect } from "./superpdp-notify.service"
+import { alertRecipients, brokenConnections, importedRecipients, notifyImported, notifyReconnect } from "./superpdp-notify.service"
 import { recentBuyerStatusCandidates, syncBuyerStatuses, type BuyerStatusResult } from "./buyer-status.service"
 
 /** Factures soldées depuis au plus autant de jours, examinées pour la déclaration d'encaissement. */
@@ -105,7 +105,7 @@ export async function runSuperPdpSync(db: PrismaClient, deps: SyncDeps = {}): Pr
         if (res.ok) Object.assign(r, { imported: res.value.imported, unreadable: res.value.unreadable, failed: res.value.failed, remaining: res.value.remaining })
         else r.failed++
         if (r.imported > 0) {
-          try { report.alerts += await notifyImported(db, companyId, await alertRecipients(db, companyId, userId), r.imported) } catch { console.error("[superpdp-sync] notification non creee") }
+          try { report.alerts += await notifyImported(db, companyId, await importedRecipients(db, companyId, userId), r.imported) } catch { console.error("[superpdp-sync] notification non creee") }
         }
       }
     } catch (e) {

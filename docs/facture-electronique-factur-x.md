@@ -270,3 +270,16 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Notifications dans Planificator seulement, pas d'e-mail.
 - Les accès délégués (salarié avec la coche « Factures fournisseurs ») ne sont pas prévenus.
+
+## Lot PA12 — factures reçues signalées aussi aux accès délégués (17/12/2026)
+
+**Ce qui change**
+- L'alerte du matin « Factures reçues par Super PDP » est aussi envoyée aux salariés et chefs d'équipe qui ont la coche « Comptabilité » ou « Factures fournisseurs » (fiche active, compte actif, société active). Ce sont eux qui valident souvent ces factures.
+- L'alerte « Super PDP à reconnecter » reste réservée aux administrateurs : eux seuls peuvent reconnecter le compte.
+- Une même personne n'est jamais prévenue deux fois. Si la lecture des coches échoue, seuls les administrateurs sont prévenus, sans rien casser.
+- Ni migration, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` (alertes : 7 tests, dont accès délégués, rôle non autorisé ignoré, lecture des coches en échec).
+
+**Limites**
+- Notifications dans Planificator seulement, pas d'e-mail.

@@ -1,23 +1,28 @@
-/** Lots PA9 et PA11 — notifications du passage du matin (factures reçues, autorisation expirée), envoyées aussi aux administrateurs. */
+/** Lots PA9, PA11 et PA12 — notifications du passage du matin (factures reçues, autorisation expirée) : administrateurs et accès délégués. */
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { IMPORTED_TITLE, RECONNECT_TITLE, alertRecipients, importedMessage, notifyImported, notifyReconnect } from "@/lib/billing/einvoice/superpdp-notify.service"
+import { IMPORTED_TITLE, RECONNECT_TITLE, alertRecipients, delegatedInvoiceRecipients, importedRecipients, importedMessage, notifyImported, notifyReconnect } from "@/lib/billing/einvoice/superpdp-notify.service"
 import { runSuperPdpSync } from "@/lib/billing/einvoice/superpdp-sync.service"
 
 const ENV = { SUPERPDP_CLIENT_ID: "client-test", SUPERPDP_CLIENT_SECRET: "secret-de-test", NEXTAUTH_URL: "https://www.planificatorpro.fr" }
 const NOW = new Date("2026-12-17T07:00:00Z")
 type Notif = { userId: string; companyId: string; type: string; title: string; message: string; link: string }
 
-type Admins = Record<string, { users?: string[]; profiles?: string[] }>
+type Admins = Record<string, { users?: string[]; profiles?: string[]; grants?: { userId: string; role: string; moduleKey: string }[] }>
 
-function fakeDb(o: { active?: { id: string; companyId: string }[]; broken?: { id: string; companyId: string }[]; recent?: boolean | string[]; admins?: Admins } = {}) {
+function fakeDb(o: { active?: { id: string; companyId: string }[]; broken?: { id: string; companyId: string }[]; recent?: boolean | string[]; admins?: Admins; grantsFail?: boolean } = {}) {
   const created: Notif[] = []
   const recentQueries: unknown[] = []
   const adminQueries: unknown[] = []
   const db = {
     user: { findMany: async (q: { where: { companyId: string } }) => { adminQueries.push(q); return (o.admins?.[q.where.companyId]?.users ?? []).map((id) => ({ id })) } },
     employee: { findMany: async (q: { where: { companyId: string } }) => { adminQueries.push(q); return (o.admins?.[q.where.companyId]?.profiles ?? []).map((userId) => ({ userId })) } },
+    employeeModuleGrant: { findMany: async (q: { where: { companyId: string } }) => {
+      adminQueries.push(q)
+      if (o.grantsFail) throw new Error("table absente")
+      return (o.admins?.[q.where.companyId]?.grants ?? []).map((g) => ({ moduleKey: g.moduleKey, employee: { userId: g.userId, role: g.role } }))
+    } },
     integrationConnection: { findMany: async (q: { where: { status: string } }) => (q.where.status === "ERROR" ? o.broken ?? [] : o.active ?? []) },
     invoice: { findMany: async () => [] },
     supplierInvoice: { findMany: async () => [] },
@@ -64,6 +69,27 @@ test("destinataires : personne de référence d'abord, puis administrateurs du c
   assert.deepEqual(profiles.where, { companyId: "co1", active: true, role: "ADMIN", user: { active: true }, company: { active: true } })
 })
 
+test("accès délégués (lot PA12) : coche Comptabilité ou Factures fournisseurs, fiche et compte actifs, sans doublon", async () => {
+  const { db, adminQueries } = fakeDb({ admins: { co1: {
+    users: ["admin-a"],
+    grants: [
+      { userId: "ines", role: "EMPLOYEE", moduleKey: "factures-fournisseurs" },
+      { userId: "ines", role: "EMPLOYEE", moduleKey: "comptabilite" },
+      { userId: "chef", role: "TEAM_LEADER", moduleKey: "comptabilite" },
+      { userId: "admin-a", role: "EMPLOYEE", moduleKey: "comptabilite" },
+      { userId: "ancien-role", role: "ADMIN", moduleKey: "comptabilite" },
+    ],
+  } } })
+  assert.deepEqual(await delegatedInvoiceRecipients(db, "co1"), ["ines", "chef", "admin-a"], "un rôle qui ne peut pas détenir de coche est ignoré")
+  const q = adminQueries[0] as { where: Record<string, unknown> }
+  assert.deepEqual(q.where, {
+    companyId: "co1", moduleKey: { in: ["comptabilite", "factures-fournisseurs"] },
+    employee: { active: true, role: { in: ["EMPLOYEE", "TEAM_LEADER"] }, user: { active: true }, company: { active: true } },
+  })
+  assert.deepEqual(await importedRecipients(db, "co1", "u-ref"), ["u-ref", "admin-a", "ines", "chef"])
+  assert.deepEqual(await delegatedInvoiceRecipients(fakeDb({ grantsFail: true }).db, "co1"), [], "lecture impossible : personne de plus, rien de cassé")
+})
+
 test("reconnexion : chaque destinataire au plus une fois par semaine", async () => {
   const { db, created } = fakeDb({ recent: ["admin-a"] })
   assert.equal(await notifyReconnect(db, "co1", ["u-ref", "admin-a", "admin-b"], NOW), 2)
@@ -73,7 +99,7 @@ test("reconnexion : chaque destinataire au plus une fois par semaine", async () 
 test("passage du matin : factures importées notifiées ; autorisation expirée signalée, y compris sans personne de référence", async () => {
   const { db, created } = fakeDb({
     active: [{ id: "c1", companyId: "co1" }, { id: "c2", companyId: "co2" }], broken: [{ id: "c3", companyId: "co3" }, { id: "c4", companyId: "co4" }],
-    admins: { co1: { users: ["admin-1"] }, co4: { profiles: ["admin-4"] } },
+    admins: { co1: { users: ["admin-1"], grants: [{ userId: "compta-1", role: "EMPLOYEE", moduleKey: "factures-fournisseurs" }] }, co4: { profiles: ["admin-4"], grants: [{ userId: "compta-4", role: "EMPLOYEE", moduleKey: "comptabilite" }] } },
   })
   const r = await runSuperPdpSync(db, {
     env: ENV, now: NOW,
@@ -82,9 +108,9 @@ test("passage du matin : factures importées notifiées ; autorisation expirée 
     declare: async () => ({ ok: true, already: true }),
   })
   assert.deepEqual(created.map((n) => `${n.companyId}:${n.userId}:${n.title}`), [
-    `co1:u-co1:${IMPORTED_TITLE}`, `co1:admin-1:${IMPORTED_TITLE}`, `co3:u-co3:${RECONNECT_TITLE}`, `co4:admin-4:${RECONNECT_TITLE}`,
-  ], "co2 : rien d'importé ; co4 : personne de référence sans accès, l'administrateur est prévenu")
-  assert.equal(r?.alerts, 4)
+    `co1:u-co1:${IMPORTED_TITLE}`, `co1:admin-1:${IMPORTED_TITLE}`, `co1:compta-1:${IMPORTED_TITLE}`, `co3:u-co3:${RECONNECT_TITLE}`, `co4:admin-4:${RECONNECT_TITLE}`,
+  ], "co2 : rien d'importé ; co4 : personne de référence sans accès, l'administrateur est prévenu ; accès délégué : factures reçues seulement")
+  assert.equal(r?.alerts, 5)
   assert.equal(r?.failures, 0)
 })
 
