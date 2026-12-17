@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto"
+import { OVH_HR_STORE } from "./ovh-drive"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { resolveCompanyAccess } from "@/lib/company-access"
 import { MODULE_DOCUMENTS_RH } from "@/lib/access/module-catalog"
@@ -49,6 +50,9 @@ export class PrismaHrTx implements Tx {
   }
   storage(companyId:string){return this.db.hrDocumentStore.findUnique({where:{companyId}})}
   async connection(companyId:string){
+    // Coffre OVH : la « connexion » est le stockage d'objets lui-même, sans compte Google.
+    const store=await this.db.hrDocumentStore.findUnique({where:{companyId},select:{accountEmail:true}})
+    if(store?.accountEmail===OVH_HR_STORE)return {generation:OVH_HR_STORE,accountEmail:OVH_HR_STORE}
     await this.db.$queryRaw`SELECT id FROM worksite_photo_drive_connections WHERE "companyId"=${companyId} FOR SHARE`
     const current=await this.db.worksitePhotoDriveConnection.findUnique({where:{companyId}})
     return current?.status==="ACTIVE"?{generation:digest(current.refreshToken),accountEmail:current.accountEmail.toLowerCase()}:null
