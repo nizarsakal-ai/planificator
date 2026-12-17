@@ -71,7 +71,8 @@ test("client : erreurs traduites (accès refusé, facture refusée, réseau)", a
 
 test("service : sans application déclarée = désactivé ; non connectée = invitation ; brouillon exclu ; suivi lu", async () => {
   const db = {
-    invoice: { findFirst: async ({ where }: { where: { id: string; companyId: string } }) => (where.companyId === "co1" ? { id: where.id, status: where.id === "draft" ? "DRAFT" : "SENT" } : null) },
+    invoice: { findFirst: async ({ where }: { where: { id: string; companyId: string } }) => (where.companyId === "co1" ? { id: where.id, status: where.id === "draft" ? "DRAFT" : "SENT", client: { siret: null } } : null) },
+    invoiceDocumentSnapshot: { findFirst: async () => null },
     integrationConnection: { findFirst: async () => null },
   } as never
   const noApp = { NEXTAUTH_URL: "https://www.planificatorpro.fr" }
@@ -83,7 +84,7 @@ test("service : sans application déclarée = désactivé ; non connectée = inv
   assert.deepEqual(await transmitInvoice(db, "co1", "inv-1", { env: app }), { ok: false, error: NOT_CONNECTED_MESSAGE })
   const session = async () => SESSION
   const none = fakeFetch(() => ({ status: 200, body: { data: [], has_before: false } })).f
-  assert.deepEqual(await getTransmission(db, "co1", "inv-1", { session, fetch: none }), { state: "NOT_SENT" })
+  assert.deepEqual(await getTransmission(db, "co1", "inv-1", { session, fetch: none }), { state: "NOT_SENT", directory: "NO_SIREN" })
   const sent = fakeFetch((url) => (url.endsWith("/invoices/7") ? { status: 200, body: { id: 7, external_id: "inv-1", events: [{ status_code: "fr:203", created_at: "2026-12-16T12:00:00Z" }] } } : { status: 200, body: { data: [{ id: 7, external_id: "inv-1" }], has_before: false } })).f
   const v = await getTransmission(db, "co1", "inv-1", { session, fetch: sent })
   assert.equal(v.state, "SENT"); assert.equal(v.state === "SENT" && v.status?.label, "Mise à disposition du client")
