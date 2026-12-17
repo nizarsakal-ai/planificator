@@ -299,3 +299,17 @@ Ni migration, ni drapeau, ni réglage nouveau.
 **Limites**
 - Le format UBL n'est toujours pas lu (les factures reçues par Super PDP arrivent déjà converties en Factur-X).
 - La saisie comptable d'une facture fournisseur ne montre toujours que l'en-tête et les totaux.
+
+## Lot PA13 — e-mail aux administrateurs quand Super PDP est à reconnecter (17/12/2026)
+
+**Ce qui change**
+- Quand l'autorisation Super PDP d'une société a expiré ou a été retirée, l'alerte « Super PDP à reconnecter » part aussi **par e-mail** à chaque destinataire de la notification (personne de référence et administrateurs). Un administrateur qui ne se connecte pas tous les jours est ainsi prévenu : sans reconnexion, plus aucune facture reçue ni statut ne passe.
+- Même rythme que la notification : au plus une fois par semaine et par personne.
+- Le message donne le nom de la société et un bouton vers Paramètres de facturation ; ni jeton, ni code technique, ni donnée de facture.
+- Un e-mail refusé par le service d'envoi n'empêche ni la notification ni les autres e-mails. La réponse de la tâche du matin compte les e-mails envoyés.
+- L'alerte « factures reçues » reste dans Planificator seulement. Ni migration, ni réglage nouveau (service d'envoi Resend déjà en place).
+
+**Vérifications** : `test:billing:einvoice` (alertes : 8 tests, dont rythme hebdomadaire, personne sans adresse, envoi refusé, e-mail jamais pour les factures reçues).
+
+**Limites**
+- Les accès délégués (lot PA12) ne reçoivent pas d'e-mail : ils ne peuvent pas reconnecter le compte.
