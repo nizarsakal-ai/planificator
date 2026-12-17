@@ -184,7 +184,7 @@
           "date": {
             "$date": "2026-11-29T23:00:00.000Z"
           },
-          "status": "PENDING"
+          "status": "CONFIRMED"
         }
       },
       "inTx": true
@@ -224,7 +224,7 @@
           "date": {
             "$date": "2026-11-30T23:00:00.000Z"
           },
-          "status": "PENDING"
+          "status": "CONFIRMED"
         }
       },
       "inTx": true
@@ -264,7 +264,7 @@
           "date": {
             "$date": "2026-12-01T23:00:00.000Z"
           },
-          "status": "PENDING"
+          "status": "CONFIRMED"
         }
       },
       "inTx": true
@@ -317,7 +317,7 @@
           "companyId": "company-A",
           "type": "ASSIGNMENT_CREATED",
           "title": "Nouvelle affectation — Chantier Alpha",
-          "message": "Votre équipe est affectée du 30 novembre au 02 décembre. Confirmez ou refusez.",
+          "message": "Votre équipe est affectée du 30 novembre au 02 décembre. En cas d'empêchement, appuyez sur « Je ne peux pas ».",
           "link": "/planning"
         }
       },
