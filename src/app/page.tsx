@@ -70,9 +70,9 @@ export default async function HomePage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(STRUCTURED_DATA).replace(/</g, "\\u003c") }} />
       <div className="mx-auto max-w-[1360px] px-6 lg:px-10">
         {/* Barre du site */}
-        <header className="flex items-center justify-between gap-6 border-b border-pf-line py-5">
-          <Link href="/" className="flex items-center gap-2.5 text-[24px] font-bold tracking-[-0.02em]">
-            <PlanificatorMark className="h-9 w-9" />
+        <header className="flex items-center justify-between gap-3 border-b border-pf-line py-5 sm:gap-6">
+          <Link href="/" className="flex items-center gap-2 text-[20px] font-bold tracking-[-0.02em] sm:gap-2.5 sm:text-[24px]">
+            <PlanificatorMark className="h-7 w-7 sm:h-9 sm:w-9" />
             Planificator
           </Link>
           <nav className="hidden items-center gap-9 text-[15px] font-semibold text-pf-ink/80 md:flex" aria-label="Sections">
@@ -81,9 +81,9 @@ export default async function HomePage() {
           </nav>
           <Link
             href="/login"
-            className="group inline-flex items-center gap-2 rounded-md bg-pf-primary px-5 py-3 text-[15px] font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none"
+            className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md bg-pf-primary px-3 py-2.5 text-[14px] font-semibold text-white min-[360px]:px-3.5 sm:gap-2 sm:px-5 sm:py-3 sm:text-[15px] transition-[filter] hover:brightness-110 motion-reduce:transition-none"
           >
-            Se connecter <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
+            Se connecter <ArrowRight className="hidden h-4 w-4 transition-transform min-[360px]:block group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
           </Link>
         </header>
 
