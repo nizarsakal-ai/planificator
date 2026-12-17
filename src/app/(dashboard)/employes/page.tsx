@@ -21,6 +21,12 @@ import { getHeadcountSeries } from "@/lib/hr-hours/headcount.service"
 import { HeadcountChart } from "@/components/hr-hours/HeadcountChart"
 import { parisToday } from "@/lib/equipment/equipment.core"
 import { serverNow } from "@/lib/billing/clock"
+import { resolveHrDocumentNavigation } from "@/lib/hr-documents/navigation"
+import { countToSort, loadDossiers } from "@/lib/hr-documents/dossier.service"
+import { dossierCounters } from "@/lib/hr-documents/dossier.core"
+import { todayInParis } from "@/lib/hr-documents/dossier-today"
+import { DossierCounters } from "@/components/employes/DossierCounters"
+import type { DossierSummary } from "@/components/employes/DossierSummary"
 
 export const metadata: Metadata = { title: "Employés" }
 
@@ -66,6 +72,14 @@ export default async function EmployesPage() {
   const employees = toEmployeeViewItems(rows, companyId)
   const fuelTicket = await loadFuelTicketAccess(companyId, baseRoleOf(session.user))
   const stats = computeEmployeeStats(employees)
+  // Dossiers salariés : seulement pour les habilités « documents RH » (lecture), sur les fiches actives.
+  const dossierView = (await resolveHrDocumentNavigation()).hrDocumentsManageNavVisible ? await (async () => {
+    const actives = rows.filter((r) => r.active).map((r) => ({ id: r.id, jobTitle: r.jobTitle }))
+    const [map, toSort] = await Promise.all([loadDossiers(prisma, companyId, actives, todayInParis()), countToSort(prisma, companyId)])
+    const summaries: Record<string, DossierSummary> = {}
+    for (const [id, d] of map) summaries[id] = { received: d.received, required: d.required, next: d.next && { label: d.next.label, daysLeft: d.next.daysLeft, status: d.next.status } }
+    return { summaries, counters: dossierCounters(map.values()), toSort }
+  })() : null
   // Heures RH, lot 9 : courbe des effectifs, réservée aux administrateurs (le chef d'équipe ne voit pas toute la société).
   const headcount = isHrHoursEnabled() && ["ADMIN", "SUPER_ADMIN"].includes(session.user.role) && rows.length > 0
     ? await getHeadcountSeries(prisma, companyId, parisToday(serverNow())) : null
@@ -84,8 +98,7 @@ export default async function EmployesPage() {
         </div>
       </div>
 
-      <EmployeStats stats={stats} />
-      {headcount && <HeadcountChart points={headcount} />}
+      {dossierView ? <DossierCounters counters={dossierView.counters} toSort={dossierView.toSort} /> : <EmployeStats stats={stats} />}
 
       {employees.length === 0 ? (
         <Card>
@@ -96,8 +109,11 @@ export default async function EmployesPage() {
           </CardContent>
         </Card>
       ) : (
-        <EmployesView employees={employees} fuelTicket={fuelTicket} />
+        <EmployesView employees={employees} fuelTicket={fuelTicket} dossiers={dossierView?.summaries ?? null} />
       )}
+
+      {/* Effectifs : en bas, c'est une lecture, pas une action. */}
+      {headcount && <HeadcountChart points={headcount} />}
     </div>
   )
 }

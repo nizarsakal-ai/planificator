@@ -5,7 +5,6 @@ import { notFound } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import Link from "next/link"
 import { ArrowLeft, Mail, Phone, Calendar, Users } from "@/components/icons/icones"
-import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { getInitials } from "@/lib/utils"
 import { AvatarUpload } from "@/components/employes/AvatarUpload"
@@ -19,6 +18,9 @@ import { moduleOptionsFor } from "@/lib/access/module-availability"
 import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { EmployeeContractCard } from "@/components/hr-hours/EmployeeContractCard"
+import { EmployeeDossierCard } from "@/components/employes/EmployeeDossierCard"
+import { loadDossiers } from "@/lib/hr-documents/dossier.service"
+import { todayInParis } from "@/lib/hr-documents/dossier-today"
 
 export const metadata: Metadata = { title: "Profil employé" }
 
@@ -108,8 +110,10 @@ export default async function EmployeDetailPage({
     return { modules, togglable, initial }
   })() : null
   const team          = employee.teamMemberships[0]?.team
-  const approvedDays  = employee.absences.filter(a => a.status === "APPROVED")
-    .reduce((s, a) => s + Math.round((a.endDate.getTime() - a.startDate.getTime()) / 86_400_000) + 1, 0)
+  // Dossier : réservé aux habilités « documents RH » (lecture), jamais au seul rôle.
+  const dossier = rhNavigation.hrDocumentsManageNavVisible
+    ? (await loadDossiers(prisma, employee.companyId, [{ id: employee.id, jobTitle: employee.jobTitle }], todayInParis())).get(employee.id) ?? null
+    : null
 
   return (
     <div className="space-y-6 max-w-4xl">
@@ -181,30 +185,9 @@ export default async function EmployeDetailPage({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-slate-900">{employee.employeeAssignments.length}</p>
-            <p className="text-xs text-slate-500 mt-0.5">Affectations ce mois</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-slate-900">{employee.absences.length}</p>
-            <p className="text-xs text-slate-500 mt-0.5">Absences cette année</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4 text-center">
-            <p className="text-2xl font-bold text-slate-900">{approvedDays}</p>
-            <p className="text-xs text-slate-500 mt-0.5">Jours approuvés cette année</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {accessCard && (
-        <ModuleAccessCard employeeId={employee.id} employeeName={fullName} employeeRole={employee.role}
-          modules={accessCard.modules} togglable={accessCard.togglable} initial={accessCard.initial} />
+      {dossier && (
+        <EmployeeDossierCard dossier={dossier} canEdit={isAdmin}
+          addHref={employee.active ? `/rh/documents?employeeId=${encodeURIComponent(employee.id)}` : undefined} />
       )}
 
       {/* Heures RH, lot 7 : contrat du salarié, réservé aux administrateurs et au drapeau du module. */}
@@ -228,6 +211,12 @@ export default async function EmployeDetailPage({
         assignments={employee.employeeAssignments}
         expenses={employee.expenseReports}
       />
+
+      {/* Accès aux modules : en dernier, c'est un réglage rare. */}
+      {accessCard && (
+        <ModuleAccessCard employeeId={employee.id} employeeName={fullName} employeeRole={employee.role}
+          modules={accessCard.modules} togglable={accessCard.togglable} initial={accessCard.initial} />
+      )}
     </div>
   )
 }

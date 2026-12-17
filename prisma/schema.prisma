@@ -3991,6 +3991,8 @@ model HrDocument {
   reviewedById String?
   createdAt    DateTime            @default(now())
   publishedAt  DateTime?
+  // Dossier salarié (17/12/2026) : fin de validité de la pièce (titre de séjour, visite médicale, CACES…), suivie par une échéance.
+  expiresAt    DateTime?           @db.Date
   employee     Employee            @relation(fields: [employeeId, companyId], references: [id, companyId], onDelete: Restrict)
   events       HrDocumentEvent[]
   receipts     HrDocumentReceipt[]
