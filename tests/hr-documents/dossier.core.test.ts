@@ -80,3 +80,13 @@ test("date d'expiration saisie : calendrier réel seulement", () => {
   assert.equal(parseExpiryDate("28/02/2027"), null)
   assert.equal(parseExpiryDate(""), null)
 })
+
+import { pieceRequestBody, requestedPiece } from "../../src/lib/hr-documents/dossier.core"
+
+test("demande de pièce : le texte envoyé est relu côté salarié", () => {
+  assert.deepEqual(requestedPiece(pieceRequestBody("RIB")), { label: "RIB", category: "BANK_DETAILS" })
+  assert.deepEqual(requestedPiece(pieceRequestBody("Identité ou titre de séjour")), { label: "Identité ou titre de séjour", category: null })
+  assert.deepEqual(requestedPiece(pieceRequestBody("Permis de conduire")), { label: "Permis de conduire", category: "DRIVING_LICENSE" })
+  assert.equal(requestedPiece("Pouvez-vous m'envoyer votre RIB ?"), null)
+  assert.equal(requestedPiece(pieceRequestBody("Pièce inconnue")), null)
+})

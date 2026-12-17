@@ -19,7 +19,7 @@ import { readEmployeeModuleGrants } from "@/lib/access/module-grants"
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { EmployeeContractCard } from "@/components/hr-hours/EmployeeContractCard"
 import { EmployeeDossierCard } from "@/components/employes/EmployeeDossierCard"
-import { loadDossiers } from "@/lib/hr-documents/dossier.service"
+import { loadDossiers, openPieceRequests } from "@/lib/hr-documents/dossier.service"
 import { todayInParis } from "@/lib/hr-documents/dossier-today"
 
 export const metadata: Metadata = { title: "Profil employé" }
@@ -187,6 +187,7 @@ export default async function EmployeDetailPage({
 
       {dossier && (
         <EmployeeDossierCard dossier={dossier} canEdit={isAdmin}
+          request={hrSpace?.canWrite ? { employeeId: employee.id, open: await openPieceRequests(prisma, employee.companyId, employee.id, dossier.pieces.map((p) => p.label)) } : undefined}
           addHref={employee.active ? `/rh/documents?employeeId=${encodeURIComponent(employee.id)}` : undefined} />
       )}
 

@@ -20,6 +20,7 @@ export async function resolveEmployeeHrSpace(){
   try{
     return await new PrismaHrRepository(hrDb()).run(await hrIdentity(),async(_,a)=>a.capabilities.includes("READ")?{
       canAccept:a.capabilities.includes("IMPORT"),canWrite:a.capabilities.includes("IMPORT"),images:imagesEnabled(),
+      requestMail:process.env.HR_DOCUMENT_MAIL_ENABLED==="true",
       categories:availableCategories().map(({code,label,family})=>({code,label,family})),
     }:null)
   }catch{return null}
