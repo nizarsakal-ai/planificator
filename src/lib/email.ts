@@ -181,7 +181,7 @@ export async function sendAssignmentCreatedEmail({
         Bonjour <strong>${teamLeaderName}</strong>,<br><br>
         Votre équipe a été affectée au chantier <strong>${worksiteName}</strong>
         (${companyName}) le <strong>${dateLabel}</strong>.<br>
-        Connectez-vous pour confirmer ou refuser.
+        Rien à confirmer. En cas d'empêchement, appuyez sur « Je ne peux pas » dans votre planning.
       </p>
       ${btn(url, "Voir mon planning")}
       ${footer()}

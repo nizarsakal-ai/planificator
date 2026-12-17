@@ -353,6 +353,15 @@ export async function updateAssignmentStatus(
     return { error: "La raison du refus est obligatoire." }
   }
 
+  // Seuls un administrateur de l'entreprise ou le chef de l'équipe affectée peuvent changer l'affectation.
+  const current = await prisma.assignment.findFirst({
+    where: { id: assignmentId, worksite: { companyId: session.user.companyId ?? "" } },
+    select: { status: true, team: { select: { leader: { select: { userId: true } } } } },
+  })
+  const isAdmin = ["ADMIN", "SUPER_ADMIN"].includes(session.user.role)
+  if (!current || (!isAdmin && current.team.leader?.userId !== session.user.id)) return { error: "Affectation introuvable." }
+  if (current.status === status) return { success: true }
+
   const assignment = await prisma.assignment.update({
     where: { id: assignmentId },
     data: { status, refusalReason: refusalReason || null },

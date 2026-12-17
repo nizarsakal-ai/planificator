@@ -5,7 +5,7 @@ import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
-import { HardHat, MapPin, Clock, Calendar, Users, CheckCircle2, XCircle, Clock3, FileText } from "@/components/icons/icones"
+import { HardHat, MapPin, Clock, Calendar, Users, CheckCircle2, XCircle, FileText } from "@/components/icons/icones"
 import { AssignmentActions } from "@/components/planning/AssignmentActions"
 import { DailyReportDialog } from "@/components/planning/DailyReportDialog"
 import { SignaturePad } from "@/components/planning/SignaturePad"
@@ -13,7 +13,7 @@ import { SignaturePad } from "@/components/planning/SignaturePad"
 export const metadata: Metadata = { title: "Planning équipe" }
 
 const STATUS_STYLE: Record<string, { label: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  CONFIRMED: { label: "Confirmé",   variant: "default" },
+  CONFIRMED: { label: "Prévu",      variant: "default" },
   PENDING:   { label: "En attente", variant: "secondary" },
   REFUSED:   { label: "Refusé",     variant: "destructive" },
 }
@@ -85,8 +85,7 @@ export default async function PlanningEquipePage() {
   const upcoming = assignments.filter(a => new Date(a.date) >= today)
   const past     = assignments.filter(a => new Date(a.date) <  today)
 
-  const pendingCount   = upcoming.filter(a => a.status === "PENDING").length
-  const confirmedCount = upcoming.filter(a => a.status === "CONFIRMED").length
+  const confirmedCount = upcoming.filter(a => a.status !== "REFUSED").length
 
   return (
     <div className="space-y-6">
@@ -94,22 +93,13 @@ export default async function PlanningEquipePage() {
       <PageBanner theme="planningEquipe" title={<>Planning — {team.name}</>} subtitle={<>{employee.firstName} {employee.lastName} · Chef d&apos;équipe</>} />
 
       {/* Stats rapides */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Card>
-          <CardContent className="p-4 flex items-center gap-3">
-            <Clock3 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
-            <div>
-              <p className="text-2xl font-bold text-slate-900">{pendingCount}</p>
-              <p className="text-xs text-slate-500">En attente</p>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Card>
           <CardContent className="p-4 flex items-center gap-3">
             <CheckCircle2 className="h-5 w-5 shrink-0 text-slate-500" aria-hidden="true" />
             <div>
               <p className="text-2xl font-bold text-slate-900">{confirmedCount}</p>
-              <p className="text-xs text-slate-500">Confirmées</p>
+              <p className="text-xs text-slate-500">Prévues</p>
             </div>
           </CardContent>
         </Card>
@@ -128,11 +118,6 @@ export default async function PlanningEquipePage() {
       <div className="space-y-3">
         <h2 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
           Affectations à venir
-          {pendingCount > 0 && (
-            <span className="inline-flex items-center justify-center h-5 px-1.5 rounded-full bg-amber-100 text-amber-700 text-[11px] font-bold">
-              {pendingCount} à confirmer
-            </span>
-          )}
         </h2>
 
         {upcoming.length === 0 ? (
@@ -190,8 +175,8 @@ export default async function PlanningEquipePage() {
                     <Badge variant={st.variant} className="text-xs shrink-0">{st.label}</Badge>
                   </div>
 
-                  {/* Boutons confirmer/refuser uniquement si en attente */}
-                  {isPending && <AssignmentActions assignmentId={a.id} />}
+                  {/* Acceptée d'office : seulement « Je ne peux pas » tant qu'elle n'est pas refusée */}
+                  {a.status !== "REFUSED" && <AssignmentActions assignmentId={a.id} />}
 
                   {/* Raison du refus */}
                   {a.status === "REFUSED" && a.refusalReason && (

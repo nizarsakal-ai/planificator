@@ -175,43 +175,43 @@
           "id": "assign-one-day",
           "action": "affecterEquipe",
           "file": "assign-one-day.utc.json",
-          "sha256": "4c5595fcd2310d987cfabf2d93d03ec1bcacc9ffccad9fa0c44726a5a62b1981"
+          "sha256": "246474f3763c1397af8413cf344e9c5a99b0eb18b8145566b5eb833241621b07"
         },
         {
           "id": "assign-multi-day",
           "action": "affecterEquipe",
           "file": "assign-multi-day.utc.json",
-          "sha256": "7d4ab4ab9fe4a4a51fd7ff6baaf73589d954362d9a769e9ecb2ad42d65453c80"
+          "sha256": "373f668311761f03d27afa9d5e2d393cfc4cf23dbe177a8946ed67f3d709c478"
         },
         {
           "id": "assign-multi-day-month-boundary",
           "action": "affecterEquipe",
           "file": "assign-multi-day-month-boundary.utc.json",
-          "sha256": "ae4910c17e93ee0721f391d699f8c0b7e9ba0dbdc910d8e4a46bd459dc28ef81"
+          "sha256": "c92b00dff1ca5113ae50d2c613830ba4e13af91b8734af85c1abce499d8a4090"
         },
         {
           "id": "assign-range-across-dst",
           "action": "affecterEquipe",
           "file": "assign-range-across-dst.utc.json",
-          "sha256": "0b3400b8c1b6d548c69ae78d938526eec17a1b9e4c5ee7e1b3a9b4f0964377db"
+          "sha256": "69c5351998dc852b886f92b334eeb06654185db3f9cad164259ca807b1216bce"
         },
         {
           "id": "assign-datefrom-with-time",
           "action": "affecterEquipe",
           "file": "assign-datefrom-with-time.utc.json",
-          "sha256": "c7cc19afae8bc484da02de854ae767432f0f13f8376816517cce631bdfc63165"
+          "sha256": "07123c517b7659f1de72dfc904d2004d729957946ee1d1f4c5a307ce9a0f3583"
         },
         {
           "id": "assign-dateto-absent",
           "action": "affecterEquipe",
           "file": "assign-dateto-absent.utc.json",
-          "sha256": "73913e3398c689f9bcb988475297a1dfae76690ace832b7229f4eaa3f076a170"
+          "sha256": "7c9cc7810b2f45ee29d157792f868fac7f13b937c07c27485ca330ee5a29001e"
         },
         {
           "id": "assign-dateto-key-missing",
           "action": "affecterEquipe",
           "file": "assign-dateto-key-missing.utc.json",
-          "sha256": "92be785ff1322f995a9bdecc4ab6f71c0c21b477b41e6ef2a0b3155f7139fe71"
+          "sha256": "fbe652cf09fbac6de1f211e3e20a4b332c2daf71995b732281a25537d4e8e6b4"
         },
         {
           "id": "assign-dateto-before-datefrom",
@@ -283,73 +283,73 @@
           "id": "assign-team-without-members",
           "action": "affecterEquipe",
           "file": "assign-team-without-members.utc.json",
-          "sha256": "b0fc023c9d338c577ed8b4b569374b5642e2e90ea0598211ce6d547ef0ee1b70"
+          "sha256": "8a82c6e028604c97bb5882c30bff041581387eb0489b82f19d75699098df871c"
         },
         {
           "id": "assign-worksite-already-in-progress",
           "action": "affecterEquipe",
           "file": "assign-worksite-already-in-progress.utc.json",
-          "sha256": "1d14bb42b0c63eb20ac82197b2f37e0e014445189a2879afbb7c97a6c1888955"
+          "sha256": "ad51deac142d36d508df3b36711e4d97124139b2ca9a650f4323145b438d2d32"
         },
         {
           "id": "assign-leader-without-userid",
           "action": "affecterEquipe",
           "file": "assign-leader-without-userid.utc.json",
-          "sha256": "af2d47eb89b9a46faad030126e37916d147e5b37781e99854994de93d117f447"
+          "sha256": "9db8f2bf6eb7f196782f7e3ad3630fb82f69da058e437ad5b2b4a60052bfafa8"
         },
         {
           "id": "assign-no-leader",
           "action": "affecterEquipe",
           "file": "assign-no-leader.utc.json",
-          "sha256": "f060d76af5461c7f5b7aad6c8f4618265e939310e2d09e71a22ccad386f293f3"
+          "sha256": "928faca5820be3336ae4177a5abef810e8df134e05daee22f8b53d8c3b0e13ec"
         },
         {
           "id": "assign-leader-user-without-email",
           "action": "affecterEquipe",
           "file": "assign-leader-user-without-email.utc.json",
-          "sha256": "95b8680e670768125d6d164a7ab9ba62f66bf7c2bdd8476d88f6f0030013ab2d"
+          "sha256": "b23af840654bea82809064dfc77caf0b9cad4cd53719c6819d7da64959c07a1a"
         },
         {
           "id": "assign-leader-user-without-name",
           "action": "affecterEquipe",
           "file": "assign-leader-user-without-name.utc.json",
-          "sha256": "14b095e4828232ca3c530b9f43e408fcdfef6537be251713c3eee224446b210d"
+          "sha256": "0c0aaa8bdcd54d9037c477bdfa19eb576c23c594442d8d9310e4051bacface2f"
         },
         {
           "id": "assign-leader-user-not-found",
           "action": "affecterEquipe",
           "file": "assign-leader-user-not-found.utc.json",
-          "sha256": "07789fa73b6551e23091c6c6108f1d6ce6131bdfbdf9eccccf3b43aa51444db1"
+          "sha256": "ee9a679fd3af545aa8bd8c9c6c27a705c35a277d7aed16d001abb659fef4883f"
         },
         {
           "id": "assign-company-not-found",
           "action": "affecterEquipe",
           "file": "assign-company-not-found.utc.json",
-          "sha256": "dafc084ca0f369d96535965edb83c866112f85a576e111afeb455d732f00c968"
+          "sha256": "527adc4113914eb5d7f2dde31f730f3c9638e2f672f9a2a10f1b7eaf5b989c97"
         },
         {
           "id": "assign-email-rejects",
           "action": "affecterEquipe",
           "file": "assign-email-rejects.utc.json",
-          "sha256": "41e51979f161fc3a38026f11795e417c0cd3f36a11d9ee9bde10077a7d61fc94"
+          "sha256": "653a2e7863dd054ccacf706b75e02ee5c5bcd7d9e4ccf858e8f226ea93db153a"
         },
         {
           "id": "assign-tx-error-assignment-create",
           "action": "affecterEquipe",
           "file": "assign-tx-error-assignment-create.utc.json",
-          "sha256": "e57b2c6362516ba6b1ceebb2f24e51b3e515f13591e4c7136c15384abe269255"
+          "sha256": "ca29e74258639a39aef30a43f4de307d2e259dd4ac88e1ae750e0f3ebd89a61e"
         },
         {
           "id": "assign-tx-error-notification-create",
           "action": "affecterEquipe",
           "file": "assign-tx-error-notification-create.utc.json",
-          "sha256": "ca52fa0591a7108d62b2ca6a161af9a3ed517e3bcadca84cf19dbf04e063fcfc"
+          "sha256": "1f944bfd03a053fe03311f3ab488149aa738d43f408edac4089f548eeb4fd559"
         },
         {
           "id": "assign-tx-error-non-error-value",
           "action": "affecterEquipe",
           "file": "assign-tx-error-non-error-value.utc.json",
-          "sha256": "ba3dcfc9e179e6341212171a34e2959717dfdd52bea84dcc8b48d1d15ee85b0c"
+          "sha256": "3353453d20c604c1adf9f97181b796703dd35405d7e44857c9b1eddf259c6c2b"
         },
         {
           "id": "assign-auth-session-absent",
@@ -524,43 +524,43 @@
           "id": "assign-one-day",
           "action": "affecterEquipe",
           "file": "assign-one-day.europe-paris.json",
-          "sha256": "87190ef122fe8fffe96895bd369713265c1357bd79a20c37c6c9c0edb9d565d2"
+          "sha256": "209372820f68a292470e6c03f206a3a5644e4d4a400b67284f17c3521bcb643d"
         },
         {
           "id": "assign-multi-day",
           "action": "affecterEquipe",
           "file": "assign-multi-day.europe-paris.json",
-          "sha256": "ef7b2af0a7e05a3caba7a39ff6823564e6742a06f58820adf47d71b9040753f6"
+          "sha256": "c01082b9b199332b324f054a22165b543f5c2cf89f2d7f521cf47b2dfe0710ca"
         },
         {
           "id": "assign-multi-day-month-boundary",
           "action": "affecterEquipe",
           "file": "assign-multi-day-month-boundary.europe-paris.json",
-          "sha256": "29c32e10881847773ca904210eb5445c4f3e5d8b74dd91f7eccb874b59962cd4"
+          "sha256": "41043470e2949ce0cec82ed4b15975d5ba6f006a3a397468bf0adafd669a66e9"
         },
         {
           "id": "assign-range-across-dst",
           "action": "affecterEquipe",
           "file": "assign-range-across-dst.europe-paris.json",
-          "sha256": "3a2d2ec620bc15b5b6534564c8a92b347cf62236886f1c72b3ac31b9284844de"
+          "sha256": "47f0f278c68782ef1af919a32d00dbabd8729f564ed96260da0a065b0b9b12f5"
         },
         {
           "id": "assign-datefrom-with-time",
           "action": "affecterEquipe",
           "file": "assign-datefrom-with-time.europe-paris.json",
-          "sha256": "f566914af8f792d91900c39e42da92787aeb2420157c08d70b884cad105bc570"
+          "sha256": "7d0e190b24ff878e7b835c343c1ba50f3b96008ee50a7f72b82c5b00c15a8fe3"
         },
         {
           "id": "assign-dateto-absent",
           "action": "affecterEquipe",
           "file": "assign-dateto-absent.europe-paris.json",
-          "sha256": "7ac5c4c390467240713b2537d8127da0b0b61c18f3fc8f34c9c72d183fc20fbd"
+          "sha256": "92c0cb6d7eb79bb7418eb31483f9eb2fb8504eb61be15f199b508ba8366709a5"
         },
         {
           "id": "assign-dateto-key-missing",
           "action": "affecterEquipe",
           "file": "assign-dateto-key-missing.europe-paris.json",
-          "sha256": "53e9272beab68e7bd5be94e8cd835bb52dd03a508bbc28ed001a592329057b3b"
+          "sha256": "8ed7995d389e2aa767d0132b77b5a1cb6b8cd93408fafe04661eeeea350dfcb4"
         },
         {
           "id": "assign-dateto-before-datefrom",
@@ -632,73 +632,73 @@
           "id": "assign-team-without-members",
           "action": "affecterEquipe",
           "file": "assign-team-without-members.europe-paris.json",
-          "sha256": "d5215f09008743b93d2e3dd27bac651129b241f44ff58d4e56d5b10dddea0c10"
+          "sha256": "2a2e81c6b67df429d7e4ab2a1ef40c5360c9747488dfded1d7706f3b83fe6160"
         },
         {
           "id": "assign-worksite-already-in-progress",
           "action": "affecterEquipe",
           "file": "assign-worksite-already-in-progress.europe-paris.json",
-          "sha256": "a37517ae4781c0ba62a5eb61a8379483eefb72a9eb07b322cd0f7b013b154b17"
+          "sha256": "b9d714eccb4e871aa3b18f48fc0096eb75911311a97d24a8af172a754d21a938"
         },
         {
           "id": "assign-leader-without-userid",
           "action": "affecterEquipe",
           "file": "assign-leader-without-userid.europe-paris.json",
-          "sha256": "b162609ac3860974689bd99221546cbc021f9e153bad1a127d56c69705669f7a"
+          "sha256": "448f946ab393bf2b9082862b7f7d62adde539309e68fafc45cdf4be0e3779910"
         },
         {
           "id": "assign-no-leader",
           "action": "affecterEquipe",
           "file": "assign-no-leader.europe-paris.json",
-          "sha256": "a96d7f971bf5b612c57b59b12bec9dd959eee40e715db3809cade37f3bd5d2ff"
+          "sha256": "16f4bb9048d4021f1691c9a143c79e5f2e8801075a829382046d94771d6ed13c"
         },
         {
           "id": "assign-leader-user-without-email",
           "action": "affecterEquipe",
           "file": "assign-leader-user-without-email.europe-paris.json",
-          "sha256": "45cb0827dc9e8b52c54149e47ae0669a6529bf1c805cbdcf2d0435a65cc1300b"
+          "sha256": "68b8ae91de8520ed7d8eae0e071c7011754fa51724518edcbf8df6316d46c0ac"
         },
         {
           "id": "assign-leader-user-without-name",
           "action": "affecterEquipe",
           "file": "assign-leader-user-without-name.europe-paris.json",
-          "sha256": "e52a66245a1906c4e977576bbfb19eab59b9dcb35cbc0fa561dba464b523752f"
+          "sha256": "a054a883a697458878f8ee0699ab3416de4653a823531e455c9d4f953ccd5be0"
         },
         {
           "id": "assign-leader-user-not-found",
           "action": "affecterEquipe",
           "file": "assign-leader-user-not-found.europe-paris.json",
-          "sha256": "231f3011acc1d4417db16a1ef7eaa60dfb45136521f13cad2a5d1cd0a8a18246"
+          "sha256": "452dfff3fd1e5a9bd3b4337e26856edfef3a6eabdb052ec9aa8e6672eb79eeac"
         },
         {
           "id": "assign-company-not-found",
           "action": "affecterEquipe",
           "file": "assign-company-not-found.europe-paris.json",
-          "sha256": "4b77b18e458263279a09790489a78ca21866f12163620e09a1eeede16ee5cace"
+          "sha256": "228ddab714d755cab967e56d6f71aa40516a5175368aa3ecb4cdbd96607848b8"
         },
         {
           "id": "assign-email-rejects",
           "action": "affecterEquipe",
           "file": "assign-email-rejects.europe-paris.json",
-          "sha256": "27f6797edc5f38b44796ee9f210a67d8808393434be87b03f5fea87b0c3902c3"
+          "sha256": "6ad8586ab19e7195cc7ade140ff802ecb13154963bfbe0659150c9f49d322982"
         },
         {
           "id": "assign-tx-error-assignment-create",
           "action": "affecterEquipe",
           "file": "assign-tx-error-assignment-create.europe-paris.json",
-          "sha256": "6076aa81bce06e92b0158c5479693a4dd43dae3ee8033e6b6f986f0412730fd2"
+          "sha256": "05b8f8ace7fef9e30fc996e76cc3454b57a3cd83c8c1d4966d42d66d6517fe26"
         },
         {
           "id": "assign-tx-error-notification-create",
           "action": "affecterEquipe",
           "file": "assign-tx-error-notification-create.europe-paris.json",
-          "sha256": "bce65904279843b040a2c0c5f1b6d0a1fa23d06a74e30608361f29e61661d02b"
+          "sha256": "e751e8f8d1fa790fb069b1e5871579ebe22946e861468ea5c36af789b4a30b51"
         },
         {
           "id": "assign-tx-error-non-error-value",
           "action": "affecterEquipe",
           "file": "assign-tx-error-non-error-value.europe-paris.json",
-          "sha256": "e38446d7c85209de5e4a719694bbc803d7be2d3fe31dae99959c8211a54ce50e"
+          "sha256": "8a7ca4e60f0f81da08d4f2325b6b6ec4db11a11ef1960d7c99a9a65ebc595695"
         },
         {
           "id": "assign-auth-session-absent",
@@ -720,5 +720,8 @@
         }
       ]
     }
-  }
+  },
+  "amendments": [
+    "2026-12-17 : affectations acceptées dès leur création (status CONFIRMED) et message du chef d'équipe « Je ne peux pas » ; références affecterEquipe mises à jour, rien d'autre."
+  ]
 }

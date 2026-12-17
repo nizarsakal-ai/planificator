@@ -65,7 +65,7 @@ export type AssignmentCreatedEmailArgs = {
 /** Client transactionnel : sous-ensemble de `Prisma.TransactionClient` utilisé par le cœur. */
 export type AssignTeamTx = {
   assignment: {
-    create: (args: { data: { worksiteId: string; teamId: string; date: Date; status: "PENDING" } }) => Promise<{ id: string }>
+    create: (args: { data: { worksiteId: string; teamId: string; date: Date; status: "CONFIRMED" } }) => Promise<{ id: string }>
   }
   employeeAssignment: {
     createMany: (args: { data: { assignmentId: string; employeeId: string; date: Date }[] }) => Promise<unknown>
@@ -201,7 +201,8 @@ export async function assignTeamCore(
   try { await deps.transaction(async (tx) => {
     for (const date of dates) {
       const assignment = await tx.assignment.create({
-        data: { worksiteId, teamId, date, status: "PENDING" },
+        // Acceptée dès sa création : le chef d'équipe n'a rien à confirmer, il signale seulement un empêchement.
+        data: { worksiteId, teamId, date, status: "CONFIRMED" },
       })
       assignmentIds.push(assignment.id)
       if (memberIds.length > 0) {
@@ -236,7 +237,7 @@ export async function assignTeamCore(
           companyId: actor.companyId,
           type:      "ASSIGNMENT_CREATED",
           title:     `Nouvelle affectation — ${worksite.name}`,
-          message:   `Votre équipe est affectée ${rangeLabel}. Confirmez ou refusez.`,
+          message:   `Votre équipe est affectée ${rangeLabel}. En cas d'empêchement, appuyez sur « Je ne peux pas ».`,
           link:      `/planning`,
         },
       })
