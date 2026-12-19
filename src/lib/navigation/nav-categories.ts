@@ -121,6 +121,12 @@ const CATEGORY_BY_HREF: ReadonlyMap<string, { id: NavCategoryId; rank: number }>
   ["/comptabilite/fournisseurs", { id: "finance", rank: 3.5 }],
   // Ticket carburant / péage : juste après « Mes notes de frais » (rang 10), sans toucher aux listes figées.
   ["/ticket-carburant", { id: "rh", rank: 10.5 }],
+  // Dossier salarié, lot 3 (19/12/2026) : « Employés » puis « Documents RH » en tête d'Équipes & RH, « Planning horaire »
+  // (contrats, échéances, congés) rejoint Équipes & RH, « Mes documents » (espace personnel) passe en dernier.
+  ["/employes", { id: "rh", rank: -2 }],
+  ["/rh/documents", { id: "rh", rank: -1 }],
+  ["/planning-horaire", { id: "rh", rank: 6.5 }],
+  ["/mes-documents", { id: "rh", rank: 20 }],
 ])
 
 /** Catégorie d'un href (cartographie exacte) ; `null` pour une entrée du pied ; « autres » si inconnu. */
