@@ -262,6 +262,11 @@ export function recognize(input: { text: string; fileName: string; employees: Em
   if (identity?.lastName) {
     candidates = matchPeople({ lastName: words(identity.lastName.value), firstNames: words(identity.firstNames?.value ?? "") }, input.employees)
     personLabel = `${identity.lastName.value} ${capitalize((identity.firstNames?.value ?? "").split(" ")[0] ?? "")}`.trim()
+  } else if (category?.value === "PAYSLIP" && textFound && (candidates = matchPeople({ tokens: words(text) }, input.employees)).some((c) => c.level === "STRONG")) {
+    // Bulletin de paie (texte du PDF) : le salarié dont le nom ET le prénom figurent dans le bulletin (lot 3 du dossier
+    // salarié : distribution d'un PDF multi-bulletins). Plusieurs salariés possibles : aucun n'est proposé.
+    sources.add("TEXT")
+    personLabel = null
   } else {
     // Rien lu dans la pièce : le nom du fichier peut désigner un salarié EXISTANT (suggestion marquée « nom du fichier »),
     // jamais remplir l'identité d'une nouvelle fiche.
