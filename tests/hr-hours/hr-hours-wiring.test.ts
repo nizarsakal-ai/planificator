@@ -90,7 +90,7 @@ describe("menu et retour des formulaires", () => {
     const on = withHrHoursNavItem(base, true)
     assert.equal(on.length, base.length + 1)
     assert.deepEqual(withHrHoursNavItem(on, true), on, "sans doublon")
-    assert.equal(navCategoryOf(HR_HOURS_NAV_ITEM.href), "planning")
+    assert.equal(navCategoryOf(HR_HOURS_NAV_ITEM.href), "rh") // 19/12/2026 : contrats, échéances et congés rejoignent Équipes & RH
     assert.equal(getActiveNavHref(on, "/planning-horaire/semaine/2026-12-07"), "/planning-horaire")
     assert.equal(getActiveNavHref(on, "/planning"), "/planning")
     assert.equal(getActiveNavHref(on, "/planning/gantt") === "/planning-horaire", false)
