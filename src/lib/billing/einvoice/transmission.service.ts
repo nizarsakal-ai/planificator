@@ -31,6 +31,8 @@ export type DirectoryState = "LISTED" | "NOT_LISTED" | "NO_SIREN" | "UNKNOWN"
 /**
  * Lot PA4 — statut « encaissée » (fr:212) : DONE déjà envoyé ; TO_DECLARE facture payée en totalité par des paiements ;
  * MANUAL payée en partie par avoir (montant à déclarer à la main dans l'espace Super PDP) ; NONE pas encore payée.
+ * Lot PA14 — les factures d'acompte (type 386) aussi : payée en totalité, le statut sans montant vaut leur total.
+ * Les avoirs ne se déclarent pas « encaissés ».
  */
 export type CollectionState = "NONE" | "TO_DECLARE" | "DONE" | "MANUAL"
 
@@ -118,12 +120,15 @@ export async function transmitInvoice(db: PrismaClient, companyId: string, invoi
 
 // ─── Lot PA4 — statut « encaissée » ───
 
+/** Lot PA14 — factures dont l'encaissement se déclare : factures et factures d'acompte (pas les avoirs). */
+export const COLLECTIBLE_KINDS: readonly string[] = ["INVOICE", "DEPOSIT"]
+
 type CollectionInvoice = { id: string; status: string; kind: string; totalTTC: Prisma.Decimal }
 
 /** État de la déclaration d'encaissement (lecture seule). */
 export async function collectionState(db: PrismaClient, companyId: string, inv: CollectionInvoice, events: TransmissionEvent[]): Promise<CollectionState> {
   if (events.some((e) => e.statusCode === "fr:212")) return "DONE"
-  if (inv.status !== "PAID" || inv.kind !== "INVOICE") return "NONE"
+  if (inv.status !== "PAID" || !COLLECTIBLE_KINDS.includes(inv.kind)) return "NONE"
   const agg = await db.invoicePayment.aggregate({ where: { companyId, invoiceId: inv.id }, _sum: { amountCents: true } })
   return (agg._sum.amountCents ?? BigInt(0)) === decimalToCents(inv.totalTTC) ? "TO_DECLARE" : "MANUAL"
 }
@@ -135,6 +140,7 @@ export async function declareInvoiceCollected(db: PrismaClient, companyId: strin
   if (!deps.session && (await transmissionAvailability(db, companyId, deps.env)) !== "CONNECTED") return { ok: false, error: NOT_CONNECTED_MESSAGE }
   const inv = await db.invoice.findFirst({ where: { id: invoiceId, companyId }, select: { id: true, status: true, kind: true, totalTTC: true } })
   if (!inv) return { ok: false, error: "Facture introuvable." }
+  if (!COLLECTIBLE_KINDS.includes(inv.kind)) return { ok: false, error: "Un avoir ne se déclare pas encaissé." }
   if (inv.status !== "PAID") return { ok: false, error: "La facture n'est pas encore payée en totalité." }
   try {
     const s = await sessionFor(db, companyId, deps)
