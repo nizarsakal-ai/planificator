@@ -85,6 +85,10 @@
     {
       "path": "/api/cron/superpdp-sync",
       "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/cron/hr-dossier",
+      "schedule": "40 6 * * *"
     }
   ]
 }
