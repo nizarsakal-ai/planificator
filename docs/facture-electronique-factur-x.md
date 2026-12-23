@@ -313,3 +313,22 @@ Ni migration, ni drapeau, ni réglage nouveau.
 
 **Limites**
 - Les accès délégués (lot PA12) ne reçoivent pas d'e-mail : ils ne peuvent pas reconnecter le compte.
+
+## Lot PA14 — encaissement des factures d'acompte déclaré à Super PDP (18/12/2026)
+
+**Ce qui change**
+- Une facture d'acompte transmise par Super PDP et payée en totalité se déclare maintenant « encaissée » (fr:212), comme une facture ordinaire depuis le lot PA4 :
+  - automatiquement quand le paiement enregistré la solde ;
+  - au passage du matin, pour un acompte soldé ces 14 derniers jours par un autre chemin ;
+  - avec le bouton « Déclarer l'encaissement » de la carte Super PDP.
+- Le statut part sans montant : Super PDP retient alors le total de la pièce, c'est-à-dire le montant de l'acompte (comportement documenté par Super PDP). Aucun format nouveau n'est utilisé.
+- La facture de solde déduit déjà les acomptes : son total est le reste à payer, et elle se déclare comme avant.
+- Un avoir ne se déclare jamais « encaissé » (refus explicite).
+
+Ni migration, ni drapeau, ni réglage nouveau.
+
+**Vérifications** : `test:billing:einvoice` 79 (1 nouveau : acompte payé à déclarer puis déclaré sans montant, acompte non soldé, avoir refusé ; le passage du matin inclut les acomptes, jamais les avoirs).
+
+**Limites**
+- Les montants partiels (paiement en plusieurs fois déclaré au fil de l'eau) ne sont toujours pas déclarés : seule la pièce soldée l'est.
+- Une facture soldée en partie par avoir reste à déclarer à la main dans l'espace Super PDP.

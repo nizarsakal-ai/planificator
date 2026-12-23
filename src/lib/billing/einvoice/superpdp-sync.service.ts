@@ -9,10 +9,10 @@
  * 4. (lot PA9) prévient la personne de référence des factures reçues à valider, et de toute autorisation expirée.
  * Une société en échec n'empêche jamais les suivantes.
  */
-import type { PrismaClient } from "@prisma/client"
+import type { InvoiceKind, PrismaClient } from "@prisma/client"
 import { assertStillAccountingAdmin, type AccountingContext } from "@/lib/accounting/engine/posting"
 import { importReceivedInvoices, type ImportResult } from "./reception.service"
-import { declareInvoiceCollected, type CollectResult } from "./transmission.service"
+import { COLLECTIBLE_KINDS, declareInvoiceCollected, type CollectResult } from "./transmission.service"
 import { readSuperPdpAppConfig, SUPERPDP_CONNECTOR } from "./superpdp-oauth"
 import { alertRecipients, brokenConnections, importedRecipients, notifyImported, notifyReconnect, type ReconnectMailer } from "./superpdp-notify.service"
 import { recentBuyerStatusCandidates, syncBuyerStatuses, type BuyerStatusResult } from "./buyer-status.service"
@@ -77,11 +77,11 @@ export async function receptionActor(db: PrismaClient, companyId: string, connec
   }
 }
 
-/** Factures soldées récemment, à examiner pour la déclaration d'encaissement. */
+/** Factures (et factures d'acompte, lot PA14) soldées récemment, à examiner pour la déclaration d'encaissement. */
 export async function recentlyPaidInvoices(db: PrismaClient, companyId: string, now: Date): Promise<string[]> {
   const since = new Date(now.getTime() - COLLECT_WINDOW_DAYS * 86_400_000)
   const rows = await db.invoice.findMany({
-    where: { companyId, status: "PAID", kind: "INVOICE", paidAt: { gte: since } },
+    where: { companyId, status: "PAID", kind: { in: COLLECTIBLE_KINDS as InvoiceKind[] }, paidAt: { gte: since } },
     orderBy: { paidAt: "desc" }, take: MAX_COLLECT_PER_RUN, select: { id: true },
   })
   return rows.map((r) => r.id)

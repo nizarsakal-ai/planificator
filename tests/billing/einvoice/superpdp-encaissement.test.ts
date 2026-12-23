@@ -85,3 +85,18 @@ test("câblage : paiement soldant la facture ⇒ déclaration après coup ; bout
   const actions = readFileSync("src/lib/actions/einvoice-transmission.actions.ts", "utf8")
   assert.match(actions, /declareEInvoiceCollectedAction[\s\S]*?requireBillingAdmin\(\)/)
 })
+
+test("lot PA14 : facture d'acompte payée = à déclarer, sans montant (le total) ; un avoir jamais", async () => {
+  const dep = await getTransmission(fakeDb({ kind: "DEPOSIT" }), "co1", "inv-1", { session, fetch: platform(ISSUED) })
+  assert.equal(dep.state === "SENT" && dep.collection, "TO_DECLARE")
+  const posted: unknown[] = []
+  assert.deepEqual(await declareInvoiceCollected(fakeDb({ kind: "DEPOSIT" }), "co1", "inv-1", { session, fetch: platform(ISSUED, posted) }), { ok: true, already: false })
+  assert.deepEqual(posted, [{ invoice_id: 7, status_code: "fr:212" }], "statut seul : Super PDP retient le total de l'acompte")
+  const depOpen = await getTransmission(fakeDb({ kind: "DEPOSIT", status: "PARTIAL" }), "co1", "inv-1", { session, fetch: platform(ISSUED) })
+  assert.equal(depOpen.state === "SENT" && depOpen.collection, "NONE")
+  const credit = await getTransmission(fakeDb({ kind: "CREDIT_NOTE" }), "co1", "inv-1", { session, fetch: platform(ISSUED) })
+  assert.equal(credit.state === "SENT" && credit.collection, "NONE")
+  const none: unknown[] = []
+  assert.match((await declareInvoiceCollected(fakeDb({ kind: "CREDIT_NOTE" }), "co1", "inv-1", { session, fetch: platform(ISSUED, none) }) as { error: string }).error, /avoir/)
+  assert.equal(none.length, 0)
+})
