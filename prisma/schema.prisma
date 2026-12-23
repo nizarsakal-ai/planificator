@@ -534,6 +534,7 @@ model Company {
   hrHoursRules               HrHoursRules?
   pilotSubscriptionsBilled   PilotSubscription[]        @relation("PilotSubscriptionBilling") // Pilote S4
   pilotSubscriptionsServed   PilotSubscription[]        @relation("PilotSubscriptionClient") // Pilote S4
+  pilotReviewChecks          PilotReviewCheck[] // Planificator Pilote S2
 
   @@map("companies")
 }
@@ -6452,4 +6453,24 @@ model PilotSubscriptionInvoice {
   @@unique([subscriptionId, month])
   @@unique([invoiceId, companyId])
   @@map("pilot_subscription_invoices")
+}
+
+/// Planificator Pilote, lot S2 (23/12/2026) — trace d'un contrôle humain de la file opérateur : tel élément (facture
+/// fournisseur, opération bancaire, brouillon, facture échue, échéance de salarié) a été vu et jugé « vérifié » par tel
+/// utilisateur, à telle date. Ne modifie jamais la pièce elle-même. `version` = état vérifié (ex. date d'échéance) : si
+/// l'élément change d'état, il revient dans la file. Append-only (aucune mise à jour ni suppression applicative).
+model PilotReviewCheck {
+  id          String   @id @default(cuid())
+  companyId   String
+  kind        String
+  targetId    String
+  version     String
+  checkedById String
+  checkedAt   DateTime @default(now())
+
+  company Company @relation(fields: [companyId], references: [id], onDelete: Restrict)
+
+  @@unique([companyId, kind, targetId, version])
+  @@index([checkedAt])
+  @@map("pilot_review_checks")
 }
