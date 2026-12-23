@@ -3,7 +3,7 @@
  * Dossier salarié, lot 3 (19/12/2026) : distribution des bulletins de paie à partir d'UN seul PDF (export du logiciel de
  * paie ou du comptable). Le fichier est découpé page par page dans le navigateur ; chaque page passe par la lecture
  * automatique existante (salarié et mois proposés), on vérifie le tableau, puis « Distribuer » enchaîne pour chaque page
- * les mêmes appels que l'écran Documents RH : dépôt, vérification, publication (avec l'e-mail au salarié).
+ * les mêmes appels que l'écran Documents RH : dépôt, vérification, publication, puis un seul e-mail par salarié.
  * Rien n'est publié sans la case « J'ai vérifié ».
  */
 import { useState } from "react"
@@ -57,6 +57,7 @@ export function PayslipDistribution() {
 
   const distribute = async () => {
     setBusy(true); setError(""); let done = 0, failed = 0
+    const published: string[] = []
     for (const r of rows) {
       if (r.state === "done" || !r.employeeId) continue
       try {
@@ -68,13 +69,23 @@ export function PayslipDistribution() {
         const reviewed = (await callJson<{ document: { version: number } }>(`/api/hr-documents/${imported.id}/review`, json({
           employeeId: r.employeeId, category: "PAYSLIP", period: r.period, title, key: crypto.randomUUID(), expectedVersion: imported.version,
         }))).document
-        await callJson(`/api/hr-documents/${imported.id}/publish`, json({ expectedVersion: reviewed.version, key: crypto.randomUUID() }))
+        await callJson(`/api/hr-documents/${imported.id}/publish`, json({ expectedVersion: reviewed.version, key: crypto.randomUUID(), notify: false }))
+        published.push(imported.id)
         update(r.page, { state: "done", message: undefined }); done++
       } catch (e) {
         update(r.page, { state: "error", message: e instanceof Error ? e.message : "Échec" }); failed++
       }
     }
-    setStatus(`${done} bulletin(s) distribué(s)${failed ? `, ${failed} en échec (relancez « Distribuer »)` : ""}. Chaque salarié est prévenu par e-mail.`)
+    // Un seul e-mail par salarié, même s'il reçoit plusieurs bulletins.
+    let mail = ""
+    if (published.length) {
+      try {
+        const { notification } = await callJson<{ notification: { status: string; emails: number; unknown: number } }>("/api/hr-documents/notices", json({ documentIds: published }))
+        mail = notification.status === "DISABLED" ? " Aucun e-mail envoyé (e-mails RH éteints)."
+          : ` ${notification.emails} salarié(s) prévenu(s) par e-mail.${notification.unknown ? ` ${notification.unknown} e-mail(s) non confirmé(s).` : ""}`
+      } catch { mail = " Les bulletins sont publiés, mais les e-mails n'ont pas pu partir." }
+    }
+    setStatus(`${done} bulletin(s) distribué(s)${failed ? `, ${failed} en échec (relancez « Distribuer »)` : ""}.${mail}`)
     setBusy(false)
   }
 
