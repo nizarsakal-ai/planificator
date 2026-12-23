@@ -78,6 +78,7 @@ export default async function HomePage() {
           <nav className="hidden items-center gap-9 text-[15px] font-semibold text-pf-ink/80 md:flex" aria-label="Sections">
             <a href="#modules" className="hover:text-pf-ink">Modules</a>
             <a href="#fonctionnement" className="hover:text-pf-ink">Fonctionnement</a>
+            <Link href="/pilote" className="hover:text-pf-ink">Offre Pilote</Link>
           </nav>
           <Link
             href="/login"

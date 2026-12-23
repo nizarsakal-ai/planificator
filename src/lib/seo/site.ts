@@ -30,4 +30,4 @@ export const SITE_DESCRIPTION =
  * Pages publiques et indexables (hors pages de connexion, qui restent en noindex).
  * Les pages légales sont publiques : elles figurent au plan du site.
  */
-export const SITEMAP_PATHS = ["/", "/mentions-legales", "/confidentialite", "/cgu"] as const
+export const SITEMAP_PATHS = ["/", "/pilote", "/mentions-legales", "/confidentialite", "/cgu"] as const
