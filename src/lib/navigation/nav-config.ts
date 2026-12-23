@@ -520,3 +520,18 @@ export function withMessagingNavItem(items: readonly NavItem[], visible: boolean
   result.splice(anchor < 0 ? 0 : anchor + 1, 0, MESSAGING_NAV_ITEM)
   return result
 }
+
+/**
+ * Planificator Pilote, lot S1 (23/12/2026) — entrée « Mission du mois » (ADMIN et SUPER_ADMIN avec société, sans drapeau :
+ * page en lecture seule), placée après « Messagerie », « Tâches » ou le tableau de bord ; rangée dans « Pilotage »
+ * (href « /mission-du-mois »). Affichage seulement : la page refuse côté serveur.
+ */
+export const PILOT_MISSION_NAV_ITEM: NavItem = { label: "Mission du mois", href: "/mission-du-mois", icon: CalendarCheck }
+
+export function withPilotMissionNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === PILOT_MISSION_NAV_ITEM.href)) return result
+  const anchor = [MESSAGING_NAV_ITEM.href, TASKS_NAV_ITEM.href, "/dashboard"].map(h => result.findIndex(i => i.href === h)).find(i => i >= 0) ?? -1
+  result.splice(anchor < 0 ? 0 : anchor + 1, 0, PILOT_MISSION_NAV_ITEM)
+  return result
+}
