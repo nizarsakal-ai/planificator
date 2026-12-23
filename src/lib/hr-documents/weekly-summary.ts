@@ -4,7 +4,7 @@
  * Aucun détail médical : seulement le nom de la pièce attendue.
  */
 import type { PrismaClient } from "@prisma/client"
-import type { Dossier } from "./dossier.core"
+import type { Dossier, Piece } from "./dossier.core"
 import { countToSort, loadDossiers } from "./dossier.service"
 
 export type SummaryLine = { employee: string; text: string }
@@ -12,13 +12,15 @@ export type WeeklySummary = { expired: SummaryLine[]; expiring: SummaryLine[]; i
 
 const fmt = (iso: string) => new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`))
 
+const renewed = (p: Piece) => p.renewal ? " — nouvelle pièce reçue, date à saisir" : ""
+
 /** Construction pure du résumé à partir des dossiers. */
 export function buildWeeklySummary(rows: { name: string; dossier: Dossier }[], toSort: number): WeeklySummary {
   const out: WeeklySummary = { expired: [], expiring: [], incomplete: [], toSort }
   for (const { name, dossier } of [...rows].sort((a, b) => a.name.localeCompare(b.name, "fr"))) {
     for (const p of dossier.pieces) {
-      if (p.status === "EXPIRED") out.expired.push({ employee: name, text: `${p.label} (expiré le ${fmt(p.doc!.expiresAt!)})` })
-      else if (p.status === "EXPIRING") out.expiring.push({ employee: name, text: `${p.label} (expire le ${fmt(p.doc!.expiresAt!)})` })
+      if (p.status === "EXPIRED") out.expired.push({ employee: name, text: `${p.label} (expiré le ${fmt(p.doc!.expiresAt!)})${renewed(p)}` })
+      else if (p.status === "EXPIRING") out.expiring.push({ employee: name, text: `${p.label} (expire le ${fmt(p.doc!.expiresAt!)})${renewed(p)}` })
     }
     const missing = dossier.pieces.filter((p) => p.required && p.status === "MISSING").map((p) => p.label)
     if (missing.length) out.incomplete.push({ employee: name, text: `manque : ${missing.join(", ")}` })

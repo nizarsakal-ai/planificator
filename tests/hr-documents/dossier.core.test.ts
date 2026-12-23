@@ -66,6 +66,30 @@ test("une pièce expirée ne compte pas comme reçue", () => {
   assert.equal(d.received, 0)
 })
 
+test("pièce renouvelée sans date : la nouvelle est proposée, l'ancienne reste signalée jusqu'à la date", () => {
+  const old = doc("QUALIFICATION", { expiresAt: "2024-03-24", createdAt: "2026-11-17T00:00:00Z" })
+  const fresh = doc("QUALIFICATION", { status: "RECEIVED", createdAt: "2026-12-20T00:00:00Z" })
+  const of = (...docs: DossierDoc[]) => { const d = buildDossier({ jobTitle: "Monteur", today: TODAY, docs }); return { d, p: d.pieces.find((x) => x.key === "QUALIFICATION")! } }
+  const before = of(old, fresh)
+  assert.equal(before.p.status, "EXPIRED")
+  assert.equal(before.p.doc?.id, old.id)
+  assert.equal(before.p.renewal?.id, fresh.id)
+  assert.ok(before.d.alerts.includes("Nouvelle pièce reçue, date de fin à saisir : Habilitations (CACES…)"))
+  assert.ok(!before.d.alerts.some((a) => a.startsWith("À renouveler")))
+  const after = of(old, { ...fresh, expiresAt: "2029-01-22" })
+  assert.equal(after.p.status, "OK")
+  assert.equal(after.p.doc?.id, fresh.id)
+  assert.equal(after.p.renewal, null)
+})
+
+test("pas de renouvellement proposé : pièce encore valable, ou pièce sans date plus ancienne, ou envoi bloqué", () => {
+  const renewal = (...docs: DossierDoc[]) => buildDossier({ jobTitle: "Monteur", today: TODAY, docs }).pieces.find((x) => x.key === "QUALIFICATION")!.renewal
+  const at = (createdAt: string, over: Partial<DossierDoc> = {}) => doc("QUALIFICATION", { createdAt, ...over })
+  assert.equal(renewal(at("2026-11-17T00:00:00Z", { expiresAt: "2030-01-01" }), at("2026-12-01T00:00:00Z")), null)
+  assert.equal(renewal(at("2026-11-17T00:00:00Z", { expiresAt: "2024-01-01" }), at("2026-10-01T00:00:00Z")), null)
+  assert.equal(renewal(at("2026-11-17T00:00:00Z", { expiresAt: "2024-01-01" }), at("2026-12-01T00:00:00Z", { status: "BLOCKED" })), null)
+})
+
 test("compteurs de la liste", () => {
   const full = ["ID_CARD", "SOCIAL_SECURITY", "BANK_DETAILS", "PROOF_OF_ADDRESS", "CONTRACT"].map((c) => doc(c, c === "ID_CARD" ? { expiresAt: "2030-01-01" } : {}))
   const a = buildDossier({ jobTitle: "Monteur", today: TODAY, docs: [...full, doc("MEDICAL_VISIT", { expiresAt: "2030-01-01" })] })
