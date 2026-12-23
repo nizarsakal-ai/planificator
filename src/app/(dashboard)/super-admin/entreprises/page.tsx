@@ -2,6 +2,7 @@ import { PageBanner } from "@/components/layout/PageBanner"
 import type { Metadata } from "next"
 import { auth } from "@/auth"
 import { redirect } from "next/navigation"
+import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -48,6 +49,7 @@ export default async function SuperAdminEntreprisesPage() {
       <PageBanner theme="entreprises" title="Entreprises" subtitle={<>{actives} active{actives > 1 ? "s" : ""} · {totalUsr} utilisateur{totalUsr > 1 ? "s" : ""} au total</>} />
       <div className="flex items-center justify-end">
         <div className="flex items-center gap-3">
+          <Link href="/abonnements-pilote" className="rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Abonnements Pilote</Link>
           <CreateCompanyDialog />
           <Badge className="bg-red-100 text-red-700 border-red-200 text-xs px-3 py-1">
             Super Admin
