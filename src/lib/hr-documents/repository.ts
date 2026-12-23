@@ -74,6 +74,18 @@ export class PrismaHrTx implements Tx {
     if(count!==1)throw new HrError("CONFLICT",409)
   }
   async event(doc:DocumentRecord,actorId:string,action:string){await this.db.hrDocumentEvent.create({data:{id:randomUUID(),companyId:doc.companyId,documentId:doc.id,actorId,action,version:doc.version,driveFileId:doc.driveFileId,sha256:doc.sha256}})}
+  async remove(doc:DocumentRecord,actorId:string){
+    const where={documentId:doc.id,companyId:doc.companyId}
+    await this.db.employeeDeadlineReminder.deleteMany({where:{companyId:doc.companyId,deadline:{documentId:doc.id}}})
+    await this.db.employeeDeadline.deleteMany({where})
+    await this.db.hrDocumentReceipt.deleteMany({where});await this.db.hrDocumentNotice.deleteMany({where})
+    await this.db.hrDocumentAccess.deleteMany({where});await this.db.hrDocumentEvent.deleteMany({where})
+    await this.db.hrMessage.updateMany({where,data:{documentId:null}})
+    const {count}=await this.db.hrDocument.deleteMany({where:{id:doc.id,companyId:doc.companyId,version:doc.version,status:"DELETING",publishedAt:null}})
+    if(count!==1)throw new HrError("CONFLICT",409)
+    await this.db.hrDocumentStoreEvent.create({data:{id:randomUUID(),companyId:doc.companyId,actorId,action:"DOCUMENT_DELETED",generation:doc.id}})
+  }
+  async filesInUse(fileIds:readonly string[]){return (await this.db.hrDocument.findMany({where:{driveFileId:{in:[...fileIds]}},select:{driveFileId:true}})).map(d=>d.driveFileId)}
   async receipt(companyId:string,actorId:string,key:string){return this.db.hrDocumentReceipt.findUnique({where:{companyId_actorId_key:{companyId,actorId,key}}})}
   async recordReceipt(companyId:string,actorId:string,key:string,intent:string,doc:DocumentRecord){
     await this.db.hrDocumentReceipt.create({data:{id:randomUUID(),companyId,actorId,key,intent,documentId:doc.id,version:doc.version}})

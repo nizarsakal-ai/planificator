@@ -7,6 +7,8 @@ export interface PrivateDrive {
   createRoot(id: string): Promise<void>
   put(id: string, rootId: string, bytes: Uint8Array, kind?: DocumentKind): Promise<void>
   read(id: string): Promise<Uint8Array>
+  /** Effacement définitif du fichier (sans effet s'il est déjà absent). Absent de l'adaptateur Google, qui n'efface rien. */
+  erase?(id: string): Promise<void>
 }
 export async function boundedBytes(stream: ReadableStream<Uint8Array>, limit = MAX_PDF_BYTES): Promise<Uint8Array> {
   const reader = stream.getReader(); const parts: Uint8Array[] = []; let size = 0

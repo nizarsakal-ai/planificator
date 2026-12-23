@@ -1,6 +1,7 @@
 /**
  * Documents RH chez OVH Object Storage (privé, compatible S3) — 18/12/2026.
- * Même contrat que le Drive privé : identifiant alloué ici, octets écrits une seule fois, aucune suppression exposée.
+ * Même contrat que le Drive privé : identifiant alloué ici, octets écrits une seule fois.
+ * L'effacement ne sert qu'à la suppression d'un document jamais publié et au nettoyage des fichiers sans fiche (deletion).
  * Le seau est privé : aucune autorisation de partage n'existe à contrôler (checkPrivate est sans objet).
  * Le coffre d'une société passe chez OVH quand sa ligne `hr_document_stores` porte le compte OVH_HR_STORE.
  */
@@ -36,4 +37,5 @@ export class OvhPrivateDrive implements PrivateDrive {
     if (object.body.length > MAX_PDF_BYTES) throw new HrError("INVALID_PDF")
     return new Uint8Array(object.body)
   }
+  async erase(id: string) { await this.storage.delete(ovhHrKey(id)) }
 }

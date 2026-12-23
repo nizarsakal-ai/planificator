@@ -55,6 +55,8 @@ export const publicationSchema = z.object({ expectedVersion: z.number().int().po
 /** Publication : `notify:false` laisse l'avis en attente, pour un seul e-mail groupé ensuite. */
 export const publishSchema = publicationSchema.extend({ notify: z.boolean().optional() }).strict()
 export const groupedNoticeSchema = z.object({ documentIds: z.array(z.string().uuid()).min(1).max(100) }).strict()
+export const deleteSchema = z.object({ expectedVersion: z.number().int().positive().max(2147483647) }).strict()
+export const orphanSchema = z.object({ fileIds: z.array(z.string().regex(/^[A-Za-z0-9_-]{20,128}$/)).min(1).max(50) }).strict()
 export type ReviewInput = z.infer<typeof reviewSchema>
 export type Identity = { userId: string; companyId: string }
 export type Actor = Identity & { employeeId: string | null; capabilities: Capability[] }
@@ -127,6 +129,8 @@ export function assertContent(bytes: Uint8Array, expectedHash: string, expectedS
   if (bytes.length !== expectedSize || validateDocument(bytes, true).hash !== expectedHash) throw new HrError("CONTENT_CHANGED", 409)
 }
 export const messages: Record<string,string> = {
+  PUBLISHED_LOCKED: "Ce document a déjà été publié au salarié : il ne peut pas être supprimé.",
+  ERASE_UNAVAILABLE: "La suppression n’est possible que lorsque les documents RH sont rangés chez OVH.",
   FORBIDDEN: "Accès non autorisé.", NOT_FOUND: "Document indisponible.", DISABLED: "Fonction non disponible.",
   CONFLICT: "La version a changé. Rechargez et vérifiez le document.", CONTENT_CHANGED: "Le fichier a changé. Une nouvelle vérification RH est nécessaire.",
   INVALID_PDF: "PDF invalide ou trop lourd (4 Mo au maximum à l’envoi).", INVALID_INPUT: "Vérifiez les champs du formulaire.",
