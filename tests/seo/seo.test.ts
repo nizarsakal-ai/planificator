@@ -108,11 +108,12 @@ describe("page de vente /pilote", () => {
     assert.ok(firstRule().allow.includes("/pilote"))
     assert.match(readFileSync("src/app/page.tsx", "utf8"), /<Link href="\/pilote"/)
   })
-  it("ne promet ni comptabilité ni bulletins ; contact = adresse d'assistance publiée", () => {
+  it("ne promet ni comptabilité ni bulletins ; mention de la maquette ; aucune adresse de contact écrite en dur", () => {
     const page = readFileSync("src/app/pilote/page.tsx", "utf8")
     assert.match(page, /Nous ne tenons pas votre comptabilité et ne faisons pas vos bulletins de paie/)
-    assert.match(page, /"assistance@planificatorpro\.fr"/)
-    assert.doesNotMatch(page, /sans engagement|résiliable/i)
+    assert.match(page, /Sans engagement de durée, résiliable chaque mois\./)
+    assert.doesNotMatch(page, /[a-z]+@planificatorpro\.fr/, "adresse fournie par le réglage PILOT_CONTACT_EMAIL")
+    assert.equal(page.split("{contact && ").length - 1, 3, "les deux boutons et la ligne d'adresse sont masqués sans réglage")
     for (const price of ["190 €", "9 €", "140 €", "390 €", "290 € HT"]) assert.ok(page.includes(price), price)
   })
 })

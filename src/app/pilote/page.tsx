@@ -19,8 +19,14 @@ export const metadata: Metadata = {
   twitter: { card: "summary", title: TITLE, description: DESCRIPTION },
 }
 
-const PILOT_CONTACT_EMAIL = "assistance@planificatorpro.fr"
-const CONTACT_HREF = `mailto:${PILOT_CONTACT_EMAIL}?subject=${encodeURIComponent("Planificator Pilote — demande d'appel")}`
+// Adresse du bouton « Demander un appel » : réglage PILOT_CONTACT_EMAIL (Vercel), choisi par Nizar. Vide ou mal formée :
+// les boutons d'appel sont masqués (aucune adresse inventée).
+export const dynamic = "force-dynamic"
+function contactHref(raw: string | undefined = process.env.PILOT_CONTACT_EMAIL): { email: string; href: string } | null {
+  const email = raw?.trim() ?? ""
+  if (email.length > 254 || !/^[^\s@<>,;"?&]+@[^\s@<>,;"?&]+\.[a-z]{2,}$/i.test(email)) return null
+  return { email, href: `mailto:${email}?subject=${encodeURIComponent("Planificator Pilote — demande d'appel")}` }
+}
 
 const OFFERS = [
   { name: "Facturation", price: "190 €", unit: "HT / mois", desc: "Factures émises, transmises par la plateforme agréée, relancées ; encaissements suivis.", main: false },
@@ -36,6 +42,7 @@ const STEPS = [
 ]
 
 export default function PilotePage() {
+  const contact = contactHref()
   return (
     <div className="min-h-screen bg-pf-bg text-pf-ink">
       <div className="mx-auto max-w-[1360px] px-6 lg:px-10">
@@ -66,12 +73,12 @@ export default function PilotePage() {
             </p>
           </FadeUp>
           <FadeUp delay={0.25} className="mt-9 flex flex-wrap gap-3">
-            <a href={CONTACT_HREF} className="group inline-flex items-center gap-2.5 rounded-md bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none">
+            {contact && <a href={contact.href} className="group inline-flex items-center gap-2.5 rounded-md bg-pf-primary px-6 py-3.5 text-base font-semibold text-white transition-[filter] hover:brightness-110 motion-reduce:transition-none">
               Demander un appel <ArrowRight className="h-[18px] w-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none" aria-hidden="true" />
-            </a>
+            </a>}
             <a href="#offres" className="inline-flex items-center rounded-md border border-pf-line bg-pf-card px-6 py-3.5 text-base font-medium transition-colors hover:bg-pf-bg2">Voir les offres</a>
           </FadeUp>
-          <p className="mt-4 text-xs text-pf-muted">Réponse sous deux jours ouvrés · {PILOT_CONTACT_EMAIL}</p>
+          {contact && <p className="mt-4 text-xs text-pf-muted">Réponse sous deux jours ouvrés · {contact.email}</p>}
         </section>
 
         <section id="offres" className="pb-16">
@@ -113,10 +120,11 @@ export default function PilotePage() {
         <p className="max-w-[46em] text-[15px] leading-relaxed text-pf-muted">
           Nous ne tenons pas votre comptabilité et ne faisons pas vos bulletins de paie : vos factures, encaissements et pièces sont
           prêts pour votre expert-comptable, et les variables de paie pour votre cabinet de paie. Prix indiqués hors taxes.
+          Sans engagement de durée, résiliable chaque mois.
         </p>
-        <a href={CONTACT_HREF} className="mt-6 inline-flex items-center gap-2.5 rounded-md bg-pf-primary px-6 py-3.5 text-base font-semibold text-white hover:brightness-110">
+        {contact && <a href={contact.href} className="mt-6 inline-flex items-center gap-2.5 rounded-md bg-pf-primary px-6 py-3.5 text-base font-semibold text-white hover:brightness-110">
           Demander un appel <ArrowRight className="h-[18px] w-[18px]" aria-hidden="true" />
-        </a>
+        </a>}
       </section>
 
       <footer className="border-t border-pf-line py-8 text-center text-xs text-pf-muted">
