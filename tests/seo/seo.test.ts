@@ -95,3 +95,24 @@ describe("métadonnées", () => {
     assert.match(readFileSync("src/app/(auth)/layout.tsx", "utf8"), /robots: \{ index: false, follow: false \}/)
   })
 })
+
+// Planificator Pilote, lot S5 : page de vente publique.
+describe("page de vente /pilote", () => {
+  it("publique connecté ou non, exactement « /pilote »", () => {
+    assert.equal(authorizedCallback({ auth: null, request: req("/pilote") }), true)
+    assert.equal(authorizedCallback({ auth: user("ADMIN"), request: req("/pilote") }), true)
+    for (const path of ["/pilote/x", "/pilotes", "/abonnements-pilote"]) assert.equal(authorizedCallback({ auth: null, request: req(path) }), false, path)
+  })
+  it("au plan du site et ouverte aux robots ; liée depuis l'accueil", () => {
+    assert.ok((SITEMAP_PATHS as readonly string[]).includes("/pilote"))
+    assert.ok(firstRule().allow.includes("/pilote"))
+    assert.match(readFileSync("src/app/page.tsx", "utf8"), /<Link href="\/pilote"/)
+  })
+  it("ne promet ni comptabilité ni bulletins ; contact = adresse d'assistance publiée", () => {
+    const page = readFileSync("src/app/pilote/page.tsx", "utf8")
+    assert.match(page, /Nous ne tenons pas votre comptabilité et ne faisons pas vos bulletins de paie/)
+    assert.match(page, /"assistance@planificatorpro\.fr"/)
+    assert.doesNotMatch(page, /sans engagement|résiliable/i)
+    for (const price of ["190 €", "9 €", "140 €", "390 €", "290 € HT"]) assert.ok(page.includes(price), price)
+  })
+})
