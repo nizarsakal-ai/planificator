@@ -33,18 +33,25 @@ export function EmployeeDossierCard({ dossier, addHref, canEdit, request }: {
   const required = dossier.pieces.filter((p) => p.required)
   const tracked = dossier.pieces.filter((p) => !p.required)
   const pct = dossier.required ? Math.round((dossier.received / dossier.required) * 100) : 100
-  const row = (p: Piece) => (
+  const row = (p: Piece) => {
+    // Une nouvelle pièce non datée passe devant : le champ de date porte sur elle, jamais sur l'ancienne.
+    const dated = p.renewal ?? p.doc
+    return (
     <li key={p.key} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-      <span className="text-sm text-slate-800">{p.label}{p.doc && <span className="ml-1.5 text-xs text-slate-400">· {p.doc.title}</span>}</span>
+      <span className="text-sm text-slate-800">
+        {p.label}{p.doc && <span className="ml-1.5 text-xs text-slate-400">· {p.doc.title}</span>}
+        {p.renewal && <span className="mt-0.5 block text-xs font-medium text-amber-800">Nouvelle pièce reçue : {p.renewal.title}{canEdit && " — saisissez sa date de fin"}</span>}
+      </span>
       <span className="flex items-center gap-2">
-        {canEdit && p.doc && p.expires && <DocumentExpiryField documentId={p.doc.id} value={p.doc.expiresAt} label={p.label} />}
-        {request && (p.status === "MISSING" || p.status === "EXPIRED" || p.status === "EXPIRING") && (request.open[p.label]
+        {canEdit && dated && p.expires && <DocumentExpiryField key={dated.id} documentId={dated.id} value={dated.expiresAt} label={p.label} />}
+        {request && !p.renewal && (p.status === "MISSING" || p.status === "EXPIRED" || p.status === "EXPIRING") && (request.open[p.label]
           ? <span className="text-xs text-slate-500">Demandé le {fmt(request.open[p.label])}</span>
           : <RequestPieceButton employeeId={request.employeeId} label={p.label} />)}
         <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STYLE[p.status]}`}>{statusText(p)}</span>
       </span>
     </li>
-  )
+    )
+  }
   return (
     <Card>
       <CardContent className="p-5">

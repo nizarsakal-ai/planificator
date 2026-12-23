@@ -42,6 +42,8 @@ export type Piece = {
   key: string; label: string; required: boolean; status: PieceStatus
   /** Pièce retenue (la plus durable, sinon la plus récente). */
   doc: DossierDoc | null
+  /** Pièce plus récente, encore sans date, reçue alors que la pièce retenue expire ou a expiré. */
+  renewal: DossierDoc | null
   /** La catégorie de la pièce retenue a une fin de validité. */
   expires: boolean
   daysLeft: number | null
@@ -68,15 +70,24 @@ function pick(docs: DossierDoc[]): DossierDoc | null {
   })[0]
 }
 
+/**
+ * Renouvellement reçu mais pas encore daté. L'ancienne pièce reste retenue (son état « expiré » n'est pas masqué par un envoi
+ * non vérifié) ; dès que la nouvelle a une date plus lointaine, c'est elle qui est retenue.
+ */
+function pickRenewal(docs: DossierDoc[], current: DossierDoc): DossierDoc | null {
+  return pick(docs.filter((d) => !d.expiresAt && expiresCategory(d.category) && d.createdAt > current.createdAt))
+}
+
 function evaluate(def: PieceDef, docs: DossierDoc[], today: string): Piece {
-  const doc = pick(docs.filter((d) => def.categories.includes(d.category) && RECEIVED_STATUSES.has(d.status)))
-  if (!doc) return { key: def.key, label: def.label, required: def.required, status: "MISSING", doc: null, expires: false, daysLeft: null }
+  const candidates = docs.filter((d) => def.categories.includes(d.category) && RECEIVED_STATUSES.has(d.status))
+  const doc = pick(candidates)
+  if (!doc) return { key: def.key, label: def.label, required: def.required, status: "MISSING", doc: null, renewal: null, expires: false, daysLeft: null }
   const expires = expiresCategory(doc.category)
-  if (!expires) return { key: def.key, label: def.label, required: def.required, status: "OK", doc, expires, daysLeft: null }
-  if (!doc.expiresAt) return { key: def.key, label: def.label, required: def.required, status: "NO_DATE", doc, expires, daysLeft: null }
+  if (!expires) return { key: def.key, label: def.label, required: def.required, status: "OK", doc, renewal: null, expires, daysLeft: null }
+  if (!doc.expiresAt) return { key: def.key, label: def.label, required: def.required, status: "NO_DATE", doc, renewal: null, expires, daysLeft: null }
   const daysLeft = daysBetween(today, doc.expiresAt)
   const status: PieceStatus = daysLeft < 0 ? "EXPIRED" : daysLeft <= EXPIRING_DAYS ? "EXPIRING" : "OK"
-  return { key: def.key, label: def.label, required: def.required, status, doc, expires, daysLeft }
+  return { key: def.key, label: def.label, required: def.required, status, doc, renewal: status === "OK" ? null : pickRenewal(candidates, doc), expires, daysLeft }
 }
 
 /** Dossier d'un salarié : chaque pièce attendue avec son état, le compte « reçues / attendues » et les alertes. */
@@ -94,7 +105,8 @@ export function buildDossier(input: { jobTitle: string | null | undefined; docs:
   const next = first ? { label: first.label, date: first.doc!.expiresAt!, daysLeft: first.daysLeft!, status: first.status as "EXPIRED" | "EXPIRING" | "OK" } : null
   const alerts: string[] = []
   for (const p of pieces) {
-    if (p.status === "EXPIRED") alerts.push(`À renouveler : ${p.label}`)
+    if (p.renewal) alerts.push(`Nouvelle pièce reçue, date de fin à saisir : ${p.label}`)
+    else if (p.status === "EXPIRED") alerts.push(`À renouveler : ${p.label}`)
     else if (p.status === "EXPIRING") alerts.push(`${p.label} : expire ${p.daysLeft === 0 ? "aujourd'hui" : `dans ${p.daysLeft} j`}`)
   }
   for (const p of pieces) if (p.required && p.status === "MISSING") alerts.push(`Manque : ${p.label}`)
