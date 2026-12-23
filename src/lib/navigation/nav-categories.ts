@@ -111,6 +111,7 @@ const CATEGORY_BY_HREF: ReadonlyMap<string, { id: NavCategoryId; rank: number }>
   ...NAV_CATEGORY_EXTENSIONS_LOT_I.map((e) => [e.href, { id: e.id, rank: e.rank }] as const),
   ["/imprimerie", { id: "terrain", rank: 0.5 }],
   ["/messagerie", { id: "pilotage", rank: 0.6 }], // 13/12/2026 — « Messagerie » après « Tâches »
+  ["/mission-du-mois", { id: "pilotage", rank: 0.7 }], // 23/12/2026 — Planificator Pilote S1 : « Mission du mois » après « Messagerie »
   ["/taches", { id: "pilotage", rank: 0.5 }], // 13/12/2026 — « Tâches » juste après le tableau de bord
   // Heures RH, lot 1 : « Planning horaire » en fin de catégorie Planning, sans toucher aux listes figées.
   ["/planning-horaire", { id: "planning", rank: 5.5 }],
