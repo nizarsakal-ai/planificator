@@ -535,3 +535,19 @@ export function withPilotMissionNavItem(items: readonly NavItem[], visible: bool
   result.splice(anchor < 0 ? 0 : anchor + 1, 0, PILOT_MISSION_NAV_ITEM)
   return result
 }
+
+/**
+ * Planificator Pilote, lot S2 (23/12/2026) — entrée « File de contrôle » (SUPER_ADMIN seulement, sans drapeau), placée
+ * après « Administration » (« /super-admin/entreprises ») ou avant « Profil » ; rangée dans « Administration ».
+ * Affichage seulement : la page et l'action « Vérifié » refusent côté serveur.
+ */
+export const PILOT_REVIEW_NAV_ITEM: NavItem = { label: "File de contrôle", href: "/file-de-controle", icon: ClipboardCheck }
+
+export function withPilotReviewNavItem(items: readonly NavItem[], visible: boolean): NavItem[] {
+  const result = [...items]
+  if (visible !== true || result.some(i => i.href === PILOT_REVIEW_NAV_ITEM.href)) return result
+  const admin = result.findIndex(i => i.href === "/super-admin/entreprises")
+  const profile = result.findIndex(i => i.href === "/profil")
+  result.splice(admin >= 0 ? admin + 1 : profile >= 0 ? profile : result.length, 0, PILOT_REVIEW_NAV_ITEM)
+  return result
+}
