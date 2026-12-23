@@ -11,6 +11,7 @@
 /** Contrainte ON DELETE RESTRICT vers `worksites` → ce que le chantier « a ». Tenue à jour par le test de garde. */
 export const WORKSITE_RESTRICT_LABELS: Readonly<Record<string, string>> = {
   invoices_worksiteId_fkey: "des factures",
+  pilot_subscriptions_worksiteId_billingCompanyId_fkey: "un abonnement Planificator Pilote",
   imported_invoices_worksiteId_fkey: "des factures importées",
   supplier_invoice_allocations_worksiteId_companyId_fkey: "des factures fournisseurs affectées",
   worksite_truck_photos_worksiteId_companyId_fkey: "des photos de camion",

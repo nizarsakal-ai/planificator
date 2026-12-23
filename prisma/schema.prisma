@@ -532,6 +532,8 @@ model Company {
   kioskDevices               KioskDevice[]
   payrollExportCodes         PayrollExportCode[]
   hrHoursRules               HrHoursRules?
+  pilotSubscriptionsBilled   PilotSubscription[]        @relation("PilotSubscriptionBilling") // Pilote S4
+  pilotSubscriptionsServed   PilotSubscription[]        @relation("PilotSubscriptionClient") // Pilote S4
 
   @@map("companies")
 }
@@ -773,6 +775,7 @@ model Invoice {
   importedCreditNotes ImportedInvoice[]         @relation("ImportedCreditOfNative") // SPEC-INVOICE-IMPORT-001
 
   deliveryNotes DeliveryNote[] // 21/11/2026
+  pilotSubscriptionInvoice PilotSubscriptionInvoice? // Pilote S4 : brouillon préparé pour un abonnement
 
   @@unique([companyId, number])
   @@unique([id, companyId])
@@ -1314,6 +1317,7 @@ model Worksite {
   supplierInvoiceAllocations SupplierInvoiceAllocation[]
   reserves                   WorksiteReserve[]
   receptionReports           ReceptionReport[]
+  pilotSubscriptions PilotSubscription[] // Pilote S4 : chantier de facturation de l'abonnement
 
   @@unique([id, companyId])
   @@index([companyId])
@@ -6406,4 +6410,46 @@ model EmployeeDeviceBadge {
 
   @@unique([companyId, badgeCode])
   @@map("employee_device_badges")
+}
+
+/// Planificator Pilote, lot S4 (23/12/2026) : abonnement au forfait d'une société cliente, facturé par la société opératrice
+/// (billingCompanyId) sur un chantier de facturation à elle. Offre : FACTURATION | PREPAIE | FOURNISSEURS | COMPLET.
+model PilotSubscription {
+  id               String   @id @default(cuid())
+  billingCompanyId String
+  clientCompanyId  String
+  worksiteId       String
+  offer            String
+  startMonth       String // AAAA-MM : premier mois facturé
+  active           Boolean  @default(true)
+  updatedById      String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  billingCompany Company                    @relation("PilotSubscriptionBilling", fields: [billingCompanyId], references: [id], onDelete: Restrict)
+  clientCompany  Company                    @relation("PilotSubscriptionClient", fields: [clientCompanyId], references: [id], onDelete: Restrict)
+  worksite       Worksite                   @relation(fields: [worksiteId, billingCompanyId], references: [id, companyId], onDelete: Restrict)
+  invoices       PilotSubscriptionInvoice[]
+
+  @@unique([billingCompanyId, clientCompanyId])
+  @@index([clientCompanyId])
+  @@index([worksiteId, billingCompanyId])
+  @@map("pilot_subscriptions")
+}
+
+/// Pilote S4 : un seul brouillon de facture par abonnement et par mois (AAAA-MM).
+model PilotSubscriptionInvoice {
+  id             String   @id @default(cuid())
+  subscriptionId String
+  month          String
+  companyId      String
+  invoiceId      String   @unique
+  createdAt      DateTime @default(now())
+
+  subscription PilotSubscription @relation(fields: [subscriptionId], references: [id], onDelete: Restrict)
+  invoice      Invoice           @relation(fields: [invoiceId, companyId], references: [id, companyId], onDelete: Restrict)
+
+  @@unique([subscriptionId, month])
+  @@unique([invoiceId, companyId])
+  @@map("pilot_subscription_invoices")
 }
