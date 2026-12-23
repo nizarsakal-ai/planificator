@@ -55,6 +55,7 @@ Il manque surtout **l'emballage « service »** : un tableau de bord « mission 
 3. **Lot S3 — Rapport mensuel par e-mail** au gérant (service d'envoi Resend déjà en place).
 4. **Lot S4 — Offres et facturation au forfait** des clients du service (les factures de Planificator elles-mêmes, avec Planificator).
 5. **Lot S5 — Page de vente** « Planificator Pilote » sur planificatorpro.fr.
+6. **Lot S6 — Temps humain par société** (fait le 23/12/2026) : sur la file de contrôle, le temps passé par société pour le mois en cours et le précédent, comparé à l'objectif de 30 minutes. Aucune saisie, aucune nouvelle table : il est estimé d'après les « vérifié » (l'écart entre deux contrôles d'une même personne s'il est sous 10 minutes, sinon 2 minutes pour le premier contrôle d'une séance). Le temps passé hors de la file n'est pas compté.
 
 ## 7. Attention : ce qu'on n'a pas le droit de promettre
 
