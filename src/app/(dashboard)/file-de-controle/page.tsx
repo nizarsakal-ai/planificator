@@ -12,7 +12,9 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ReviewCheckButton } from "@/components/pilot-mission/ReviewCheckButton"
 import { serverNow } from "@/lib/billing/clock"
 import { filterQueue, parseReviewFilter, REVIEW_KIND_LABELS, REVIEW_KINDS } from "@/lib/pilot-mission/review-queue.core"
-import { recentChecks, reviewQueue } from "@/lib/pilot-mission/review-queue.queries"
+import { checksForHumanTime, recentChecks, reviewQueue } from "@/lib/pilot-mission/review-queue.queries"
+import { formatMinutes, humanTimeByCompany, TARGET_MINUTES } from "@/lib/pilot-mission/human-time.core"
+import { monthLabel, parseMonth, queryWindow, shiftMonth } from "@/lib/pilot-mission/mission.core"
 
 export const metadata: Metadata = { title: "File de contrôle" }
 
@@ -25,7 +27,15 @@ export default async function FileDeControlePage({ searchParams }: { searchParam
     return <div role="alert" className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-800">Cette page est réservée au super-administrateur.</div>
   }
   const params = await searchParams
-  const [{ items, companies }, recent] = await Promise.all([reviewQueue(prisma, serverNow()), recentChecks(prisma)])
+  const now = serverNow()
+  const month = parseMonth(undefined, now)
+  const previousMonth = shiftMonth(month, -1)
+  const window = { gte: queryWindow(previousMonth).gte, lt: queryWindow(month).lt }
+  const [{ items, companies }, recent, timeChecks] = await Promise.all([reviewQueue(prisma, now), recentChecks(prisma), checksForHumanTime(prisma, window)])
+  const timeCompanies = new Map(timeChecks.map((c) => [c.companyId, c.company.name]))
+  const timeNow = humanTimeByCompany(timeChecks, timeCompanies, month)
+  const timeBefore = new Map(humanTimeByCompany(timeChecks, timeCompanies, previousMonth).map((t) => [t.companyId, t]))
+  const timeRows = [...new Set([...timeNow.map((t) => t.companyId), ...timeBefore.keys()])]
   const filter = parseReviewFilter(params, companies)
   const shown = filterQueue(items, filter)
   const href = (c: string | null, k: string | null) => {
@@ -69,6 +79,40 @@ export default async function FileDeControlePage({ searchParams }: { searchParam
       </CardContent></Card>
 
       <p className="text-xs text-slate-400">Chaque ligne ouvre la pièce dans la société active : choisissez d&apos;abord la bonne société dans le sélecteur. « Vérifié » retire la ligne et garde la trace (qui, quand) ; la pièce elle-même n&apos;est pas modifiée. Si elle change d&apos;état, elle revient dans la file.</p>
+
+      <Card><CardContent className="p-4">
+        <h2 className="text-sm font-semibold text-slate-900">Temps humain par société</h2>
+        <p className="mb-2 text-xs text-slate-500">Objectif : moins de {TARGET_MINUTES} minutes par société et par mois. Estimé d&apos;après les « vérifié » de cette file : l&apos;écart entre deux contrôles proches, ou 2 minutes pour le premier d&apos;une séance. Le temps passé hors de la file n&apos;est pas compté.</p>
+        {timeRows.length === 0 ? (
+          <p className="text-sm text-slate-500">Aucun contrôle sur {monthLabel(previousMonth).toLowerCase()} ni sur {monthLabel(month).toLowerCase()}.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="text-left text-xs text-slate-500">
+                <th scope="col" className="py-1 pr-3 font-medium">Société</th>
+                <th scope="col" className="py-1 pr-3 font-medium">{monthLabel(month)}</th>
+                <th scope="col" className="py-1 font-medium">{monthLabel(previousMonth)}</th>
+              </tr></thead>
+              <tbody className="divide-y">
+                {timeRows.map((id) => {
+                  const cur = timeNow.find((t) => t.companyId === id)
+                  const prev = timeBefore.get(id)
+                  const cell = (t: typeof cur) => t
+                    ? <span className={t.overTarget ? "font-medium text-red-700" : "text-slate-800"}>{formatMinutes(t.seconds)} <span className="text-xs text-slate-500">({t.checks} contrôle{t.checks > 1 ? "s" : ""}){t.overTarget ? " · au-dessus de l'objectif" : ""}</span></span>
+                    : <span className="text-slate-400">—</span>
+                  return (
+                    <tr key={id}>
+                      <td className="py-1.5 pr-3 text-slate-700">{timeCompanies.get(id)}</td>
+                      <td className="py-1.5 pr-3">{cell(cur)}</td>
+                      <td className="py-1.5">{cell(prev)}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </CardContent></Card>
 
       {recent.length > 0 && (
         <Card><CardContent className="p-4">

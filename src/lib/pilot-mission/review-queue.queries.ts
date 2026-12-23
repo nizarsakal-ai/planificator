@@ -69,3 +69,13 @@ export async function markChecked(db: PrismaClient, input: { companyId: string; 
   }
   return { ok: true }
 }
+
+/** Lot S6 : contrôles utiles au temps humain du mois (avec la veille du mois, pour mesurer l'écart du premier contrôle). */
+export async function checksForHumanTime(db: PrismaClient, window: { gte: Date; lt: Date }) {
+  return db.pilotReviewCheck.findMany({
+    where: { checkedAt: { gte: window.gte, lt: window.lt } },
+    orderBy: { checkedAt: "asc" },
+    take: 20_000,
+    select: { companyId: true, checkedById: true, checkedAt: true, company: { select: { name: true } } },
+  })
+}
