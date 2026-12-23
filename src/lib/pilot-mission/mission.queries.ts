@@ -8,11 +8,11 @@ import { decimalToCents } from "@/lib/billing/money"
 import { findSuperPdpConnection, isConnected, readSuperPdpAppConfig } from "@/lib/billing/einvoice/superpdp-oauth"
 import { isPayrollPrepEnabledForCompany } from "@/lib/payroll-prep/prepay-feature-flag"
 import { businessDay } from "@/lib/time/business-day"
-import { computeMission, DUE_SOON_DAYS, monthDays, queryWindow, type MissionFacts, type MissionMonth, type MissionView, type PdpState } from "@/lib/pilot-mission/mission.core"
+import { computeMission, DUE_SOON_DAYS, monthDays, queryWindow, type MissionFacts, type MissionMonth, type MissionOptions, type MissionView, type PdpState } from "@/lib/pilot-mission/mission.core"
 
 const MAX_ROWS = 5000
 
-export async function missionOfMonth(db: PrismaClient, companyId: string, m: MissionMonth, now: Date, env: Record<string, string | undefined> = process.env): Promise<MissionView> {
+export async function missionOfMonth(db: PrismaClient, companyId: string, m: MissionMonth, now: Date, env: Record<string, string | undefined> = process.env, opts: MissionOptions = {}): Promise<MissionView> {
   const w = queryWindow(m)
   const days = monthDays(m)
   const today = businessDay(now)
@@ -56,7 +56,7 @@ export async function missionOfMonth(db: PrismaClient, companyId: string, m: Mis
 
     const hasImports = (await tx.bankStatementImport.count({ where: { companyId } })) > 0
     const transactions = hasImports
-      ? await tx.bankTransaction.findMany({ where: { companyId, OR: [{ status: "PENDING" }, { status: "MATCHED", matchedAt: w }] }, select: { status: true, matchedAt: true }, take: MAX_ROWS })
+      ? await tx.bankTransaction.findMany({ where: { companyId, OR: [{ status: "PENDING" }, { status: "MATCHED", matchedAt: w }] }, select: { status: true, matchedAt: true, createdAt: true }, take: MAX_ROWS })
       : []
 
     const period = payrollEnabled ? await tx.payrollPeriod.findUnique({ where: { companyId_year_month: { companyId, year: m.year, month: m.month } }, select: { status: true } }) : null
@@ -76,5 +76,5 @@ export async function missionOfMonth(db: PrismaClient, companyId: string, m: Mis
     }
   }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead, maxWait: 5000, timeout: 20000 })
 
-  return computeMission(facts, m, now)
+  return computeMission(facts, m, now, opts)
 }
