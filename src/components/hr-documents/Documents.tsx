@@ -13,8 +13,8 @@ import { DocumentPreview, saveBlob, type PreviewTarget } from "./DocumentPreview
 
 type Employee={id:string;firstName:string;lastName:string;draft?:boolean}
 type Category=Pick<CategoryDefinition,"code"|"label"|"family">
-type Doc={id:string;employeeId:string;title:string;period:string;category:string;status:string;version:number;size:number;canResume?:boolean}
-const labels:Record<string,string>={UPLOADING:"Dépôt à reprendre",READY:"À vérifier",REVIEWED:"Vérifié, à publier",PUBLISHED:"Publié",BLOCKED:"Remise suspendue",RECEIVING:"Dépôt du salarié en cours",RECEIVED:"Reçu du salarié, à vérifier"}
+type Doc={id:string;employeeId:string;title:string;period:string;category:string;status:string;version:number;size:number;canResume?:boolean;publishedAt?:string|null}
+const labels:Record<string,string>={UPLOADING:"Dépôt à reprendre",READY:"À vérifier",REVIEWED:"Vérifié, à publier",PUBLISHED:"Publié",BLOCKED:"Remise suspendue",RECEIVING:"Dépôt du salarié en cours",RECEIVED:"Reçu du salarié, à vérifier",DELETING:"Suppression à terminer"}
 // Codes historiques par défaut ; la page passe le catalogue autorisé par les drapeaux (PLV2-DOC-RH-002).
 const LEGACY:Category[]=availableCategories({} as NodeJS.ProcessEnv).map(({code,label,family})=>({code,label,family}))
 const control="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm"
@@ -114,6 +114,7 @@ export function Documents({manage=false,configure=false,canImport=false,canPubli
           {manage&&canPublish&&doc.status==="REVIEWED"&&<PublishButton key={`${doc.id}:${doc.version}`} doc={doc} busy={busy} run={action}/>}
           {manage&&canImport&&doc.status==="REVIEWED"&&<button disabled={busy} type="button" className="rounded-lg border px-3 py-2 text-sm" onClick={()=>void action(()=>call(`/api/hr-documents/${doc.id}/edit`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expectedVersion:doc.version,key:crypto.randomUUID()})}),"La validation a été retirée. Corrigez puis vérifiez à nouveau.")}>Corriger l’affectation avant publication</button>}
           {manage&&canPublish&&mailEnabled&&doc.status==="PUBLISHED"&&<button type="button" disabled={busy} className="rounded-lg border px-3 py-2 text-sm" onClick={()=>void action(()=>call(`/api/hr-documents/${doc.id}/notify`,{method:"POST"}),"Notification traitée. Aucun renvoi si elle était déjà envoyée.")}>Notifier la disponibilité par email</button>}
+          {manage&&canPublish&&!doc.publishedAt&&["READY","REVIEWED","RECEIVED","BLOCKED","DELETING"].includes(doc.status)&&<DeleteButton key={`${doc.id}:${doc.version}:suppr`} doc={doc} busy={busy} run={action}/>}
         </div>
         {review && (employeeFolder ? <details className="mt-2"><summary className="cursor-pointer text-sm text-pf-primary-ink">{canPublish?"Vérifier et publier":"Vérifier l’affectation"}</summary>{review}</details> : review)}
         {doc.status==="UPLOADING"&&manage&&canImport&&doc.canResume&&<RecoveryForm key={`${doc.id}:${doc.version}`} doc={doc} action="RESUME" busy={busy} run={action}/>}
@@ -224,6 +225,16 @@ function MergePanel({employeeId,employeeName,busy,run}:{employeeId:string;employ
       return r
     },"Dossiers fusionnés. Ouverture du dossier conservé…")}>Fusionner les dossiers</button>
   </details>
+}
+/** Deux temps : « Supprimer », puis confirmation. Jamais proposé pour un document publié. */
+function DeleteButton({doc,busy,run}:{doc:Doc;busy:boolean;run:Runner}){
+  const [asking,setAsking]=useState(false)
+  if(!asking)return <button type="button" disabled={busy} className="rounded-lg border border-red-200 px-3 py-2 text-sm text-red-700 hover:bg-red-50 disabled:opacity-50" onClick={()=>setAsking(true)}>Supprimer</button>
+  return <div role="group" aria-label={`Supprimer ${doc.title}`} className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-900">
+    <span>Supprimer définitivement ce document et son fichier ?</span>
+    <button type="button" disabled={busy} className="rounded-lg bg-red-700 px-3 py-1.5 text-white hover:bg-red-800 disabled:opacity-50" onClick={()=>void run(()=>call(`/api/hr-documents/${doc.id}/delete`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({expectedVersion:doc.version})}),"Document supprimé définitivement.")}>Oui, supprimer</button>
+    <button type="button" disabled={busy} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-slate-700" onClick={()=>setAsking(false)}>Annuler</button>
+  </div>
 }
 function PublishButton({doc,busy,run}:{doc:Doc;busy:boolean;run:Runner}){
   const key=useRef<string|undefined>(undefined)

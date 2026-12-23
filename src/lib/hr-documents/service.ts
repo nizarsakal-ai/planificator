@@ -37,6 +37,10 @@ export interface Tx {
   insert(doc:DocumentRecord):Promise<void>
   save(doc:DocumentRecord,previousVersion:number):Promise<void>
   event(doc:DocumentRecord,actorId:string,action:string):Promise<void>
+  /** Efface la fiche et ce qui en dépend (historique, échéance) ; garde une trace sans nom ni titre au journal du coffre. */
+  remove(doc:DocumentRecord,actorId:string):Promise<void>
+  /** Parmi ces fichiers, ceux qu'une fiche (toutes sociétés) utilise encore. */
+  filesInUse(fileIds:readonly string[]):Promise<string[]>
   receipt(companyId:string,actorId:string,key:string):Promise<{intent:string;documentId:string;version:number}|null>
   recordReceipt(companyId:string,actorId:string,key:string,intent:string,doc:DocumentRecord):Promise<void>
   notify(doc:DocumentRecord,userId:string):Promise<void>
@@ -346,6 +350,42 @@ export class HrDocumentsService {
         await tx.save(next,version);await tx.event(next,a.userId,"DELIVERY_BLOCKED")
       }
     })
+  }
+  /**
+   * Suppression définitive d'un document JAMAIS publié : réservation (DELETING, plus rien ne peut le publier), effacement du
+   * fichier, puis de la fiche. Interrompue, elle reste « DELETING » et se relance sans risque.
+   */
+  async remove(identity:Identity,id:string,version:number) {
+    const claimed=await this.repo.run(identity,async(tx,a)=>{
+      requireCapability(a,"PUBLISH");requireCapability(a,"READ")
+      const doc=await tx.find(a.companyId,id)
+      if(!doc)throw new HrError("NOT_FOUND",404)
+      if(doc.publishedAt||doc.status==="PUBLISHED")throw new HrError("PUBLISHED_LOCKED",409)
+      if(!["READY","REVIEWED","RECEIVED","BLOCKED","DELETING"].includes(doc.status)||doc.version!==version)throw new HrError("CONFLICT",409)
+      return {doc,storage:await tx.storage(a.companyId)}
+    })
+    const {drive}=await this.binding(identity.companyId,claimed.storage)
+    if(!drive.erase)throw new HrError("ERASE_UNAVAILABLE",409)
+    const doc=claimed.doc.status==="DELETING"?claimed.doc:await this.repo.run(identity,async(tx,a)=>{
+      requireCapability(a,"PUBLISH")
+      const next={...claimed.doc,status:"DELETING",reviewedById:null,version:version+1}
+      await tx.save(next,version);await tx.event(next,a.userId,"DELETING");return next
+    })
+    await drive.erase(doc.driveFileId)
+    await this.repo.run(identity,async(tx,a)=>{requireCapability(a,"PUBLISH");await tx.remove(doc,a.userId)})
+    return {deleted:true as const}
+  }
+  /** Efface des fichiers restés sans fiche. Un fichier encore utilisé par une fiche, où que ce soit, fait tout refuser. */
+  async eraseOrphans(identity:Identity,fileIds:readonly string[]) {
+    const storage=await this.repo.run(identity,async(tx,a)=>{
+      requireCapability(a,"CONFIGURE")
+      if((await tx.filesInUse(fileIds)).length)throw new HrError("CONFLICT",409)
+      return tx.storage(a.companyId)
+    })
+    const {drive}=await this.binding(identity.companyId,storage)
+    if(!drive.erase)throw new HrError("ERASE_UNAVAILABLE",409)
+    for(const id of new Set(fileIds))await drive.erase(id)
+    return {erased:new Set(fileIds).size}
   }
   async download(identity:Identity,id:string) {
     const initial=await this.repo.run(identity,async(tx,a)=>{
