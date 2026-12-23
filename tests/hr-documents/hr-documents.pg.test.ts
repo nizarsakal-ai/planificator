@@ -6,7 +6,7 @@ import { capabilitiesFor,digest,HrError,type Identity } from "../../src/lib/hr-d
 import { PrismaHrRepository } from "../../src/lib/hr-documents/repository"
 import { HrDocumentsService,type Repository } from "../../src/lib/hr-documents/service"
 import type { PrivateDrive } from "../../src/lib/hr-documents/drive"
-import { deliverNotice } from "../../src/lib/hr-documents/notification"
+import { deliverGroupedNotices,deliverNotice } from "../../src/lib/hr-documents/notification"
 
 const testUrl=process.env.HR_DOCUMENT_TEST_DATABASE_URL
 if(!testUrl)throw new Error("HR_DOCUMENT_TEST_DATABASE_URL required: an isolated local disposable database")
@@ -160,6 +160,30 @@ describe("HR documents × disposable PostgreSQL, Google and email simulated",()=
     const ambiguous={...options,send:async()=>{sends++;throw new Error("synthetic lost acknowledgement")}}
     assert.equal(await deliverNotice(g.repo,g.operator,another.id,ambiguous),"UNKNOWN")
     assert.equal(await deliverNotice(g.repo,g.operator,another.id,ambiguous),"UNKNOWN");assert.equal(sends,2)
+  })
+  it("grouped notices: one email per employee, never twice, failure isolated to its employee",async()=>{
+    const f=await fixture();await f.service.configure(f.operator)
+    const publish=async(employeeId:string,period:string)=>{
+      const input={...f.input(),employeeId,period},doc=await f.service.import(f.operator,input,pdf(`${employeeId}-${period}`))
+      const seen=await f.service.review(f.operator,doc.id,{...input,key:randomUUID(),expectedVersion:doc.version})
+      return (await f.service.publish(f.operator,doc.id,seen.version,randomUUID())).id
+    }
+    const ids=[await publish(f.employeeId,"2026-08"),await publish(f.employeeId,"2026-09"),await publish(f.otherEmployeeId,"2026-09")]
+    const mails:{to:string;count:number}[]=[]
+    const options={enabled:false,appUrl:"https://app.example.test",send:async({to,count}:{to:string;count:number})=>{mails.push({to,count})}}
+    assert.equal((await deliverGroupedNotices(f.repo,f.operator,ids,options)).status,"DISABLED");assert.equal(mails.length,0)
+    options.enabled=true
+    await assert.rejects(deliverGroupedNotices(f.repo,f.owner,ids,options),/FORBIDDEN/);assert.equal(mails.length,0)
+    await Promise.all([deliverGroupedNotices(f.repo,f.operator,[...ids,ids[0]],options),deliverGroupedNotices(f.repo,f.operator,ids,options)])
+    assert.deepEqual(mails.sort((a,b)=>b.count-a.count),[{to:`${f.owner.userId}@example.test`,count:2},{to:`${f.other.userId}@example.test`,count:1}])
+    assert.equal(await db.hrDocumentNotice.count({where:{documentId:{in:ids},status:"SENT"}}),3)
+    assert.equal(await deliverNotice(f.repo,f.operator,ids[0],options as never),"SENT");assert.equal(mails.length,2)
+    const next=[await publish(f.employeeId,"2026-10"),await publish(f.otherEmployeeId,"2026-10")]
+    const partial={...options,send:async(m:{to:string;count:number})=>{if(m.to.startsWith(f.owner.userId))throw new Error("synthetic lost acknowledgement");mails.push(m)}}
+    assert.deepEqual(await deliverGroupedNotices(f.repo,f.operator,next,partial),{status:"DONE",emails:1,unknown:1,documents:1})
+    assert.deepEqual(await deliverGroupedNotices(f.repo,f.operator,next,options),{status:"DONE",emails:0,unknown:0,documents:0});assert.equal(mails.length,3)
+    const g=await fixture(),foreign=await g.published()
+    await assert.rejects(deliverGroupedNotices(f.repo,f.operator,[foreign.id],options),/NOT_FOUND/)
   })
   it("composite employee/company FK rejects cross-company persistence",async()=>{
     const f=await fixture(),g=await fixture(),doc=await f.ready()

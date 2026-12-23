@@ -52,6 +52,9 @@ export const messageSchema = z.object({ employeeId: id.optional(), kind: z.enum(
   body: z.string().trim().min(1).max(2000), documentId: id.optional(), key: z.string().uuid() }).strict()
 export type MessageInput = z.infer<typeof messageSchema>
 export const publicationSchema = z.object({ expectedVersion: z.number().int().positive().max(2147483647), key: z.string().uuid() }).strict()
+/** Publication : `notify:false` laisse l'avis en attente, pour un seul e-mail groupé ensuite. */
+export const publishSchema = publicationSchema.extend({ notify: z.boolean().optional() }).strict()
+export const groupedNoticeSchema = z.object({ documentIds: z.array(z.string().uuid()).min(1).max(100) }).strict()
 export type ReviewInput = z.infer<typeof reviewSchema>
 export type Identity = { userId: string; companyId: string }
 export type Actor = Identity & { employeeId: string | null; capabilities: Capability[] }
