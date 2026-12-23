@@ -12,7 +12,7 @@ import { serverNow } from "@/lib/billing/clock"
 import { appBaseUrl } from "@/lib/billing/settings"
 import { missionOfMonth } from "@/lib/pilot-mission/mission.queries"
 import { monthKey, monthLabel, parseMonth } from "@/lib/pilot-mission/mission.core"
-import { isPilotReportEnabled, monthlyReportMail, pilotReportCompanyIds, reportMonthOf } from "@/lib/pilot-mission/monthly-report.core"
+import { isPilotReportEnabled, monthlyReportMail, pilotReportCompanyIds, pilotReportSince, reportMonthOf } from "@/lib/pilot-mission/monthly-report.core"
 
 export const metadata: Metadata = { title: "Rapport mensuel" }
 
@@ -24,8 +24,9 @@ export default async function RapportMensuelPage({ searchParams }: { searchParam
   const params = await searchParams
   const now = serverNow()
   const month = typeof params.mois === "string" ? parseMonth(params.mois, now) : reportMonthOf(parseMonth(undefined, now))
+  const since = pilotReportSince()
   const [view, company] = await Promise.all([
-    missionOfMonth(prisma, companyId, month, now),
+    missionOfMonth(prisma, companyId, month, now, process.env, since ? { backlogBefore: since } : {}),
     prisma.company.findUnique({ where: { id: companyId }, select: { name: true } }),
   ])
   const mail = monthlyReportMail(view, company?.name ?? "Société", appBaseUrl())

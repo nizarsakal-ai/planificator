@@ -10,7 +10,7 @@ import { appBaseUrl } from "@/lib/billing/settings"
 import { companySender, replyToAddress } from "@/lib/mail/sender"
 import { missionOfMonth } from "@/lib/pilot-mission/mission.queries"
 import { monthKey, parseMonth } from "@/lib/pilot-mission/mission.core"
-import { monthlyReportMail, pilotReportCompanyIds, PILOT_REPORT_DOCUMENT_TYPE, PILOT_REPORT_MAIL_KIND, reportMonthOf } from "@/lib/pilot-mission/monthly-report.core"
+import { monthlyReportMail, pilotReportCompanyIds, pilotReportSince, PILOT_REPORT_DOCUMENT_TYPE, PILOT_REPORT_MAIL_KIND, reportMonthOf } from "@/lib/pilot-mission/monthly-report.core"
 
 export interface MonthlyReportSummary { month: string; companies: number; recipients: number; sent: number; simulated: number; failed: number; alreadySent: number; skipped: number }
 
@@ -20,13 +20,14 @@ export async function runMonthlyReports(db: PrismaClient, now: Date, env: Record
   const summary: MonthlyReportSummary = { month: key, companies: 0, recipients: 0, sent: 0, simulated: 0, failed: 0, alreadySent: 0, skipped: 0 }
   const ids = pilotReportCompanyIds(env)
   if (ids.length === 0) return summary
+  const since = pilotReportSince(env)
   const companies = await db.company.findMany({ where: { id: { in: ids }, active: true }, select: { id: true, name: true, email: true } })
   summary.skipped = ids.length - companies.length
   for (const c of companies) {
     summary.companies++
     const admins = await db.user.findMany({ where: { companyId: c.id, role: "ADMIN", active: true }, select: { email: true }, orderBy: { email: "asc" }, take: 10 })
     if (admins.length === 0) { summary.skipped++; continue }
-    const view = await loadMission(db, c.id, month, now, env)
+    const view = await loadMission(db, c.id, month, now, env, since ? { backlogBefore: since } : {})
     const mail = monthlyReportMail(view, c.name, appBaseUrl())
     for (const { email } of admins) {
       summary.recipients++

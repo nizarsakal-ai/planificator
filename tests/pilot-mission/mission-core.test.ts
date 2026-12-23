@@ -111,8 +111,8 @@ describe("fournisseurs, banque, pré-paie, salariés", () => {
     { status: "VALIDATED", createdAt: at("2026-12-02T10:00:00Z"), validatedAt: at("2026-12-02T11:00:00Z"), dueDate: day("2026-12-30"), paidAt: null },
   ]
   f.bank = { hasImports: true, transactions: [
-    { status: "MATCHED", matchedAt: at("2026-12-04T10:00:00Z") }, { status: "MATCHED", matchedAt: at("2026-11-04T10:00:00Z") },
-    { status: "PENDING", matchedAt: null }, { status: "IGNORED", matchedAt: null },
+    { status: "MATCHED", matchedAt: at("2026-12-04T10:00:00Z"), createdAt: at("2026-11-01T10:00:00Z") }, { status: "MATCHED", matchedAt: at("2026-11-04T10:00:00Z"), createdAt: at("2026-11-01T10:00:00Z") },
+    { status: "PENDING", matchedAt: null, createdAt: at("2026-11-01T10:00:00Z") }, { status: "IGNORED", matchedAt: null, createdAt: at("2026-11-01T10:00:00Z") },
   ] }
   f.payroll = { enabled: true, status: "OPEN" }
   f.deadlines = [{ dueDate: day("2026-12-01") }, { dueDate: day("2026-12-23") }, { dueDate: day("2027-01-21") }, { dueDate: day("2027-01-22") }]
@@ -169,5 +169,44 @@ describe("menu « Mission du mois »", () => {
     assert.equal(navCategoryOf("/mission-du-mois"), "pilotage")
     const pilotage = groupNavItems(full).categories.find((c) => c.id === "pilotage")?.items.map((i) => i.href) ?? []
     assert.deepEqual(pilotage.slice(0, 4), ["/dashboard", "/taches", "/messagerie", "/mission-du-mois"])
+  })
+})
+
+describe("historique repris (avant le début du service)", () => {
+  const f = empty()
+  f.supplierInvoices = [
+    { status: "PENDING", createdAt: at("2026-12-05T10:00:00Z"), validatedAt: null, dueDate: null, paidAt: null },
+    { status: "PENDING", createdAt: at("2026-12-31T23:30:00Z"), validatedAt: null, dueDate: null, paidAt: null }, // 1er janvier 0 h 30 à Paris
+    { status: "PENDING", createdAt: at("2027-01-10T10:00:00Z"), validatedAt: null, dueDate: null, paidAt: null },
+    { status: "VALIDATED", createdAt: at("2026-12-05T10:00:00Z"), validatedAt: at("2027-01-05T10:00:00Z"), dueDate: null, paidAt: null },
+  ]
+  f.bank = { hasImports: true, transactions: [
+    { status: "PENDING", matchedAt: null, createdAt: at("2026-12-07T10:00:00Z") },
+    { status: "PENDING", matchedAt: null, createdAt: at("2026-12-08T10:00:00Z") },
+    { status: "PENDING", matchedAt: null, createdAt: at("2027-01-12T10:00:00Z") },
+    { status: "MATCHED", matchedAt: at("2027-01-12T10:00:00Z"), createdAt: at("2026-12-07T10:00:00Z") },
+  ] }
+  const JAN = { year: 2027, month: 1 }
+  const LATER = at("2027-02-01T07:00:00Z")
+
+  it("sans date de début : tout compte, aucun historique à part", () => {
+    const v = computeMission(f, JAN, LATER)
+    assert.equal(item(v, "suppliers", "toCheck").count, 3)
+    assert.equal(item(v, "bank", "unmatched").count, 3)
+    assert.equal(v.backlog, undefined)
+  })
+  it("avec date de début : l'historique sort des rubriques et des totaux, le travail fait reste compté", () => {
+    const v = computeMission(f, JAN, LATER, { backlogBefore: day("2027-01-01") })
+    assert.equal(item(v, "suppliers", "toCheck").count, 2)
+    assert.equal(item(v, "suppliers", "received").count, 2)
+    assert.equal(item(v, "suppliers", "validated").count, 1)
+    assert.equal(item(v, "bank", "unmatched").count, 1)
+    assert.equal(item(v, "bank", "matched").count, 1)
+    assert.deepEqual(v.backlog, { since: day("2027-01-01"), supplierInvoices: 1, bankTransactions: 2 })
+    assert.equal(v.totals.pending, 3)
+  })
+  it("historique entièrement traité : plus de ligne à part", () => {
+    const clean = { ...f, supplierInvoices: f.supplierInvoices.slice(2), bank: { hasImports: true, transactions: f.bank.transactions.slice(2) } }
+    assert.equal(computeMission(clean, JAN, LATER, { backlogBefore: day("2027-01-01") }).backlog, undefined)
   })
 })

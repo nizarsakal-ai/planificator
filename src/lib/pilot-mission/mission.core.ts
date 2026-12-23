@@ -12,7 +12,11 @@ export type ItemState = "DONE" | "PENDING" | "LATE" | "OK" | "NONE"
 
 export interface MissionItem { key: string; label: string; state: ItemState; count: number; amountCents?: bigint; href: string }
 export interface MissionSection { key: "invoices" | "collections" | "suppliers" | "bank" | "payroll"; title: string; items: MissionItem[] }
-export interface MissionView { month: MissionMonth; label: string; sections: MissionSection[]; totals: { done: number; pending: number; late: number } }
+/** Historique repris (pièces entrées avant le début du service) : compté à part, jamais dans les rubriques ni les totaux. */
+export interface MissionBacklog { since: Date; supplierInvoices: number; bankTransactions: number }
+export interface MissionView { month: MissionMonth; label: string; sections: MissionSection[]; totals: { done: number; pending: number; late: number }; backlog?: MissionBacklog }
+/** `backlogBefore` (jour civil, minuit UTC) : factures fournisseurs et opérations bancaires entrées avant ce jour = historique repris. */
+export interface MissionOptions { backlogBefore?: Date }
 
 export type PdpState = "UNAVAILABLE" | "CONNECTED" | "NOT_CONNECTED"
 
@@ -34,7 +38,7 @@ export interface MissionFacts {
   invoiceMails: { documentId: string; createdAt: Date }[]
   pdp: PdpState
   supplierInvoices: { status: "PENDING" | "VALIDATED" | "REJECTED"; createdAt: Date; validatedAt: Date | null; dueDate: Date | null; paidAt: Date | null }[]
-  bank: { hasImports: boolean; transactions: { status: "PENDING" | "MATCHED" | "IGNORED"; matchedAt: Date | null }[] }
+  bank: { hasImports: boolean; transactions: { status: "PENDING" | "MATCHED" | "IGNORED"; matchedAt: Date | null; createdAt: Date }[] }
   payroll: { enabled: boolean; status: "OPEN" | "CLOSED" | null }
   /** Échéances (pièces et documents) des salariés actifs, jusqu'à 30 jours après aujourd'hui. */
   deadlines: { dueDate: Date }[]
@@ -81,9 +85,11 @@ export function queryWindow(m: MissionMonth): { gte: Date; lt: Date } {
   return { gte: new Date(from.getTime() - 86_400_000), lt: new Date(to.getTime() + 86_400_000) }
 }
 
-export function computeMission(f: MissionFacts, m: MissionMonth, now: Date): MissionView {
+export function computeMission(f: MissionFacts, m: MissionMonth, now: Date, opts: MissionOptions = {}): MissionView {
   const { from, to } = monthDays(m)
   const today = businessDay(now, BUSINESS_TIMEZONE)
+  const since = opts.backlogBefore
+  const isBacklog = (createdAt: Date) => !!since && businessDay(createdAt, BUSINESS_TIMEZONE) < since
   const inMonth = (instant: Date | null) => {
     if (!instant) return false
     const d = businessDay(instant, BUSINESS_TIMEZONE)
@@ -124,9 +130,11 @@ export function computeMission(f: MissionFacts, m: MissionMonth, now: Date): Mis
   ]
 
   // ── Factures fournisseurs ──
-  const received = f.supplierInvoices.filter((x) => inMonth(x.createdAt)).length
+  const received = f.supplierInvoices.filter((x) => inMonth(x.createdAt) && !isBacklog(x.createdAt)).length
   const validated = f.supplierInvoices.filter((x) => inMonth(x.validatedAt)).length
-  const toCheck = f.supplierInvoices.filter((x) => x.status === "PENDING").length
+  const toCheck = f.supplierInvoices.filter((x) => x.status === "PENDING" && !isBacklog(x.createdAt)).length
+  const supplierBacklog = f.supplierInvoices.filter((x) => x.status === "PENDING" && isBacklog(x.createdAt)).length
+  let bankBacklog = 0
   const toPayLate = f.supplierInvoices.filter((x) => x.status === "VALIDATED" && x.paidAt === null && x.dueDate !== null && x.dueDate < today).length
   const supplierItems: MissionItem[] = [
     pos("received", received, `${received} facture${s(received)} reçue${s(received)}`, "Aucune facture fournisseur reçue ce mois-ci", "/factures-fournisseurs"),
@@ -144,7 +152,8 @@ export function computeMission(f: MissionFacts, m: MissionMonth, now: Date): Mis
   // ── Banque (seulement si un relevé a déjà été importé) ──
   if (f.bank.hasImports) {
     const matched = f.bank.transactions.filter((t) => t.status === "MATCHED" && inMonth(t.matchedAt)).length
-    const unmatched = f.bank.transactions.filter((t) => t.status === "PENDING").length
+    const unmatched = f.bank.transactions.filter((t) => t.status === "PENDING" && !isBacklog(t.createdAt)).length
+    bankBacklog = f.bank.transactions.filter((t) => t.status === "PENDING" && isBacklog(t.createdAt)).length
     sections.push({ key: "bank", title: "Banque", items: [
       pos("matched", matched, `${matched} opération${s(matched)} rapprochée${s(matched)}`, "Aucune opération rapprochée ce mois-ci", "/comptabilite/banque"),
       todo("unmatched", unmatched, "PENDING", `${unmatched} opération${s(unmatched)} sans pièce`, "Toutes les opérations ont leur pièce", "/comptabilite/banque"),
@@ -176,7 +185,8 @@ export function computeMission(f: MissionFacts, m: MissionMonth, now: Date): Mis
     else if (it.state === "PENDING") totals.pending += it.count
     else if (it.state === "LATE") totals.late += it.count
   }
-  return { month: m, label: isCurrent ? `${monthLabel(m)} (en cours)` : monthLabel(m), sections, totals }
+  const backlog = since && supplierBacklog + bankBacklog > 0 ? { backlog: { since, supplierInvoices: supplierBacklog, bankTransactions: bankBacklog } } : {}
+  return { month: m, label: isCurrent ? `${monthLabel(m)} (en cours)` : monthLabel(m), sections, totals, ...backlog }
 }
 
 const s = (n: number) => (n > 1 ? "s" : "")

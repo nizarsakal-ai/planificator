@@ -10,7 +10,7 @@ import { describe, it } from "node:test"
 import type { PrismaClient } from "@prisma/client"
 import { RecordingMailer } from "@/lib/billing/mail/mailer"
 import type { MissionView } from "@/lib/pilot-mission/mission.core"
-import { isPilotReportEnabled, monthlyReportMail, pilotReportCompanyIds, reportMonthOf } from "@/lib/pilot-mission/monthly-report.core"
+import { backlogLine, isPilotReportEnabled, monthlyReportMail, pilotReportCompanyIds, pilotReportSince, reportMonthOf } from "@/lib/pilot-mission/monthly-report.core"
 import { runMonthlyReports } from "@/lib/pilot-mission/monthly-report.service"
 
 const VIEW: MissionView = {
@@ -115,5 +115,32 @@ describe("envoi", () => {
     const r = await runMonthlyReports(fakeDb(["a@galya.test"]).db, NOW, { PILOT_REPORT_COMPANY_IDS: `${ID},cmzzzzzzzzzzzzzzzzzzzzzzz` }, mailer, load)
     assert.deepEqual(mailer.sent.map((m) => m.to), ["b@galya.test"])
     assert.deepEqual([r.alreadySent, r.skipped], [1, 1])
+  })
+})
+
+describe("historique repris dans le rapport", () => {
+  const since = new Date("2027-01-01T00:00:00.000Z")
+  it("réglage PILOT_REPORT_SINCE : date valide seulement", () => {
+    assert.deepEqual(pilotReportSince({ PILOT_REPORT_SINCE: " 2027-01-01 " }), since)
+    for (const bad of [undefined, "", "2027-13-01", "2027-02-30", "01/01/2027", "2027-1-1"]) assert.equal(pilotReportSince({ PILOT_REPORT_SINCE: bad }), null, String(bad))
+  })
+  it("ligne grise à part, au singulier comme au pluriel, et seulement s'il reste de l'historique", () => {
+    const w = (supplierInvoices: number, bankTransactions: number) => backlogLine({ ...VIEW, backlog: { since, supplierInvoices, bankTransactions } })
+    assert.match(w(784, 1614) ?? "", /^Reprise de l'historique \(avant le 1er janvier 2027\) : 784 factures et 1\s614 opérations bancaires, traitées à part\.$/)
+    assert.equal(w(1, 0), "Reprise de l'historique (avant le 1er janvier 2027) : 1 facture, traitées à part.")
+    assert.equal(w(0, 1), "Reprise de l'historique (avant le 1er janvier 2027) : 1 opération bancaire, traitées à part.")
+    assert.equal(w(0, 0), null)
+    assert.equal(backlogLine(VIEW), null)
+    const m = monthlyReportMail({ ...VIEW, backlog: { since, supplierInvoices: 784, bankTransactions: 1614 } }, "GALYA", "https://x.test")
+    assert.match(m.html, /color:#94a3b8;font-size:13px[^>]*>Reprise de l&#39;historique|color:#94a3b8;font-size:13px[^>]*>Reprise de l'historique/)
+    assert.ok(m.text.trimEnd().includes("traitées à part."))
+    assert.ok(!monthlyReportMail(VIEW, "GALYA", "https://x.test").html.includes("Reprise de l"))
+  })
+  it("l'envoi passe la date de début au calcul", async () => {
+    const seen: unknown[] = []
+    const db = { company: { findMany: async () => [{ id: "cmvl0yv6q000ye4yjxs2mggy8", name: "G", email: null }] }, user: { findMany: async () => [{ email: "a@galya.test" }] }, billingMailLog: { findFirst: async () => ({ id: "deja" }) } } as unknown as PrismaClient
+    const load = (async (...args: unknown[]) => { seen.push(args[5]); return VIEW }) as never
+    await runMonthlyReports(db, new Date("2027-02-01T07:00:00Z"), { PILOT_REPORT_COMPANY_IDS: "cmvl0yv6q000ye4yjxs2mggy8", PILOT_REPORT_SINCE: "2027-01-01" }, new RecordingMailer(), load)
+    assert.deepEqual(seen, [{ backlogBefore: since }])
   })
 })
