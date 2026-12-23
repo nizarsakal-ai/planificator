@@ -40,6 +40,7 @@ import { HardHat } from "@phosphor-icons/react/dist/ssr/HardHat"
 import { Invoice } from "@phosphor-icons/react/dist/ssr/Invoice"
 import { Lightbulb } from "@phosphor-icons/react/dist/ssr/Lightbulb"
 import { ListChecks } from "@phosphor-icons/react/dist/ssr/ListChecks"
+import { SealCheck } from "@phosphor-icons/react/dist/ssr/SealCheck"
 import { Megaphone } from "@phosphor-icons/react/dist/ssr/Megaphone"
 import { Moon } from "@phosphor-icons/react/dist/ssr/Moon"
 import { Package } from "@phosphor-icons/react/dist/ssr/Package"
@@ -103,6 +104,7 @@ const HardHatPlein = plein(HardHat, "HardHat")
 const InvoicePlein = plein(Invoice, "Invoice")
 const LightbulbPlein = plein(Lightbulb, "Lightbulb")
 const ListChecksPlein = plein(ListChecks, "ListChecks")
+const SealCheckPlein = plein(SealCheck, "SealCheck")
 const MegaphonePlein = plein(Megaphone, "Megaphone")
 const MoonPlein = plein(Moon, "Moon")
 const PackagePlein = plein(Package, "Package")
@@ -141,6 +143,7 @@ const PICTOGRAMMES_PAR_ADRESSE: Readonly<Record<string, ElementType>> = {
   "/taches": ListChecksPlein,
   "/messagerie": ChatCircleTextPlein,
   "/mission-du-mois": ClipboardTextPlein,
+  "/file-de-controle": SealCheckPlein,
   "/bons-de-commande": ClipboardTextPlein,
   "/bons-de-livraison": TrayPlein,
   "/ticket-carburant": GasPumpPlein,
