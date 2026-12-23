@@ -54,6 +54,7 @@ export default async function MissionDuMoisPage({ searchParams }: { searchParams
           <Link href={`/mission-du-mois?mois=${monthKey(prev)}`} className="rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">← {monthLabel(prev)}</Link>
           {!isCurrent && <Link href={`/mission-du-mois?mois=${monthKey(next)}`} className="rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">{monthLabel(next)} →</Link>}
           {!isCurrent && <Link href="/mission-du-mois" className="rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Mois en cours</Link>}
+          <Link href={`/mission-du-mois/rapport?mois=${monthKey(month)}`} className="rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Rapport du mois</Link>
         </nav>
       </div>
 
