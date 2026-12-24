@@ -5,6 +5,7 @@ import { getObjectStorage } from "@/lib/storage/object-storage"
 import { archiveSignedContracts } from "@/lib/hr-documents/signed-contract-archive"
 import { isEmptySummary, loadWeeklySummary, weeklySummaryHtml } from "@/lib/hr-documents/weekly-summary"
 import { todayInParis } from "@/lib/hr-documents/dossier-today"
+import { administrationRecipients } from "@/lib/notifications/notification-address"
 import { OVH_HR_STORE } from "@/lib/hr-documents/ovh-drive"
 
 // Dossier salarié, lot 3 — tous les jours : contrats signés rangés dans le dossier ; le lundi : résumé RH aux administrateurs.
@@ -34,9 +35,8 @@ export async function GET(req: Request) {
         if (isEmptySummary(summary)) continue
         const admins = await prisma.user.findMany({ where: { companyId: store.companyId, active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] } }, select: { email: true } })
         const { subject, html } = weeklySummaryHtml(summary, store.company.name, appUrl)
-        for (const a of admins) {
-          if (!a.email || a.email.toLowerCase().endsWith(".invalid")) continue
-          await sendDeadlineReminderEmail({ to: a.email, subject, html }).catch(() => undefined)
+        for (const to of await administrationRecipients(prisma, store.companyId, admins.map((a) => a.email))) {
+          await sendDeadlineReminderEmail({ to, subject, html }).catch(() => undefined)
         }
         result.summaries++
       } catch (error) {

@@ -89,7 +89,7 @@ describe("courrier de rappel", () => {
     const fn = body(code(read("src/lib/hr-hours/comfort.service.ts")), "runDeadlineReminders")
     const created = fn.indexOf("summary.created++"), mail = fn.indexOf("await mailer(")
     assert.ok(created > 0 && mail > created)
-    assert.match(fn, /if \(!mailer \|\| !email\) continue\s+try \{\s+await mailer\(\{ to: email, texts, documentTitle: d\.document\?\.title \?\? null \}\)\s+summary\.emailsSent\+\+\s+\} catch \{\s+summary\.emailsFailed\+\+\s+\}/)
+    assert.match(fn, /const to = chosen \?\? email\s+if \(!mailer \|\| !to \|\| \(chosen && chosenDone\)\) continue\s+chosenDone = true\s+try \{\s+await mailer\(\{ to, texts, documentTitle: d\.document\?\.title \?\? null \}\)\s+summary\.emailsSent\+\+\s+\} catch \{\s+summary\.emailsFailed\+\+\s+\}/)
     assert.match(fn, /if \(e instanceof Prisma\.PrismaClientKnownRequestError && e\.code === "P2002"\) \{ summary\.alreadySent\+\+; continue \}/, "déjà prévenu : ni notification ni courrier")
   })
   it("le service ne connaît aucun fournisseur d'e-mail ; l'envoi ne compose rien", () => {

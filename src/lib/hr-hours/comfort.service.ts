@@ -5,6 +5,7 @@
  * Les rappels sont internes (notification aux administrateurs de la société). Lot 11 : un courrier peut les doubler, si
  * l'appelant fournit de quoi l'envoyer (drapeau HR_DEADLINE_EMAIL_ENABLED, éteint par défaut).
  */
+import { companyNotificationAddress } from "@/lib/notifications/notification-address"
 import { Prisma, type PrismaClient } from "@prisma/client"
 import { attachEmployee } from "@/lib/actions/employee-membership.core"
 import { addDays, contractAt, contractsOverlap, planContract, formatDay, localParts, longDay, localToUtc, mondayOf, parseDay, shiftWorkMinutes, shiftsOverlap, type ContractLike } from "@/lib/hr-hours/hr-hours.core"
@@ -392,6 +393,8 @@ export async function runDeadlineReminders(db: Db, now: Date, mailer?: ReminderM
     const todayKey = localParts(now, timeZone).day, today = parseDay(todayKey) as Date
     const recipients = await deadlineRecipients(db, companyId)
     if (recipients.length === 0) continue
+    // Adresse choisie dans Paramètres : un seul courrier par échéance, au lieu d'un par administrateur.
+    const chosen = mailer ? await companyNotificationAddress(db, companyId) : null
     const deadlines = await db.employeeDeadline.findMany({
       where: { companyId, dueDate: { lte: addDays(today, 30) }, employee: { active: true } }, take: 2000,
       select: { id: true, label: true, dueDate: true, document: { select: { title: true } }, employee: { select: { firstName: true, lastName: true } } },
@@ -401,6 +404,7 @@ export async function runDeadlineReminders(db: Db, now: Date, mailer?: ReminderM
       if (threshold === null) continue
       summary.candidates++
       const texts = reminderTexts(threshold, remaining, `${d.employee.firstName} ${d.employee.lastName}`, d.label, formatDay(d.dueDate))
+      let chosenDone = false
       for (const { id: recipientUserId, email } of recipients) {
         try {
           await db.$transaction(async (tx) => {
@@ -412,9 +416,11 @@ export async function runDeadlineReminders(db: Db, now: Date, mailer?: ReminderM
           if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") { summary.alreadySent++; continue }
           throw e
         }
-        if (!mailer || !email) continue
+        const to = chosen ?? email
+        if (!mailer || !to || (chosen && chosenDone)) continue
+        chosenDone = true
         try {
-          await mailer({ to: email, texts, documentTitle: d.document?.title ?? null })
+          await mailer({ to, texts, documentTitle: d.document?.title ?? null })
           summary.emailsSent++
         } catch {
           summary.emailsFailed++
