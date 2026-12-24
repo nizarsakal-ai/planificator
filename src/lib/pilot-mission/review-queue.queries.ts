@@ -6,20 +6,26 @@
 import type { PrismaClient } from "@prisma/client"
 import { decimalToCents } from "@/lib/billing/money"
 import { businessDay } from "@/lib/time/business-day"
-import { buildReviewQueue, checkKey, type ReviewFacts, type ReviewItem, type ReviewKind } from "@/lib/pilot-mission/review-queue.core"
+import { backlogByCompany, buildReviewQueue, checkKey, type BacklogRow, type ReviewFacts, type ReviewItem, type ReviewKind } from "@/lib/pilot-mission/review-queue.core"
+import { pilotReportSince } from "@/lib/pilot-mission/monthly-report.core"
 
 const MAX_ROWS = 500
 const DAY = 86_400_000
 
-/** Faits bruts ; `onlyCompanyId` restreint la lecture à une société (contrôle d'un « vérifié »). */
-export async function reviewFacts(db: PrismaClient, now: Date, onlyCompanyId?: string): Promise<ReviewFacts> {
+/**
+ * Faits bruts ; `onlyCompanyId` restreint la lecture à une société (contrôle d'un « vérifié »).
+ * Lot S7 : `since` (début du service, réglage PILOT_REPORT_SINCE) écarte l'historique repris : factures fournisseurs et
+ * opérations bancaires entrées avant ce jour ne sont pas dans la file (elles sont comptées à part par `reviewBacklog`).
+ */
+export async function reviewFacts(db: PrismaClient, now: Date, onlyCompanyId?: string, since: Date | null = pilotReportSince()): Promise<ReviewFacts> {
   const today = businessDay(now)
   const companies = await db.company.findMany({ where: { active: true, ...(onlyCompanyId ? { id: onlyCompanyId } : {}) }, select: { id: true, name: true }, orderBy: { name: "asc" } })
   const ids = companies.map((c) => c.id)
   const scope = { companyId: { in: ids } }
+  const entered = since ? { createdAt: { gte: since } } : {}
   const [supplierInvoices, bankTransactions, drafts, overdue, deadlines] = await Promise.all([
-    db.supplierInvoice.findMany({ where: { ...scope, status: "PENDING" }, select: { id: true, companyId: true, supplierName: true, number: true, totalTTCCents: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: MAX_ROWS }),
-    db.bankTransaction.findMany({ where: { ...scope, status: "PENDING" }, select: { id: true, companyId: true, date: true, label: true, amountCents: true }, orderBy: { date: "asc" }, take: MAX_ROWS }),
+    db.supplierInvoice.findMany({ where: { ...scope, ...entered, status: "PENDING" }, select: { id: true, companyId: true, supplierName: true, number: true, totalTTCCents: true, createdAt: true }, orderBy: { createdAt: "asc" }, take: MAX_ROWS }),
+    db.bankTransaction.findMany({ where: { ...scope, ...entered, status: "PENDING" }, select: { id: true, companyId: true, date: true, label: true, amountCents: true }, orderBy: { date: "asc" }, take: MAX_ROWS }),
     db.invoice.findMany({ where: { ...scope, status: "DRAFT" }, select: { id: true, companyId: true, number: true, createdAt: true, client: { select: { name: true } } }, orderBy: { createdAt: "asc" }, take: MAX_ROWS }),
     db.invoice.findMany({ where: { ...scope, status: { in: ["SENT", "PARTIAL"] }, kind: { not: "CREDIT_NOTE" }, dueDate: { lt: new Date(today.getTime() + DAY) } }, select: { id: true, companyId: true, number: true, dueDate: true, totalTTC: true, client: { select: { name: true } } }, orderBy: { dueDate: "asc" }, take: MAX_ROWS }),
     db.employeeDeadline.findMany({ where: { ...scope, dueDate: { lt: today }, employee: { active: true } }, select: { id: true, companyId: true, label: true, dueDate: true, employee: { select: { firstName: true, lastName: true } } }, orderBy: { dueDate: "asc" }, take: MAX_ROWS }),
@@ -43,6 +49,25 @@ export async function reviewQueue(db: PrismaClient, now: Date, onlyCompanyId?: s
   const facts = await reviewFacts(db, now, onlyCompanyId)
   const checked = await checkedKeys(db, [...facts.companies.keys()])
   return { items: buildReviewQueue(facts, checked, now), companies: facts.companies }
+}
+
+/** Lot S7 : historique repris encore à traiter (entré avant `since`), par société active. Vide sans date de début. */
+export async function reviewBacklog(db: PrismaClient, since: Date | null = pilotReportSince()): Promise<{ since: Date; rows: BacklogRow[] } | null> {
+  if (!since) return null
+  const companies = await db.company.findMany({ where: { active: true }, select: { id: true, name: true } })
+  const scope = { companyId: { in: companies.map((c) => c.id) }, status: "PENDING" as const, createdAt: { lt: since } }
+  const [invoices, transactions] = await Promise.all([
+    db.supplierInvoice.groupBy({ by: ["companyId"], where: scope, _count: { _all: true } }),
+    db.bankTransaction.groupBy({ by: ["companyId"], where: scope, _count: { _all: true } }),
+  ])
+  return {
+    since,
+    rows: backlogByCompany(
+      new Map(companies.map((c) => [c.id, c.name])),
+      new Map(invoices.map((r) => [r.companyId, r._count._all])),
+      new Map(transactions.map((r) => [r.companyId, r._count._all])),
+    ),
+  }
 }
 
 export async function recentChecks(db: PrismaClient, limit = 30) {

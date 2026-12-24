@@ -56,6 +56,7 @@ Il manque surtout **l'emballage « service »** : un tableau de bord « mission 
 4. **Lot S4 — Offres et facturation au forfait** des clients du service (les factures de Planificator elles-mêmes, avec Planificator).
 5. **Lot S5 — Page de vente** « Planificator Pilote » sur planificatorpro.fr.
 6. **Lot S6 — Temps humain par société** (fait le 23/12/2026) : sur la file de contrôle, le temps passé par société pour le mois en cours et le précédent, comparé à l'objectif de 30 minutes. Aucune saisie, aucune nouvelle table : il est estimé d'après les « vérifié » (l'écart entre deux contrôles d'une même personne s'il est sous 10 minutes, sinon 2 minutes pour le premier contrôle d'une séance). Le temps passé hors de la file n'est pas compté.
+7. **Lot S7 — Historique repris hors de la file de contrôle** (fait le 24/12/2026) : les factures fournisseurs et opérations bancaires entrées avant le début du service (réglage PILOT_REPORT_SINCE, le même que le rapport mensuel) ne remplissent plus la file ; elles sont comptées par société dans un encadré gris, avec un lien vers chaque liste. Avant, la file lisait les 500 plus anciennes et les pièces récentes pouvaient en sortir.
 8. **Lot S8 — Mission du mois alignée sur le rapport** (24/12/2026) : la page « Mission du mois » met l'historique repris à part, sur une ligne grise, comme l'e-mail mensuel (même réglage PILOT_REPORT_SINCE). Le gérant voit à l'écran les mêmes chiffres que dans son rapport.
 
 ## 7. Attention : ce qu'on n'a pas le droit de promettre
