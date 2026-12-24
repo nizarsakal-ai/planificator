@@ -13,6 +13,7 @@ import { serverNow } from "@/lib/billing/clock"
 import { formatEuro } from "@/lib/billing/money"
 import { missionOfMonth } from "@/lib/pilot-mission/mission.queries"
 import { monthKey, monthLabel, parseMonth, shiftMonth, type ItemState } from "@/lib/pilot-mission/mission.core"
+import { backlogLine, pilotReportSince } from "@/lib/pilot-mission/monthly-report.core"
 
 export const metadata: Metadata = { title: "Mission du mois" }
 
@@ -34,10 +35,13 @@ export default async function MissionDuMoisPage({ searchParams }: { searchParams
   const now = serverNow()
   const month = parseMonth(params.mois, now)
   const current = parseMonth(undefined, now)
+  // Lot S8 : même séparation que le rapport mensuel — l'historique repris (avant le début du service) est compté à part.
+  const since = pilotReportSince()
   const [view, company] = await Promise.all([
-    missionOfMonth(prisma, companyId, month, now),
+    missionOfMonth(prisma, companyId, month, now, process.env, since ? { backlogBefore: since } : {}),
     prisma.company.findUnique({ where: { id: companyId }, select: { name: true } }),
   ])
+  const backlog = backlogLine(view)
   const prev = shiftMonth(month, -1)
   const next = shiftMonth(month, 1)
   const isCurrent = monthKey(month) === monthKey(current)
@@ -81,6 +85,7 @@ export default async function MissionDuMoisPage({ searchParams }: { searchParams
           </section>
         ))}
       </CardContent></Card>
+      {backlog && <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-2 text-sm text-slate-600">{backlog}</p>}
       <p className="text-xs text-slate-400">Chaque ligne ouvre la page existante concernée. Rien n&apos;est modifié depuis ce tableau. Les données sont prêtes pour votre expert-comptable ; la tenue de la comptabilité reste la sienne.</p>
     </div>
   )
