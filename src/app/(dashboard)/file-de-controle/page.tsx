@@ -12,12 +12,14 @@ import { Card, CardContent } from "@/components/ui/card"
 import { ReviewCheckButton } from "@/components/pilot-mission/ReviewCheckButton"
 import { serverNow } from "@/lib/billing/clock"
 import { filterQueue, parseReviewFilter, REVIEW_KIND_LABELS, REVIEW_KINDS } from "@/lib/pilot-mission/review-queue.core"
-import { checksForHumanTime, recentChecks, reviewQueue } from "@/lib/pilot-mission/review-queue.queries"
+import { checksForHumanTime, recentChecks, reviewBacklog, reviewQueue } from "@/lib/pilot-mission/review-queue.queries"
 import { formatMinutes, humanTimeByCompany, TARGET_MINUTES } from "@/lib/pilot-mission/human-time.core"
 import { monthLabel, parseMonth, queryWindow, shiftMonth } from "@/lib/pilot-mission/mission.core"
 
 export const metadata: Metadata = { title: "File de contrôle" }
 
+const dayFr = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })
+const nf = new Intl.NumberFormat("fr-FR")
 const dateTimeFr = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" })
 
 export default async function FileDeControlePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -31,7 +33,7 @@ export default async function FileDeControlePage({ searchParams }: { searchParam
   const month = parseMonth(undefined, now)
   const previousMonth = shiftMonth(month, -1)
   const window = { gte: queryWindow(previousMonth).gte, lt: queryWindow(month).lt }
-  const [{ items, companies }, recent, timeChecks] = await Promise.all([reviewQueue(prisma, now), recentChecks(prisma), checksForHumanTime(prisma, window)])
+  const [{ items, companies }, recent, timeChecks, backlog] = await Promise.all([reviewQueue(prisma, now), recentChecks(prisma), checksForHumanTime(prisma, window), reviewBacklog(prisma)])
   const timeCompanies = new Map(timeChecks.map((c) => [c.companyId, c.company.name]))
   const timeNow = humanTimeByCompany(timeChecks, timeCompanies, month)
   const timeBefore = new Map(humanTimeByCompany(timeChecks, timeCompanies, previousMonth).map((t) => [t.companyId, t]))
@@ -79,6 +81,22 @@ export default async function FileDeControlePage({ searchParams }: { searchParam
       </CardContent></Card>
 
       <p className="text-xs text-slate-400">Chaque ligne ouvre la pièce dans la société active : choisissez d&apos;abord la bonne société dans le sélecteur. « Vérifié » retire la ligne et garde la trace (qui, quand) ; la pièce elle-même n&apos;est pas modifiée. Si elle change d&apos;état, elle revient dans la file.</p>
+
+      {backlog && backlog.rows.length > 0 && (
+        <section aria-labelledby="historique-repris" className="rounded-lg border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+          <h2 id="historique-repris" className="font-medium text-slate-700">Historique repris, traité à part</h2>
+          <p className="mb-2 text-xs text-slate-500">Factures fournisseurs et opérations bancaires entrées avant le {dayFr.format(backlog.since).replace(/^1 /, "1er ")} : elles ne sont pas dans la file ci-dessus.</p>
+          <ul className="space-y-1">
+            {backlog.rows.map((r) => (
+              <li key={r.companyId}>
+                <span className="text-slate-700">{r.companyName}</span>
+                {r.supplierInvoices > 0 && <> · <Link href="/factures-fournisseurs" className="hover:underline">{nf.format(r.supplierInvoices)} facture{r.supplierInvoices > 1 ? "s" : ""} à vérifier</Link></>}
+                {r.bankTransactions > 0 && <> · <Link href="/comptabilite/banque" className="hover:underline">{nf.format(r.bankTransactions)} opération{r.bankTransactions > 1 ? "s" : ""} sans pièce</Link></>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Card><CardContent className="p-4">
         <h2 className="text-sm font-semibold text-slate-900">Temps humain par société</h2>
