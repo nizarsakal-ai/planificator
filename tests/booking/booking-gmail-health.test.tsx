@@ -67,3 +67,36 @@ describe("GmailConnectionCard — état de santé", () => {
     assert.doesNotMatch(html, /role="alert"/)
   })
 })
+
+describe("Paramètres — dates de connexion à l'heure de Paris", () => {
+  // 23 h 30 UTC = 0 h 30 le lendemain à Paris : le serveur (UTC) et le navigateur doivent afficher le même jour,
+  // sinon React rejette le HTML du serveur (erreur #418).
+  const connectedAt = new Date("2026-12-15T23:30:00.000Z")
+  const inUtc = async (render: () => Promise<string>) => {
+    const previous = process.env.TZ
+    process.env.TZ = "UTC"
+    try {
+      return await render()
+    } finally {
+      if (previous === undefined) delete process.env.TZ
+      else process.env.TZ = previous
+    }
+  }
+
+  it("carte Gmail Booking", async () => {
+    const { GmailConnectionCard } = await import("@/components/parametres/GmailConnectionCard")
+    const html = await inUtc(async () =>
+      withRouter(<GmailConnectionCard connection={{ gmailAddress: "booking@example.com", connectedAt }} />)
+    )
+    assert.match(html, /16 décembre 2026/)
+  })
+  it("carte Drive des photos", async () => {
+    const { WorksitePhotosDriveCard } = await import("@/components/parametres/WorksitePhotosDriveCard")
+    const html = await inUtc(async () =>
+      withRouter(
+        <WorksitePhotosDriveCard connection={{ accountEmail: "drive@example.com", status: "ACTIVE", connectedAt, lastErrorCode: null }} />
+      )
+    )
+    assert.match(html, /16 décembre 2026/)
+  })
+})
