@@ -30,7 +30,7 @@ export function GmailConnectionCard({ connection, gmailParam }: Props) {
   const needsReconnect = connection?.health?.level === "error"
 
   const fmtDate = (d: Date) =>
-    new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric" }).format(new Date(d))
+    new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "long", year: "numeric", timeZone: "Europe/Paris" }).format(new Date(d))
 
   return (
     <Card>
