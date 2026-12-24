@@ -65,4 +65,10 @@ Il manque surtout **l'emballage « service »** : un tableau de bord « mission 
 
 ## 8. Premier pas proposé
 
-Tester le **Pilote Facturation** pendant 2 mois avec GALYA EVENTS comme premier client (déjà sur Planificator), mesurer le temps humain réel, puis le proposer à 3 entreprises d'événementiel voisines.
+Tester le **Pilote Facturation** pendant 2 mois chez GALYA EVENTS (déjà sur Planificator), mesurer le temps humain réel, puis le proposer à 3 entreprises d'événementiel voisines.
+
+**Décision du 24/12/2026 : essai interne, sans facture.** GALYA EVENTS est l'éditeur de Planificator (mentions légales) : c'est elle qui vend le service, elle ne peut donc pas se le facturer. Pas de « société Planificator » à créer : ce serait la même entreprise.
+
+- Rapport mensuel envoyé aux administrateurs de GALYA le 1er février 2027 (janvier) et le 1er mars 2027 (février). L'historique importé en décembre est compté à part (réglage `PILOT_REPORT_SINCE` = 2027-01-01).
+- Temps humain mesuré sur la file de contrôle pendant ces deux mois.
+- Premier abonnement facturé : une autre entreprise, cliente de GALYA. Créer chez GALYA son client et son chantier « Abonnement Pilote », puis choisir son offre sur la page Abonnements Pilote. Les factures restent des brouillons jusqu'à l'accord du gérant.
