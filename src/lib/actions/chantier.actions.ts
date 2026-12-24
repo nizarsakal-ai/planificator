@@ -1,5 +1,6 @@
 "use server"
 
+import { administrationRecipients } from "@/lib/notifications/notification-address"
 import { revalidatePath } from "next/cache"
 import { prisma } from "@/lib/prisma"
 import { auth } from "@/auth"
@@ -398,17 +399,16 @@ export async function updateAssignmentStatus(
     })
 
     // Emails aux admins
-    for (const admin of admins) {
-      if (!admin.email) continue
+    for (const to of await administrationRecipients(prisma, assignment.worksite.companyId, admins.map((a) => a.email))) {
       if (isConfirmed) {
         sendAssignmentConfirmedEmail({
-          to: admin.email, teamName: assignment.team.name,
+          to, teamName: assignment.team.name,
           worksiteName: assignment.worksite.name, dateLabel,
           worksiteId: assignment.worksite.id,
         }).catch(() => {})
       } else {
         sendAssignmentRefusedEmail({
-          to: admin.email, teamName: assignment.team.name,
+          to, teamName: assignment.team.name,
           worksiteName: assignment.worksite.name, dateLabel,
           refusalReason, worksiteId: assignment.worksite.id,
         }).catch(() => {})

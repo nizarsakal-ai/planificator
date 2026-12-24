@@ -13,6 +13,7 @@ import { updateCompanySettings } from "@/lib/actions/parametres.actions"
 const schema = z.object({
   defaultDailyHours: z.coerce.number().min(1).max(24),
   timezone:          z.string(),
+  notificationEmail: z.string().trim().email("Adresse invalide").or(z.literal("")),
 })
 
 type FormData = z.infer<typeof schema>
@@ -29,7 +30,7 @@ const TIMEZONES = [
 ]
 
 interface Props {
-  settings: { defaultDailyHours: number; timezone: string } | null
+  settings: { defaultDailyHours: number; timezone: string; notificationEmail: string | null } | null
 }
 
 export function SettingsForm({ settings }: Props) {
@@ -42,6 +43,7 @@ export function SettingsForm({ settings }: Props) {
     defaultValues: {
       defaultDailyHours: settings?.defaultDailyHours ?? 10,
       timezone:          settings?.timezone          ?? "Europe/Paris",
+      notificationEmail: settings?.notificationEmail ?? "",
     },
   })
 
@@ -49,6 +51,7 @@ export function SettingsForm({ settings }: Props) {
     const fd = new FormData()
     fd.append("defaultDailyHours", String(data.defaultDailyHours))
     fd.append("timezone",          data.timezone)
+    fd.append("notificationEmail", data.notificationEmail)
     const result = await updateCompanySettings(fd)
     if (result?.error) toast.error(result.error)
     else toast.success("Paramètres enregistrés.")
@@ -79,6 +82,21 @@ export function SettingsForm({ settings }: Props) {
             <option key={tz} value={tz}>{tz}</option>
           ))}
         </select>
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="notificationEmail">Adresse pour les notifications</Label>
+        <Input
+          id="notificationEmail"
+          type="email"
+          {...register("notificationEmail")}
+          placeholder="contact@votre-entreprise.fr"
+          className={errors.notificationEmail ? "border-red-400" : ""}
+        />
+        <p className="text-xs text-slate-500">
+          Reçoit les e-mails d&apos;administration : résumé RH, alertes, réponses des chefs d&apos;équipe. Vide : ils partent aux adresses de connexion des administrateurs.
+        </p>
+        {errors.notificationEmail && <p className="text-xs text-red-500">{errors.notificationEmail.message}</p>}
       </div>
 
       <div className="flex justify-end pt-2">

@@ -11,6 +11,7 @@
  */
 
 import { prisma } from "@/lib/prisma"
+import { administrationRecipients } from "@/lib/notifications/notification-address"
 import type { sendAcquisitionMailboxAlertEmail } from "@/lib/email"
 import { safeInternalErrorCode } from "@/lib/acquisition/connector/acquisition-gmail-cron.errors"
 
@@ -35,11 +36,14 @@ export interface MailboxAlertDeps {
 }
 
 export const defaultMailboxAlertDeps: MailboxAlertDeps = {
-  listAdmins: (companyId) =>
-    prisma.user.findMany({
+  // Adresse choisie dans Paramètres, sinon les comptes administrateurs.
+  listAdmins: async (companyId) => {
+    const admins = await prisma.user.findMany({
       where: { companyId, active: true, role: { in: ["ADMIN", "SUPER_ADMIN"] } },
       select: { email: true },
-    }),
+    })
+    return (await administrationRecipients(prisma, companyId, admins.map((a) => a.email))).map((email) => ({ email }))
+  },
   getCompanyName: async (companyId) =>
     (await prisma.company.findUnique({ where: { id: companyId }, select: { name: true } }))?.name ??
     null,

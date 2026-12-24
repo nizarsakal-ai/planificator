@@ -145,3 +145,12 @@ test("câblage : e-mail seulement par l'expéditeur fourni (Resend chargé par l
   assert.match(route, /alerts, emails, failures/)
   assert.doesNotMatch(route, /details/)
 })
+
+test("e-mail de reconnexion : adresse choisie dans Paramètres, un seul e-mail, toutes les notifications", async () => {
+  const { db, created } = fakeDb()
+  Object.assign(db, { companySettings: { findUnique: async () => ({ notificationEmail: "contact@exemple.test" }) } })
+  const sent: string[] = []
+  assert.deepEqual(await notifyReconnect(db, "co1", ["sans-adresse", "admin-a", "admin-b"], NOW, async (m) => { sent.push(m.to) }), { alerts: 3, emails: 1 })
+  assert.deepEqual(sent, ["contact@exemple.test"])
+  assert.equal(created.length, 3)
+})

@@ -547,6 +547,8 @@ model CompanySettings {
   archiveDelayHours        Int       @default(48) // délai avant archivage auto après COMPLETED
   invitationExpiryHours    Int       @default(24) // durée de validité des liens d'invitation
   timezone                 String    @default("Europe/Paris")
+  // Adresse des e-mails d'administration de la société ; vide = adresses des comptes administrateurs.
+  notificationEmail        String?
   primaryColor             String    @default("#0f3460")
   // La société peut couper toutes les fonctions d'IA (accord de sous-traitance) : assistant, lectures automatiques, extraction.
   aiEnabled                Boolean   @default(true)

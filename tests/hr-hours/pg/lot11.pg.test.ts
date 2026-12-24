@@ -124,6 +124,17 @@ describe("courrier de rappel", () => {
     assert.deepEqual(delivered, ["a2@x.test"])
     assert.equal(await db.notification.count({ where: { companyId: "coA", type: "EMPLOYEE_DEADLINE_EXPIRED" } }), 2)
   })
+  it("adresse choisie dans Paramètres : un seul courrier par échéance, chaque administrateur garde sa notification", async () => {
+    await db.companySettings.upsert({ where: { companyId: "coA" }, create: { companyId: "coA", notificationEmail: "contact@x.test" }, update: { notificationEmail: "contact@x.test" } })
+    const before = await db.employeeDeadline.findUniqueOrThrow({ where: { id: dLeo } })
+    await db.employeeDeadline.update({ where: { id: dLeo }, data: { dueDate: day("2026-12-20") } })
+    const to: string[] = []
+    const r = await svc.runDeadlineReminders(db, new Date("2026-12-20T09:00:00Z"), async (m) => { to.push(m.to) })
+    assert.deepEqual([r.created, r.emailsSent, r.emailsFailed], [2, 1, 0])
+    assert.deepEqual(to, ["contact@x.test"])
+    await db.employeeDeadline.update({ where: { id: dLeo }, data: { dueDate: before.dueDate } })
+    await db.companySettings.update({ where: { companyId: "coA" }, data: { notificationEmail: null } })
+  })
 })
 
 describe("rapport d'heures", () => {

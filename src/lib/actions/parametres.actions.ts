@@ -16,6 +16,7 @@ const updateCompanySchema = z.object({
 const updateSettingsSchema = z.object({
   defaultDailyHours: z.coerce.number().min(1).max(24).default(10),
   timezone:          z.string().optional(),
+  notificationEmail: z.string().trim().max(254).email("Adresse des notifications invalide").optional().or(z.literal("")),
 })
 
 async function requireAdmin() {
@@ -61,21 +62,26 @@ export async function updateCompanySettings(formData: FormData) {
   const raw = {
     defaultDailyHours: formData.get("defaultDailyHours") as string,
     timezone:          formData.get("timezone")          as string,
+    // Champ absent (ancien écran encore ouvert) : la valeur enregistrée n'est pas touchée.
+    notificationEmail: formData.has("notificationEmail") ? String(formData.get("notificationEmail")) : undefined,
   }
 
   const parsed = updateSettingsSchema.safeParse(raw)
   if (!parsed.success) return { error: parsed.error.errors[0].message }
 
+  const notification = parsed.data.notificationEmail === undefined ? {} : { notificationEmail: parsed.data.notificationEmail || null }
   await prisma.companySettings.upsert({
     where:  { companyId: user.companyId! },
     create: {
       companyId:         user.companyId!,
       defaultDailyHours: parsed.data.defaultDailyHours,
       timezone:          parsed.data.timezone || "Europe/Paris",
+      ...notification,
     },
     update: {
       defaultDailyHours: parsed.data.defaultDailyHours,
       timezone:          parsed.data.timezone || "Europe/Paris",
+      ...notification,
     },
   })
 

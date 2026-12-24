@@ -12,6 +12,7 @@
  */
 import type { PrismaClient, Role } from "@prisma/client"
 import { GRANTABLE_ROLES, MODULE_COMPTABILITE, MODULE_FACTURES_FOURNISSEURS, grantableKeysForRole } from "@/lib/access/module-catalog"
+import { companyNotificationAddress } from "@/lib/notifications/notification-address"
 import { SUPERPDP_CONNECTOR } from "./superpdp-oauth"
 
 export const IMPORTED_TITLE = "Factures reçues par Super PDP"
@@ -86,6 +87,9 @@ export async function notifyReconnect(db: PrismaClient, companyId: string, userI
   const since = new Date(now.getTime() - RECONNECT_REMINDER_DAYS * 86_400_000)
   let alerts = 0, emails = 0
   let companyName: string | null | undefined
+  // Adresse choisie dans Paramètres : un seul e-mail, même si plusieurs personnes sont prévenues.
+  const chosen = mailer ? await companyNotificationAddress(db, companyId) : null
+  let chosenDone = false
   for (const userId of userIds) {
     const recent = await db.notification.findFirst({ where: { userId, companyId, title: RECONNECT_TITLE, createdAt: { gte: since } }, select: { id: true } })
     if (recent) continue
@@ -95,12 +99,13 @@ export async function notifyReconnect(db: PrismaClient, companyId: string, userI
       link: "/factures/parametres",
     } })
     alerts++
-    if (!mailer) continue
+    if (!mailer || (chosen && chosenDone)) continue
     try {
       if (companyName === undefined) companyName = (await db.company.findUnique({ where: { id: companyId }, select: { name: true } }))?.name ?? null
-      const user = await db.user.findUnique({ where: { id: userId }, select: { email: true } })
-      if (!user?.email || !companyName) continue
-      await mailer({ to: user.email, companyName })
+      const to = chosen ?? (await db.user.findUnique({ where: { id: userId }, select: { email: true } }))?.email
+      if (!to || !companyName) continue
+      chosenDone = true
+      await mailer({ to, companyName })
       emails++
     } catch (e) {
       console.error("[superpdp-sync] e-mail de reconnexion non envoye", e instanceof Error ? e.message.slice(0, 40) : "erreur")
