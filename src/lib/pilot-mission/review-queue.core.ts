@@ -111,3 +111,14 @@ export function parseCheckInput(raw: { companyId?: unknown; kind?: unknown; targ
   const kind = typeof raw.kind === "string" && (REVIEW_KINDS as readonly string[]).includes(raw.kind) ? (raw.kind as ReviewKind) : null
   return companyId && targetId && version && kind ? { companyId, kind, targetId, version } : null
 }
+
+/** Lot S7 : historique repris d'une société (pièces entrées avant le début du service), hors de la file. */
+export interface BacklogRow { companyId: string; companyName: string; supplierInvoices: number; bankTransactions: number }
+
+/** Sociétés qui ont un historique repris à traiter, la plus chargée d'abord. */
+export function backlogByCompany(companies: ReadonlyMap<string, string>, invoices: ReadonlyMap<string, number>, transactions: ReadonlyMap<string, number>): BacklogRow[] {
+  return [...companies]
+    .map(([companyId, companyName]) => ({ companyId, companyName, supplierInvoices: invoices.get(companyId) ?? 0, bankTransactions: transactions.get(companyId) ?? 0 }))
+    .filter((r) => r.supplierInvoices + r.bankTransactions > 0)
+    .sort((a, b) => b.supplierInvoices + b.bankTransactions - (a.supplierInvoices + a.bankTransactions) || a.companyName.localeCompare(b.companyName, "fr"))
+}
