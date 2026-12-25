@@ -1,7 +1,8 @@
 # Contrat de service « Planificator Pilote »
 
 **Statut : brouillon du 25/12/2026, à relire par un juriste ou un avocat avant de le remettre à un client.**
-Il a été écrit à partir de la page de vente `/pilote`, du document `docs/idees/planificator-pilote-automatique.md` et des CGU. Les points à trancher sont marqués « [À VALIDER] » ; les informations à remplir pour chaque client, « [À COMPLÉTER] ».
+**Base de travail du 26/12/2026 :** les sept choix de Nizar sont écrits dans le texte. Ceux qui touchent aux factures, aux délais, au prix et à la responsabilité gardent la mention « [À VALIDER] » jusqu'à la relecture juridique.
+Il a été écrit à partir de la page de vente `/pilote`, du document `docs/idees/planificator-pilote-automatique.md` et des CGU. Les points à confirmer lors de la relecture juridique sont marqués « [À VALIDER] » ; les informations à remplir pour chaque client, « [À COMPLÉTER] ».
 
 Il ne concerne pas l'essai interne de GALYA EVENTS (janvier et février 2027) : GALYA EVENTS est l'éditeur du service et ne signe pas de contrat avec elle-même.
 
@@ -42,7 +43,7 @@ Le Client choisit une offre dans la fiche de souscription (annexe 2). Le détail
 
 Frais de mise en route : 290 € HT, payés une seule fois.
 
-Pour le Pilote Pré-paie, le nombre de salariés est celui des salariés actifs dans Planificator le 1er jour du mois facturé. [À VALIDER]
+Pour le Pilote Pré-paie, le nombre de salariés est celui des salariés actifs dans Planificator le 1er jour du mois facturé. Un salarié arrivé en cours de mois est compté à partir du mois suivant. [À VALIDER]
 
 Le Client peut changer d'offre ; le changement prend effet le 1er du mois suivant sa demande écrite.
 
@@ -50,7 +51,7 @@ Le Client peut changer d'offre ; le changement prend effet le 1er du mois suivan
 
 Le Prestataire prépare et contrôle. **Les décisions restent au Client.** En particulier :
 
-- **Factures clients :** le Prestataire prépare les factures. Elles ne sont émises qu'avec l'accord du Client : validation dans Planificator, ou accord écrit donné une fois pour un type de facture précis (par exemple les acomptes d'un devis signé). [À VALIDER]
+- **Factures clients :** le Prestataire prépare les factures. Elles ne sont émises qu'avec l'accord du Client. Le Client peut donner, par écrit et une fois pour toutes, son accord pour un type de facture précis (par exemple : les acomptes des devis signés partent sans validation une à une) ; il le note dans la fiche de souscription (annexe 2) et peut le retirer à tout moment par écrit. Les autres factures (soldes, avoirs…) sont validées une par une dans Planificator. [À VALIDER]
 - **Factures fournisseurs :** le Prestataire les classe « à payer » ou signale une anomalie. Le Client décide de payer, de refuser ou de contester. Le Prestataire ne fait aucun paiement.
 - **Comptabilité :** le Prestataire ne tient pas la comptabilité du Client et ne fait ni bilan ni déclaration fiscale : ce travail est réservé aux experts-comptables (ordonnance n° 45-2138 du 19 septembre 1945). Il livre des factures, des encaissements et des pièces classés, **prêts pour l'expert-comptable du Client**.
 - **Paie :** le Prestataire prépare les heures et les variables de paie. Les bulletins de paie, les déclarations sociales et leur paiement restent faits par le cabinet de paie ou le logiciel de paie du Client.
@@ -61,14 +62,14 @@ Le Prestataire prépare et contrôle. **Les décisions restent au Client.** En p
 
 - Elle dure environ une semaine à partir de la signature et de la remise des accès demandés.
 - Le Prestataire branche dans Planificator la banque, la plateforme de facturation agréée, les salariés et les clients du Client.
-- L'historique repris pendant la mise en route (pièces antérieures à la date de début du service) est traité à part et compté à part dans le rapport ; sa reprise complète n'est pas comprise dans le forfait, sauf accord écrit. [À VALIDER]
+- L'historique repris pendant la mise en route (pièces antérieures à la date de début du service) est compté à part dans le rapport. Sa reprise n'est pas comprise dans le forfait : elle fait l'objet d'un devis séparé, réalisé seulement si le Client l'accepte. [À VALIDER]
 - Le service mensuel commence à la date indiquée dans la fiche de souscription.
 
 ## 6. Délais et rapport mensuel
 
 - **Chaque jour ouvré :** Planificator traite automatiquement ce qui est sûr (factures reçues, encaissements, relances).
-- **Contrôle humain :** ce qui est incertain est vérifié par une personne dans les deux jours ouvrés. [À VALIDER]
-- **Pré-paie :** heures contrôlées et variables prêtes avant le 25 de chaque mois, si les informations du mois ont été reçues avant le 20. [À VALIDER]
+- **Contrôle humain :** ce qui est incertain est vérifié par une personne dans les deux jours ouvrés (le même délai que l'assistance). [À VALIDER]
+- **Pré-paie :** heures contrôlées et variables prêtes avant le 25 de chaque mois, si les informations du mois (absences, arrivées, départs, primes) ont été reçues avant le 20. Reçues plus tard, elles sont prêtes dans les trois jours ouvrés qui suivent. [À VALIDER]
 - **Rapport mensuel :** envoyé par e-mail aux administrateurs du Client le 1er jour de chaque mois, pour le mois écoulé : ce qui a été fait, ce qui attend sa décision, ce qui est en retard.
 - **Assistance :** assistance@planificatorpro.fr, du lundi au vendredi de 9 h à 18 h (hors jours fériés), réponse sous deux jours ouvrés.
 
@@ -77,7 +78,8 @@ Le Prestataire est tenu d'une **obligation de moyens** : il fait le nécessaire 
 ## 7. Prix et paiement
 
 - Prix hors taxes, TVA en sus au taux en vigueur.
-- Le forfait est facturé au début de chaque mois, pour le mois en cours. Les frais de mise en route sont facturés à la signature. [À VALIDER]
+- Le forfait est facturé au début de chaque mois, pour le mois en cours. [À VALIDER]
+- Les frais de mise en route sont facturés à la signature ; la mise en route commence après leur paiement. [À VALIDER]
 - Factures payables à réception, par virement.
 - En cas de retard de paiement : pénalités au taux de la Banque centrale européenne majoré de 10 points, et indemnité forfaitaire de 40 € pour frais de recouvrement (Code de commerce, article L441-10). Pas d'escompte en cas de paiement anticipé.
 - Après une mise en demeure restée sans effet pendant 15 jours, le Prestataire peut suspendre le service.
@@ -98,7 +100,7 @@ Le Prestataire est tenu d'une **obligation de moyens** : il fait le nécessaire 
 
 ## 10. Responsabilité et assurance
 
-- Le Prestataire répond des dommages directs prouvés qu'il cause par sa faute. Sa responsabilité est limitée au montant payé par le Client au titre de ce contrat au cours des 12 derniers mois. Cette limite ne s'applique pas en cas de faute lourde ou intentionnelle.
+- Le Prestataire répond des dommages directs prouvés qu'il cause par sa faute. Sa responsabilité est limitée au montant payé par le Client au titre de ce contrat au cours des 12 derniers mois. Cette limite ne s'applique pas en cas de faute lourde ou intentionnelle. [À VALIDER]
 - Il ne répond pas des dommages indirects (perte de chiffre d'affaires, perte de marché, atteinte à l'image), ni des conséquences d'informations inexactes fournies par le Client, d'une décision prise par le Client, ou d'une panne d'un service tiers.
 - Le Prestataire déclare être assuré en responsabilité civile professionnelle auprès de [À COMPLÉTER : assureur, numéro de contrat]. **Cette assurance doit être prise avant la signature du premier contrat.**
 
@@ -153,7 +155,7 @@ Ce contrat est soumis au droit français. En cas de litige, les parties cherchen
 | Frais de mise en route | 290 € HT |
 | Date de début du service | [À COMPLÉTER] |
 | Administrateurs qui reçoivent le rapport | [À COMPLÉTER : noms et e-mails] |
-| Accord écrit pour émettre certaines factures sans validation une à une (article 4) | ☐ Non ☐ Oui, pour : [À COMPLÉTER] |
+| Accord écrit pour émettre certaines factures sans validation une à une (article 4) | ☐ Non ☐ Oui, pour : ☐ acomptes des devis signés ☐ autre : [À COMPLÉTER] |
 
 Fait à [À COMPLÉTER], le [À COMPLÉTER], en deux exemplaires.
 
