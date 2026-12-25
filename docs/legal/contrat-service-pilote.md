@@ -1,6 +1,7 @@
 # Contrat de service « Planificator Pilote »
 
 **Statut : brouillon du 25/12/2026, à relire par un juriste ou un avocat avant de le remettre à un client.**
+**Propositions du 26/12/2026 :** après une relecture préliminaire par IA (qui n'est pas un avis d'avocat), des formulations ont été proposées aux articles 5, 7, 9, 10 et 12 et dans l'accord de sous-traitance. Elles portent la mention « proposition, pas un avis juridique ». Le détail, avec les décisions et les vérifications qui restent à faire, est dans `revue-contrat-pilote-2026-12-26.md`.
 **Base de travail du 26/12/2026 :** les sept choix de Nizar sont écrits dans le texte. Ceux qui touchent aux factures, aux délais, au prix et à la responsabilité gardent la mention « [À VALIDER] » jusqu'à la relecture juridique.
 Il a été écrit à partir de la page de vente `/pilote`, du document `docs/idees/planificator-pilote-automatique.md` et des CGU. Les points à confirmer lors de la relecture juridique sont marqués « [À VALIDER] » ; les informations à remplir pour chaque client, « [À COMPLÉTER] ».
 
@@ -60,10 +61,14 @@ Le Prestataire prépare et contrôle. **Les décisions restent au Client.** En p
 
 ## 5. Mise en route
 
-- Elle dure environ une semaine à partir de la signature et de la remise des accès demandés.
+- **Point de départ.** La mise en route commence le premier jour ouvré où les trois conditions suivantes sont toutes remplies :
+  1. le contrat est signé par les deux parties ;
+  2. la facture des frais de mise en route est payée (article 7) ;
+  3. le Client a remis les accès et informations de la liste de mise en route (banque, plateforme de facturation agréée, salariés, clients).
+- Elle dure ensuite environ cinq jours ouvrés. Cette durée est indicative ; elle est prolongée d'autant si le Client tarde à répondre à une demande nécessaire. [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
 - Le Prestataire branche dans Planificator la banque, la plateforme de facturation agréée, les salariés et les clients du Client.
 - L'historique repris pendant la mise en route (pièces antérieures à la date de début du service) est compté à part dans le rapport. Sa reprise n'est pas comprise dans le forfait : elle fait l'objet d'un devis séparé, réalisé seulement si le Client l'accepte. [À VALIDER]
-- Le service mensuel commence à la date indiquée dans la fiche de souscription.
+- Le service mensuel commence à la date indiquée dans la fiche de souscription, et au plus tôt le lendemain de la fin de la mise en route, confirmée par e-mail par le Prestataire. Si la mise en route n'est pas finie à cette date, le début du service et la première facture du forfait sont reportés d'autant. [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
 
 ## 6. Délais et rapport mensuel
 
@@ -79,9 +84,10 @@ Le Prestataire est tenu d'une **obligation de moyens** : il fait le nécessaire 
 
 - Prix hors taxes, TVA en sus au taux en vigueur.
 - Le forfait est facturé au début de chaque mois, pour le mois en cours. [À VALIDER]
-- Les frais de mise en route sont facturés à la signature ; la mise en route commence après leur paiement. [À VALIDER]
-- Factures payables à réception, par virement.
-- En cas de retard de paiement : pénalités au taux de la Banque centrale européenne majoré de 10 points, et indemnité forfaitaire de 40 € pour frais de recouvrement (Code de commerce, article L441-10). Pas d'escompte en cas de paiement anticipé.
+- Les frais de mise en route sont facturés à la signature et payables à réception. Leur paiement est l'une des trois conditions de départ de la mise en route (article 5) ; il ne suffit pas à lui seul. [À VALIDER] [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
+- Le premier forfait est dû à partir du début du service mensuel (article 5) ; le premier mois est [À VALIDER : décision à prendre : facturé au prorata des jours, ou service toujours commencé le 1er du mois].
+- Factures payables à réception, par virement. La date d'échéance figure sur chaque facture.
+- En cas de retard de paiement : pénalités au taux de la Banque centrale européenne majoré de 10 points, et indemnité forfaitaire de 40 € pour frais de recouvrement (Code de commerce, article L441-10). Les pénalités sont dues dès le lendemain de la date d'échéance, sans rappel ; l'indemnité de 40 € est due une fois par facture payée en retard. Pas d'escompte en cas de paiement anticipé.
 - Après une mise en demeure restée sans effet pendant 15 jours, le Prestataire peut suspendre le service.
 - Le Prestataire peut faire évoluer ses prix en prévenant le Client au moins 30 jours avant ; le Client peut alors résilier sans frais avant la date du changement.
 
@@ -95,13 +101,18 @@ Le Prestataire est tenu d'une **obligation de moyens** : il fait le nécessaire 
 ## 9. Fin du contrat
 
 - Le Prestataire termine les tâches du dernier mois payé et envoie le dernier rapport.
-- Le Client peut exporter ses données pendant 30 jours ; elles sont ensuite effacées, selon l'article 11 des CGU.
+- **Restitution ou suppression, au choix du Client.** Avant la fin du contrat ou dans les 30 jours qui suivent, le Client indique par écrit s'il veut :
+  - **la restitution** : le Prestataire lui remet ses données dans des formats courants (par exemple CSV, PDF, fichiers d'origine), puis les supprime ;
+  - **ou la suppression** sans restitution.
+- Sans réponse du Client dans ce délai, l'export reste disponible pendant ces 30 jours, puis les données sont supprimées. [À VALIDER : choix par défaut à confirmer]
+- La suppression vise toutes les copies, y compris les sauvegardes, effacées au terme de leur cycle (durée indiquée à l'article 9 de l'accord de sous-traitance, à vérifier sur pièces). Seules restent les données que le droit de l'Union européenne ou le droit français oblige le Prestataire à conserver, pour la durée imposée et avec un accès limité. Le Prestataire confirme la suppression par écrit. [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
 - Il revient au Client de conserver ses factures et pièces comptables pendant 10 ans (Code de commerce, article L123-22).
 
 ## 10. Responsabilité et assurance
 
 - Le Prestataire répond des dommages directs prouvés qu'il cause par sa faute. Sa responsabilité est limitée au montant payé par le Client au titre de ce contrat au cours des 12 derniers mois. Cette limite ne s'applique pas en cas de faute lourde ou intentionnelle. [À VALIDER]
-- Il ne répond pas des dommages indirects (perte de chiffre d'affaires, perte de marché, atteinte à l'image), ni des conséquences d'informations inexactes fournies par le Client, d'une décision prise par le Client, ou d'une panne d'un service tiers.
+- Il ne répond pas des dommages indirects. Le manque à gagner ou la perte de chiffre d'affaires qui est la suite immédiate et directe d'un manquement du Prestataire (par exemple une facture qu'il devait émettre et n'a pas émise) est un dommage direct : il est réparé, dans la limite du plafond ci-dessus. [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
+- Il ne répond pas non plus des conséquences d'informations inexactes fournies par le Client, d'une décision prise par le Client, ou d'une panne d'un service tiers.
 - Le Prestataire déclare être assuré en responsabilité civile professionnelle auprès de [À COMPLÉTER : assureur, numéro de contrat]. **Cette assurance doit être prise avant la signature du premier contrat.**
 
 ## 11. Données personnelles et confidentialité
@@ -113,7 +124,11 @@ Le Prestataire est tenu d'une **obligation de moyens** : il fait le nécessaire 
 
 ## 12. Droit applicable et litiges
 
-Ce contrat est soumis au droit français. En cas de litige, les parties cherchent d'abord une solution amiable. À défaut, le tribunal de commerce de Bobigny est seul compétent.
+Ce contrat est soumis au droit français. En cas de litige, les parties cherchent d'abord une solution amiable. À défaut :
+
+**Si le Client a contracté en qualité de commerçant (société commerciale ou commerçant immatriculé), tout litige relève de la compétence exclusive du tribunal de commerce de Bobigny. Dans les autres cas, le tribunal compétent est désigné par les règles de droit commun.** [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
+
+Cette clause est rappelée dans la fiche de souscription (annexe 2), au-dessus des signatures.
 
 ---
 
@@ -156,6 +171,8 @@ Ce contrat est soumis au droit français. En cas de litige, les parties cherchen
 | Date de début du service | [À COMPLÉTER] |
 | Administrateurs qui reçoivent le rapport | [À COMPLÉTER : noms et e-mails] |
 | Accord écrit pour émettre certaines factures sans validation une à une (article 4) | ☐ Non ☐ Oui, pour : ☐ acomptes des devis signés ☐ autre : [À COMPLÉTER] |
+
+**Litiges (article 12) : si le Client a contracté en qualité de commerçant, compétence exclusive du tribunal de commerce de Bobigny.** Qualité du Client : ☐ commerçant (société commerciale ou commerçant immatriculé) ☐ autre : [À COMPLÉTER]. Paraphe du Client : ______ [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
 
 Fait à [À COMPLÉTER], le [À COMPLÉTER], en deux exemplaires.
 

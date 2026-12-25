@@ -2,6 +2,8 @@
 
 *Brouillon du 25/11/2026, complété le 16/12/2026 (transferts, IA, sauvegardes, incidents, Super PDP), à relire par un juriste. Base : article 28 du RGPD.*
 
+*Propositions du 26/12/2026 (articles 3, 9 et annexes), marquées « proposition, pas un avis juridique » : voir `revue-contrat-pilote-2026-12-26.md`.*
+
 **Entre :**
 - le Client, société qui utilise Planificator, **responsable du traitement** ;
 - et l'Éditeur, GALYA EVENTS, SASU au capital de 1 000 €, immatriculée au RCS de Bobigny sous le n° 992 885 251, siège social 17 place du Général de Gaulle, 93100 Montreuil, **sous-traitant**.
@@ -25,15 +27,20 @@ L'Éditeur traite des données personnelles pour le compte du Client, dans le se
 
 L'Éditeur s'engage à :
 
-1. ne traiter les données que sur **instruction documentée** du Client. Les CGU, le paramétrage de l'application et les actions des Utilisateurs valent instructions. Il prévient le Client si une instruction lui paraît contraire au RGPD ;
+1. ne traiter les données que sur **instruction documentée** du Client. Les CGU, le paramétrage de l'application et les actions des Utilisateurs valent instructions. Il informe immédiatement le Client si, selon lui, une instruction constitue une violation du RGPD ou d'une autre règle de protection des données (RGPD art. 28.3) ;
 2. ne pas utiliser les données pour son propre compte. En particulier, il ne les vend pas et ne s'en sert pas pour de la publicité ;
 3. veiller à ce que les personnes autorisées à accéder aux données soient tenues à la **confidentialité** ;
 4. mettre en œuvre les **mesures de sécurité** décrites en annexe 1 ;
 5. aider le Client à répondre aux **demandes des personnes** (accès, rectification, effacement, portabilité, opposition), dans la mesure du possible par des fonctions de l'application. Il lui transmet sans délai toute demande reçue directement ;
-6. notifier au Client toute **violation de données** dans les **48 heures** après en avoir eu connaissance. Il fournit les éléments utiles à la notification de la CNIL (RGPD art. 33) ;
+6. notifier au Client toute **violation de données** dans les meilleurs délais et sans délai injustifié après en avoir pris connaissance (RGPD art. 33.2), et **au plus tard 48 heures** après. Ces 48 heures sont un maximum, pas un délai d'attente : l'Éditeur n'attend pas d'avoir toutes les informations pour notifier ; il les transmet ensuite au fur et à mesure (RGPD art. 33.4). Il fournit les éléments utiles à la notification de la CNIL. [À VALIDER : proposition du 26/12/2026, pas un avis juridique] ;
 7. aider le Client pour ses **analyses d'impact** (AIPD) et la consultation préalable de la CNIL, si elles sont nécessaires ;
 8. tenir un **registre** des traitements effectués pour le compte de ses clients (RGPD art. 30.2) ;
-9. mettre à disposition du Client les informations nécessaires pour démontrer le respect de ces engagements. Il accepte un **audit** une fois par an au plus, à la charge du Client, avec un préavis de 30 jours, réalisé par un auditeur tenu au secret.
+9. mettre à disposition du Client toutes les informations nécessaires pour démontrer le respect de ces engagements, et permettre la réalisation d'**audits, y compris des inspections**, menés par le Client ou par un auditeur qu'il mandate, et y contribuer (RGPD art. 28.3.h). [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
+   - En principe, un audit par an, annoncé 30 jours à l'avance, pendant les heures ouvrées.
+   - Ces limites ne s'appliquent pas après une violation de données, en cas de manquement sérieux que le Client signale par écrit, ou à la demande d'une autorité de contrôle.
+   - L'auditeur est tenu au secret ; il ne peut pas être un concurrent direct de l'Éditeur. L'audit ne donne pas accès aux données des autres clients.
+   - L'Éditeur peut d'abord proposer des documents (réponses écrites, rapports, attestations de ses sous-traitants). Cela n'empêche pas l'audit si le Client l'estime encore nécessaire.
+   - Les frais de l'audit sont à la charge du Client, sauf s'il révèle un manquement de l'Éditeur à cet accord.
 
 ## 4. Sous-traitants ultérieurs
 
@@ -70,14 +77,19 @@ Chaque partie répond de ses propres manquements au RGPD, dans les limites prév
 
 ## 9. Fin du contrat
 
-À la fin du contrat :
-- le Client peut exporter ses données pendant 30 jours ;
-- l'Éditeur efface ensuite les données et leurs copies, y compris dans les sauvegardes au terme de leur cycle (14 jours au plus : historique de restauration de 7 jours et instantanés quotidiens gardés 14 jours par l'hébergeur de la base), sauf obligation légale de conservation qui pèse sur l'Éditeur lui-même ;
-- sur demande, l'Éditeur confirme l'effacement par écrit.
+À la fin du contrat, **selon le choix du Client** (RGPD art. 28.3.g) : [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
+- **restitution** : l'Éditeur remet les données au Client dans des formats courants, puis les supprime ;
+- **ou suppression** sans restitution.
+- Le Client fait ce choix par écrit avant la fin du contrat ou dans les 30 jours qui suivent. Sans réponse, l'export reste disponible pendant ces 30 jours, puis les données sont supprimées. [À VALIDER : choix par défaut à confirmer]
+- La suppression vise les données et toutes leurs copies, y compris dans les sauvegardes, effacées au terme de leur cycle (14 jours au plus : historique de restauration de 7 jours et instantanés quotidiens gardés 14 jours par l'hébergeur de la base — [À VÉRIFIER sur pièces : réglages Neon, et durée de conservation chez les autres sous-traitants de l'annexe 2, notamment OVH, Resend et les journaux Vercel]).
+- Exception : les données que le droit de l'Union européenne ou le droit français oblige l'Éditeur à conserver, pour la seule durée imposée, avec un accès limité.
+- L'Éditeur confirme la suppression par écrit.
 
 ---
 
 ## Annexe 1 : mesures de sécurité
+
+Ces mesures décrivent l'état du service à la date de mise à jour de cet accord ; elles ne sont pas une garantie de résultat. L'Éditeur prévient le Client avant tout changement qui baisserait le niveau de protection. Chaque mesure doit être vérifiée sur pièces avant signature (liste dans `revue-contrat-pilote-2026-12-26.md`). [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
 
 - **Chiffrement des échanges :** HTTPS (TLS) pour tous les accès.
 - **Chiffrement au repos :** assuré par l'hébergeur de la base (AES-256).
@@ -89,9 +101,11 @@ Chaque partie répond de ses propres manquements au RGPD, dans les limites prév
 - **Hébergement :** Union européenne (Francfort). Sauvegardes gérées par l'hébergeur.
 - **Accès techniques :** les secrets de production ne sont pas manipulés en clair par les intervenants. Les modifications de production passent par une validation du dirigeant.
 - **Authentification :** mot de passe ou connexion Google ; la double authentification n'est pas encore proposée. Les tentatives répétées de connexion et de branchement de services sont limitées.
-- **Gestion des incidents :** tout incident de sécurité est analysé dès sa détection (journaux de l'hébergeur et de l'application). En cas de violation de données personnelles, l'Éditeur prévient le Client sans délai injustifié, et au plus tard 48 heures après en avoir eu connaissance, par e-mail à l'adresse de l'administrateur de la société, avec la nature de la violation, les catégories et le nombre approximatif de personnes et de données concernées, les conséquences probables et les mesures prises ou proposées. L'Éditeur aide le Client à notifier la CNIL dans les 72 heures et, si nécessaire, à informer les personnes concernées (articles 33 et 34 du RGPD). Chaque incident est consigné dans un registre interne.
+- **Gestion des incidents :** tout incident de sécurité est analysé dès sa détection (journaux de l'hébergeur et de l'application). En cas de violation de données personnelles, l'Éditeur prévient le Client dans les meilleurs délais et sans délai injustifié, et au plus tard 48 heures après en avoir pris connaissance (un maximum, pas un délai d'attente ; les informations manquantes sont transmises ensuite au fur et à mesure), par e-mail à l'adresse de l'administrateur de la société, avec la nature de la violation, les catégories et le nombre approximatif de personnes et de données concernées, les conséquences probables et les mesures prises ou proposées. L'Éditeur aide le Client à notifier la CNIL dans les 72 heures et, si nécessaire, à informer les personnes concernées (articles 33 et 34 du RGPD). Chaque incident est consigné dans un registre interne.
 
 ## Annexe 2 : sous-traitants ultérieurs autorisés
+
+Les bases de transfert ci-dessous reprennent les vérifications faites aux dates indiquées. Elles doivent être revérifiées sur pièces (certificat DPF à jour, contrat ou DPA signé ou accepté, clauses contractuelles types en vigueur) avant signature d'un contrat Pilote, puis au moins une fois par an. [À VALIDER : proposition du 26/12/2026, pas un avis juridique]
 
 | Sous-traitant | Service | Lieu des données | Base du transfert |
 |---|---|---|---|
