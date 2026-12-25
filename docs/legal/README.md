@@ -15,6 +15,8 @@ Ces textes décrivent ce que fait l'application au 25/11/2026, mis à jour le 09
 | [note-information-salaries-pointage.md](note-information-salaries-pointage.md) | Informer les salariés du pointage avec position (Code du travail L1222-4, CNIL) | À remettre aux salariés, à afficher, à présenter au CSE s'il existe |
 | [modele-aipd-pointage-gps.md](modele-aipd-pointage-gps.md) | Modèle d'analyse d'impact (AIPD, RGPD art. 35) du pointage avec position, prérempli par l'éditeur | À compléter et signer par chaque entreprise cliente avant d'activer le pointage avec position (avis Ordalie du 11/12/2026) |
 | [aitd-intelligence-artificielle.md](aitd-intelligence-artificielle.md) | Analyse d'impact des transferts vers Anthropic (IA), avec l'inventaire des données envoyées et l'état DPF des prestataires américains | À fournir aux entreprises clientes qui le demandent ; à revoir chaque année (avis Ordalie du 11/12/2026) |
+| [contrat-service-pilote.md](contrat-service-pilote.md) | Contrat du service « Planificator Pilote » (travail administratif fait chaque mois, au forfait), avec ses offres et la fiche de souscription | À signer avec chaque entreprise cliente du Pilote, après relecture par un juriste et souscription de l'assurance responsabilité civile professionnelle |
+| [revue-contrat-pilote-2026-12-26.md](revue-contrat-pilote-2026-12-26.md) | Propositions du 26/12/2026 sur le contrat Pilote et l'accord de sous-traitance, avec les décisions et vérifications restantes (pas un avis juridique) | Interne, pour la relecture juridique |
 
 ## Ce que Nizar doit fournir (repéré par « [À COMPLÉTER] »)
 
