@@ -69,7 +69,7 @@ Le Prestataire prépare et contrôle. **Les décisions restent au Client.** En p
 
 - **Chaque jour ouvré :** Planificator traite automatiquement ce qui est sûr (factures reçues, encaissements, relances).
 - **Contrôle humain :** ce qui est incertain est vérifié par une personne dans les deux jours ouvrés (le même délai que l'assistance). [À VALIDER]
-- **Pré-paie :** heures contrôlées et variables prêtes avant le 25 de chaque mois, si les informations du mois (absences, arrivées, départs, primes) ont été reçues avant le 20. Reçues plus tard, elles sont prêtes dans les trois jours ouvrés qui suivent. [À VALIDER]
+- **Pré-paie :** heures contrôlées et variables prêtes avant le 25 de chaque mois, si les informations du mois (absences, arrivées, départs, primes) ont été reçues avant le 20. [À VALIDER] Reçues plus tard, elles sont prêtes dans les trois jours ouvrés qui suivent. [À VALIDER : délai ajouté par Claude, pas encore confirmé par Nizar]
 - **Rapport mensuel :** envoyé par e-mail aux administrateurs du Client le 1er jour de chaque mois, pour le mois écoulé : ce qui a été fait, ce qui attend sa décision, ce qui est en retard.
 - **Assistance :** assistance@planificatorpro.fr, du lundi au vendredi de 9 h à 18 h (hors jours fériés), réponse sous deux jours ouvrés.
 
