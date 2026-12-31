@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, Briefcase, CalendarDays, ChevronRight, FileText, Radar } from "@/components/icons/icones"
+import { ArrowRight, ChevronRight } from "@/components/icons/icones"
 import { Card } from "@/components/ui/card"
 import { getDashboardProspection } from "@/lib/prospection/prospection-dashboard.repository"
 import {
@@ -13,10 +13,10 @@ import {
 import { BAND_LABELS, SOURCE_ATTRIBUTION, deadlineLabel, departmentsLabel, sentenceCase } from "@/lib/prospection/prospection-ui"
 import type { ProspectBand, ProspectKind, ProspectSource } from "@/lib/prospection/prospection.types"
 
-const KIND_ROWS: ReadonlyArray<{ kind: ProspectKind; icon: React.ElementType; label: string; hint: string }> = [
-  { kind: "TENDER", icon: FileText, label: "Appels d'offres", hint: "Marchés ouverts" },
-  { kind: "AWARD", icon: Briefcase, label: "Sous-traitance", hint: "Titulaires à démarcher" },
-  { kind: "EVENT", icon: CalendarDays, label: "Calendrier", hint: "Festivals récurrents" },
+const KIND_ROWS: ReadonlyArray<{ kind: ProspectKind; label: string }> = [
+  { kind: "TENDER", label: "appels d'offres" },
+  { kind: "AWARD", label: "sous-traitances" },
+  { kind: "EVENT", label: "au calendrier" },
 ]
 
 const KIND_CHIP: Readonly<Record<ProspectKind, string>> = {
@@ -61,43 +61,25 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
 
   return (
     <Card className="overflow-hidden rounded-lg border-pf-line bg-pf-card text-pf-ink">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-pf-line px-4 pb-3.5 pt-4 md:px-5 md:pt-[18px]">
+      <div className="flex min-h-[52px] flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-pf-line px-4 py-2.5">
         <div>
-          <h2 className="flex items-center gap-2.5 text-[15px] font-bold text-pf-ink">
-            <Radar className="h-5 w-5 shrink-0 text-pf-muted" aria-hidden="true" />
-            Opportunités prospection
-          </h2>
-          <p className="mt-1 text-xs text-pf-muted">Veille sur sources publiques · les meilleures pistes à qualifier</p>
+          <h2 className="text-[15px] font-bold text-pf-ink">Opportunités prospection</h2>
+          <p className="mt-0.5 text-xs text-pf-muted">
+            {newSince24h} nouvelle{newSince24h > 1 ? "s" : ""} piste{newSince24h > 1 ? "s" : ""} depuis hier · {collectedAtLabel(lastCollectedAt, now)}
+          </p>
         </div>
-        <span className="inline-flex items-center gap-2 rounded bg-pf-accent-soft px-2 py-1 text-[11.5px] font-semibold text-pf-accent-ink">
-          <span className="relative flex h-[7px] w-[7px]">
-                        <span className="relative inline-flex h-[7px] w-[7px] rounded-full bg-green-600" />
-          </span>
-          Veille active · {collectedAtLabel(lastCollectedAt, now)}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] [&>*]:min-w-0">
-        <div className="grid grid-cols-3 content-start gap-1.5 border-b border-pf-line bg-pf-bg2/40 p-3 lg:grid-cols-1 lg:gap-2 lg:border-b-0 lg:border-r lg:p-4">
-          {KIND_ROWS.map(({ kind, icon: Icon, label, hint }) => (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          {KIND_ROWS.map(({ kind, label }) => (
             <Link
               key={kind}
               href={`/opportunites?onglet=${KIND_TAB_SLUGS[kind]}`}
-              className="flex flex-col items-start gap-1 rounded-lg border border-pf-line bg-pf-card px-2.5 py-2.5 outline-none transition-colors hover:border-pf-primary/40 focus-visible:ring-2 focus-visible:ring-pf-primary/60 lg:flex-row lg:items-center lg:gap-2.5 lg:px-3"
+              className="rounded-sm text-[12.5px] text-pf-muted outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60"
             >
-              <Icon className="hidden h-5 w-5 shrink-0 text-pf-muted lg:block" aria-hidden="true" />
-              <span className="text-[12.5px] font-semibold leading-tight text-pf-ink">
-                {label}
-                <span className="hidden text-[11px] font-medium text-pf-muted lg:block">{hint}</span>
-              </span>
-              <span className="text-xl font-bold tracking-tight text-pf-ink tabular-nums lg:ml-auto">{counts[kind]}</span>
+              <b className="font-bold text-pf-ink tabular-nums">{counts[kind]}</b> {label}
             </Link>
           ))}
-          <div className="col-span-3 flex items-center gap-2 rounded-lg bg-pf-primary px-3 py-2.5 text-[12.5px] text-white lg:col-span-1 lg:mt-1">
-            <span className="text-xl font-bold tabular-nums">{newSince24h}</span>
-            nouvelle{newSince24h > 1 ? "s" : ""} piste{newSince24h > 1 ? "s" : ""} depuis hier
-          </div>
         </div>
+      </div>
 
         <div className="p-1.5 md:p-2">
           {top.length === 0 ? (
@@ -144,7 +126,6 @@ export async function ProspectionBlock({ companyId }: { companyId: string }) {
             })
           )}
         </div>
-      </div>
 
       <div className="flex flex-col-reverse items-start justify-between gap-2 border-t border-pf-line px-4 py-3 md:flex-row md:items-center md:px-5">
         <p className="text-[11.5px] text-pf-muted">

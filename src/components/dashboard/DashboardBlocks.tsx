@@ -35,29 +35,32 @@ export interface HeroProps {
   greeting: string
   firstName: string
   dateLabel: string
-  roleLabel: string
+  /** Logo de la société active (adresse courte d'affichage) ; absent si la société n'en a pas. */
+  logo: { src: string; companyName: string } | null
 }
 
-/** En-tête d'accueil : date, salutation en grand (sans emoji), rôle, résumé ; actions à droite. */
+/** En-tête d'accueil : logo de la société, date, salutation en grand (sans emoji), résumé ; actions dans le bandeau, dessous sur mobile. */
 export function DashboardHero({
-  greeting, firstName, dateLabel, roleLabel, lead, actions,
+  greeting, firstName, dateLabel, logo, lead, actions,
 }: HeroProps & { lead?: string; actions?: React.ReactNode }) {
   return (
-    <section className="space-y-4">
+    <section className="relative">
       <PageBanner
         theme="dashboard"
         eyebrow={dateLabel}
-        title={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1 [overflow-wrap:anywhere]">
-            {firstName ? `${greeting} ${firstName}` : greeting}
-            <span className="rounded border border-white/40 px-2 py-0.5 text-[12px] font-semibold tracking-normal text-white">
-              {roleLabel}
-            </span>
-          </span>
-        }
+        leading={logo && (
+          // Fichier PNG validé et enregistré par le serveur, sans chargement externe.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo.src} alt={`Logo ${logo.companyName}`} className="h-12 w-[88px] rounded-md object-contain p-1 sm:h-[72px] sm:w-36 sm:p-1.5" style={{ backgroundColor: "#ffffff" }} />
+        )}
+        title={<span className="[overflow-wrap:anywhere]">{firstName ? `${greeting} ${firstName}` : greeting}</span>}
         subtitle={lead}
       />
-      {actions && <div className="flex justify-end [&_button]:w-full md:[&_button]:w-auto">{actions}</div>}
+      {actions && (
+        <div className="mt-3 [&_button]:w-full md:absolute md:right-6 md:top-1/2 md:mt-0 md:-translate-y-1/2 md:[&_button]:w-auto md:[&_button]:bg-pf-card md:[&_button]:text-pf-primary-ink md:[&_button:hover]:bg-pf-primary-soft">
+          {actions}
+        </div>
+      )}
     </section>
   )
 }

@@ -12,18 +12,19 @@ import {
   Calendar,
   HardHat,
   TrendingUp,
-  AlertCircle,
   ArrowRight,
   Clock,
   FileText,
   CalendarOff,
   Download,
-  BedDouble,
 } from "@/components/icons/icones"
 import { loadHousingNeeds } from "@/lib/housing/housing-needs"
 import { housingGeocoder } from "@/lib/housing/housing-geocode"
-import { housingDashboardSummary, housingDashboardText } from "@/lib/housing/housing-dashboard"
+import { housingDashboardSummary } from "@/lib/housing/housing-dashboard"
 import { cn } from "@/lib/utils"
+import { companyLogoDisplaySrc } from "@/lib/company-logo"
+import { buildTodoItems, loadTodayRows, todayLead } from "@/lib/dashboard/today-board"
+import { TodayBoard } from "@/components/dashboard/TodayBoard"
 import { AssignmentsChart } from "@/components/dashboard/AssignmentsChart"
 import { WorksiteStatusChart } from "@/components/dashboard/WorksiteStatusChart"
 import { NouvelleTacheDialog } from "@/components/tasks/NouvelleTacheDialog"
@@ -34,14 +35,14 @@ import { NextInterventionCard } from "@/components/dashboard/NextInterventionCar
 import { isHrHoursEnabled } from "@/lib/hr-hours/hr-hours-feature-flag"
 import { isHrAttendanceEnabled } from "@/lib/hr-hours/hr-attendance-feature-flag"
 import { isHrComfortEnabled } from "@/lib/hr-hours/hr-comfort-feature-flag"
-import { getHrTodo, hrTodoIsEmpty } from "@/lib/hr-hours/hr-todo.service"
+import { getHrTodo } from "@/lib/hr-hours/hr-todo.service"
 import { teamScopeOf } from "@/lib/hr-hours/attendance.core"
 import { HrTodoStrip } from "@/components/hr-hours/HrTodoStrip"
 import { loadInterventionExtras } from "@/lib/dashboard/next-intervention-extras"
 import { isFinanceDashboardEnabled } from "@/lib/finance-dashboard/finance-feature-flag"
 import { FinanceOverview, FinanceReportView, FinanceTabs, viewFromParam, type DashboardView } from "@/components/dashboard/finance/FinanceDashboard"
 import {
-  AgendaRow, DashboardHero, LEAF, MonthCell, PANEL, Pill, SectionHeading, StatCard,
+  AgendaRow, DashboardHero, MonthCell, PANEL, Pill, SectionHeading, StatCard,
   greetingFirstName, startOfTodayUtc, toNextIntervention, type HeroProps,
 } from "@/components/dashboard/DashboardBlocks"
 
@@ -51,64 +52,95 @@ export const metadata: Metadata = { title: "Tableau de bord" }
 
 // ─── Dashboard Super Admin ───────────────────────────────────────────────────
 
-/** `prospectionCompanyId` : société pour laquelle afficher la veille prospection (garde vérifiée par la page). */
-async function SuperAdminDashboard({ hero, prospectionCompanyId }: { hero: HeroProps; prospectionCompanyId: string | null }) {
+/** Chiffres de la plateforme (Super Admin), en bas de l'accueil. */
+async function PlatformSection() {
   const [companiesCount, usersCount] = await Promise.all([
     prisma.company.count({ where: { active: true } }),
     prisma.user.count({ where: { active: true } }),
   ])
 
   return (
-    <div className="space-y-6">
-      <DashboardHero {...hero} lead="Vue plateforme et pilotage de votre entreprise." />
-      {prospectionCompanyId && <ProspectionBlock companyId={prospectionCompanyId} />}
-      <section>
-        <SectionHeading title="Plateforme" />
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.3fr] [&>*]:min-w-0">
-          <StatCard
-            title="Entreprises actives"
-            value={companiesCount}
-            icon={Building2}
-            description="Multi-tenant"
-            color="blue"
-            href="/super-admin/entreprises"
-          />
-          <StatCard
-            title="Utilisateurs totaux"
-            value={usersCount}
-            icon={Users}
-            description="Tous rôles confondus"
-            color="green"
-            href="/super-admin/entreprises"
-          />
-          <div className={cn(PANEL, "flex flex-col justify-center gap-1.5 p-[18px] sm:col-span-2 xl:col-span-1")}>
-            <p className="text-sm font-bold text-pf-ink">Accès rapide</p>
-            <p className="text-sm text-pf-muted">
-              Gérez les entreprises depuis le menu{" "}
-              <Link href="/super-admin/entreprises" className="rounded-sm font-semibold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Entreprises</Link>{" "}
-              dans la barre latérale.
-            </p>
-          </div>
+    <section>
+      <SectionHeading title="Plateforme" />
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 xl:grid-cols-[1fr_1fr_1.3fr] [&>*]:min-w-0">
+        <StatCard
+          title="Entreprises actives"
+          value={companiesCount}
+          icon={Building2}
+          description="Multi-tenant"
+          color="blue"
+          href="/super-admin/entreprises"
+        />
+        <StatCard
+          title="Utilisateurs totaux"
+          value={usersCount}
+          icon={Users}
+          description="Tous rôles confondus"
+          color="green"
+          href="/super-admin/entreprises"
+        />
+        <div className={cn(PANEL, "flex flex-col justify-center gap-1.5 p-[18px] sm:col-span-2 xl:col-span-1")}>
+          <p className="text-sm font-bold text-pf-ink">Accès rapide</p>
+          <p className="text-sm text-pf-muted">
+            Gérez les entreprises depuis le menu{" "}
+            <Link href="/super-admin/entreprises" className="rounded-sm font-semibold text-pf-primary-ink outline-none hover:underline focus-visible:ring-2 focus-visible:ring-pf-primary/60">Entreprises</Link>{" "}
+            dans la barre latérale.
+          </p>
         </div>
-      </section>
-    </div>
+      </div>
+    </section>
+  )
+}
+
+/**
+ * Super Admin : accueil de sa société active, avec la veille prospection sous la journée et la plateforme en bas de page.
+ * `prospectionCompanyId` : société pour laquelle afficher la veille prospection (garde vérifiée par la page).
+ */
+async function SuperAdminDashboard({ hero, companyId, finance, prospectionCompanyId }: {
+  hero: HeroProps
+  companyId: string | null
+  finance?: FinanceDashboardParams
+  prospectionCompanyId: string | null
+}) {
+  if (!companyId) {
+    return (
+      <div className="space-y-6">
+        <DashboardHero {...hero} lead="Vue plateforme." />
+        <PlatformSection />
+      </div>
+    )
+  }
+  return (
+    <AdminDashboard
+      companyId={companyId}
+      hero={hero}
+      finance={finance}
+      prospection={<>{prospectionCompanyId && <ProspectionBlock companyId={prospectionCompanyId} />}</>}
+      platform={<PlatformSection />}
+    />
   )
 }
 
 // ─── Dashboard Admin ─────────────────────────────────────────────────────────
 
-/** `hero` absent : rendu sous « Mon entreprise » pour le Super Admin, sans second bandeau. */
 /**
  * `finance` présent (drapeau FINANCE_DASHBOARD_ENABLED, ADMIN/SUPER_ADMIN) : onglets « Vue d'ensemble » / « Rapport
  * financier ». Vue d'ensemble = bloc financier en tête puis le contenu ci-dessous, inchangé ; rapport = onglet seul.
  */
 interface FinanceDashboardParams { view: DashboardView; annee?: string; du?: string; au?: string; par?: string }
 
-async function AdminDashboard({ companyId, hero, finance }: { companyId: string; hero?: HeroProps; finance?: FinanceDashboardParams }) {
+/** Ordre de l'accueil : la journée et « À régler », la prospection, les finances, puis les chiffres. */
+async function AdminDashboard({ companyId, hero, finance, prospection, platform }: {
+  companyId: string
+  hero: HeroProps
+  finance?: FinanceDashboardParams
+  prospection?: React.ReactNode
+  platform?: React.ReactNode
+}) {
   if (finance?.view === "finances") {
     return (
       <div className="space-y-6">
-        {hero && <DashboardHero {...hero} lead="Rapport financier de votre entreprise." />}
+        <DashboardHero {...hero} lead="Rapport financier de votre entreprise." />
         <FinanceTabs view="finances" />
         <FinanceReportView companyId={companyId} params={{ du: finance.du, au: finance.au, par: finance.par }} />
       </div>
@@ -133,7 +165,7 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
     employeesCount, teamsCount, clientsCount,
     worksitesByStatus, recentAssignments, pendingAbsences,
     dailyReportsCount, _signaturesCount, hoursResult, activeWorksites,
-    taskEmployees, taskWorksites, nextAssignment,
+    taskEmployees, taskWorksites, nextAssignment, today,
   ] = await Promise.all([
     prisma.employee.count({ where: { companyId, active: true } }),
     prisma.team.count({ where: { companyId, active: true } }),
@@ -182,6 +214,7 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
         team: { select: { name: true, members: { where: { leftAt: null }, select: { employee: { select: { firstName: true, lastName: true } } } } } },
       },
     }),
+    loadTodayRows(prisma, companyId, businessDay(now)),
   ])
   // Heures RH, lot 7 : ce qui attend une décision (lecture seule, bornée par la société ; chaque compteur suit son drapeau).
   const hrTodo = isHrHoursEnabled() ? await getHrTodo(prisma, companyId, now, { attendance: isHrAttendanceEnabled(), comfort: isHrComfortEnabled() }) : null
@@ -226,61 +259,20 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
   ]
 
   const newTask = <NouvelleTacheDialog employees={taskEmployees} worksites={taskWorksites} />
-  const lead =
-    `${activeWorksites} chantier${activeWorksites > 1 ? "s" : ""} en cours` +
-    (pendingAbsences > 0 ? ` · ${pendingAbsences} absence${pendingAbsences > 1 ? "s" : ""} à valider.` : ".")
+  const todo = buildTodoItems({ today, pendingAbsences, housing, hr: hrTodo })
 
   return (
     <RevealGroup className="space-y-6">
-      <Reveal>
-        {hero ? (
-          <DashboardHero {...hero} lead={lead} actions={newTask} />
-        ) : (
-          <div className="flex items-center justify-end">{newTask}</div>
-        )}
-      </Reveal>
+      <Reveal><DashboardHero {...hero} lead={todayLead(today, todo.length)} actions={newTask} /></Reveal>
+
+      <Reveal><TodayBoard today={today} todo={todo} /></Reveal>
+
+      {prospection}
 
       {finance && (
         <Reveal className="space-y-4">
           <FinanceTabs view="apercu" />
           <FinanceOverview companyId={companyId} year={finance.annee} />
-        </Reveal>
-      )}
-
-      {/* Heures RH, lot 7 : présences à valider, échéances proches, créneaux à remplacer (rien si tout est à zéro). */}
-      {hrTodo && !hrTodoIsEmpty(hrTodo) && <Reveal><HrTodoStrip todo={hrTodo} /></Reveal>}
-
-      {/* Alerte absences en attente */}
-      {pendingAbsences > 0 && (
-        <Reveal className="flex flex-wrap items-center gap-3 rounded-lg border border-pf-hotel/30 bg-pf-hotel-soft py-3 pl-4 pr-3.5">
-          <span className={cn("grid h-8 w-8 shrink-0 place-items-center bg-pf-card text-pf-hotel", LEAF)}>
-            <AlertCircle className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <p className="text-sm text-pf-ink">
-            <span className="font-bold">{pendingAbsences} absence{pendingAbsences > 1 ? "s" : ""}</span> en attente de validation.
-          </p>
-          <Link
-            href="/absences"
-            className="ml-[44px] inline-flex items-center gap-1.5 rounded-md border border-pf-hotel/30 bg-pf-card px-3 py-1.5 text-sm font-bold text-pf-ink outline-none transition-colors hover:bg-pf-card/80 focus-visible:ring-2 focus-visible:ring-pf-primary/60 sm:ml-auto"
-          >
-            Voir les absences <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
-        </Reveal>
-      )}
-
-      {/* Logements : équipes sans logement à venir, séjours à vérifier */}
-      {housing && (
-        <Reveal className="flex flex-wrap items-center gap-3 rounded-lg border border-pf-hotel/30 bg-pf-hotel-soft py-3 pl-4 pr-3.5">
-          <span className={cn("grid h-8 w-8 shrink-0 place-items-center bg-pf-card text-pf-hotel", LEAF)}>
-            <BedDouble className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <p className="text-sm font-bold text-pf-ink">{housingDashboardText(housing)}</p>
-          <Link
-            href="/logements"
-            className="ml-[44px] inline-flex items-center gap-1.5 rounded-md border border-pf-hotel/30 bg-pf-card px-3 py-1.5 text-sm font-bold text-pf-ink outline-none transition-colors hover:bg-pf-card/80 focus-visible:ring-2 focus-visible:ring-pf-primary/60 sm:ml-auto"
-          >
-            Voir les logements <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </Link>
         </Reveal>
       )}
 
@@ -381,6 +373,8 @@ async function AdminDashboard({ companyId, hero, finance }: { companyId: string;
           </a>
         </Reveal>
       )}
+
+      {platform}
     </RevealGroup>
   )
 }
@@ -600,14 +594,6 @@ export default async function DashboardPage({
     return "Bonsoir"
   })()
 
-  const roleLabel: Record<string, string> = {
-    SUPER_ADMIN: "Super Administrateur",
-    ADMIN: "Administrateur",
-    TEAM_LEADER: "Chef d'équipe",
-    EMPLOYEE: "Employé",
-    CLIENT: "Client",
-  }
-
   // Prénom de l'accueil : fiche employé liée au compte (société active), sinon le nom du compte.
   const greetingEmployee = companyId
     ? await prisma.employee.findFirst({ where: { userId, companyId }, select: { firstName: true } }).catch(() => null)
@@ -615,6 +601,12 @@ export default async function DashboardPage({
   // Sinon, le nom enregistré sur le compte (lu en base, à jour après « Mon profil »).
   const greetingAccount = greetingEmployee ? null
     : await prisma.user.findUnique({ where: { id: userId }, select: { name: true } }).catch(() => null)
+
+  // Logo de la société active, affiché dans le bandeau (même adresse courte que la coquille, jamais la data URL).
+  const company = companyId
+    ? await prisma.company.findUnique({ where: { id: companyId }, select: { name: true, logoUrl: true } }).catch(() => null)
+    : null
+  const logoSrc = companyLogoDisplaySrc(company?.logoUrl)
 
   const hero: HeroProps = {
     greeting,
@@ -625,7 +617,7 @@ export default async function DashboardPage({
       month: "long",
       year: "numeric",
     }),
-    roleLabel: roleLabel[role] ?? role,
+    logo: logoSrc && company ? { src: logoSrc, companyName: company.name } : null,
   }
 
   // Tableau de bord financier : drapeau serveur + ADMIN/SUPER_ADMIN avec société (sinon accueil strictement inchangé).
@@ -639,18 +631,8 @@ export default async function DashboardPage({
     // Veille prospection : drapeau serveur + SUPER_ADMIN + société active (même garde que la page /opportunites).
     const prospectionVisible = isProspectionNavVisible({ enabled: isProspectionWatchEnabled(), role, companyId })
     return (
-      <DashboardV2 className="space-y-6">
-        <SuperAdminDashboard hero={hero} prospectionCompanyId={prospectionVisible && companyId ? companyId : null} />
-        {companyId && (
-          <>
-            <div className="flex items-center gap-3 pt-2">
-              <div className="h-px flex-1 bg-pf-line" />
-              <span className="text-xs font-bold text-pf-muted">Mon entreprise</span>
-              <div className="h-px flex-1 bg-pf-line" />
-            </div>
-            <AdminDashboard companyId={companyId} finance={finance} />
-          </>
-        )}
+      <DashboardV2>
+        <SuperAdminDashboard hero={hero} companyId={companyId ?? null} finance={finance} prospectionCompanyId={prospectionVisible && companyId ? companyId : null} />
       </DashboardV2>
     )
   }

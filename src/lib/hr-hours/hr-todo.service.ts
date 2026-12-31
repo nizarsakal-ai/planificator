@@ -42,5 +42,3 @@ export async function getHrTodo(db: PrismaClient, companyId: string, now: Date, 
   }
   return todo
 }
-
-export const hrTodoIsEmpty = (t: HrTodo) => !t.attendance && !t.deadlines && !t.replacements
