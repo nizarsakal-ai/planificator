@@ -111,13 +111,15 @@ export const PAGE_BANNER_THEMES = {
 export type PageBannerTheme = keyof typeof PAGE_BANNER_THEMES
 
 export function PageBanner({
-  theme, title, subtitle, eyebrow, className,
+  theme, title, subtitle, eyebrow, leading, className,
 }: {
   theme: PageBannerTheme
   title: ReactNode
   subtitle?: ReactNode
   /** Petite ligne au-dessus du titre (ex. la date sur le tableau de bord). */
   eyebrow?: ReactNode
+  /** Élément placé avant le texte (ex. le logo de la société sur le tableau de bord). */
+  leading?: ReactNode
   className?: string
 }) {
   const { icon: Icon, motif, image }: BannerTheme = PAGE_BANNER_THEMES[theme]
@@ -145,7 +147,8 @@ export function PageBanner({
           </>
         )}
       </div>
-      <div className="max-w-xl px-5 py-4 sm:px-8">
+      {leading && <div className="shrink-0 pl-4 sm:pl-6">{leading}</div>}
+      <div className={cn("min-w-0 max-w-xl py-4", leading ? "px-4 sm:px-5" : "px-5 sm:px-8")}>
         {eyebrow && <p className="mb-1 text-[12.5px] font-semibold text-white/85">{eyebrow}</p>}
         <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-white/85">{subtitle}</p>}

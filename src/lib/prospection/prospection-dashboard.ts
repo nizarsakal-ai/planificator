@@ -11,7 +11,7 @@ const PARIS = "Europe/Paris"
 export const NEW_OPPORTUNITY_WINDOW_MS = DAY_MS
 
 /** Nombre de pistes affichées sur le tableau de bord. */
-export const DASHBOARD_TOP_LIMIT = 4
+export const DASHBOARD_TOP_LIMIT = 2
 
 /** En dessous de ce délai (jours), l'échéance d'un appel d'offres est signalée. */
 export const SOON_DEADLINE_DAYS = 10
