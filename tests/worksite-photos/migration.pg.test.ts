@@ -8,8 +8,9 @@
  *
  * Prérequis : WORKSITE_PHOTOS_TEST_DATABASE_URL = base jetable locale (ex. conteneur `postgres:17`), jamais DATABASE_URL.
  * Le test ÉCHOUE (il ne saute pas) si la variable est absente ou si l'URL ne vise pas une base locale.
- * Exemple : docker run -d --name wp-pg -e POSTGRES_PASSWORD=x -e POSTGRES_DB=t -p 127.0.0.1:55433:5432 postgres:17
- *           WORKSITE_PHOTOS_TEST_DATABASE_URL=postgresql://postgres:x@127.0.0.1:55433/t npx prisma migrate deploy
+ * Exemple (sans volume Docker, serveur retiré à la fin) :
+ *   sh scripts/test/pg-jetable.sh sh -c 'DATABASE_URL="$TEST_PG_ADMIN_URL" npx prisma migrate deploy &&
+ *     WORKSITE_PHOTOS_TEST_DATABASE_URL="$TEST_PG_ADMIN_URL" node --import tsx --test tests/worksite-photos/migration.pg.test.ts'
  */
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
