@@ -10,8 +10,26 @@ set -eu
 IMAGE="${PGTEST_IMAGE:-postgres:17}"
 DONNEES=/var/lib/postgresql/data
 ID=""
-nettoyer() { [ -z "$ID" ] || docker rm -fv "$ID" >/dev/null 2>&1 || true; }
+SUIVI=""
+JOURNAL=""
+arreter_suivi() {
+  [ -z "$SUIVI" ] || { kill "$SUIVI" 2>/dev/null || true; wait "$SUIVI" 2>/dev/null || true; }
+  SUIVI=""
+}
+nettoyer() {
+  trap '' HUP INT TERM # un second Ctrl+C ne doit pas interrompre le nettoyage
+  arreter_suivi
+  [ -z "$JOURNAL" ] || rm -f "$JOURNAL"
+  # Le client docker réagit quand même à Ctrl+C : second essai s'il a été interrompu.
+  [ -z "$ID" ] || docker rm -fv "$ID" >/dev/null 2>&1 || docker rm -fv "$ID" >/dev/null 2>&1 || true
+}
+echec() {
+  echo "ECHEC : $1. Derniers journaux PostgreSQL :" >&2
+  if [ -s "$JOURNAL" ]; then tail -n 20 "$JOURNAL" >&2; else echo "(aucun journal reçu)" >&2; fi
+  exit 1
+}
 trap nettoyer EXIT
+trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
@@ -21,13 +39,24 @@ ID=$(docker run -d --rm --label planificator.pgtest=1 \
   -e POSTGRES_HOST_AUTH_METHOD=trust -p 127.0.0.1::5432 \
   --entrypoint timeout "$IMAGE" -s INT "${PGTEST_DUREE:-14400}" docker-entrypoint.sh postgres)
 
+# --rm efface les journaux avec le conteneur : les copier au fil de l'eau pendant le démarrage.
+JOURNAL=$(mktemp "${TMPDIR:-/tmp}/pg-jetable.XXXXXX")
+docker logs -f "$ID" >"$JOURNAL" 2>&1 &
+SUIVI=$!
+
 # Par TCP : pendant l'initialisation, l'image n'écoute que sur le socket local.
 i=0
 until docker exec "$ID" pg_isready -q -h 127.0.0.1 -U postgres 2>/dev/null; do
+  if [ "$(docker inspect -f '{{.State.Running}}' "$ID" 2>/dev/null)" != true ]; then
+    wait "$SUIVI" 2>/dev/null || true # laisser arriver les dernières lignes
+    SUIVI=""
+    echec "PostgreSQL s'est arrêté au démarrage"
+  fi
   i=$((i + 1))
-  [ "$i" -lt 60 ] || { echo "ECHEC : PostgreSQL ne répond pas" >&2; docker logs --tail 20 "$ID" >&2 || true; exit 1; }
+  [ "$i" -lt 60 ] || echec "PostgreSQL ne répond pas"
   sleep 0.5
 done
+arreter_suivi
 PORT=$(docker port "$ID" 5432/tcp | sed -n 's/^127\.0\.0\.1://p')
 [ -n "$PORT" ] || { echo "ECHEC : port introuvable" >&2; exit 1; }
 TEST_PG_ADMIN_URL="postgresql://postgres@127.0.0.1:$PORT/postgres"
