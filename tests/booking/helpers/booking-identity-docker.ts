@@ -53,9 +53,11 @@ export async function dockerScenario(scenario: Scenario) {
     copyFileSync(join(root, "..", "schema.prisma"), join(dir, "schema.prisma"))
     copyFileSync(join(root, "migration_lock.toml"), join(staged, "migration_lock.toml"))
     prepareHistory(dir, history.slice(0, position))
+    // Données en mémoire : aucun volume Docker créé. `timeout` arrête le serveur après 30 min si le test est interrompu.
     const instance = docker("run", "-d", "--rm", "--pull=never", ...labels, "--publish", "127.0.0.1::5432",
+      "--tmpfs", "/var/lib/postgresql/data", "--entrypoint", "timeout",
       "-e", "POSTGRES_USER=test", "-e", "POSTGRES_PASSWORD=test", "-e", "POSTGRES_DB=planificator_mig",
-      image)
+      image, "-s", "INT", "1800", "docker-entrypoint.sh", "postgres")
     assert.match(instance, /^[0-9a-f]{64}$/)
     id = instance
     const binding = docker("port", instance, "5432/tcp")
@@ -119,7 +121,7 @@ export async function dockerScenario(scenario: Scenario) {
       assert.equal(applied(), history.length)
     }
   } finally {
-    try { if (id) docker("rm", "-f", id) }
+    try { if (id) docker("rm", "-fv", id) }
     finally { rmSync(dir, { recursive: true, force: true }) }
   }
 }
